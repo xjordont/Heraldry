@@ -14,6 +14,7 @@ import { inGroup } from '../engine/object.ts';
 import { TAG, type Frame, type SizeCode, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { addObj, claim as claimKey, credit, removeObj, takeLoot } from './objects.ts';
 import type { J } from './judge.ts';
+import { featuresOf } from './placing.ts';
 import type { ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
 const ID = (k: string): string => `sec.sun-drowned.${k}`;
@@ -532,6 +533,25 @@ const acts = (rule: string, ...ids: string[]): { acts: string[] } => ({ acts: id
 /** 2 x the printed distance between two places, in half squares. */
 const apart = (sec: string, inches: number) => (s: State, q: Sq): boolean => s.objs.every((o) => o.x?.sec !== sec || distHalf(s.map.w, o.sq, 1, q, 1) >= 2 * inches);
 
+/** 11706, "inside a Tomb Entrance archway": the open ground of a doorway, or of the gap where the wall of a ruin or tomb lets somebody in. */
+function archway(s: State, q: Sq): boolean {
+  if (featuresOf(s, 'threshold').some((f) => f.cells.includes(q))) return true;
+  const { w, h } = s.map, g = grid(s);
+  return [...featuresOf(s, 'ruin'), ...featuresOf(s, 'tomb')].some((f) => {
+    const wall = new Set(f.cells.filter((c) => g.type[c] >= 2));
+    /** Is this square the wall itself, or between two parts of it that stand at most 4" apart, across or down? */
+    const between = (x: number, y: number, dx: number, dy: number): boolean => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return false;
+      if (wall.has(y * w + x)) return true;
+      const far = (k: number): number => { for (let i = 1; i <= 4; i++) { const a = x + k * i * dx, b = y + k * i * dy; if (a < 0 || b < 0 || a >= w || b >= h) break; if (wall.has(b * w + a)) return i; if (g.type[b * w + a] >= 2) break; } return 9; };
+      return far(1) + far(-1) <= 5;
+    };
+    const x = q % w, y = (q / w) | 0;
+    // The gap is where the way between the walls comes out.
+    return !wall.has(q) && [[1, 0], [0, 1]].some(([dx, dy]) => between(x, y, dx, dy) && (!between(x + dy, y + dx, dx, dy) || !between(x - dy, y - dx, dx, dy)));
+  });
+}
+
 /** The biggest dune of the board: pieces that touch are one. */
 function bigDune(s: State): Sq[] {
   const all = new Set(s.map.features.filter((f) => f.sem?.includes('dune')).flatMap((f) => f.cells)), w = s.map.w;
@@ -553,7 +573,7 @@ const secondaries: SecondaryDef[] = [
   { id: OASIS, place: [one('oasis', 'the Oasis', { size: 2, max: [['centre', 3]], test: openRect(2, 2) }, 'water', 'Shimmering Oasis', acts(OASIS, 'drink'))],
     prepare: (a) => { const o = find(a.s, 'oasis'); if (o) spread(a.g, o, 2, 2, undefined, TAG.shallow | TAG.natural); }, goals: goals(OASIS, 1) },
   { id: NEST, place: [{ key: 'nest', what: 'a Nest and a Giant Scorpion', spot: {}, obj: { kind: 'marker', name: 'Nest', ...acts(NEST, 'search') }, group: { name: 'Giant Scorpion', awake: true, units: [{ m: 'mon.giant-scorpion', n: 1 }] } }], goals: goals(NEST, 4) },
-  { id: PLATE, place: [one('plate', 'the Pressure Plate', { on: 'ruin tomb' }, 'trap', 'Pressure Plate', { rule: PLATE })], goals: goals(PLATE, 3) },
+  { id: PLATE, place: [one('plate', 'the Pressure Plate', { test: archway }, 'trap', 'Pressure Plate', { rule: PLATE })], goals: goals(PLATE, 3) },
   { id: STONE, place: [one('monolith', 'the Sunstone Monolith', {}, 'stone', 'Sunstone Monolith', { x: { pass: 0 }, ...acts(STONE, 'touch') })], goals: goals(STONE, 1) },
   { id: CARAVAN, place: [one('caravan', 'the Wrecked Caravan', { size: 2, test: openRect(2, 2) }, 'marker', 'Wrecked Caravan', acts(CARAVAN, 'pick', 'force'))],
     prepare: (a) => { const o = find(a.s, 'caravan'); if (o) spread(a.g, o, 2, 2, 1, TAG.difficult); }, goals: goals(CARAVAN, 6) },

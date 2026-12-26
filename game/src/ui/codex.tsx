@@ -7,8 +7,8 @@ import { Blocks } from './blocks.tsx';
 import { Page } from './app.tsx';
 import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
 import { figures, figuresWanted } from './figures.tsx';
-import { blockText, holds, indexing, paginate, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
-import { go, route, turn } from './route.ts';
+import { blockText, holds, indexing, leadAt, paginate, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
+import { go, place, reading, route, turn, type Place } from './route.ts';
 
 const book = computed(() => paginate(codex.value));
 // The pages are counted while the title screen stands, so that opening the Codex does not wait for it.
@@ -97,10 +97,21 @@ function Contents({ at, onPick }: { at?: BookPage; onPick?: () => void }) {
 
 /** Keys that move the page, or the focus. */
 const MOVES = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab']);
+/** The line at the top of the text. Blocks are counted from the nearest anchor above, so that a figure that comes in later moves nothing. */
+function standing(box: HTMLElement, at: ReadonlyMap<string, number>): Place | undefined {
+  const top = box.getBoundingClientRect().top, l = [...box.querySelector('article')!.children], i = l.findIndex((x) => x.getBoundingClientRect().bottom > top + 1), n = i < 0 ? l.length - 1 : i;
+  if (n < 0) return undefined;
+  let from = n;
+  while (from >= 0 && !(l[from].id && at.has(l[from].id))) from--;
+  const r = l[n].getBoundingClientRect();
+  return { id: l[from]?.id ?? '', k: from < 0 ? n : n - from, y: top - r.top, h: r.height };
+}
+/** The block of such a place. */
+const blockAt = (box: HTMLElement, p: Place): HTMLElement | undefined => { const l = [...box.querySelector('article')!.children] as HTMLElement[]; return l[(p.id ? l.findIndex((x) => x.id === p.id) : 0) + p.k]; };
 /** Brings a place to the top, and keeps it there while the rest of the page, its figures, and its letters come in and move it. The reader's first own movement ends that. */
-function hold(box: HTMLElement, el: HTMLElement, keep: { current: (() => void) | null }): () => void {
+function hold(box: HTMLElement, el: HTMLElement, keep: { current: (() => void) | null }, line?: Place): () => void {
   let at = 0, high = 0;
-  const put = (): void => { const d = el.getBoundingClientRect().top - box.getBoundingClientRect().top; if (Math.abs(d) >= 1) box.scrollTop += d; at = box.scrollTop; high = box.scrollHeight; };
+  const put = (): void => { const r = el.getBoundingClientRect(), d = r.top - box.getBoundingClientRect().top + (line ? (line.y > 0 && line.h > 0 ? line.y * (r.height / line.h) : line.y) : 0); if (Math.abs(d) >= 1) box.scrollTop += d; at = box.scrollTop; high = box.scrollHeight; };
   const key = (e: KeyboardEvent): void => { if (MOVES.has(e.key)) free(); };
   // A movement that neither this nor a change of the page has made: a scroll bar, 'Find in page', or a screen reader.
   const moved = (): void => { if (Math.abs(box.scrollTop - at) > 2 && box.scrollHeight === high) free(); };
@@ -131,11 +142,16 @@ export function Codex({ arg }: { arg: string }) {
   const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null), was = useRef(''), keep = useRef<(() => void) | null>(null);
   // A long page comes part by part, so that a phone is never busy for long. Until the part that a link leads to is there, nothing is shown.
   const parts = useMemo(() => (p ? partsOf(codex.value.slice(p.from, p.to)) : []), [p]), drawn = useMemo<VNode[]>(() => [], [p]), [grown, grow] = useState({ id: '', n: 1 });
-  const n = Math.min(parts.length, grown.id === p?.id ? grown.n : 1), goal = useMemo(() => (p && arg !== p.id ? parts.findIndex((l) => holds(l, arg)) : -1), [parts, arg]), waits = goal >= n;
+  // Back returns to the line that was being read. Every other way in leads to the place that it names.
+  const step = route.value, back = place(), aim = back ? back.id : arg;
+  const n = Math.min(parts.length, grown.id === p?.id ? grown.n : 1), goal = useMemo(() => (p && aim && aim !== p.id ? parts.findIndex((l) => holds(l, aim)) : -1), [parts, aim]), waits = goal >= n;
+  useEffect(() => { const here = (): Place | undefined => (ref.current ? standing(ref.current, at) : undefined); reading.place = here; return () => { if (reading.place === here) reading.place = null; }; }, [at]);
   useEffect(() => { if (!p || n >= parts.length) return undefined; const t = setTimeout(() => grow({ id: p.id, n: n + 1 })); return () => clearTimeout(t); }, [p, n]);
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box || !p || waits) return;
+    const old = back && blockAt(box, back);
+    if (old) { was.current = p.id; return hold(box, old, keep, back); }
     const el = arg !== p.id ? document.getElementById(arg) : null;
     if (el) {
       was.current = p.id;
@@ -147,7 +163,7 @@ export function Codex({ arg }: { arg: string }) {
     if (was.current === p.id) box.scrollTop = 0;
     was.current = p.id;
     return undefined;
-  }, [arg, p?.id, waits]);
+  }, [step, p?.id, waits]);
   const drawings = figures.value;
   useLayoutEffect(() => keep.current?.(), [n, drawings]);
   useEffect(() => { open.value = -1; }, [p?.id]);
@@ -164,7 +180,7 @@ export function Codex({ arg }: { arg: string }) {
   const c = chapters[p.ch], prev = pages[i - 1], next = pages[i + 1], after = pages.slice(i + 1), end = after.findIndex((x) => x.l <= p.l), kids = p.l > 2 ? after.slice(0, end < 0 ? undefined : end) : [], up = p.in ? pages.find((x) => x.id === p.in) : undefined;
   // Two columns, as printed, while both of them fit on about one screen. A longer page is one column, so that nobody scrolls back up.
   const size = codex.value.slice(p.from, p.to).reduce((n, b) => n + blockText(b).length, 0), long = p.l === 3 && !kids.length && size > 700 && size < 4000;
-  for (let k = 0; k < n; k++) drawn[k] ??= <Blocks key={k} list={parts[k]} ch={c} lead={k === 0} />;
+  for (let k = 0; k < n; k++) drawn[k] ??= <Blocks key={k} list={parts[k]} ch={c} lead={k === 0 && leadAt(codex.value.slice(p.from, p.to)) >= 0} />;
   return (
     <Page title={`${c.num.length > 1 || /\d/.test(c.num) ? c.num : `Appendix ${c.num}`} · ${c.title}`} short={`${c.num} · ${c.tab}`} arms={c.arms} plain right={<Btn kind="plain" cls="only-narrow" onClick={() => { contents.value = true; }}>Contents</Btn>}>
       <div class="codex">

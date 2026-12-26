@@ -21,6 +21,8 @@ export const ORDERS: Orders = { react: { mode: 'above', ko: 0.15, dmg: 5 }, luck
 export interface ReactOdds {
   /** It does no damage by itself, but this attack follows at once, and the numbers are those of that attack. */
   follows?: string;
+  /** It strikes this many times, and each of these asks about Reactions once more. */
+  parts?: number;
   /** The Hero under attack, or -1. */
   u: number;
   /** Without a Reaction. */

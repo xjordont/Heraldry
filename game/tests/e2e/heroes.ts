@@ -302,7 +302,7 @@ async function reader(c: BrowserContext): Promise<void> {
   const left = async (): Promise<number> => (await p.locator('.maker-head').boundingBox())!.x, x0 = await left();
   await step(p, 'gear');
   check(Math.abs(await left() - x0) < 1, 'the page stays where it is on Purchases', [x0, await left()]);
-  await p.getByRole('switch').click();
+  await p.getByRole('switch', { name: /^Show what is too dear/ }).click();
   await p.locator('.more-of > summary', { hasText: 'Armour' }).click();
   await p.locator('.more-of[open] .good').nth(3).waitFor();
   const armour = await p.locator('.more-of[open] .good').allInnerTexts(), ring = armour.filter((x) => /^Palesteel Ring/.test(x));

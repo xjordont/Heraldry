@@ -6,8 +6,8 @@ import { allItalic, headParts, inline, plain } from './inline.ts';
 import { Arms, Band, Brush, Coins, cx, Flourish, Label, Lozenge, Num, Picture, Rule, SectionHead, StatBar, Tag } from './kit.tsx';
 import type { Around } from './book.ts';
 import { figures, Figure } from './figures.tsx';
-import { leadAt, powerOf, rulesOf, termsOf, type Chapter } from './pages.ts';
-import { Rich } from './rich.tsx';
+import { leadAt, powerOf, profilesOf, rulesOf, termsOf, type Chapter } from './pages.ts';
+import { Own, Rich } from './rich.tsx';
 
 const LABEL = /^\*\*([^*]+?):?\*\*:?$/, STAT = new Set(['HP', 'AV', 'SPD', 'LVL', 'CV', 'Sz']);
 const isRoll = (h: string): boolean => /^\d*d\d+/.test(h);
@@ -24,7 +24,7 @@ export function Ledger({ b, head }: { b: Extract<CodexBlock, { t: 'table' }>; he
       <table>
         <thead><tr>{b.h.map((h, i) => <th key={i} scope="col" class={kind(i)}>{/\(c\)$/.test(h) ? <>{h.replace(/ ?\(c\)$/, '')} <Coins n="" /></> : plain(h)}</th>)}</tr></thead>
         <tbody>
-          {b.r.map((r, j) => <tr key={j}>{r.map((x, i) => <td key={i} class={cx(kind(i), !plain(x) || plain(x) === '-' ? 'none' : null)} data-label={plain(b.h[i]).replace(/ ?\(c\)$/, '')}>{coin(x, { col: plain(b.h[i]), head })}</td>)}</tr>)}
+          {b.r.map((r, j) => <tr key={j}>{r.map((x, i) => <td key={i} class={cx(kind(i), !plain(x) || plain(x) === '-' ? 'none' : null)} data-label={plain(b.h[i]).replace(/ ?\(c\)$/, '')}>{coin(x, { col: plain(b.h[i]), head, own: kind(i) === 'key' })}</td>)}</tr>)}
         </tbody>
       </table>
       <Brush kind="foot" />
@@ -76,7 +76,7 @@ export function Head({ b, ch, art = true }: { b: Extract<CodexBlock, { t: 'h' }>
 }
 
 export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?: Chapter; art?: boolean; /** The first flavour paragraph opens the page. */ lead?: boolean }) {
-  const out: ComponentChildren[] = [], terms = ch ? termsOf(list) : undefined, rules = ch ? rulesOf(list) : undefined;
+  const out: ComponentChildren[] = [], terms = ch ? termsOf(list) : undefined, rules = ch ? rulesOf(list) : undefined, profiles = ch ? profilesOf(list) : undefined;
   /** The section or label above, by which a word with two meanings is read. */
   let head = '';
   // Only the opening line is set larger, and only where one alone opens the page: of five Traditions, none stands above the rest (1.3.4).
@@ -90,14 +90,14 @@ export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?
     else if (b.t === 'p') {
       const label = LABEL.exec(b.x), flavour = allItalic(b.x);
       if (flavour !== null) out.push(<p key={i} class={cx('flavour', lead && i === opens && 'lead')}><Rich text={flavour} /></p>);
-      else if (label) { head = label[1]; out.push(<Label key={i} as="h4">{label[1]}</Label>); }
+      else if (label) { head = label[1]; out.push(<Label key={i} as="h4" id={profiles?.get(b)?.id}>{label[1]}</Label>); }
       else if (/^\*\*[^*]*Example[^*]*:\*\*/.test(b.x)) out.push(<div key={i} class="panel"><p><Rich text={b.x} /></p></div>);
       else out.push(<p key={i} id={terms?.get(b)?.id}><Rich text={b.x} at={{ head }} /></p>);
     } else {
       const only = powerOf(b), next = list[i + 1];
       if (only) {
         const strings = next?.t === 'ul' && next.i.every((x) => typeof x === 'string');
-        out.push(<section key={i} class="power" id={only.id}><PowerHead n={only.n} name={only.name} cost={only.cost} />{strings && <PowerFields items={(next as { i: string[] }).i} />}</section>);
+        out.push(<section key={i} class="power" id={only.id}><PowerHead n={only.n} name={only.name} cost={only.cost} />{strings && <Own.Provider value={only.name}><PowerFields items={(next as { i: string[] }).i} /></Own.Provider>}</section>);
         if (strings) i++;
       } else if (b.t === 'ol') out.push(<ol key={i} start={b.s ?? 1} class="steps">{b.i.map((x, k) => <Item key={k} i={x} head={head} />)}</ol>);
       else { const ids = rules?.get(b); out.push(<ul key={i}>{b.i.map((x, k) => <Item key={k} i={x} head={head} id={ids?.[k]?.id} />)}</ul>); }

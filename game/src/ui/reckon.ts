@@ -31,3 +31,5 @@ export function shareWords(a: Ask): { n: number; of: number; all: Choice[]; l: C
   const sorted = rows.map(({ l }) => l.every((x, i) => { const y = l.slice(i + 1).find((z) => z.who === x.who); return !y || Math.abs(Number(x.k)) >= Math.abs(Number(y.k)); }));
   return { n: Number(n), of: rows[0]?.l.length ?? 0, all, l: all.filter((_, i) => sorted[i]) };
 }
+/** A chance from 0 to 1, in words that never say 0% or 100% of what is not certain. */
+export const pct = (x: number): string => (x > 1e-9 && x < 0.01 ? 'under 1%' : x < 1 - 1e-9 && x > 0.99 ? 'over 99%' : `${Math.round(x * 100)}%`);

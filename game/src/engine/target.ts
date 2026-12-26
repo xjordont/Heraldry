@@ -103,7 +103,11 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
     if (k.u?.includes(x.id)) return 'Already chosen.';
     if (dist(s, a, b) > num(t.near[1], lookCtx(s, c)) * 2) return 'Too far from the first choice.';
   }
-  if (t.if && !compile(t.if)(lookCtx(s, c1))) return 'It does not qualify.';
+  if (t.if && !compile(t.if)(lookCtx(s, c1))) {
+    // The commonest reasons have words of their own.
+    const down = /\bknockedOut\b/.test(t.if) && hasCond(x, 'knockedOut');
+    return down ? `${x.name} is Knocked Out.` : /\bmayCarry\b/.test(t.if) ? `${x.name} cannot carry it.` : 'It does not qualify.';
+  }
   return null;
 }
 /** Words for whom a rule without a holder may still choose. */

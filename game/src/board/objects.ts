@@ -4,16 +4,17 @@ import { darkMap } from '../engine/space.ts';
 import { loops } from './cells.ts';
 import { INK, LABEL, makeCanvas, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { gem } from './pieces.ts';
+import { gem, hexagon } from './pieces.ts';
 
 const TAU = Math.PI * 2;
 const poly = (g: G2, p: Pt[]): void => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
 /** `chest`: a Strongbox, flat and bound with iron. `coffer`: any other chest, with a round lid, so that a prize is not taken for treasure. */
-export type Shape = 'chest' | 'coffer' | 'objective' | 'light' | 'marker' | 'bag' | 'weapon' | 'shield' | 'stone';
+export type Shape = 'chest' | 'coffer' | 'objective' | 'light' | 'marker' | 'bag' | 'weapon' | 'shield' | 'stone' | 'entry';
 /** Which drawing an object gets, from its kind and name. */
 export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   const t = `${o.kind} ${o.key} ${o.name}`.toLowerCase();
+  if (o.kind === 'entry') return 'entry';
   // What somebody dropped is no treasure.
   if (o.kind === 'item' && /^wpn\./.test(o.key)) return 'weapon';
   if (o.kind === 'item' && /^(shd|shield)\./.test(o.key)) return 'shield';
@@ -63,6 +64,10 @@ export function drawObject(g: G2, shape: Shape, p: number, d: number): void {
     box(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, PAPER); g.beginPath(); g.arc(0, 0, r * 0.32, 0, TAU); g.fillStyle = INK; g.fill();
   } else if (shape === 'stone') {
     poly(g, [[-r * 0.52, r * 0.9], [-r * 0.6, -r * 0.4], [0, -r], [r * 0.6, -r * 0.4], [r * 0.52, r * 0.9]]); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w * 1.3; g.stroke(); g.lineWidth = w; g.beginPath(); g.moveTo(0, -r * 0.5); g.lineTo(0, r * 0.4); g.moveTo(-r * 0.24, -r * 0.2); g.lineTo(r * 0.24, r * 0.1); g.stroke();
+  } else if (shape === 'entry') {
+    // Where Monsters come from: their hexagon, open, with an arrow that points out of it.
+    poly(g, hexagon(r * 1.08)); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w; g.setLineDash([w * 2.2, w * 1.6]); g.stroke(); g.setLineDash([]);
+    poly(g, [[0, r * 0.62], [r * 0.46, r * 0.04], [r * 0.16, r * 0.04], [r * 0.16, -r * 0.56], [-r * 0.16, -r * 0.56], [-r * 0.16, r * 0.04], [-r * 0.46, r * 0.04]]); g.fillStyle = INK; g.fill();
   } else gem(g, 0, 0, r * 1.02, d, false);
 }
 

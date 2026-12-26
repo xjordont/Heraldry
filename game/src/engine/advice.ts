@@ -219,7 +219,7 @@ function follows(s: State, src: Src, u: Unit): { name: string; ko: number; avg: 
   return { name: k.p.name, ko: z.ko, avg: z.avg };
 }
 /** Everything about one Reaction prompt. Null when the state no longer holds its Source. */
-export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follows?: string; options: (ReactChance & { idle?: true })[] }) | null {
+export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follows?: string; /** It strikes them this many times, and each of these asks for itself afterwards. */ parts?: number; options: (ReactChance & { idle?: true })[] }) | null {
   const sid = Number(ask.ctx?.sid ?? -1), src = s.srcs.find((x) => x.id === sid), me = s.units[ask.u];
   if (!src || !me) return null;
   const f = s.stack[s.stack.length - 1], last = (f?.op === 'window' && f.v.sid === sid ? f.v.last : null) as RxOption[] | null;
@@ -235,6 +235,7 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
   /** Whoever attacks now is not one more enemy. */
   const threat = (x: Unit): { enemies: number; again: boolean } => { const l = s.units.filter((y) => menaces(s, y, x)); return { enemies: l.filter((y) => y.id !== foe).length, again: l.some((y) => y.id === foe) }; };
   const next = u < 0 ? null : follows(s, src, s.units[u]);
+  const parts = u < 0 ? 0 : partsOf(s, src, u);
   const options = opts.map((o): ReactChance & { /** It would certainly do no damage. */ idle?: true } => {
     const x = s.units[o.u], t = o.for >= 0 && src.aff.includes(o.for) ? o.for : u, was = t < 0 ? null : faces(t), notes: string[] = [];
     let left: { ko: number; avg: number } = was?.o ?? { ko: 0, avg: 0 }, works: number | undefined, idle = false;
@@ -262,7 +263,7 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
         for (const i of z.src.aff) if (!src.aff.includes(i)) { const y = fate(z.s, z.src, z.s.units[i]), k = y && summary(y.dist, needOf(z.s.units[i]), 0, y.ko); if (k) notes.push(`${s.units[i].name} takes it instead: ${pct(k.ko)} to be Knocked Out, and ${dec(k.avg)} damage on average.`); }
       }
       const e = sp?.effect;
-      if (e?.k === 'reduce') notes.push(`It takes ${read(String(e.roll), { s, self: o.u, tgt: t, by: src.by, own: o.u, it: -1, src })} from the damage.`);
+      if (e?.k === 'reduce') notes.push(`It takes ${read(String(e.roll), { s, self: o.u, tgt: t, by: src.by, own: o.u, it: -1, src })} from ${partsOf(s, src, t) > 1 ? 'each of the damage rolls' : 'the damage'}.`);
       if (sp?.after) notes.push('It comes after the attack, and does not prevent it.');
       // What it is worth for an attack of one's own side, before the dice are rolled (2658): the same attack with it and without it.
       if (sp?.commit && u < 0 && src.damaging && src.by >= 0 && s.units[src.by].side === ask.side && src.tg.length) {
@@ -278,7 +279,12 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
     if (other) notes.unshift(`Without it, ${s.units[t].name} faces ${pct(was.o.ko)} to be Knocked Out, and ${dec(was.o.avg)} damage on average.`);
     return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}), ...(idle ? { idle: true } : {}) };
   });
-  return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), options };
+  return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), ...(parts > 1 ? { parts } : {}), options };
+}
+/** How often a Power that has only been declared will strike somebody, each time as an effect of its own (4487, 5517), with a question of its own. */
+function partsOf(s: State, src: Src, u: Uid): number {
+  const f = u < 0 ? null : maker(s, src), P = f?.op === 'cast' ? C.powers.get(f.v.p) : undefined;
+  return P && (C.progs.get(P.prog) ?? []).some((o) => o.op === 'each' && !!o.own) ? ((f!.v.sel ?? []) as { u?: Uid[] }[]).flatMap((x) => x.u ?? []).filter((x) => x === u).length : 1;
 }
 /** What Block adds: the AV of the shield in hand. */
 function shielded(s: State, u: Unit, src: Src): string {

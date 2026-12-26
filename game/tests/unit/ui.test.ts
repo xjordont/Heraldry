@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodexBlock } from '../../src/data/gen.ts';
 import { loadDb } from '../../src/data/load.ts';
-import { all, codex, entry, findSection, findTerm, flavourOf, leads, meaning, placeOf, setDb } from '../../src/ui/book.ts';
+import { all, codex, entry, findName, findSection, findTerm, flavourOf, leads, meaning, placeOf, setDb } from '../../src/ui/book.ts';
 import { armsOf } from '../../src/ui/arms.ts';
 import { allItalic, headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
 import { blockText, holds, index, leadAt, paginate, parseText, partsOf, rulesOf, search, single, slips } from '../../src/ui/pages.ts';
@@ -168,6 +168,16 @@ describe('the reader', () => {
     const { c, pages, at } = book(), of = (id: string): CodexBlock[] => { const p = pages[at.get(id)!]; return c.slice(p.from, p.to); }, l = of('134-magic-in-the-dying-lands');
     expect((l[leadAt(l)] as { x: string }).x).toMatch(/^\*The Five Traditions/);
     expect(leadAt(of('52-the-attack-sequence'))).toBe(-1);
+    // Each of the 20 Monsters of a Bestiary has its flavour text in one size, and so has each example of C.12.
+    for (const id of ['greenmark-bestiary', 'ashlands-bestiary', 'undermarches-bestiary', 'pale-city-bestiary', 'sun-drowned-bestiary', 'the-mire-bestiary', 'c12-play-examples']) expect(leadAt(of(id)), id).toBe(-1);
+  });
+  it('gives the rule or the price list for an everyday word, before what only has it in its name', () => {
+    const { c, pages } = book(), rows = index(c, pages), first = (q: string): string | undefined => search(c, pages, rows, q)[0]?.title;
+    for (const [q, want] of [['crossbow', 'Ranged Weapons'], ['bow', 'Ranged Weapons'], ['staff', 'Melee Weapons'], ['axe', 'Melee Weapons'], ['swords', 'Melee Weapons'], ['weapons', 'Melee Weapons'], ['class', 'Hero Classes'], ['classes', 'Hero Classes'], ['ancestry', 'Ancestries'], ['fall damage', 'Falling'], ['falling damage', 'Falling'], ['setup', 'Adventure Preparation Sequence'], ['knocked-out', 'Knocked Out'], ['knock-out', 'Knocked Out'], ['rats', 'Ratkin']]) expect(first(q), q).toBe(want);
+    // The book has no rats: its ratkin come nearest, and 'rate' is no reading of the word.
+    expect(search(c, pages, rows, 'rats')[0].as).toBeUndefined();
+    for (const q of ['off-hand', 'Hook-and-Chain', 'multi-attack']) expect(search(c, pages, rows, q).length, q).toBeGreaterThan(0);
+    expect(search(c, pages, rows, 'bats').slice(0, 3).map((h) => h.title)).toContain('Giant Bat');
   });
   it('knows a slip from another word', () => {
     const { c, pages } = book(), rows = index(c, pages), as = (q: string): string | undefined => search(c, pages, rows, q)[0]?.as;
@@ -227,6 +237,29 @@ describe('the book', () => {
     expect(to('Battleaxe', 'wpn.battleaxe')).toEqual(['wpn.battleaxe']);
     expect(to('3 AP')).toEqual([findTerm('AP')!.anchor]);
     expect(to('6"')).toEqual(['(6")']);
+  });
+  it('leads from a bold name in a card, a preview, or the Codex to its entry', () => {
+    const lines = read('../source/Heraldry_RC529.md').split('\n'), of = (line: number, w: string): string | undefined => { const s = lines[line - 1]; expect(s, `${line}`).toContain(w); const t = findTerm(w, s) ?? findName(w, s); return t?.ent ?? t?.anchor; };
+    for (const [n, w, to] of [[1880, 'Potion of Remove Curse', 'pot.t5.potion-of-remove-curse'], [1880, 'Purify', 'pow.divine.purify'], [2186, 'Infernal Imp', 'mon.summon.infernal-imp'], [11206, 'Healing Potion', 'pot.t1.healing-potion'], [1758, 'Counter Attack', 'gen.counter-attack'], [2389, 'Draconic Resistance', 'anc.drakeblood.draconic-resistance'], [13149, 'Pursuit', 'clock.pursuit'], [17681, 'Goblin', 'mon.basic.goblin']] as const) expect(of(n, w), `${n}: ${w}`).toBe(to);
+    // The Commander's profile, and not the ancestry (13157), each at its own place on the page.
+    const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], { at } = paginate(c);
+    for (const [w, line] of [['Deep Elf', 13159], ['Dwarf Commander', 13177]] as const) { const t = findTerm(w, lines[13156])!; expect(t.anchor).toBe(`profile-${line}`); expect(at.has(t.anchor!)).toBe(true); }
+    expect(findTerm('Deep Elf', 'A **Deep Elf** has')?.anchor).toBe('deep-elf');
+    // A label, an entry about itself, and the weapon in a Monster's own hand lead nowhere.
+    expect(of(2837, 'Backstab:')).toBeUndefined(); expect(of(3210, 'Great Shape')).toBeUndefined(); expect(of(8507, 'Rapier')).toBeUndefined();
+    expect(findName('Vital Surge', lines[6523])?.ent).toBe('pow.sorcery.vital-surge'); expect(findName('Vital Surge', lines[6523], { name: 'Vital Surge' })).toBeUndefined();
+    expect(findName('the')).toBeUndefined();
+    // Every such name of the whole book has a place, and words for its slip unless it leads straight there.
+    const lost: string[] = [], seen = new Set<string>();
+    const walk = (l: ReturnType<typeof inline>, line: string): void => { for (const n of l) { if (n.k === 'b') { const w = plain(n.c), t = findTerm(w, line) ? undefined : findName(w, line); if (!t) continue; seen.add(w); if (!t.anchor || !at.has(t.anchor) || (!t.bare && !meaning(t))) lost.push(`${w}: ${t.anchor}`); } else if (n.k === 'i') walk(n.c, line); } };
+    for (const l of lines.slice(260)) if (!l.startsWith('#')) walk(inline(l), l);
+    expect(seen.size).toBeGreaterThan(100);
+    expect(lost).toEqual([]);
+  });
+  it('puts no link inside a button', () => {
+    const bad: string[] = [], dir = join(root, 'src/ui');
+    for (const f of readdirSync(dir, { recursive: true }) as string[]) if (f.endsWith('.tsx')) for (const [b] of readFileSync(join(dir, f), 'utf8').matchAll(/<(button|Btn)\b[\s\S]*?<\/\1>/g)) for (const [x] of b.matchAll(/<(?:Rich|Blocks|PowerFields)\b.*?\/>/g)) if (!x.includes('links={false}')) bad.push(`${f}: ${x}`);
+    expect(bad).toEqual([]);
   });
   it('knows bold terms in the forms that the rules use', () => {
     for (const w of ['Prone', 'Knocked Out', 'AP', 'Total Miss', 'Reactions', 'Interact [1 AP]:', 'STR Check', 'Pushed', 'Dodge']) { const t = findTerm(w); expect(t, w).toBeDefined(); expect(meaning(t!).length, w).toBeGreaterThan(20); }

@@ -35,7 +35,7 @@ export const Band = ({ title, right, level = 2 }: { title: ComponentChildren; ri
   return <div class="band"><Lozenge /><H>{title}</H>{right ? <span class="band-right">{right}</span> : <Lozenge />}</div>;
 };
 /** A small label with a rule running to the margin. */
-export const Label = ({ children, as = 'h3' }: Kids & { as?: 'h3' | 'h4' | 'div' }) => { const H = as as 'h3'; return <H class="label"><span>{children}</span></H>; };
+export const Label = ({ children, as = 'h3', id }: Kids & { as?: 'h3' | 'h4' | 'div'; id?: string }) => { const H = as as 'h3'; return <H class="label" id={id}><span>{children}</span></H>; };
 export const SectionHead = ({ num, title, level = 1, id }: { num?: string | null; title: ComponentChildren; level?: 1 | 2 | 3; id?: string }) => {
   const H = `h${level}` as 'h1';
   return <header class="section-head" id={id}><div>{num && <Num n={num} big />}<H>{title}</H></div><Brush /></header>;
@@ -188,7 +188,7 @@ export const Die = ({ d, r, kept = true, was, word }: { d: number; r: number; ke
   <span class={cx('die', !kept && 'dropped', r === d && kept && 'top')}><small>d{d}</small><b>{was !== undefined && was !== r ? <><s>{was}</s> {r}</> : r}</b>{word && <em>{word}</em>}</span>
 );
 /** A chance in words. It is a sum of many small ones, so what is certain may come out a hair under 1. */
-export const pct = (x: number): string => (x > 1e-9 && x < 0.01 ? 'under 1%' : x < 1 - 1e-9 && x > 0.99 ? 'over 99%' : `${Math.round(x * 100)}%`);
+export { pct } from './reckon.ts';
 export const inches = (half: number): string => `${Number.isInteger(half / 2) ? half / 2 : (half / 2).toFixed(1)}"`;
 /** Coins, as the book sets them: the number, then the long-cross penny. */
 export const Coins = ({ n }: { n: number | string }) => <span class="coins">{n}<Mark id="MARK-COIN" /><span class="sr">c</span></span>;

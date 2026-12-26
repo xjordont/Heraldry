@@ -113,7 +113,7 @@ export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   const begun = gr.units.some((i) => on(s.units[i])), line = leading(us, (u) => placesWithin(s, sq, u.sz, begun ? 3 : 2));
   if (!line) return no(again ? 'There is no room' : 'There is no room yet', again);
   if (gr.x) delete gr.x.wait;
-  g.emit('reinforce', { n, ok: true, sq, name: gr.name });
+  g.emit('reinforce', { n, ok: true, sq, name: us.length > 1 ? gr.name : us[0].name.replace(/ \d+$/, '') });
   const mates: Unit[] = gr.units.map((i) => s.units[i]).filter(on);
   let rest = 0;
   for (const u of line) { const q = roomNear(s, sq, u.sz, 3, mates); if (q === null) { if (again) u.at = 'gone'; else rest++; continue; } putAt(g, u, q, 'arrives'); u.acted = s.phase === 'monster'; mates.push(u); }
@@ -194,7 +194,7 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
-  g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
+  g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: list.length === 1 && !d.name ? D.profile(list[0]).name : gr.name, key: d.key });
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;

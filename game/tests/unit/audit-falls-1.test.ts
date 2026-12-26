@@ -29,16 +29,21 @@ const holds = (m: MapData, l: number[]): boolean => {
 const free = (s: State, l: number[], u: Unit): boolean => !s.units.some((v) => v.id !== u.id && on(v) && cells(s, v).some((c) => l.includes(c)));
 const far = (w: number, a: number, b: number): number => { const x = Math.abs(a % w - b % w), y = Math.abs(((a / w) | 0) - ((b / w) | 0)); return Math.max(x, y) + Math.min(x, y) / 2; };
 const xy = (m: MapData, q: number): string => `${q % m.w},${(q / m.w) | 0}`;
-/** Where a fall may end (1417, R-336): directly below, or else on the nearest legal point that is not higher, and in no pit where ground is as near. */
+/** Where a fall may end (1417, R-336): directly below, or else on the nearest legal point below.
+ * Points level with the origin count only where part of the footprint is over ground at that height already, or where nothing lower is left. In no pit where ground is as near. */
 const lands = (s: State, u: Unit, q: number, z: number): { l: number[]; under: boolean } => {
   const m = s.map, here = foot(m, q, u.sz);
   if (here && holds(m, here) && free(s, here, u) && (top(m, here) < z || here.every((c) => pit(m, c)))) return { l: [q], under: true };
   let best = 1e9, out: number[] = [];
-  for (let c = 0; c < m.w * m.h; c++) {
-    const l = foot(m, c, u.sz), d = far(m.w, q, c);
-    if (!l || d > best || !holds(m, l) || top(m, l) > z || !free(s, l, u)) continue;
-    if (d < best) { best = d; out = []; }
-    out.push(c);
+  const even = !!here && here.some((c) => !pit(m, c) && m.elev[c] >= z);
+  for (const level of even ? [true] : [false, true]) {
+    for (let c = 0; c < m.w * m.h; c++) {
+      const l = foot(m, c, u.sz), d = far(m.w, q, c);
+      if (!l || d > best || !holds(m, l) || !(top(m, l) < z || (top(m, l) === z && (level || l.every((x) => pit(m, x))))) || !free(s, l, u)) continue;
+      if (d < best) { best = d; out = []; }
+      out.push(c);
+    }
+    if (out.length) break;
   }
   const dry = out.filter((c) => !foot(m, c, u.sz)!.some((x) => pit(m, x)));
   return { l: dry.length ? dry : out, under: false };
@@ -206,9 +211,9 @@ describe('on the maps of the 36 scenarios', () => {
     }
     report(bad, tally); expect(bad).toEqual([]);
   }, 600000);
-  it('a fall whose square is taken ends on the nearest legal point that is not higher than its origin, level ground included (R-336)', () => { if (process.env.FALLS_OUT) console.log(beyond.join('\n')); expect(beyond).toEqual([]); });
+  it('a fall whose square is taken ends on the nearest legal point below its origin, and on level ground only as R-336 allows (1417)', () => { if (process.env.FALLS_OUT) console.log(beyond.join('\n')); expect(beyond).toEqual([]); });
   it('the Push action against somebody Large on a raised place, with two beneath: they are not carried farther than the nearest legal point (1731, 1417, R-336)', () => {
-    const bad: string[] = []; let tried = 0;
+    const bad: string[] = []; let tried = 0, straight = 0;
     for (const [name, map] of maps) for (let q = 0; q < map.w * map.h && tried < 40; q++) for (const d of [0, 2, 4, 6]) {
       // The Large one stands at the rim, 2" up. One step leaves it half over, and the second is the fall.
       const a = to(map, q, 2, d), over = a < 0 ? -1 : to(map, a, 2, d), back = to(map, q, 2, (d + 4) & 7); if (over < 0 || back < 0) continue;
@@ -218,11 +223,16 @@ describe('on the maps of the 36 scenarios', () => {
       t.set((s) => { s.map = { ...map, id: `${ID}${n++}` }; s.terrKey = s.map.id; for (const [k, c] of [['A', behind[0]], ['B', q], ['D', low[1]], ['E', low[2]]] as const) { const u = s.units[t.id(k)]; u.at = 'in'; u.sq = c; u.z = map.elev[c]; } moved(s); });
       const b = t.u('B'), w = lands(t.s, b, over, 2); if (w.under || !w.l.length) continue;
       tried++; t.start('A'); if (t.no('push', 'B')) continue;
+      const was = t.s;
       t.stop = false; t.ev = []; t.act('push', 'B');
       const e = t.evs('fall')[0] as unknown as { sq: number } | undefined; if (!e) continue;
-      const got = far(map.w, over, e.sq), want = far(map.w, over, w.l[0]);
-      if (got > want) bad.push(`${name}: from ${xy(map, q)}@2 toward ${d} over ${xy(map, over)}, to ${xy(map, e.sq)}, ${got}" off, and not ${want}"`);
+      // Difficult Terrain can use up the 2" of the straight way before the edge (1385), so that only the way over another edge is left (1369). The fall is judged from where it begins.
+      const f1 = t.evs('forced')[0] as unknown as { sq: number; dir: number }; let off = f1.sq; while (off >= 0 && foot(map, off, 2)!.some((c) => map.elev[c] === 2)) off = to(map, off, 2, f1.dir);
+      if (off < 0) { bad.push(`${name}: from ${xy(map, q)}@2 toward ${f1.dir}: no edge there`); continue; }
+      if (off === over) straight++;
+      const l = lands(was, b, off, 2).l, got = far(map.w, off, e.sq), want = far(map.w, off, l[0]);
+      if (got > want || !l.includes(e.sq)) bad.push(`${name}: from ${xy(map, q)}@2 toward ${f1.dir} over ${xy(map, off)}, to ${xy(map, e.sq)}, ${got}" off, and not ${want}"`);
     }
-    if (process.env.FALLS_OUT) console.log('push', tried, bad.length, bad.slice(0, 12).join('\n')); expect(tried).toBeGreaterThan(5); expect(bad).toEqual([]);
+    if (process.env.FALLS_OUT) console.log('push', tried, straight, bad.length, bad.slice(0, 12).join('\n')); expect(tried).toBeGreaterThan(5); expect(straight).toBeGreaterThan(tried / 2); expect(bad).toEqual([]);
   }, 600000);
 });

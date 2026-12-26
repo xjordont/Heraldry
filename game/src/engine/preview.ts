@@ -16,8 +16,8 @@ import { foretell, hiddenHelp, place, reached } from './cast.ts';
 import { shares } from './spells.ts';
 import { split } from './who.ts';
 import { lookCtx, rangeOfSpec, resolveWho } from './target.ts';
-import { freeAp, isAlly, isEnemy } from './unit.ts';
-import type { ActionDecl, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
+import { condBlocked, freeAp, isAlly, isEnemy } from './unit.ts';
+import type { ActionDecl, CondName, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
 
 type Row = Preview['odds'][0];
 const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: o.avg, lo: o.lo, hi: o.hi, ko: o.ko, none: o.none, ...(o.crit ? { crit: o.crit } : {}), ...(cover ? { cover } : {}) });
@@ -38,6 +38,8 @@ export interface HarmOpts {
   crit?: number;
   /** Adds to what is there. */
   out?: Harm;
+  /** Collects the first Check that each target has to make. */
+  tests?: NonNullable<Preview['tests']>;
   /** The chance that the program runs at all. */
   p?: number;
 }
@@ -96,8 +98,9 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
         }
         case 'check': {
           for (const t of who(op.who).filter((z) => ok(op.if, z))) {
-            const q = checkOdds(g, checkOf(g, x, at, op, t, src), src) / 400;
+            const k = checkOf(g, x, at, op, t, src), q = checkOdds(g, k, src) / 400, bad = op.fail?.[0];
             saves.set(t, q);
+            if (h.tests && t !== u.id && !h.tests.some((y) => y.u === t)) h.tests.push({ u: t, ab: [k.ab ?? []].flat().join(' or '), fail: 1 - q, ...(bad?.op === 'cond' && condBlocked(s, s.units[t], bad.c as CondName, u.id, src, root) ? { immune: true as const } : {}) });
             const z = { ...x, tgt: t };
             const yes: Harm = new Map(out), no: Harm = new Map(out), was = die;
             if (op.pass && q > 0) run(`${at}.pass`, z, yes);
@@ -124,27 +127,32 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
 }
 AHEAD.harm = (s, u, prog, c, src) => harmOf(s, u, prog, c, src);
 AHEAD.check = (s, src, c, path, o, u) => { const g = probe(s); return checkOdds(g, checkOf(g, c, path, o, u, src ?? undefined), src ?? undefined) / 400; };
+/** The HP that a Sorcery costs when its Check fails, with what other rules change about it. 0 for every other Power. */
+export function bloodPrice(s: State, u: Unit, id: string, c: Ctx, src: Src | null = null): number {
+  const x = info(id), more = C.powers.get(id)?.spec.blood?.add, n = x.trad === 'sorcery' ? Math.max(0, x.blood + (more === undefined ? 0 : Number(compile(more)({ ...lookCtx(s, c), src })) || 0) + Number(c.names?.blood ?? 0)) : 0;
+  return n > 0 ? price(s, 'costBlood', u.id, n, 0, { src, e: { ent: id, tier: x.tier, blood: n, ok: 0 } }) : 0;
+}
 /** Everything that a Power does once it takes effect, with what Empower and a Critical Cast add. `crit`: the chance of the latter. `fail`: the chance that a Sorcery asks for its Blood Price, which rules may answer. */
-export function powerHarm(s: State, u: Unit, id: string, emp: number, c: Ctx, src: Src, crit: number, guard?: HarmOpts['guard'], fail = 0): Harm {
+export function powerHarm(s: State, u: Unit, id: string, emp: number, c: Ctx, src: Src, crit: number, guard?: HarmOpts['guard'], fail = 0, tests?: HarmOpts['tests']): Harm {
   const P = C.powers.get(id)!, own = !!P.crit, k = P.spec.crit ?? (src.damaging ? 'damage' : 'none'), out: Harm = new Map(), more = P.emp[emp]?.prog;
   // The Blood Price comes first.
   if (P.spec.blood?.always) fail = 1;
-  const x = info(id), paid = fail > 0 && x.trad === 'sorcery' && x.blood > 0 ? price(s, 'costBlood', u.id, x.blood, 0, { src, e: { ent: id, tier: x.tier, blood: x.blood, ok: 0 } }) : 0;
+  const paid = fail > 0 ? bloodPrice(s, u, id, c, src) : 0;
   if (paid > 0) for (const [t, l] of bled(s, u, paid, (prog, y) => mockPower(s, u, y.ent ?? id, 'ability', [], { tg: [], aff: [] }, prog, y))) for (const h of l) { const was = out.get(t) ?? UNHURT, v = s.units[t]; out.set(t, either(blow(was, h.dist, needOf(v), holds(s, v, null, u.id, 'loss')), fail, was)); }
-  harmOf(s, u, P.prog, c, src, { guard, out, crit: !own && k === 'damage' ? crit : 0 });
-  if (more) harmOf(s, u, more, c, src, { guard, out });
+  harmOf(s, u, P.prog, c, src, { guard, out, tests, crit: !own && k === 'damage' ? crit : 0 });
+  if (more) harmOf(s, u, more, c, src, { guard, out, tests });
   if (own && crit) harmOf(s, u, P.crit!, c, src, { guard, out, p: crit });
   return out;
 }
 
 /** The Casting Check of a Power or scroll: the chances that it passes and that it shows a natural 20, and what gives it Disadvantage. */
-export function castOdds(s: State, u: Unit, id: string, src: Src, r: { emp: number; c: Ctx; specs: TargetSpec[]; sel: Sel[]; aff: Uid[]; hidden: boolean; react?: boolean }): { pass: number; crit: number; dis: string[] } {
+export function castOdds(s: State, u: Unit, id: string, src: Src, r: { emp: number; c: Ctx; specs: TargetSpec[]; sel: Sel[]; aff: Uid[]; hidden: boolean; react?: boolean }): { pass: number; crit: number; /** The chance of a natural 1. */ ones: number; dis: string[] } {
   const P = C.powers.get(id)!, x = info(id), scr = isScroll(id), g = probe(s), dis: string[] = [];
   if (tougher(s, u, P, r.emp, r.c, r.aff)) dis.push('Monster of a higher Level');
   if (scr && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
   if (src.harmful && castCover(s, u, r.specs, r.sel, r.c, src)) dis.push('Cover');
   const a: CheckArgs = { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: id, ...(echoed(s, u) ? { echo: true } : {}), ...(src.id >= 0 ? { sid: src.id } : {}), ...(r.hidden ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), aff: r.aff, against: 'cast', e: { ent: id, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: r.react ? 1 : 0 } };
-  return { pass: checkOdds(g, a, src) / 400, crit: checkOdds(g, { ...a, tn: 999 }, src) / 400, dis };
+  return { pass: checkOdds(g, a, src) / 400, crit: checkOdds(g, { ...a, tn: 999 }, src) / 400, ones: 1 - checkOdds(g, { ...a, tn: -999, echo: false }, src) / 400, dis };
 }
 
 /** Where Cover comes from, in words: `view` of space.ts names it. */
@@ -170,7 +178,12 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
     case 'attack': {
       const src = mockSrc(s, u, a, a.w);
       for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(`Cover: ${COVERS[v.by] ?? 'terrain is in the way'}.`); }
+      // Every other reason why the dice are rolled twice, by the name that the log gives it.
+      const p = [a.w, ...(a.w2 === undefined ? [] : [a.w2])].map((w) => pool(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src)), both = p.some((x) => x.adv.length && x.dis.length);
+      for (const x of new Set(p.flatMap((y) => y.adv))) warn(`${x}: Advantage.`);
+      for (const x of new Set(p.flatMap((y) => y.dis))) if (x !== 'Multiple Attacks' && x !== 'Cover') warn(`${x}: Disadvantage.`);
       if (Number(src.v!.nth) >= 2 && [a.w, ...(a.w2 === undefined ? [] : [a.w2])].some((w) => pool(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src).dis.includes('Multiple Attacks'))) warn('Multiple Attacks: Disadvantage.');
+      if (both) warn('Advantage and Disadvantage cancel.');
       if (src.ranged) for (const x of s.units) if (on(x) && x.hp > 0 && isEnemy(s, u, x) && x.kind !== 'monster' && freeAp(x) > 0 && Math.abs(x.sq - u.sq) <= s.map.w + 1 && reactOptions(g, src, 'declare', x.side).some((o) => o.u === x.id && o.path === 'react.reflex-attack')) warn(`${x.name} may answer with a Reflex Attack.`);
       hidden(src); answers(src, 'declare');
       break;
@@ -186,9 +199,12 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       const ready = declared(s, src, 'castDeclared', { tier: x.tier, trad: x.trad, kind: pid }), s1 = ready?.s ?? s, u1 = s1.units[id], src1 = ready?.src ?? src;
       const harmful = P.spec.harmful ?? src.harmful, k = castOdds(s1, u1, pid, { ...src1, harmful }, { emp, c, specs, sel: a.sel, aff: out.hits, hidden: hiddenHelp(s, u, harmful, [P.prog, P.emp[emp]?.prog], true) === 2 }), free = x.trad === 'sorcery';
       out.check = k.pass;
+      const tests: NonNullable<Preview['tests']> = [];
+      if (free) { const n = bloodPrice(s1, u1, pid, c, src1); out.blood = { n, p: P.spec.blood?.always ? 1 : 1 - k.pass, back: k.ones }; }
       for (const d of k.dis) warn(`${d}: Disadvantage on the Casting Check.`);
       // If it takes effect, which a Sorcery does whatever the Check shows.
-      for (const [t, h] of powerHarm(s1, u1, pid, emp, c, src1, free || !k.pass ? k.crit : k.crit / k.pass, undefined, 1 - k.pass)) { out.odds.push(row(t, summary(h.dist, needOf(s.units[t]), h.crit, h.ko), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }
+      for (const [t, h] of powerHarm(s1, u1, pid, emp, c, src1, free || !k.pass ? k.crit : k.crit / k.pass, undefined, 1 - k.pass, tests)) { out.odds.push(row(t, summary(h.dist, needOf(s.units[t]), h.crit, h.ko), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }
+      if (tests.length) out.tests = tests;
       if (src.harmful) { hidden(src); answers(src, 'cast'); answers(src, 'declare'); }
       void castCost;
       break;

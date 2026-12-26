@@ -186,6 +186,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function scene(c: G2, K: number, x0: number, y0: number, x1: number, y1: number): void {
     const m = RIM * K, ox = Math.round(x0 * K) - m, oy = Math.round(y0 * K) - m, W = Math.round((x1 - x0) * K), H = Math.round((y1 - y0) * K); c.setTransform(1, 0, 0, 1, 0, 0); tiles!.draw(c, K, ox, oy, W, H, 1, Infinity); compose(c, K, 1, ox, oy, W, H, cam.d);
   }
+  /** After the setup, a Monster Entry marker matters only where new Monsters come out of it (17679). */
+  const horde = (s: State): boolean => !!s.opts.variants?.some((x) => /-horde$/.test(x));
   /** Everything over the ground. (ox, oy) is the board's pixel at the top left of the picture, and `Q` pixels a square. */
   function compose(g: G2, Q: number, scale: number, ox: number, oy: number, W: number, H: number, d: number): void {
     const { w, h } = state!.map; edge(g, ox, oy, Q, d);
@@ -199,7 +201,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // Things that lie there, then the pieces from top to bottom of the page, large ones first and the one that acts last.
     g.setTransform(1, 0, 0, 1, 0, 0);
     // What lies in one square stands side by side, and a gravestone behind it: a Strongbox never hides under anything.
-    const dug = graves(units.values(), w), lain = heaps(objs, w, dug);
+    const dug = graves(units.values(), w), lain = heaps(state!.phase === 'setup' || horde(state!) ? objs : objs.filter((x) => x.kind !== 'entry'), w, dug);
     for (const [x, y] of dug) { const by = lain.some((l) => l.x === Math.floor(x) && l.y === Math.floor(y)); drawGrave(g, (x - (by ? 0.2 : 0)) * Q - ox, (y - (by ? 0.17 : 0)) * Q - oy, Q * (by ? 0.86 : 1)); }
     for (const l of lain) { const X = (l.x + 0.5 + l.dx) * Q - ox, Y = (l.y + 0.5 + l.dy) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * l.size; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);

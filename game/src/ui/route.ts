@@ -4,7 +4,9 @@
 import { computed, signal } from '@preact/signals';
 
 export interface Route { name: string; arg: string }
-interface Step { r: Route; /** An open sheet, and what closes it. */ close?: () => void; id?: number }
+/** The line that a reader was at: so many blocks behind the anchor `id` (or from the top of the page), and so far down in that block, which was `h` high. */
+export interface Place { id: string; k: number; y: number; h: number }
+interface Step { r: Route; /** An open sheet, and what closes it. */ close?: () => void; id?: number; /** Where the reader stood when something else was opened. */ at?: Place }
 
 export const parse = (hash: string): Route => {
   const t = decodeURIComponent(hash.replace(/^#\/?/, '')), i = t.indexOf('/');
@@ -47,7 +49,7 @@ if (web) {
     if (skip > 0) { skip--; note('replaceState'); return; }
     const d = (e.state as { d?: number } | null)?.d;
     // An address typed by hand arrives without a depth: it is a new screen on top.
-    if (typeof d !== 'number') { steps.value = [...steps.peek().filter((s) => !s.close), { r: parse(location.hash) }]; note('replaceState'); return; }
+    if (typeof d !== 'number') { steps.value = [...marked(steps.peek().filter((s) => !s.close)), { r: parse(location.hash) }]; note('replaceState'); return; }
     if (d < depth()) trim(d + 1);
     else if (d > depth()) { skip++; history.go(depth() - d); }
   });
@@ -59,21 +61,29 @@ function trim(n: number): void {
   for (const s of gone.reverse()) s.close?.();
 }
 
-/** Opens a screen. Going to the screen just left goes back to it, so that steps do not pile up. */
+/** The screen that holds a long text says here where its reader stands. */
+export const reading: { place: (() => Place | undefined) | null } = { place: null };
+/** The steps, with the reader's place noted in the newest. */
+const marked = (l: Step[]): Step[] => { const s = l[l.length - 1], at = reading.place?.(); return at && !s.close ? [...l.slice(0, -1), { ...s, at }] : l; };
+/** Where the reader stood when this screen was left. */
+export const place = (): Place | undefined => { const l = steps.peek(); let i = l.length - 1; while (i > 0 && l[i].close) i--; return l[i].at; };
+
+/** Opens a screen. Going to the screen just left goes back to it, so that steps do not pile up. A link in the book always adds a step, since Back has to return to the line where it stood. */
 export function go(name: string, arg = ''): void {
   closeAll();
   const now = steps.peek(), top = route.peek();
-  if (top.name === name && top.arg === arg) return;
+  const link = name === 'codex' && arg !== '';
+  if (top.name === name && top.arg === arg && !link) return;
   if (name === 'title') return home();
   const under = now[now.length - 2]?.r;
-  if (under && under.name === name && under.arg === arg) return back();
-  steps.value = [...now, { r: { name, arg } }];
+  if (!link && under && under.name === name && under.arg === arg) return back();
+  steps.value = [...marked(now), { r: { name, arg } }];
   add();
 }
 /** Changes the address of this screen without a new step: a turned page, a changed filter. */
 export function turn(arg: string): void {
   const now = steps.peek(), i = now.length - 1;
-  steps.value = [...now.slice(0, i), { ...now[i], r: { name: now[i].r.name, arg } }];
+  steps.value = [...now.slice(0, i), { ...now[i], r: { name: now[i].r.name, arg }, at: undefined }];
   if (mirrored) note('replaceState');
 }
 export function back(): void {

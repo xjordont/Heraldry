@@ -76,6 +76,10 @@ export interface Preview {
   path?: PathInfo;
   /** Chance that a Casting Check or other Check passes, from 0 to 1. */
   check?: number;
+  /** Of a Sorcery, which takes effect whatever its Check shows: the HP that its Blood Price costs, the chance to pay it, and the chance of a backlash. */
+  blood?: { n: number; p: number; back: number };
+  /** Who has to pass a Check against it: which, the chance to fail it, and whether they are Immune to what a failure brings. A Monster fails without a roll. */
+  tests?: { u: Uid; ab: string; fail: number; immune?: true }[];
   /** Plain warnings: friendly fire, provokes, loses Hidden, cannot pay for a Reaction. */
   notes: string[];
   /** Reactions that each side could still declare. */

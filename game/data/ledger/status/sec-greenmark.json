@@ -20,7 +20,7 @@
  },
  {
   "id": "sec.greenmark.lost-hunters-secure-cache",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.lost-hunters-secure-cache (11203)",
    "sec.greenmark.lost-hunters-secure-cache (11207)",
@@ -28,7 +28,9 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "R-233. Looting without the procedure springs the Snare and then gives the contents.",
-  "note": "Corrected (placed-d2): the DEX Check against the Snare (11207) is a Terrain Check, and no Interact Check (529, R-333)."
+  "note": "Corrected (placed-d2): the DEX Check against the Snare (11207) is a Terrain Check, and no Interact Check (529, R-333).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "85e47f869b518c9c"
  },
  {
   "id": "sec.greenmark.sunpetal-bloom",
@@ -288,7 +290,7 @@
  },
  {
   "id": "sec.greenmark.ancient-tree-of-wisdom",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.ancient-tree-of-wisdom (11287)",
    "sec.greenmark.ancient-tree-of-wisdom (11289)",
@@ -296,7 +298,9 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "One Reward across all parties (11193).",
-  "note": "Corrected (placed-d2): the DEX Check against the roots (11289) is a Terrain Check, and no Interact Check (529, R-333)."
+  "note": "Corrected (placed-d2): the DEX Check against the roots (11289) is a Terrain Check, and no Interact Check (529, R-333).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "80a9238e13e60b4a"
  },
  {
   "id": "sec.greenmark.blighted-effigy",

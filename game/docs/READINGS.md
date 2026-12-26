@@ -823,7 +823,7 @@
 | D-817 | 11674-11676 | What if the map has no suitable building, and what is a scenario-specific Monster? | A 4" x 4" ruin with a 2" x 2" study is built at the marker; a Core Scenario Monster that no Random Monster Table lists. |
 | D-818 | 11693 | How near is 'near the centre', and what ground is the 'water feature'? | Within 3" of the centre; the Oasis is Shallow Water. |
 | D-819 | 11698 | When is the Giant Scorpion "lured away" from the Nest? | While it is more than 3" from the Nest (as "near" in R-23). |
-| D-820 | 11706 | Where does the plate go when no map has an archway, who knows of a spotted hazard, and can it be neutralized after it has triggered? | On ruin or tomb ground where there is any; spotting counts for everybody; it can still be neutralized. |
+| D-820 | 11706 | Where does the plate go when no map has an archway, who knows of a spotted hazard, and can it be neutralized after it has triggered? | On ground that can be stood on, in a doorway, or in the gap in the wall of a ruin or tomb; on open ground where the map has neither; spotting counts for everybody; it can still be neutralized. |
 | D-821 | 11715 | Does every successful attempt at the Monolith pay? | Yes, under the printed limits of once per Hero and three in all. |
 | D-822 | 11717 | Is a natural 1 also a normal failure? | Yes: the Hero loses 1 AP and suffers 1d6 fire damage. |
 | D-823 | 11724 | What is 'in sand', and how long does the Veil's Hide distance last? | Terrain marked sand or dune; until the bearer's next activation begins. |

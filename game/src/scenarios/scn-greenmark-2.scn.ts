@@ -44,6 +44,8 @@ function edges(s: State, u: Unit): { id: string; label: string; sq: Sq; d: numbe
 
 /* ------------------------------------------------------------- the Webbed Sections */
 
+/** Cut free of a web (12289). */
+const CUT = [{ op: 'uncond' as const, to: 'tgt', c: 'immobilized' as const }, { op: 'place' as const, who: 'tgt', where: "fn('gm4Out', $sq, tgt)" }];
 const webCells = (s: State, id: string): Sq[] => s.map.features.find((f) => f.id === id)?.cells ?? [];
 const footprintOf = (s: State, u: Unit, q: Sq): Sq[] => { const n = Math.max(1, u.sz), w = s.map.w; return Array.from({ length: n * n }, (_, i) => q + (i % n) + ((i / n) | 0) * w); };
 
@@ -322,7 +324,8 @@ export default {
       name: 'Webbed',
       acts: [{
         id: 'free', name: 'Cut free', cost: { ap: 1 }, for: 'any', interact: true, harmful: false, if: 'tgt.immobilized && (same(self, tgt) || ally(self, tgt))',
-        do: [{ op: 'check', who: 'self', ab: ['STR', 'DEX'], terrain: true, pass: [{ op: 'uncond', to: 'tgt', c: 'immobilized' }, { op: 'place', who: 'tgt', where: "fn('gm4Out', $sq, tgt)" }] }],
+        // An Interact Check (12289), so that what helps those helps here (2181, 2651). A Monster makes none, and passes what ground of the scenario requires (529, R-333).
+        do: [{ op: 'check', who: 'self', if: '!self.monster', ab: ['STR', 'DEX'], pass: CUT }, ...CUT.map((o) => ({ ...o, if: 'self.monster' }))],
       }],
       on: [{ at: 'condEnded', if: "cname == 'immobilized'", do: [{ op: 'revoke', to: 'self', rule: WEBBED }] }],
     },

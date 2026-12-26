@@ -47,6 +47,12 @@ describe('what is played next', () => {
     expect(next(c, [lost[0], won[1]], db)).toBeNull();
     expect(next(c, lost, db)).toEqual(next(c, lost, db));
   });
+  it('sends whoever goes from step to step where every strong party has failed, and nobody where the steps are not written down', () => {
+    const lost = (id: string, n: number): Row[] => Array.from({ length: n }, (_, k) => row(id, k, k < 2 ? 'plain' : 'strong', -1)), id = 'scn.sun-drowned-2/pve/1';
+    expect(next(cell(id), lost(id, 241), db)?.hands[0].bot).not.toBe('seeker');
+    expect(next(cell(id), lost(id, 242), db)).toMatchObject({ how: 'strong', hands: [{ bot: 'seeker' }] });
+    expect([next(cell(id), lost(id, 482), db), next(cell(PVE), lost(PVE, 242), db)]).toEqual([null, null]);
+  });
   it('plays a broken battle again under its own name', () => { expect(next(cell(PVE), [row(PVE, 0, 'plain', 0, { ok: false })], db)?.id).toBe(`${PVE}#0`); });
 });
 

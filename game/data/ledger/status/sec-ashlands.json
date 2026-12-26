@@ -230,7 +230,7 @@
  },
  {
   "id": "sec.ashlands.rigged-pedestal",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.rigged-pedestal (11392): a passed DEX Check takes the Gemstone, 5 x the unit, without gas",
    "sec.ashlands.rigged-pedestal (11393): a failure still gets the Gemstone, and each Hero in the Aura 2\" must pass a STR Check or be Immobilized",
@@ -242,7 +242,9 @@
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Gemstone is paid as Coins whether the gas is released or not.",
-  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391). Corrected (placed-d2): the STR Check against the gas (11393) is a Terrain Check, and no Interact Check (529, R-333)."
+  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391). Corrected (placed-d2): the STR Check against the gas (11393) is a Terrain Check, and no Interact Check (529, R-333).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "faa145f81ff43ab6"
  },
  {
   "id": "sec.ashlands.illusory-treasure-pile",

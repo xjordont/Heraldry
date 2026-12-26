@@ -46,6 +46,8 @@ export interface Mover extends Ease {
   noDanger: boolean;
   /** Makes no Check for Slippery Terrain: already made this activation (915), or ignored (2920, 7743). */
   noSlip: boolean;
+  /** `noSlip` only because the Check of this activation is made: a fall on Slippery Terrain still Slides them (915), so a failed Jump stops before it. */
+  slid?: boolean;
   /** Succeeds on every Terrain Check: any Monster (529, 7703). */
   noCheck: boolean;
   /** Never enters a hazard. A preference, not a rule: try a route with it first, then without (7698). */
@@ -953,6 +955,7 @@ export function provokes(g: Grid, m: Mover, v: PathCheck, threats: readonly Thre
 }
 /**
  * Where a failed Jump leaves the combatant (1405): the last legal point before the gap, obstacle, hazard, or landing point, and how far below the takeoff it is.
+ * Slippery Terrain tests whoever enters it, so it is a hazard too, unless they ignore it (R-331, R-334).
  * Ground lower than both the takeoff and the landing point is the gap itself, whether or not it has a floor to stand on (13050).
  * The combatant falls Prone there, and movement ends. `fall` above 0 means that Falling is resolved over that distance as well.
  */
@@ -960,7 +963,7 @@ export function jumpFail(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq): { sq: Sq;
   const { w, h } = g; const d = dirOf(w, from, to); const n = bandsFlat(w, from, 1, to, 1); const z = level(g, from, m.sz); const gap = Math.min(z, level(g, to, m.sz)); let at = from; let good = from;
   for (let i = 1; i < n; i++) {
     at = stepSq(w, h, at, m.sz, d);
-    if (!fits(g, at, m.sz) || level(g, at, m.sz) > z || level(g, at, m.sz) < gap || cellsOf(w, at, m.sz).some((c) => g.tags[c] & TAG.dangerous || m.hot.includes(c) || m.brink.includes(c)) || crowd(g, o, m, at, z, z + m.jumpRise) & (SHUT | MARK)) break;
+    if (!fits(g, at, m.sz) || level(g, at, m.sz) > z || level(g, at, m.sz) < gap || cellsOf(w, at, m.sz).some((c) => g.tags[c] & TAG.dangerous || m.hot.includes(c) || m.brink.includes(c) || (!m.noSlip || m.slid) && slipSq(g, c, m)) || crowd(g, o, m, at, z, z + m.jumpRise) & (SHUT | MARK)) break;
     if (isFree(w, o, at, m.sz, m.u)) good = at;
   }
   return { sq: good, fall: Math.max(0, z - level(g, good, m.sz)) };

@@ -69,8 +69,9 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       b.setInsets(port.inset.peek());
       if (q.lost) {
         // What has just been chosen, and not the one who acts: the map does not move as long as that can be seen.
-        const i = port.inset.peek(), mine = [...(q.units ?? []).slice(1).flatMap((u) => cells(u)), ...(q.squares ?? [])];
-        if (mine.length && !mine.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && y > 0 && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); }
+        const i = port.inset.peek(), mine = [...(q.units ?? []).slice(1).flatMap((u) => cells(u)), ...(q.squares ?? [])], both = (q.units?.length ?? 0) > 1 ? [...mine, ...cells(q.units![0])] : mine;
+        // A target, and whoever strikes at it, stand clear of the letters at the upper edge, with the names over their heads.
+        if (mine.length && !both.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && (both === mine ? y > 0 : r.y > i.top + RULE + 8) && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); }
         return;
       }
       if (b.camera.taken) { given = true; b.follow(true); }

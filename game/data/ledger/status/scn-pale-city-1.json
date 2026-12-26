@@ -140,15 +140,15 @@
   },
   {
     "id": "scn.pale-city-2.slippery-ground",
-    "status": "audited",
-    "tests": [
+    "status": "audited", "auditedBy": "placed-e3", "auditedHash": "b87a00a4f7acdea5",
+    "tests": ["tests/scenario/audit-placed-e3.test.ts#scn.pale-city-2.slippery-ground (13520): a Jump that lands", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", 
       "scn.pale-city-2.slippery-ground (13520)",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.slippery-ground (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.slippery-ground (13",
+      "tests/scenario/audit-placed-e2.test.ts#scn.pale-city-2.slippery-ground (13520, 913, 1405, R-331)"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13520: each step of a Move onto outdoor Slippery Terrain counts as entering it. A Shift keeps the check of 913.",
-    "auditedBy": "audit-scn-pale-city-1",
-    "auditedHash": "b87a00a4f7acdea5"
+    "note": "Corrected (placed-d3): a failed Jump stops before the exposed icy ground, as before all Slippery Terrain (1405, R-331). Audited (placed-e3): a Jump onto the ice makes this Check, and a Jump or a flight over it does not."
   },
   {
     "id": "scn.pale-city-2.looting-a-reagent-chest",

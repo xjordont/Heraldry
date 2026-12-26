@@ -651,10 +651,14 @@ describe('2.9 Terrain', () => {
     expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [5, 2]]);
   });
   it('rule.2-9-5 (915, 1405): a failed Jump slides the way of the Jump, and not the way from the start of the Move', () => {
-    // 2" east on dry ground, and then a Jump 3" south that fails. The last legal point before the landing is row 2, on ice: 2" south of it is row 4.
-    const t = field([], { A: friend(1, 0, { ap: 3, spd: 8 }) }, { paint: [ice(box(0, 2, 12, 5))] }).start('A').dice([20, 3]);
+    // 2" east onto ice, where the DEX Check succeeds, and then a Jump 3" south that fails at the takeoff, because ice comes next. 2" south of it is row 2, and 2" east would be column 5.
+    const t = field([], { A: friend(1, 0, { ap: 3, spd: 8 }) }, { paint: [ice(box(3, 0, 9, 7))] }).start('A').dice([20, 15], [20, 3]);
     path(t, [2, 0, 'w'], [3, 0, 'w'], [3, 3, 'j']);
-    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [3, 4]]);
+    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [3, 2]]);
+    // 1405: "place them at the last legal point before the gap, obstacle, hazard, or landing point". Ice from row 2 on tests whoever enters it, so it is a hazard (R-331): they lie on dry ground in row 1, and do not Slide.
+    const dry = field([], { A: friend(1, 0, { ap: 3, spd: 8 }) }, { paint: [ice(box(0, 2, 12, 5))] }).start('A').dice([20, 3]);
+    path(dry, [2, 0, 'w'], [3, 0, 'w'], [3, 3, 'j']);
+    expect([dry.left, has(dry, 'A', 'prone'), at(dry, 'A')]).toEqual([0, true, [3, 1]]);
   });
   it('rule.2-9-5 (913, 1409): a Jump over ice takes the Check of the Jump alone, and one that lands on ice takes both', () => {
     const over = path(field([], { A: friend(2, 0, { ap: 3 }) }, { paint: [ice([[3, 0]])] }).start('A').dice([20, 15]), [4, 0, 'j']);

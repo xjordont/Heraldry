@@ -28,9 +28,9 @@ export const list = (a: string[], and = 'and'): string => (a.length < 2 ? a[0] ?
 /** The square nearest to the middle of an area. */
 const middle = (cells: readonly Sq[], w: number): Sq => { const n = Math.max(1, cells.length), x = cells.reduce((a, q) => a + (q % w), 0) / n, y = cells.reduce((a, q) => a + Math.floor(q / w), 0) / n; return [...cells].sort((a, b) => Math.hypot((a % w) - x, Math.floor(a / w) - y) - Math.hypot((b % w) - x, Math.floor(b / w) - y))[0] ?? 0; };
 const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
-/** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies'. */
+/** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies', 'Elemental Loci'. */
 export const plural = (n: string): string => { const x = /^([^:(]+?)(\s*[:(].*| (?:of|in|with) .*)$/.exec(n); return x ? many(x[1]) + x[2] : many(n); };
-const many = (n: string): string => (/sarcophagus$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /folk$/.test(n) ? n : `${n}s`);
+const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /folk$/.test(n) ? n : `${n}s`);
 /** Is this name of a thing a plural? The Battle Plans lie, and the Star Lens, the Royal Sarcophagus, and the Hoard of the Wastes lies. */
 const several = (n: string): boolean => { const head = n.replace(/ (?:of|in|with|for) .*$/, ''); return /s$/.test(head) && !/(?:ss|us|Lens)$/.test(head); };
 /** One thing with its article, or none before a name that belongs to somebody: "the Star Lens", and "Kest's Reliquary". */
@@ -51,7 +51,7 @@ export function crowd(names: readonly string[]): string {
 /** Is the name of a party a plural? The Bramble Knives gain, and the Black Pike Company gains. */
 export const plenty = (party: string): boolean => /(s|\bFew)$/.test(party) && !/'s$/.test(party);
 /** 'the Bramble Knives', and 'Hanged Lily'. */
-const company = (party: string): string => (/^The /.test(party) ? `the ${party.slice(4)}` : plenty(party) || /(Company|Band|Guard)$/.test(party) ? `the ${party}` : party);
+export const company = (party: string): string => (/^The /.test(party) ? `the ${party.slice(4)}` : /'s? /.test(party) ? party : plenty(party) || /(Company|Band|Guard)$/.test(party) ? `the ${party}` : party);
 /** The engine's sentence about a party that gives up, with a verb that goes with its name. */
 export const agree = (t: string): string => t.replace(/^(.+) has given up\b/, (x, n: string) => (plenty(n) ? `${n} have given up` : x));
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
@@ -159,6 +159,18 @@ export class Log {
     const n: Line = { ...last, text: text ? `${last.text} ${text}`.trim() : last.text, sums: x.sum ? [...last.sums, x.sum] : last.sums, ents: [...new Set([...last.ents, ...ents])], strong: last.strong || x.strong };
     this.lines = [...this.lines.slice(0, -1), n];
   }
+  /** What a Critical Hit brings may come only after the attacker has gone on: it still belongs to the line of the attack. False when that is the last line, or too far back. */
+  #after(e: Ev, name: string, text: string, ents: string[]): boolean {
+    const n = this.lines.length;
+    for (let i = n - 1; i >= Math.max(0, n - 6) && this.lines[i].k === 'say'; i--) {
+      const l = this.lines[i];
+      if (!/\*\*Critical Hit\*\*\./.test(l.text) || !l.text.includes(name)) continue;
+      if (i === n - 1) return false;
+      this.lines = this.lines.map((x, k) => (k === i ? { ...l, text: `${l.text} ${text}`, ents: [...new Set([...l.ents, ...ents, ...(e.ent ? [e.ent] : [])])] } : x));
+      return true;
+    }
+    return false;
+  }
   /** A roll that takes the place of an earlier one: the old one stays in the sums, and says that it does not count. */
   #roll(e: Ev, text: string, sum: Sum, ents: (string | undefined)[] = []): void {
     if (this.#again) {
@@ -256,7 +268,7 @@ export class Log {
         return;
       }
       case 'pass': return;
-      case 'ap': if (e.lost && /^blunt Critical/.test(String(e.why))) this.#say(e, `The blunt **Critical Hit** costs ${U} ${e.was - e.now} AP.`, { ents: ['rule.5-3'], fresh: !/Critical Hit/.test(this.lines[this.lines.length - 1]?.text ?? '') }); return;
+      case 'ap': if (e.lost && /^blunt Critical/.test(String(e.why)) && !this.#after(e, U, `The blunt **Critical Hit** costs ${U} ${e.was - e.now} AP.`, [])) this.#say(e, `The blunt **Critical Hit** costs ${U} ${e.was - e.now} AP.`, { ents: ['rule.5-3'], fresh: !/Critical Hit/.test(this.lines[this.lines.length - 1]?.text ?? '') }); return;
       case 'act.start': this.#src = -1; this.#move = null; if (!s.units[e.u!]?.mon) this.#open('act', `Activation ${++this.#act}: ${U}`, { u: e.u }); else if (e.assault !== undefined) this.#say(e, `**Relentless Assault:** ${U} activates again.`, { fresh: true }); return;
       case 'act.end': if (e.ap > 0 && s.units[e.u!]?.apMax && s.units[e.u!].hp > 0 && s.units[e.u!].at === 'in') this.#say(e, `${U} keeps **${e.ap} AP** for Reactions.`, { fresh: true }); this.#src = -1; return;
       case 'action': {
@@ -404,7 +416,7 @@ export class Log {
         // The fall to 0 HP says both already, in one sentence.
         if (e.c === 'knockedOut' && this.#downed === e.u) return;
         if (e.c === 'prone' && this.#downed === e.u) { this.#downed = -1; const l = this.lines[this.lines.length - 1], end = `${U} is **Knocked Out**.`; if (l?.text.endsWith(end)) { this.lines = [...this.lines.slice(0, -1), { ...l, text: `${l.text.slice(0, -1)} and **Prone**.`, ents: [...new Set([...l.ents, 'cond.prone'])] }]; return; } }
-        if (e.c === 'prone' && e.ent === 'rule.5-3') { this.#say(e, `The blunt **Critical Hit** knocks ${U} **Prone**.`, { ents: ['cond.prone'] }); return; }
+        if (e.c === 'prone' && e.ent === 'rule.5-3') { if (!this.#after(e, U, `The blunt **Critical Hit** knocks ${U} **Prone**.`, ['cond.prone'])) this.#say(e, `The blunt **Critical Hit** knocks ${U} **Prone**.`, { ents: ['cond.prone'] }); return; }
         this.#say(e, `${U} becomes **${condName(e.c)}**${e.d ? ` (d${e.d})` : ''}.`, { ents: [`cond.${String(e.c).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] }); return;
       case 'cond.end': if (s.units[e.u!]?.at === 'in' && e.c !== 'knockedOut') { const over = this.#ending && e.why === 'ends'; this.#say(e, `${over ? 'The round ends: ' : ''}${U} is no longer **${condName(e.c)}**.`, over ? { fresh: true } : {}); } return;
       case 'rule': {

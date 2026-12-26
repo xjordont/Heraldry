@@ -4,7 +4,8 @@
 //   node tools/outcomes.ts --name g5 --report                     the table. Exit code 1 while anything is missing
 //   node tools/outcomes.ts --maps [--sheet /tmp/maps36]           every map against the data, at every size, and a contact sheet
 // A cell is a scenario, a mode, and a size. Each is played by the plain player for both sides first (--plain times, default 2), and that alone is the win rate. Then, while an
-// ending has not been seen, by a strong party (a higher Level, coins to spend, a better player), a poor one (Level 1, a player who knows no goals), or one that walks off.
+// ending has not been seen, by a strong party (a higher Level, coins to spend, a better player), a poor one (Level 1, a player who knows no goals), or one that walks off. Where every strong
+// party has failed, one that goes from step to step of the objective takes over (`STEPS`).
 // A finished battle is one line of .cache/outcomes/<name>.jsonl. Battles that broke something are played again by the next run.
 import { fork } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ import * as E from '../src/engine/index.ts';
 import { C } from '../src/engine/content.ts';
 import { actions, check, declare, fallback, moves, path, targets } from '../src/engine/legal.ts';
 import { EXITS } from '../src/engine/move.ts';
-import type { Ask, Decision, Ev, Side, State, StepResult } from '../src/engine/types.ts';
+import type { Ask, Decision, Ev, Obj, Side, State, StepResult, Unit } from '../src/engine/types.ts';
 import { distHalf, grid } from '../src/engine/geom.ts';
 import { flood } from '../src/rival/look.ts';
 import { QUEST } from '../src/rival/quest.ts';
@@ -93,7 +94,7 @@ export function next(c: Cell, all: readonly Row[], db: Db, plain = 2): Plan | nu
   }
   if (no.includes('plain')) return fill('plain', plainHand);
   if (c.mode === 'pvpve') return no.includes('win') ? (strong < 60 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 60 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
-  if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : null;
+  if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : STEPS[c.scenario] && strong < 2 * TRIES ? fill('strong', rich('seeker', [1, 5, 10, 3][strong % 4], 40000)) : null;
   return poor < 4 ? fill('poor', POOR[poor % 2]) : null;
 }
 /** The place of a cell among the 24 of one mode in its climate. */
@@ -132,10 +133,35 @@ export const curious = (id: string): Bot => { const plain = player('scripted', 1
   }
   return plain(s, q, pick);
 }; };
+/** The steps of a scenario that the other players see too late, one after another: where to go, and what to use there. Nothing at all is the way out. */
+const STEPS: Record<string, (s: State, u: Unit) => Obj[]> = {
+  // 13900: three Loci, the Lost Brazier, the Altar of Binding, and out. Whoever is not the bearer goes ahead.
+  'scn.sun-drowned-2': (s, u) => {
+    const b = s.objs.find((o) => o.key === 'brazier');
+    return !b ? s.objs.filter((o) => o.kind === 'locus' && !o.x?.found) : b.gone || s.scen.claimed ? [] : b.held < 0 ? [b] : b.held === u.id ? s.objs.filter((o) => o.key === 'altar') : [];
+  },
+};
+/** It goes from step to step of the objective and fights only when nothing else is left to do. For a scenario without `STEPS` it is the scripted player. */
+export const seeker: Bot = (() => { const plain = player('scripted', 1); return (s, q, pick) => {
+  const steps = STEPS[s.opts.scenario], u = s.units[q.u];
+  if (!steps || q.domain !== 'act' || u.sq < 0 || u.hp <= 0) return plain(s, q, pick);
+  const w = s.map.w, ok = (d: Decision): boolean => check(s, d) === null, bs = actions(s, u.id).filter((b) => !b.no), to = steps(s, u), site = to.length ? to.flatMap((o) => o.cells ?? [o.sq]) : EXITS.of(s, u)?.cells ?? [];
+  for (const id of to.length ? ['stand'] : ['stand', 'leave']) { const b = bs.find((y) => y.id === id); if (!b) continue; const l = id === 'leave' ? targets(s, u.id, id, [], []).squares : [-1]; for (const z of l.slice(0, 6)) { const d = { n: q.n, act: declare(s, u.id, id, z < 0 ? [] : [{ sq: [z] }], []) }; if (ok(d)) return d; } }
+  for (const b of bs) if (b.id.startsWith('interact:') && to.some((o) => o.id === Number(b.id.split(':')[1]))) { const d = { n: q.n, act: declare(s, u.id, b.id, []) }; if (ok(d)) return d; }
+  if (bs.some((b) => b.id === 'move')) {
+    const far = flood(grid(s), site); let z = -1, top = far[u.sq] < 0 ? 1e9 : far[u.sq];
+    moves(s, u.id, 'walk').cost.forEach((c, y) => { if (c > 0 && far[y] >= 0 && far[y] < top) { top = far[y]; z = y; } });
+    const p = z < 0 ? null : path(s, u.id, 'walk', z), d: Decision | null = p && { n: q.n, act: { k: 'move', mode: 'walk', path: p.path } };
+    if (d && ok(d)) return d;
+  }
+  // Beside it with too few AP: the next activation has them all.
+  if (to.length && u.ap < 3 && site.some((z) => distHalf(w, z, 1, u.sq, 1) <= 2)) { const d: Decision = { n: q.n, act: { k: 'end' } }; if (ok(d)) return d; }
+  return plain(s, q, pick);
+}; })();
 /** The same player with more at stake: what a party without a rival fears (`QUEST`) is set for its own decisions alone. */
 const BOLD: Record<string, number> = { flee: 0, coin: 1.6, wound: 1, late: -3 };
 const bold = (b: Bot): Bot => (s, q, pick) => { const was = { ...QUEST }; Object.assign(QUEST, BOLD); try { return b(s, q, pick); } finally { Object.assign(QUEST, was); } };
-const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : player(h.bot, seed); return h.bold ? bold(b) : b; };
+const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : h.bot === 'seeker' ? seeker : player(h.bot, seed); return h.bold ? bold(b) : b; };
 
 /* ------------------------------------------------------------------ battles */
 

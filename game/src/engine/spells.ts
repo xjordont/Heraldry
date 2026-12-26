@@ -36,7 +36,8 @@ MORE.apart = (r: Run, o: As<'each'>) => {
     return 1;
   }
   if (r.st > 1) { take(r.f); return; }
-  g.push('apart', { p: `${r.path}.do`, c: { ...r.c, names: { ...r.c.names } }, l: r.x.l, pts: (take(r.f) as string[])[0].split(',').map(Number), ids: [], i: 0, sid: r.c.src ?? -1, ent: entOf(r), name: name(r) });
+  const ab = /^self\.(STR|DEX|INT|SPI)$/.exec(String(o.share ?? ''))?.[1];
+  g.push('apart', { p: `${r.path}.do`, c: { ...r.c, names: { ...r.c.names, ...(ab ? { shareOf: ab } : {}) } }, l: r.x.l, pts: (take(r.f) as string[])[0].split(',').map(Number), ids: [], i: 0, sid: r.c.src ?? -1, ent: entOf(r), name: name(r) });
   // A die from a Critical Cast belongs to the first of them (8.2).
   if (r.c.names?.critDie && scan(`${r.path}.do`).damaging) delete r.c.names.critDie;
   return 2;

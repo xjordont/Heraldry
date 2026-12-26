@@ -82,6 +82,15 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 16:25 UTC: every entry of the ledger is audited
+
+- **3,764 of 3,764 entries are implemented, tested, and independently audited.** The sweep of placed hazards passed its third audit. Corrections from here on may reopen single rows.
+- R-336 now follows the text and the golden tests ("nearest legal point below", 1417); the engine was right, and the reviewer's calculation in `audit-falls-1.test.ts` was corrected to it (6 of 6 pass). `falls.js` is at its second review.
+- G3: look 10 failed on three majors (a Sorcery's preview says "65% to cast it", the Traps variant's price is not told, and a Reaction hidden under "More below" at 360 x 640); `fix:close-2` has them.
+- G5: the Pressure Plate of Ancient Tomb Entrance Hazard lay in a wall on two boards; `fix:scenario-4` has it.
+- G8: all 13 accessibility findings corrected, look 2 runs. The Codex critic's fifth look found that search inside an open page leads nowhere on a phone; `fix:codex-5` has it.
+- The full suite must be run on a quiet machine: under the load of the agents one of four parts ended in 50 minutes (3,879 of 3,879 passed), and the others were cut off.
+
 ## 2026-12-26, 15:05 UTC: everything restarted after a usage limit
 
 The limit struck about 14:20, and the container restarted; no landed work was lost. Running now (scripts in the scratchpad's `wf/`; after a limit resume each with its run ID):

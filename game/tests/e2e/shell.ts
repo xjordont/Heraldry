@@ -1,5 +1,5 @@
 // The shell in real browsers, from the built file, opened from disk: every screen at every size, then play, reading, and saving by hand and by keyboard.
-// node tests/e2e/shell.ts [chromium firefox webkit] [--file=path/to/heraldry.html]
+// node tests/e2e/shell.ts [chromium firefox webkit] [--file=path/to/heraldry.html] [--only=codex]
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ import { seal, toFile, type Meta } from '../../src/save/codec.ts';
 
 const args = process.argv.slice(2), file = args.find((a) => a.startsWith('--file='))?.slice(7) ?? join(import.meta.dirname, '../../dist/heraldry.html');
 const url = pathToFileURL(file).href, names = args.filter((a): a is BrowserName => (ALL as string[]).includes(a));
+const book = args.includes('--only=codex');
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]] as const;
 const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#codex/8-powers-and-traditions', '#settings', '#campaign', '#campaign/new', '#play', '#skirmish', '#learn', '#muster', '#draft', '#heroes', '#heroes/b/hero.basic.ironscar', '#heroes/make/mini',
   ...['act', 'caster', 'activate', 'react', 'luck', 'order', 'pick', 'units', 'square', 'first', 'crowd', 'over'].map((s) => `#demo/${s}`)];
@@ -154,6 +155,48 @@ async function landing(c: BrowserContext): Promise<void> {
     await p.close();
   }
 }
+/** Back returns to the line that was being read, by the browser's button and by the page's own, after a section number and after a term. */
+async function returning(c: BrowserContext, w: number): Promise<void> {
+  where = `${browser} codex, back at ${w}`;
+  const there = async (p: Page): Promise<void> => { await p.waitForFunction(() => document.querySelector('.codex-text article') && !document.querySelector('.codex-text article[aria-busy]')); await p.waitForTimeout(900); };
+  const top = (p: Page): Promise<number> => p.evaluate(() => Math.round(document.querySelector('.codex-text')!.scrollTop));
+  /** Follows the first link of this kind on the screen, and tells where the text stood. */
+  const follow = async (p: Page, kind: string): Promise<number> => {
+    const at = await top(p), i = await p.evaluate((k) => { const b = document.querySelector('.codex-text')!.getBoundingClientRect(); return [...document.querySelectorAll(`.codex-text a.${k}`)].findIndex((e) => { const r = e.getBoundingClientRect(); return r.top > b.top + 10 && r.bottom < b.bottom - 90; }); }, kind);
+    check(i >= 0, `a link of the kind ${kind} is on the screen`);
+    const from = await p.evaluate(() => location.hash);
+    await p.locator(`.codex-text a.${kind}`).nth(i).click();
+    if (kind === 'term') await p.locator('.slip').getByRole('button', { name: 'Read it in the Codex' }).click();
+    await p.waitForFunction((h) => location.hash !== h, from);
+    await there(p);
+    return at;
+  };
+  const read = async (p: Page, y: number): Promise<void> => { await p.evaluate((n) => { const b = document.querySelector('.codex-text')!; b.dispatchEvent(new WheelEvent('wheel')); b.scrollTop = n; }, y); await p.waitForTimeout(300); };
+  for (const [page, kind, y] of [['27-line-of-sight-and-areas-of-effect', 'ref', 1500], ['greenmark-bestiary', 'term', 2600], ['ogre', 'term', 0]] as const) {
+    const p = await open(c, '#codex');
+    if (y) await p.evaluate((x) => { location.hash = `#codex/${x}`; }, page);
+    // By search, and then on from the place that it opened.
+    else { await p.locator('input[type=search]').first().fill(page); await p.locator('.hits button').first().click(); await p.waitForFunction(() => location.hash.length > 9); }
+    await there(p);
+    await read(p, y || (await top(p)) + 500);
+    if (kind === 'ref' && !(await p.evaluate(() => [...document.querySelectorAll('.codex-text a.ref')].some((e) => { const r = e.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 100; })))) { const d = await p.evaluate(() => { const l = [...document.querySelectorAll('.codex-text a.ref')], e = l[l.length >> 1]; return e.getBoundingClientRect().top - 260; }); await read(p, (await top(p)) + d); }
+    const one = await follow(p, kind), low = await p.evaluate(() => { const b = document.querySelector('.codex-text')!; return b.scrollHeight - b.clientHeight > 300; });
+    // A second step from the middle of the next page, and back over both.
+    let two = -1;
+    if (low && await p.evaluate(() => document.querySelectorAll('.codex-text a.term').length > 3)) { const d = await p.evaluate(() => { const l = document.querySelectorAll('.codex-text a.term'); return l[l.length >> 1].getBoundingClientRect().top - 260; }); await read(p, (await top(p)) + d); two = await follow(p, 'term'); await p.goBack(); await there(p); const z = await top(p); check(Math.abs(z - two) <= 3, `${page}: back to the line of the second page`, [two, z]); }
+    if (kind === 'term') await p.getByRole('button', { name: 'Back' }).first().click(); else await p.goBack();
+    await there(p);
+    const z = await top(p);
+    check(one > 0 && Math.abs(z - one) <= 3, `${page}: back to the line that was being read`, [one, z]);
+    // It lets go as soon as the reader moves on, and a turned page starts at its top.
+    await read(p, z + 200);
+    check(Math.abs((await top(p)) - z - 200) <= 2, `${page}: and the reader can read on`);
+    await p.locator('.codex-text .turns button').last().click();
+    await there(p);
+    check(await top(p) === 0, `${page}: the next page starts at its top`, await top(p));
+    await p.close();
+  }
+}
 /** The Codex on a phone: a name leads to its rules, no mark of the manuscript is left, and a wide figure says that it goes on. */
 async function phoneBook(c: BrowserContext): Promise<void> {
   where = `${browser} codex on a phone`;
@@ -231,14 +274,15 @@ for (browser of names.length ? names : ALL) {
   const b = await launch(browser), t0 = Date.now(), n = good;
   try {
     const ctx = (w: number, h: number): Promise<BrowserContext> => b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, ...(browser === 'firefox' ? {} : { isMobile: w < 900 }), acceptDownloads: true, reducedMotion: 'reduce' });
-    for (const [w, h] of SIZES) { const c = await ctx(w, h); await screens(c, w, h); await c.close(); }
-    for (const run of [battle, reading, phoneBook, saving]) {
+    if (!book) for (const [w, h] of SIZES) { const c = await ctx(w, h); await screens(c, w, h); await c.close(); }
+    const back = (x: BrowserContext): Promise<void> => returning(x, 390);
+    for (const run of book ? [reading, phoneBook, back] : [battle, reading, phoneBook, back, saving]) {
       const c = await ctx(390, 844);
       try { await run(c); } catch (e) { check(false, 'stopped', String((e as Error).message).slice(0, 500)); }
       await c.close();
     }
     const c = await ctx(1440, 900);
-    try { await battle(c); await landing(c); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
+    try { if (!book) await battle(c); await landing(c); await returning(c, 1440); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
     await c.close();
   } finally { await b.close(); }
   console.log(`${browser}: ${good - n} checks held, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

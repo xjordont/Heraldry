@@ -268,8 +268,8 @@
   },
   {
     "id": "rule.2-9-5",
-    "status": "audited",
-    "tests": [
+    "status": "audited", "auditedBy": "placed-e3", "auditedHash": "d1ab676d019d2537",
+    "tests": ["tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)", 
       "rule.2-9-5 (913): the first time in an activation takes one DEX Check, and later squares and Moves take none",
       "rule.2-9-5 (913): the next activation takes a new one",
       "rule.2-9-5 (913, 915): on a failure the mover falls Prone, stops, and slides 2\" the way they were going",
@@ -300,9 +300,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "\"Any legal Slide\" (915) is a Slide of at least one square. A Climb that fails is vertical, so only steps before it in the same Move give a direction (915, 1395). A combatant who is Prone already and fails the Check stops, and does not slide (915).",
-    "note": "Audit, minor: 913 and 915. Fixed: one Check in each activation, whoever's it is, and a mover knocked Prone in the middle of a Move slides the way they were going. Audit, major: 915. Fixed by the auditor: after a failed Climb there is no horizontal direction, a failed Jump slides the way of the Jump, and a fall or a hazard that Knocks somebody Out during a push slides them the way of the push (move() of move.ts, and heading() of unit.ts).",
-    "auditedBy": "auditor rules-2",
-    "auditedHash": "d1ab676d019d2537"
+    "note": "Corrected (placed-d3): the example of a failed Jump now slides from a takeoff on ice, because a failed Jump from dry ground stops before Slippery Terrain (1405, R-331). Audit, minor: 913 and 915. Fixed: one Check in each activation, whoever's it is, and a mover knocked Prone in the middle of a Move slides the way they were going. Audit, major: 915. Fixed by the auditor: after a failed Climb there is no horizontal direction, a failed Jump slides the way of the Jump, and a fall or a hazard that Knocks somebody Out during a push slides them the way of the push (move() of move.ts, and heading() of unit.ts). Audited (placed-e3): the takeoff on ice, the way of the Slide, and wet stone were played out."
   },
   {
     "id": "rule.2-9-6",

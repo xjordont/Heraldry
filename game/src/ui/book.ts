@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import type { CodexBlock, CodexItem, GlossaryTerm } from '../data/gen.ts';
 import { plain } from './inline.ts';
-import { powerOf, rulesOf, termsOf } from './pages.ts';
+import { powerOf, profilesOf, rulesOf, termsOf } from './pages.ts';
 import { loadDb, openDb, type Data, type Db } from '../data/load.ts';
 
 export type Kind =
@@ -129,8 +129,14 @@ export function anchorAt(line: number | undefined): string | undefined {
   return undefined;
 }
 
+let printed: { of: unknown; at: Map<number, string> } | null = null;
+/** The place of a profile that a scenario prints, by its first line. */
+function profileAt(line: number | undefined): string | undefined {
+  if (printed?.of !== codex.value) printed = { of: codex.value, at: new Map([...profilesOf(codex.value)].map(([b, x]) => [b.n, x.id])) };
+  return line ? printed.at.get(line) : undefined;
+}
 /** The place of an entry in the Codex. */
-export const placeOf = (e: Entry): string | undefined => (e.anchor as string | undefined) ?? anchorAt(e.lines?.[0] ?? e.line);
+export const placeOf = (e: Entry): string | undefined => (e.id.startsWith('mon.') ? profileAt(e.lines?.[0]) : undefined) ?? (e.anchor as string | undefined) ?? anchorAt(e.lines?.[0] ?? e.line);
 
 /** Terms that the book explains in a sentence of a section, and not in its glossary: their names, the section, and how the sentence begins. */
 const TOLD: readonly [names: string[], section: string, begins: string][] = [
@@ -155,17 +161,23 @@ function told(section: string, begins: string): Term | undefined {
 }
 
 /** Where a word stands: the head of its column, and the name of its table, list, or section. */
-export interface Around { col?: string; head?: string }
+export interface Around { col?: string; head?: string; /** Its cell names what the line is about. */ own?: boolean; /** The entry whose own words these are. */ name?: string }
 /** Words with more than one meaning: which one, by the sentence and the place. The first that fits is meant. */
 const SENSES: Record<string, readonly [means: string, when: (text: string, at: Around) => boolean][]> = {};
 const inTraits = (at: Around): boolean => /^traits?$/i.test(at.col ?? ''), ofArmour = (t: string, at: Around): boolean => !/weapon/i.test(`${at.head} ${at.col}`) && /\b(armou?rs?|shields?|chest)\b/i.test(`${at.head} ${at.col} ${t}`);
 SENSES.light = [['trait.light', (t, at) => inTraits(at) || /\bweapons?\b|\*\*(Agile|Finesse|Thrown|Trip|Parrying)\b/i.test(t)], ['#2.8.2', () => true]];
 SENSES.trip = [['trait.trip', (t, at) => inTraits(at) || (/\d*d\d+.*\*\*Trip\*\*/.test(t) && !/\*\*Trip\*\* (action|\[)/.test(t))]];
 SENSES.heavy = [['sa.heavy', (t, at) => /special abilit/i.test(at.head ?? '') || /^\*\*Heavy(\.\*\*|:\*\* .*forced movement)/.test(t)], ['trait.heavy', () => true]];
+// 13157: 'use the **Deep Elf** profile' means the Commander's, and not the ancestry.
+SENSES['deep elf'] = [['mon.outpost-commander-deep-elf', (t) => t.includes('**Deep Elf** profile')]];
+// Basic Mode has a Goblin of its own (17585).
+SENSES.goblin = [['mon.basic.goblin', (t) => /\bBasic Mode\b|\*\*(Goblin Horde:|Default Monster Groups)\*\*/.test(t)]];
+SENSES.goblins = SENSES.goblin;
+SENSES['dwarf commander'] = [['mon.outpost-commander-dwarf-commander', () => true]];
 for (const q of ['masterwork', 'silvered', 'cold iron', 'elven', 'sacred', 'palesteel', 'adamantine']) SENSES[q] = [[`qual.a.${q.replace(' ', '-')}`, ofArmour], [`mat.${q.replace(' ', '-')}`, () => true]];
 for (const n of [1, 2, 3, 4, 5]) SENSES[`enchanted +${n}`] = [[`qual.a.enchanted-${n}`, ofArmour], [`qual.w.enchanted-${n}`, () => true]];
 
-const ofEntry = (id: string): Term | undefined => { const e = byId.get(id)?.e; return e && { term: e.name, anchor: placeOf(e), ent: id }; };
+const ofEntry = (id: string): Term | undefined => { const e = byId.get(id)?.e; return e && { term: e.name, anchor: placeOf(e), ent: id, ...(byId.get(id)!.kind === 'monster' ? { bare: true } : {}) }; };
 const senses = new Map<string, Term | undefined>();
 /** What the glossary says about a term as it stands in a sentence, whatever its number, cost, or punctuation. */
 export function findTerm(text: string, sentence = '', at: Around = {}): Term | undefined {
@@ -210,6 +222,30 @@ export function findTerm(text: string, sentence = '', at: Around = {}): Term | u
   const less = (n: number, add = ''): Term | undefined => terms!.get(k.slice(0, -n) + add);
   const bit = terms.get(k) ?? terms.get(`${k}s`) ?? terms.get(k.replace(/ (?:[+-]?\d+|d\d+|[smlh])$/, ''));
   return bit ?? (k.endsWith('ies') ? less(3, 'y') : undefined) ?? (k.endsWith('s') ? less(1) ?? (k.endsWith('es') ? less(2) : undefined) : k.endsWith('ed') ? less(1) ?? less(2) : undefined);
+}
+/** What has a name of its own, and an entry: first of all, if two share the name. */
+const NAMED: readonly Kind[] = ['power', 'item', 'weapon', 'armour', 'shield', 'special', 'talent', 'trait', 'summon', 'companion', 'hireling', 'monster'];
+let owned: { of: unknown; ids: Map<string, string[]> } | null = null;
+/** A bold name that no rule or glossary term explains, such as a potion, a Power, or a Talent. A label at the head of its own lines leads nowhere. */
+export function findName(text: string, sentence = '', at: Around = {}): Term | undefined {
+  if (!db.value || at.own || /:\s*$/.test(text) || sentence.includes(`**${text}**:`)) return undefined;
+  const k = key(text), label = /^\*\*([^*]+)\*\*( \||$|(?<=[.:]\*\*))/.exec(sentence.replace(/^(?:- )?/, ''))?.[1];
+  // What a line, a card, or a Power says about itself. A cell of a table may hold nothing but a name, and means another entry.
+  if (key(at.name ?? '') === k || (label && key(label) === k && !at.col)) return undefined;
+  if (owned?.of !== db.value) {
+    const ids = new Map<string, string[]>();
+    // What one Monster fights with is no entry for others, and the short profiles of Learn to Play and Basic Mode stand behind the Bestiary's.
+    for (const k of NAMED) for (const [id, x] of byId) if (x.kind === k && !(k !== 'monster' && k !== 'summon' && /^(mon|hero)\./.test(id)) && !/^mon\.(basic|learn)\./.test(id)) { const n = key(x.e.name ?? ''); ids.set(n, [...(ids.get(n) ?? []), id]); }
+    for (const [id, x] of byId) if (id.startsWith('clock.')) ids.set(`${key(x.e.name)} clock`, [id]);
+    owned = { of: db.value, ids };
+  }
+  const l = owned.ids.get(k) ?? (k.endsWith('s') ? owned.ids.get(k.slice(0, -1)) : undefined) ?? (/\bPressure Clock\b/.test(sentence) ? owned.ids.get(`${k} clock`) : undefined);
+  const id = l?.[0], t = id ? ofEntry(id) : undefined;
+  // The people and beasts of a Secondary Objective have no place but the one that speaks of them.
+  if (!t?.anchor || (t.bare && t.anchor.startsWith('climate-'))) return undefined;
+  // 'Makes two **Rapier** attacks during their attack step': the Monster's own, as its entry gives it.
+  if (entry(id)!.kind === 'weapon' && /\bMonster\b|\battack step\b/.test(sentence)) return undefined;
+  return meaning(t) ? t : { ...t, bare: true };
 }
 /** Entries by their names, for bold words in the log. A rule comes last, since an item, a Power, or a Monster of that name is what a battle speaks of, and the Main-Gauche is a weapon first. */
 let named: { of: unknown; ids: Map<string, string> } | null = null;
@@ -269,7 +305,12 @@ export function leads(words: string, ents: readonly string[], sentence = ''): Le
 export function meaning(t: Term): string {
   if (t.def) return t.def;
   const x = t.ent ? entry(t.ent) : undefined;
-  if (x) return ruleOf(x.e);
+  if (x) {
+    // A price list or a stat line has no sentence for a slip.
+    if (['weapon', 'armour', 'monster', 'summon', 'companion', 'hireling'].includes(x.kind) || t.ent!.startsWith('clock.')) return '';
+    if (x.kind === 'power') return textOf(x.e).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)).join('\n\n');
+    return typeof x.e.effect === 'string' && !WORTH.includes(x.kind) ? x.e.effect : ruleOf(x.e);
+  }
   const c = codex.value, i = t.anchor ? c.findIndex((b) => b.t === 'h' && b.id === t.anchor) : -1;
   for (let j = i + 1; i >= 0 && j < Math.min(c.length, i + 4); j++) { const b = c[j]; if (b.t === 'p') return b.x; }
   return '';

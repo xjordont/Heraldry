@@ -1,8 +1,8 @@
 // Rules text as the book sets it. Bold game terms open their glossary entry, wherever they stand.
 import { signal } from '@preact/signals';
-import { createPortal, type ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
-import { db, entry, findSection, findTerm, leads, meaning, placeOf, type Around, type Term } from './book.ts';
+import { createContext, createPortal, type ComponentChildren } from 'preact';
+import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
+import { db, entry, findName, findSection, findTerm, leads, meaning, placeOf, type Around, type Term } from './book.ts';
 import { inline, plain, type Node } from './inline.ts';
 import { Btn, Tag } from './kit.tsx';
 import { closeAll, go, overlay } from './route.ts';
@@ -14,6 +14,8 @@ const ask = (t: Term) => (e: MouseEvent): void => { e.preventDefault(); e.stopPr
 /** Opens a place in the Codex, and leaves any sheet that is in the way. */
 export const openCodex = (anchor: string): void => { asking.value = null; closeAll(); go('codex', anchor.replace(/^#/, '')); };
 
+/** Name of the entry whose own words these are. It is no link there. */
+export const Own = createContext('');
 /** For the log: the entries that its line is about, and what opens a card. Every bold name there leads to its entry. */
 export interface Names { ents: readonly string[]; open: (id: string) => void }
 
@@ -31,7 +33,7 @@ function draw(nodes: Node[], links: boolean, text = '', at?: Around, log?: Names
         const to = x.t?.anchor ?? (x.ent ? placeOf(entry(x.ent)!.e) : undefined) ?? '', open = x.ent ? (e: MouseEvent): void => { e.preventDefault(); e.stopPropagation(); log.open(x.ent!); } : x.t?.bare && x.t.anchor ? (e: MouseEvent): void => { e.preventDefault(); openCodex(x.t!.anchor!); } : x.t && ask(x.t);
         return open ? <a key={`${i}.${k}`} class={x.t?.bare ? 'ref' : 'term'} href={`#/codex/${to}`} aria-haspopup={x.t?.bare ? undefined : 'dialog'} draggable={false} onClick={open}>{x.words}</a> : <strong key={`${i}.${k}`}>{x.words}</strong>;
       });
-      const t = findTerm(words, text, at);
+      const t = findTerm(words, text, at) ?? findName(words, text, at);
       if (t?.bare && t.anchor) return <a key={i} class="ref" href={`#/codex/${t.anchor}`} onClick={(e) => { e.preventDefault(); openCodex(t.anchor!); }}>{words}</a>;
       if (t) return <a key={i} class="term" href={`#/codex/${t.anchor ?? ''}`} aria-haspopup="dialog" draggable={false} onClick={ask(t)}>{draw(n.c, false)}</a>;
     }
@@ -39,7 +41,7 @@ function draw(nodes: Node[], links: boolean, text = '', at?: Around, log?: Names
   });
 }
 /** One run of text. `links={false}` inside anything that is itself a button. */
-export function Rich({ text, links = true, at, log }: { text: string; links?: boolean; /** Where it stands, for words with two meanings. */ at?: Around; log?: Names }) { void db.value; return <>{draw(inline(text), links, text, at, log)}</>; }
+export function Rich({ text, links = true, at, log }: { text: string; links?: boolean; /** Where it stands, for words with two meanings. */ at?: Around; log?: Names }) { void db.value; const name = useContext(Own); return <>{draw(inline(text), links, text, name ? { ...at, name } : at, log)}</>; }
 
 /** 'What does this mean?' A slip of paper beside the word. */
 export function TermSlip() {
@@ -66,7 +68,7 @@ export function TermSlip() {
     <div class="slip" ref={ref} role="dialog" aria-label={t.term} tabIndex={-1}>
       {kind && <Tag>{kind}</Tag>}
       <h2>{t.term}</h2>
-      {text.split('\n\n').map((p, i) => <p key={i}><Rich text={p.replace(/^\|.*\|$/gm, '')} /></p>)}
+      <Own.Provider value={t.term}>{text.split('\n\n').map((p, i) => <p key={i}><Rich text={p.replace(/^\|.*\|$/gm, '')} /></p>)}</Own.Provider>
       <div class="slip-foot">
         {t.anchor && <Btn kind="line" small onClick={() => openCodex(t.anchor!)}>Read it in the Codex</Btn>}
         <Btn kind="plain" small onClick={() => { asking.value = null; }}>Close</Btn>

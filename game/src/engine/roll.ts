@@ -208,7 +208,7 @@ export function tally(r: Rolled): void {
 export function terms(roll: string, type: DmgType, c: ECtx): { base: Term[]; flat: Flat[] } {
   const e = dice(roll), base: Term[] = [], flat: Flat[] = [];
   for (const d of e.dice) { const n = Math.max(0, Number(d.n(c))); if (n) base.push({ n, sides: Number(d.sides(c)), type }); }
-  for (const f of e.flat) { const n = Number(f.f(c)) * f.sign, ab = /^(STR|DEX|INT|SPI)$/i.exec(f.raw)?.[1].toUpperCase(); if (n) flat.push({ n, type, ...(ab ? { why: ab } : {}) }); }
+  for (const f of e.flat) { const n = Number(f.f(c)) * f.sign, ab = /^(STR|DEX|INT|SPI)$/i.exec(f.raw)?.[1].toUpperCase(); if (n) flat.push({ n, type, ...(ab ? { why: ab } : f.raw === "n('share')" && c.names?.shareOf ? { why: `share of ${c.names.shareOf}` } : {}) }); }
   return { base, flat };
 }
 

@@ -233,7 +233,7 @@
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.the-lodestone-anomaly (11531)",
    "sec.undermarches.the-lodestone-anomaly (11533, 11534)",
@@ -243,11 +243,14 @@
    "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly",
    "tests/scenario/audit-placed-e1.test.ts#sec.undermarches.the-lodestone-anomaly (11531, 955, 961): whoever",
    "tests/scenario/audit-placed-e1.test.ts#sec.undermarches.the-lodestone-anomaly (11531, 955, 961): on a board",
-   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly (11531, 955"
+   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly (11531, 955",
+   "tests/scenario/audit-placed-e2.test.ts#sec.undermarches.the-lodestone-anomaly (11531, 955): a Large"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
-  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334). Corrected (placed-d2): adjacent asks for no more than 1\" of height between them (955, 961), for whoever steps, lands, falls, or is Pushed beside it, at the start of a round, and for the hazard that it is."
+  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334). Corrected (placed-d2): adjacent asks for no more than 1\" of height between them (955, 961), for whoever steps, lands, falls, or is Pushed beside it, at the start of a round, and for the hazard that it is.",
+  "auditedBy": "placed-e2",
+  "auditedHash": "912ee15df3e25852"
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",

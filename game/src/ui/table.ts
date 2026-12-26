@@ -173,6 +173,8 @@ export class Table {
       const v = this.s.view.peek(), n = (o: { u?: Uid }): number => { if (o.u === undefined) return -99; const u = v.units[o.u]; return ability(v, u, 'INT') + ability(v, u, 'SPI') + ability(v, u, 'DEX') / 100; }, top = a.options.filter((o) => !o.no).sort((x, y) => n(y) - n(x))[0];
       if (top && this.s.submit({ n: a.n, pick: [top.id] }, true) === null) return;
     }
+    // Movement that a rule offers where no square is open to it: to stay is the only answer.
+    if (a?.domain === 'path' && a.options.some((o) => o.id === 'no') && this.s.q.askMoves?.(a)?.cost.every((c) => c <= 0) && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // Against nobody it does not matter which party acts first.
     if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.

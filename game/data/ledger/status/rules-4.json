@@ -454,8 +454,8 @@
   },
   {
     "id": "rule.4-4-9",
-    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "bf3c1b7ed913712a",
-    "tests": [
+    "status": "audited", "auditedBy": "placed-e3", "auditedHash": "bf3c1b7ed913712a",
+    "tests": ["tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 911", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump (1405, 5571)", "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)", 
       "rule.4-4-9 (1403): 2\" for each 1\", so that 2 squares cost 4\" and 3 squares 6\" (1411)",
       "rule.4-4-9 (1411): a diagonal square costs 3\"",
       "rule.4-4-9 (1405): a DEX Check of 12 lands at the declared point, and the Move goes on with what is left",
@@ -472,10 +472,13 @@
       "tests/scenario/audit-consistency-e2.test.ts#e2 rule.4-4-9",
       "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9",
       "tests/scenario/audit-consistency-e3.test.ts#e3 rule.4-4-9",
-      "tests/scenario/placed-hazards.test.ts#placed sec.ashlands.the-bell-beneath (11383): a failed"
+      "tests/scenario/placed-hazards.test.ts#placed sec.ashlands.the-bell-beneath (11383): a failed",
+      "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 913, R-331)",
+      "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 2920, 7743, R-334)",
+      "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 915)"
     ],
     "implementedBy": "engine lead",
-    "note": "Corrected (consistency-d2): an area of a Power that harms or tests whoever enters it, and that would harm this combatant now, is a hazard before which a failed Jump ends (1405, R-331). Found by consistency-e2, major, engine and content: a trap that lies on the board as a marker is no hazard, because its trigger belongs to an object (`within`) or answers `moveStep`, and harmOf in content.ts sees only a trigger on `enters` of a zone. A failed Jump over the Pressure Plate of sec.sun-drowned.ancient-tomb-entrance-hazard (11710), a Frost Rune (11582), or the Glyph of Absolute Zero (11665) puts the Hero on the marker, and does not even spring it (1405, R-331). The same holds for the other markers of this kind: 11783, 11906, and 14005. Every other clause was checked and is right. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: three more markers that harm or test whoever comes are no hazard for a failed Jump: the Tension Wire of sec.undermarches.ancient-cave-hazard-swinging-log (11492), the squares beside the Lodestone (11531), and the 3\" round the Buried Bell (11383). Their triggers answer moveStep, which harmOf in content.ts does not see (1405, R-331). The eight markers of consistency-d3 were played out and are right. Every other clause was checked and is right. Corrected (placed-d1): a failed Jump stops before every placed hazard, whatever its trigger waits for."
+    "note": "Corrected (consistency-d2): an area of a Power that harms or tests whoever enters it, and that would harm this combatant now, is a hazard before which a failed Jump ends (1405, R-331). Found by consistency-e2, major, engine and content: a trap that lies on the board as a marker is no hazard, because its trigger belongs to an object (`within`) or answers `moveStep`, and harmOf in content.ts sees only a trigger on `enters` of a zone. A failed Jump over the Pressure Plate of sec.sun-drowned.ancient-tomb-entrance-hazard (11710), a Frost Rune (11582), or the Glyph of Absolute Zero (11665) puts the Hero on the marker, and does not even spring it (1405, R-331). The same holds for the other markers of this kind: 11783, 11906, and 14005. Every other clause was checked and is right. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: three more markers that harm or test whoever comes are no hazard for a failed Jump: the Tension Wire of sec.undermarches.ancient-cave-hazard-swinging-log (11492), the squares beside the Lodestone (11531), and the 3\" round the Buried Bell (11383). Their triggers answer moveStep, which harmOf in content.ts does not see (1405, R-331). The eight markers of consistency-d3 were played out and are right. Every other clause was checked and is right. Corrected (placed-d1): a failed Jump stops before every placed hazard, whatever its trigger waits for. Corrected (placed-d3): Slippery Terrain is such a hazard too, for whoever does not ignore it (913, R-331, R-334). Audited (placed-e3): checked on every icy board of the game, on diagonals, for a Large jumper, and for the ice of a Power."
   },
   {
     "id": "rule.4-4-10",

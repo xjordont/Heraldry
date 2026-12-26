@@ -1,7 +1,9 @@
 [
  {
   "id": "sec.sun-drowned.sudden-sand-geyser-eruption",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "cd069f0f617aac44",
+  "status": "audited",
+  "auditedBy": "placed-e1",
+  "auditedHash": "cd069f0f617aac44",
   "tests": [
    "sec.sun-drowned.sudden-sand-geyser-eruption (11687)",
    "sec.sun-drowned.sudden-sand-geyser-eruption (11690)",
@@ -44,8 +46,8 @@
  },
  {
   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e55397407bd235ba",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e3", "auditedHash": "e55397407bd235ba",
+  "tests": ["tests/scenario/audit-placed-e3.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, 1409)", 
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710): any combatant sets it off",
@@ -54,11 +56,12 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11708, 11709, second audit): nobody neutralizes what i",
    "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.ancient-tomb-entrance-hazard",
    "tests/scenario/audit-consistency-e3.test.ts#e3 sec.sun-drowned.ancient-tomb-entrance-hazard",
-   "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.ancient-tomb-entrance-hazard"
+   "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.ancient-tomb-entrance-hazard",
+   "tests/scenario/scenario-fix-4.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11706)"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "ruling": "No map prints an archway: it goes on ruin or tomb ground where there is any.",
-  "note": "Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327)."
+  "ruling": "The archway is an entrance that can be walked through: a doorway, or the gap in the wall of a ruin or tomb. On a map with neither, the plate goes on open ground (D-820).",
+  "note": "Corrected (scenario-fix-4): on the boards of scn.sun-drowned-2 and scn.sun-drowned-5 the plate lay inside a solid wall, where nobody could step on it, and on that of scn.sun-drowned-3 it did not lie in a doorway of the tomb. It lies in the entrance now (11706). For another auditor. Earlier: Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327). Audited (placed-e3): a Jump over it leaves it, a Jump onto it springs it, and a Large Monster springs it with one square."
  },
  {
   "id": "sec.sun-drowned.sunstone-monoliths-blessing-curse",
@@ -104,8 +107,11 @@
  },
  {
   "id": "sec.sun-drowned.constrictor-ambush",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e7e2da8a5ab8d782",
-  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.constrictor", 
+  "status": "audited",
+  "auditedBy": "placed-e1",
+  "auditedHash": "e7e2da8a5ab8d782",
+  "tests": [
+   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.constrictor",
    "sec.sun-drowned.constrictor-ambush (11732)",
    "sec.sun-drowned.constrictor-ambush (11734)",
    "sec.sun-drowned.constrictor-ambush (11734, 11733)",
@@ -122,18 +128,21 @@
  },
  {
   "id": "sec.sun-drowned.collapsing-dune-hazard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.collapsing-dune-hazard (11738)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738): everybody on the dune makes the Check",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738, second audit): an Explosion of nobody br",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738, second audit): the Slide goes away from ",
    "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.collapsing-dune-hazard",
-   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738)"
+   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738)",
+   "tests/scenario/audit-placed-e2.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738): a Monster that ends"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "The biggest dune of the board; a board without one gets a 4\" x 4\" dune.",
-  "note": "Corrected by the auditor: whoever brings the dune down defeats whom it kills, and not whoever stands first in the list of those on it. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333). Corrected (placed-d2): whoever hovers above the dune, as with the Potion of Levitation (4289), makes no Check when somebody else brings it down (1325, R-327)."
+  "note": "Corrected by the auditor: whoever brings the dune down defeats whom it kills, and not whoever stands first in the list of those on it. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333). Corrected (placed-d2): whoever hovers above the dune, as with the Potion of Levitation (4289), makes no Check when somebody else brings it down (1325, R-327).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "640280ff2408e215"
  },
  {
   "id": "sec.sun-drowned.nomads-hidden-water-stash",
@@ -170,7 +179,9 @@
  },
  {
   "id": "sec.sun-drowned.scorched-earth-scar",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "fd0fdd0ab0f67ce9",
+  "status": "audited",
+  "auditedBy": "placed-e1",
+  "auditedHash": "fd0fdd0ab0f67ce9",
   "tests": [
    "sec.sun-drowned.scorched-earth-scar (11751)",
    "sec.sun-drowned.scorched-earth-scar (11752, 11753)",
@@ -246,7 +257,9 @@
  },
  {
   "id": "sec.sun-drowned.glyph-of-the-burning-sun",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "44f29722228c361f",
+  "status": "audited",
+  "auditedBy": "placed-e1",
+  "auditedHash": "44f29722228c361f",
   "tests": [
    "sec.sun-drowned.glyph-of-the-burning-sun (11783)",
    "sec.sun-drowned.glyph-of-the-burning-sun (11781, 11782)",
@@ -296,7 +309,7 @@
  },
  {
   "id": "sec.sun-drowned.the-solar-reflector-array",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.the-solar-reflector-array (11796)",
    "sec.sun-drowned.the-solar-reflector-array (11798, 11800)",
@@ -307,6 +320,8 @@
    "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 529): the Check"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected (placed-d2): the Check against the beam (11798) is a Terrain Check, which a Monster passes for half the damage (529, R-333)."
+  "note": "Corrected (placed-d2): the Check against the beam (11798) is a Terrain Check, which a Monster passes for half the damage (529, R-333).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "e740d5923929c1b6"
  }
 ]

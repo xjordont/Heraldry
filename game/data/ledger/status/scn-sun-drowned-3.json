@@ -497,7 +497,7 @@
  },
  {
   "id": "scn.sun-drowned-6.dais-energy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-6.dais-energy (14230): 1d4 fire at the end of an activation on the Dais, unless the Hero resists or is immune",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.dais-energy (14230): not for whoever is Immune, nor when somebody else ends an ",
@@ -505,6 +505,8 @@
    "tests/scenario/placed-hazards.test.ts#placed scn.sun-drowned-6 ("
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected (placed-d2): whoever hovers above the Dais is not on it, and suffers nothing (1325, R-327)."
+  "note": "Corrected (placed-d2): whoever hovers above the Dais is not on it, and suffers nothing (1325, R-327).",
+  "auditedBy": "placed-e2",
+  "auditedHash": "c23b356159c30c84"
  }
 ]

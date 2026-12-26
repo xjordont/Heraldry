@@ -91,7 +91,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (o.through) m.through = true;
   if (o.careful) m.careful = true;
   if (o.found) m.found = o.found;
-  if (u.used['turn:slip']) m.noSlip = true;
+  if (u.used['turn:slip'] && !m.noSlip) m.noSlip = m.slid = true;
   const tethers: Tether[] = [];
   const f = cond(u, 'frightened');
   if (f?.of !== undefined && f.of >= 0) { const x = s.units[f.of]; if (on(x)) tethers.push({ sq: x.sq, sz: x.sz, hold: 'away', when: sees(s, u, x) }); }

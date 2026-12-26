@@ -85,6 +85,8 @@ export const TASKS: Record<string, Record<string, Task>> = {
   'scn.pale-city-4': {
     'Clockwork Guardians defeated': 'Attack each of them until they are at 0 HP. Each drops a Clockwork Core where they fall.',
     'Clockwork Cores extracted': `Beside a Core: Interact [1 AP] to take it. ${OUT}`,
+    // 13657, 13659: between rivals no count speaks of the Cores.
+    '': `Beside a Clockwork Core: Interact [1 AP] to take it. ${OUT}`,
   },
   'scn.pale-city-5': {
     'The Ice Wyrm is defeated': boss('the Ice Wyrm', 'Until then nobody can loot the Central Hoard Pile.'),

@@ -14,7 +14,7 @@ import { climates, T } from '../scenarios/index.ts';
 import type { HeroRecord } from '../engine/api.ts';
 import type { Side } from '../engine/types.ts';
 import { STYLES, type Style } from '../setup/party.ts';
-import { list } from './log.ts';
+import { company, list } from './log.ts';
 import { Page } from './app.tsx';
 import { artFor } from './assets.ts';
 import { Blocks } from './blocks.tsx';
@@ -230,7 +230,7 @@ function HeroRow({ id, on, no, taken, onClick }: { id: string; on: boolean; no?:
   return (
     <li class={cx('hero-row', on && 'on', taken && 'taken')}>
       <button type="button" aria-pressed={on} disabled={!!taken || (no && !on)} onClick={onClick} aria-label={`${e.name}, ${nameOf(e.anc)} ${nameOf(e.cls)}. ${e.role}${taken ? `. Chosen by ${taken}` : ''}`}>
-        <Face of={id} name={e.name} /><span><b>{e.name}</b><small>{nameOf(e.anc)} {nameOf(e.cls)}. {taken ? `With the ${taken}.` : `${e.role}.`}</small></span><i aria-hidden="true">{on && <Lozenge />}</i>
+        <Face of={id} name={e.name} /><span><b>{e.name}</b><small>{nameOf(e.anc)} {nameOf(e.cls)}. {taken ? `With ${company(taken)}.` : `${e.role}.`}</small></span><i aria-hidden="true">{on && <Lozenge />}</i>
       </button>
       <button type="button" class="card-link" onClick={() => show(id)} aria-label={`Card of ${e.name}`}>Card</button>
     </li>
