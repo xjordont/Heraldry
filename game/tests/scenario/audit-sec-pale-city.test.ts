@@ -3,7 +3,7 @@ import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
 import { openSrc } from '../../src/engine/flow.ts';
 import { flag, mods } from '../../src/engine/query.ts';
-import { grid } from '../../src/engine/geom.ts';
+import { grid, losSq } from '../../src/engine/geom.ts';
 import { legal } from '../kit.ts';
 import { filterEvents, viewFor } from '../../src/engine/view.ts';
 import type { Op, Sq } from '../../src/engine/types.ts';
@@ -571,5 +571,49 @@ describe('closer: the statue, the watch, and rewards', () => {
     const w = monsters(t, 'mon.dire-wolf')[0];
     t.set((s) => { s.units[w.id].sq = q[3]; });
     expect(flag(t.s, 'noWeather', w.id)).toBe(false);
+  });
+});
+
+describe('sweep 3: the maze', () => {
+  const wall = (t: Scene, k: number): Sq[] => sites(t)[`w${k}`];
+  const ghosts = (t: Scene): number[] => [0, 1, 2].filter((k) => k !== solidOf(t));
+  /** Before, in, and behind a wall that can be walked through. */
+  const way = (t: Scene, ks: number[]): [Sq, Sq, Sq, boolean, number] => {
+    const g = grid(t.s), ok = (q: Sq): boolean => !g.type[q] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(q));
+    for (const k of ks) { const l = wall(t, k), f = l[1] - l[0] === 1, q = l.find((c) => [1, -1].every((d) => ok(at(t, c, f ? 0 : d, f ? d : 0)))); if (q !== undefined) return [at(t, q, f ? 0 : -1, f ? -1 : 0), q, at(t, q, f ? 0 : 1, f ? 1 : 0), f, k]; }
+    throw new Error('no wall with room on both sides');
+  };
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall and goes on in the next has moved entirely through it`, () => {
+    const t = go(MAZE), [a, q, b] = way(t, ghosts(t));
+    t.put('A2', 0).put('A1', a).start('A1').move(...xy(t, q)).end(); expect(paid(t, MAZE)).toBe(0);
+    t.round().start('A1').move(...xy(t, b)); expect(paid(t, MAZE)).toBe(18);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through gains nobody anything, and does not use the Reward up`, () => {
+    const t = go(MAZE), [a, q, b] = way(t, ghosts(t));
+    t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
+    const m = monsters(t, 'mon.tundra-wolf')[0].id;
+    for (const [f, to] of [[a, q], [q, b]]) t.run((g) => { g.s.units[m].sq = to; g.fire('moveStep', { u: m, e: { trail: [f, to], kind: 'walk' } }); });
+    expect(paid(t, MAZE)).toBe(0);
+    t.set((s) => { s.units[m].at = 'gone'; }).put('A1', a).start('A1').move(...xy(t, q)).move(...xy(t, b));
+    expect(paid(t, MAZE)).toBe(18);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Knocked Out Hero and a Monster are combatants in the footprint, nothing changes in Round 3, and Round 4 changes it again`, () => {
+    const t = go(MAZE), k = solidOf(t), [x, y] = ghosts(t);
+    t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
+    const m = monsters(t, 'mon.tundra-wolf')[0].id;
+    t.set((s) => { const u = s.units[t.id('A2')]; u.sq = wall(t, x)[0]; u.hp = 0; s.units[m].sq = wall(t, y)[0]; s.round = 2; }).fire('roundEnd');
+    expect(solidOf(t)).toBe(k);
+    t.set((s) => { s.units[m].at = 'gone'; }).fire('roundEnd'); expect(solidOf(t)).toBe(y);
+    t.set((s) => { s.round = 3; }).fire('roundEnd'); expect(solidOf(t)).toBe(y);
+    t.set((s) => { s.round = 4; }).fire('roundEnd'); expect(solidOf(t)).toBe(k);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): tied parties leave the choice to Random Determination, and an Area of Effect does not pass an Illusory wall`, () => {
+    const t = go(MAZE, { mode: 'pvpve' }), k = solidOf(t), [a, , b] = way(t, ghosts(t));
+    expect(losSq(grid(t.s), a, b)).toBe(false);
+    t.put('A1', a).put('A2', b).put('B1', 0); const hp = t.u('A2').hp;
+    t.ops('A1', [{ op: 'area', at: 'self', shape: { aura: 2 } }, { op: 'damage', to: 'area', roll: '3', type: 'psychic', ignoreAv: true }] as Op[]);
+    expect(t.u('A2').hp).toBe(hp);
+    t.put('A1', 0).put('A2', 0).free().set((s) => { s.round = 2; }).fire('roundEnd');
+    expect([t.asked.filter((x) => x.title === 'Which Illusory Ice Wall turns solid?').length, solidOf(t) === k]).toEqual([0, false]);
   });
 });

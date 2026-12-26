@@ -118,7 +118,7 @@
  },
  {
   "id": "sec.pale-city.shifting-mirror-maze-illusory-ice-walls",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11612): three walls 4",
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the first party to move a Hero entirely through an Illusory wall gains 3 x the unit; going in and back out is not through",
@@ -128,11 +128,17 @@
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Hero beside a wall learns what it is with an INT Check for 1 AP",
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall cannot be walked into",
    "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): at the start neither view",
-   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Check tells only the party of the Hero"
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Check tells only the party of the Hero",
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall",
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through",
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Knocked Out Hero and a Monster are combatants",
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): tied parties leave the choice"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "In solo and cooperative play the turning wall is chosen by Random Determination. The party that chooses the turning wall knows it afterwards; after a roll neither party does. Whoever walks into the solid wall stops before it, and both parties know it then.",
-  "note": "Corrected by the closer: which wall is solid is hidden now. All three walls carry the same veil and neutral names, the solid one is hidden terrain, its rolls are shown to nobody, and the INT Check tells the party of the Hero alone. Before that, the auditor saw to it that three whole walls stand on every map, and that a teleport never counts as going through one."
+  "note": "Corrected by the closer: which wall is solid is hidden now. All three walls carry the same veil and neutral names, the solid one is hidden terrain, its rolls are shown to nobody, and the INT Check tells the party of the Hero alone. Before that, the auditor saw to it that three whole walls stand on every map, and that a teleport never counts as going through one.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "40658f3153f76232"
  },
  {
   "id": "sec.pale-city.oracles-frozen-scrying-shard",

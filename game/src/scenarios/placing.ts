@@ -40,17 +40,17 @@ export function walkable(s: State): Uint8Array {
   if (!x) { const z = Object.entries(s.map.zones).filter(([k]) => k === 'A' || k === 'B' || k === 's').flatMap(([, c]) => c); walked.set(s.map, (x = flood(s.map, z.length ? z : [0], 1, { climb: true, jump: 2, doors: true }))); }
   return x;
 }
-/** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. */
-export function spots(s: State, c: SpotSpec, but = -1): Sq[] {
+/** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. `terms`: by the printed terms alone, whoever or whatever stands there now. */
+export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
   const g = G2(s), { w, h } = g, n = c.size ?? 1, free = emptyOcc(w, h), walk = walkable(s), out: Sq[] = [];
-  const full = new Set([...placesOf(s, 'objects', but), ...s.units.filter((u) => u.at === 'in').map((u) => u.sq)]);
-  const zone = c.min?.some(([k]) => k === 'zone') ? null : new Set(placesOf(s, 'zone'));
+  const full = new Set(terms ? [] : [...placesOf(s, 'objects', but), ...s.units.filter((u) => u.at === 'in').map((u) => u.sq)]), off = c.off ? new Set(kindCells(s, c.off)) : null;
+  const zone = terms || c.min?.some(([k]) => k === 'zone') ? null : new Set(placesOf(s, 'zone'));
   const on = c.on ? new Set(kindCells(s, c.on)) : null, by = c.by ? new Set(kindCells(s, c.by)) : null;
   const lim = (l: [string, number][] | undefined): [Sq[], number][] => (l ?? []).filter(([k]) => k !== 'edge').map(([k, d]): [Sq[], number] => [placesOf(s, k, but), d * 2]).filter(([p]) => p.length > 0);
   const min = lim(c.min), max = lim(c.max), edgeMin = c.min?.find(([k]) => k === 'edge')?.[1] ?? 0, edgeMax = c.max?.find(([k]) => k === 'edge')?.[1] ?? 1e9;
   for (let q = 0; q < g.n; q++) {
     const cs = n === 1 ? [q] : foot(w, h, q, n);
-    if (!cs || cs.some((x) => full.has(x) || zone?.has(x))) continue;
+    if (!cs || cs.some((x) => full.has(x) || zone?.has(x) || off?.has(x))) continue;
     if (!cs.every((x) => (on ? on.has(x) : canPlace(g, free, x, 1)))) continue;
     if (!cs.some((x) => walk[x] || (on && near4(w, h, x).some((y) => walk[y])))) continue;
     const edge = Math.min(...cs.map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
@@ -62,6 +62,16 @@ export function spots(s: State, c: SpotSpec, but = -1): Sq[] {
     out.push(q);
   }
   return out;
+}
+/**
+ * Where a Monster of this size may stand, in a Group that starts at `at`, by the terms of the Group's place. Null when the start itself breaks them: nothing
+ * better was free, or a rule such as Scout's Vantage has moved the Group. Then only the distance to the start counts.
+ */
+export function groupSpots(s: State, c: SpotSpec, at: Sq, sz: SizeCode): Set<Sq> | null {
+  const { size: _, same, ...x } = c, home = same ? s.map.features.filter((f) => (f.sem?.includes(same) || f.art === same) && f.cells.includes(at)).flatMap((f) => f.cells) : null, inside = home && new Set(home);
+  if (inside && !inside.size) return null;
+  const { w, h } = s.map, of = (n: number): Sq[] => spots(s, { ...x, size: n }, -1, true).filter((q) => !inside || (n === 1 ? [q] : foot(w, h, q, n) ?? []).every((y) => inside.has(y)));
+  return of(1).includes(at) ? new Set(of(Math.max(1, sz))) : null;
 }
 /** The same, giving up one term after another when nothing meets them all: first how far, then how near. */
 export function spotsOrNear(s: State, c: SpotSpec): Sq[] {

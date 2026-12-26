@@ -11,6 +11,7 @@ import { check, choose, draft, dueRolls, finish, roll } from '../../src/setup/cr
 import { printed } from '../../src/setup/heroes.ts';
 import { checkParty, quickHero } from '../../src/setup/party.ts';
 import { decode, encode } from '../../src/save/codec.ts';
+import { armsOf, arsenal, mean } from '../../src/ui/arms.ts';
 
 let db: Db;
 beforeAll(async () => { db = await loadDb(); expect(openEngine(db)).toEqual([]); });
@@ -251,4 +252,18 @@ describe('keeping', () => {
     expect([d.heroes.length, d.parties[0].heroes, R.noteOf(d)]).toEqual([1, ['own.1'], '1 Hero, 1 party']);
     expect(R.pack(r, { party: x.party.id }).heroes.length).toBe(2);
   });
+});
+
+it('shows the averages of the engine for what is held, and for what could be bought', () => {
+  let n = 0;
+  for (const cls of db.classes.all) {
+    const m = R.dealHero(db, picker(cls.name.length * 31), 'x', 1, { cls: cls.id }), h = R.view(db, m).hero!, held = h.items.find((x) => x.slot === 'both' || x.slot === 'main');
+    const s = begin(makePlan(db, { seed: 1, mode: 'pve', size: 1, level: 1, variants: ['auto-setup'], parties: [{ name: 'One', heroes: [h], leader: 0 }] })).state, u = s.units[s.parties[0]!.heroes[0]], real = held && armsOf(s, u.id).filter((x) => x.i === h.items.indexOf(held));
+    if (!held || !real?.length) continue;
+    n++;
+    const l = R.offers(db, h, R.bent(db, m)!.want, 99).filter((o) => o.worn && o.good.it.e.startsWith('wpn.')), of = arsenal(db, h, l.map((o) => o.good.it));
+    expect(of(held, held.slot === 'both'), cls.name).toEqual(real);
+    for (const o of l) expect(mean(of(o.good.it, !!o.both)), `${cls.name}, ${o.good.name}`).toBeGreaterThan(0);
+  }
+  expect(n).toBeGreaterThan(8);
 });

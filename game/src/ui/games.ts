@@ -41,7 +41,11 @@ export async function startGame(w: Wish | Plan): Promise<Battle> {
   openBattle(b);
   return b;
 }
-export async function openSave(m: Meta): Promise<void> {
+/** Who opens a save that is no single battle: the screens of the campaign put themselves here. `inside`: the address names its battle. */
+export const openers: Partial<Record<Meta['kind'], (m: Meta, inside: boolean) => Promise<void>>> = {};
+export async function openSave(m: Meta, inside = false): Promise<void> {
+  const other = openers[m.kind];
+  if (other) return other(m, inside);
   const now = battle();
   if (now?.id === m.id) { openBattle(now); return; }
   await ready();
@@ -56,6 +60,6 @@ export function watchSaves(): void {
   // A battle in the address, after a reload.
   effect(() => {
     const r = route.value, m = saves.value.find((x) => x.id === r.arg);
-    if (r.name === 'battle' && m && !session.value) void openSave(m);
+    if (r.name === 'battle' && m && !session.value) void openSave(m, true);
   });
 }

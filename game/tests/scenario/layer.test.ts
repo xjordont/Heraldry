@@ -910,3 +910,48 @@ describe('10.4 to 10.6: what the sections announce', () => {
     }
   });
 });
+
+describe('where Groups and later Monsters stand', () => {
+  const crowd = (n: number) => () => [{ mon: 'mon.zombie', n }];
+  it('rule.10-6-5 (10.6.5, 13448): `each` gives its terms to the Groups that repeat it, and a numbered instruction is not copied', () => {
+    // Nobody may stand east of the start of their own Group, which is the nearest of the three.
+    const test = (s: State, q: number): boolean => { const w = s.map.w, m = (Object.values(s.scen.starts as number[])).sort((x, y) => Math.hypot((x % w) - (q % w), ((x - q) / w) | 0) - Math.hypot((y % w) - (q % w), ((y - q) / w) | 0))[0]; return q % w <= m % w; };
+    const east = (each: boolean): boolean[] => {
+      define(M, { finalGroups: 3, random: [{ ...(each ? { each: true as const } : {}), spot: { test }, fixed: crowd(6) }], prepare: (a) => { a.s.scen.starts = ['g1', 'g2', 'g3'].map((k) => a.mark(k)); } });
+      const t = scene(M, { mode: 'pve', size: 1 }), w = t.s.map.w;
+      return t.s.groups.filter((g) => g.x?.rnd).map((g, i) => g.units.some((x) => t.s.units[x].sq % w > (t.s.scen.starts as number[])[i] % w));
+    };
+    expect(east(true)).toEqual([false, false, false]);
+    expect(east(false)).toEqual([false, true, true]);
+  });
+  it('7600, 13513: every Monster keeps the terms of its Group, as near to the start as they allow, and without terms or with a start that breaks them 3" is all that counts', () => {
+    const at = (spot?: object): { t: Scene; x: number[]; m: number } => {
+      define(M, { finalGroups: 1, random: [{ at: 'g1', fixed: crowd(6), ...(spot ? { spot: spot as never } : {}) }] });
+      const t = scene(M, { mode: 'pve', size: 1 }), m = t.s.map.marks.g1[0];
+      return { t, m, x: t.s.groups.find((g) => g.x?.rnd)!.units.map((i) => t.s.units[i].sq) };
+    };
+    const { m, x, t } = at(), w = t.s.map.w, col = (q: number): number => q % w;
+    expect(x.some((q) => col(q) > col(m))).toBe(true);
+    const west = at({ test: (_: State, q: number) => col(q) <= col(m) });
+    expect(west.x).toHaveLength(6);
+    expect(west.x.every((q) => col(q) <= col(m))).toBe(true);
+    for (const q of west.x) expect(west.t.gap(q, m)).toBeLessThanOrEqual(6);
+    expect(at({ test: (_: State, q: number) => col(q) > col(m) }).x).toEqual(x);
+  });
+  it('arrive `within: "adj"` (11037, 469, 935): the eight squares beside a Hero, none 2" higher, and with none free the nearest within 2"', () => {
+    const go = (raise: (dx: number, dy: number) => boolean, within: unknown, n = 8): string[] => {
+      define(M, { finalGroups: 0, random: [] });
+      const t = scene(M, { mode: 'pve', size: 1 }).clear(true), w = t.s.map.w, h = t.s.map.h, c = (h >> 1) * w + (w >> 1);
+      t.set((s) => { s.objs = []; const z = s.map.type.map(() => 0); s.map = { ...s.map, features: [], type: [...z], tags: [...z], elev: z.map((_, q) => (raise((q % w) - (c % w), ((q / w) | 0) - ((c / w) | 0)) ? 2 : 0)) } as never; }).put('A1', c);
+      t.ops('A1', [{ op: 'arrive', key: 'z', units: [{ m: 'mon.dire-wolf', n }], at: 'self', within } as never]);
+      return t.s.units.filter((u) => u.key === 'mon.dire-wolf' && u.at === 'in').map((u) => `${(u.sq % w) - (c % w)},${((u.sq / w) | 0) - ((c / w) | 0)}`).sort();
+    };
+    const ring = ['-1,-1', '-1,0', '-1,1', '0,-1', '0,1', '1,-1', '1,0', '1,1'].sort();
+    expect(go(() => false, 1)).toHaveLength(4);
+    expect(go(() => false, 'adj')).toEqual(ring);
+    expect(go((dx) => dx === 1, 'adj', 5)).toEqual(ring.filter((q) => !q.startsWith('1,')));
+    const [q] = go((dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) === 1, 'adj', 1);
+    expect(q).toBeDefined();
+    expect(() => C.addRule('fx.test.adj', 'fx.test.adj', { name: 'x', acts: [{ id: 'a', cost: {}, do: [{ op: 'arrive', units: [{ m: 'mon.zombie' }], at: 'edge:random', within: 'adj' }] }] })).toThrow(/adj/);
+  });
+});

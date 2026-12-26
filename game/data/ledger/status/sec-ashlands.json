@@ -69,7 +69,7 @@
  },
  {
   "id": "sec.ashlands.prophetic-mural-fragment",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.prophetic-mural-fragment (11341): an INT Check for 1 AP; a failure gives nothing, and a success pays 1 x the unit once",
    "sec.ashlands.prophetic-mural-fragment (11342): an ally farther than 3\" from the Hero is not covered",
@@ -80,11 +80,14 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Special Ability is turned as well",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Push at the Hero has to go to another, the Hero stays where they are, and a second Push is not asked about",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Trip at an ally within 3\" with nobody else to choose is lost, and its AP is spent",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): an ally who Pushes the Hero is no enemy, and nobody is asked"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): an ally who Pushes the Hero is no enemy, and nobody is asked",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342, 17797): a Hero who is Knocked Out forces nobody"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The first success deciphers the mural for good. The Hero is not asked about an Area of Effect. The enemy chooses the new target. With no other valid target the attack, Power, Push, or Trip is lost.",
-  "note": "Corrected by the closer: a Push or a Trip is turned as well (11342), and Powers and abilities go through the engine's own `divert`."
+  "note": "Corrected by the closer: a Push or a Trip is turned as well (11342), and Powers and abilities go through the engine's own `divert`.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "8ff3c6cf7b59a256"
  },
  {
   "id": "sec.ashlands.rigged-offering-urn",
@@ -120,16 +123,19 @@
  },
  {
   "id": "sec.ashlands.oracle-heads-cryptic-clue",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.oracle-heads-cryptic-clue (11362): in solo play it names a Resting Group and its whole composition, and pays 1 x the unit",
    "sec.ashlands.oracle-heads-cryptic-clue (11363): the Coins go to the first interacting party alone",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11193): asked again it names another Group, but the Coins are paid once",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362): it names only a Resting Group"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-221. A party may ask as often as it pays the AP, and each time it learns something new. The Coins are paid once.",
-  "note": "Corrected by the closer: the answer goes to the party that asked, and the other party's log no longer shows it (11362, R-221). Before that, the auditor let a party ask again (11193)."
+  "note": "Corrected by the closer: the answer goes to the party that asked, and the other party's log no longer shows it (11362, R-221). Before that, the auditor let a party ask again (11193).",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "30b11c6ff0d08b59"
  },
  {
   "id": "sec.ashlands.scattered-legionnaires-gear",
@@ -167,7 +173,7 @@
  },
  {
   "id": "sec.ashlands.vultures-prize",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.vultures-prize (11377): nobody lies there in Round 1, and the Adventurer is placed at the start of Round 2",
    "sec.ashlands.vultures-prize (11378): reached in time, 2 x the unit and one Healing Potion, for no AP",
@@ -176,11 +182,15 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (961): a Hero on a ledge 4\" above the marker is not adjacent to it",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (1151): with a Hero of each party beside it when it appears, the winner of the Initiative reaches it first",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (1158): of two Heroes of one party its player says who has the Potion",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11379): a Knocked Out Hero beside it reaches nothing"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11379): a Knocked Out Hero beside it reaches nothing",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11378, 11379): the last activation of Round 3",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (961): a Hero who flies past"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-229. The Potion and the Coins go to the Hero who reaches the marker.",
-  "note": "Corrected by the closer: a Hero on a ledge more than 1\" above or below the marker is not adjacent to it (961), and when Heroes stand beside it as it appears, the Initiative winner's party comes first and its player chooses among its own (1151, 1158)."
+  "note": "Corrected by the closer: a Hero on a ledge more than 1\" above or below the marker is not adjacent to it (961), and when Heroes stand beside it as it appears, the Initiative winner's party comes first and its player chooses among its own (1151, 1158).",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "d2d3384381e497ca"
  },
  {
   "id": "sec.ashlands.the-bell-beneath",
@@ -206,17 +216,20 @@
  },
  {
   "id": "sec.ashlands.rigged-pedestal",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.rigged-pedestal (11392): a passed DEX Check takes the Gemstone, 5 x the unit, without gas",
    "sec.ashlands.rigged-pedestal (11393): a failure still gets the Gemstone, and each Hero in the Aura 2\" must pass a STR Check or be Immobilized",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393): the gas reaches 2\" and no farther, a Monster in it is not asked, and the other Hero checks too",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876): pedestal is terrain of type 2",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876, 11391): the Gemstone is taken and the pedestal stays, Impassable, with nothing more to take"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876, 11391): the Gemstone is taken and the pedestal stays, Impassable, with nothing more to take",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393, 1924): the gas asks a Hero of the other party too"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Gemstone is paid as Coins whether the gas is released or not.",
-  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391)."
+  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391).",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "faa145f81ff43ab6"
  },
  {
   "id": "sec.ashlands.illusory-treasure-pile",
@@ -299,7 +312,7 @@
  },
  {
   "id": "sec.ashlands.weathered-obelisk-of-omens",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.weathered-obelisk-of-omens (11429): one SPI Check for 1 AP for each party, passed or not",
    "sec.ashlands.weathered-obelisk-of-omens (11430): a success pays 4 x the unit, and the Weather may end for good",
@@ -307,11 +320,14 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11429): each party has its own attempt, and each success is paid",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (878): obelisk is terrain of type 3",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (878, 11428): it blocks sight from one side to the other, and it can be read from a diagonal",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11428): on ground 2\" up its top is 5\" up"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11428): on ground 2\" up its top is 5\" up",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11430): the ended Weather stays away in later rounds"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A party has one attempt, passed or not, and each party that succeeds is paid. A 3\" obelisk is a standing stone (878): Blocking Terrain.",
-  "note": "Corrected by the closer: on raised ground the obelisk is 3\" tall from that ground (11428)."
+  "note": "Corrected by the closer: on raised ground the obelisk is 3\" tall from that ground (11428).",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "9bf054db3f7d445e"
  },
  {
   "id": "sec.ashlands.sudden-sand-burial",

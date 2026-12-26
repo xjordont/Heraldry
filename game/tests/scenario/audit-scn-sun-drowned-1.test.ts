@@ -352,3 +352,43 @@ describe('the corrections, checked by the closer', () => {
     }
   });
 });
+
+describe('sweep 3', () => {
+  it('scn.sun-drowned-2.interacting-with-the-loci (13934), sweep 3: a failed search wakes nobody and leaves the Locus to be searched, and the player whose Hero finds the Brazier places it', () => {
+    const t = scene(S2, { mode: 'pvpve' }).clear();
+    search(t, 'A1', 'lc1', 1);
+    expect(guards(t)).toHaveLength(0);
+    search(t, 'A1', 'lc1'); expect(guards(t)).toHaveLength(1);
+    search(t, 'A1', 'lc2'); expect(guards(t)).toHaveLength(2);
+    search(t, 'B1', 'lc3', 1); expect(t.s.objs.some((o) => o.key === 'brazier')).toBe(false);
+    search(t, 'B1', 'lc3');
+    const ask = t.asked.filter((a) => a.title === 'Where does the Lost Brazier lie?');
+    expect(ask.map((a) => a.u)).toEqual([t.id('B1')]);
+    expect([guards(t).length, t.obj('brazier').held, t.gap('brazier', 'B1') <= 1.5]).toEqual([2, -1, true]);
+  });
+  it('scn.sun-drowned-2.interacting-with-the-loci (13934, 11037), sweep 3: with one free square beside the Hero it lies there, although others farther off are free', () => {
+    const t = scene(S2, { size: 4 }).clear();
+    search(t, 'A1', 'lc1'); search(t, 'A1', 'lc2');
+    t.put('A1', 'lc3'); const sq = t.u('A1').sq, w = t.s.map.w, open = [1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1].map((d) => sq + d).find((q) => t.s.map.type[q] === 0 && t.s.units.every((u) => u.at !== 'in' || !cells(t, u).includes(q)) && t.s.objs.every((o) => o.sq !== q))!;
+    t.set((s) => { s.map = { ...s.map, type: s.map.type.slice() }; for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (sq + d !== open) s.map.type[sq + d] = 2; });
+    fresh(t, 'A1').start('A1').dice([20, 20]).act(t.way('lc3')); if (t.s.ask?.point === 'square') t.answer(t.s.ask.options[0].id);
+    expect(t.obj('brazier').sq).toBe(open);
+  });
+  it('scn.sun-drowned-2.using-the-brazier (13940, 13945), sweep 3: Party B claims the power, wins at once, and alone gets 48 Coins and the token', () => {
+    const t = carrying(scene(S2, { mode: 'pvpve', size: 2 }).clear(), 'B1');
+    t.ops('A1', [{ op: 'coins', n: '900' }]);
+    bind(t, 'B1', 20);
+    expect(t.end_).toMatchObject({ winner: 1 });
+    expect(t.coins(1)).toBe(48);
+    expect(t.s.scen.lasting).toMatchObject([{ side: 1, u: t.id('B1'), boon: `${FX}.boon` }]);
+  });
+  it('scn.sun-drowned-2.using-the-brazier (13941), sweep 3: the eruption burns rivals and Monsters as well, and nobody immune to fire', () => {
+    const t = carrying(scene(S2, { mode: 'pvpve', size: 2 }).clear());
+    t.put('A1', 'altar'); const w = t.s.map.w, a = t.u('A1').sq, g = guards(t)[0];
+    t.set((s) => { for (const x of guards(t).slice(1)) s.units[x.id].at = 'gone'; s.units[t.id('B1')].sq = a + 2 * w; s.units[g.id].sq = a - 2 - 2 * w; for (const x of ['A1', 'B1']) s.units[t.id(x)].hp = 50; const b = s.units[t.id('B1')]; b.rules = b.rules.filter((r) => !r.r.startsWith('anc.')); });
+    // Without the ancestry of B1, who is Resistant to fire.
+    const hp = t.s.units[g.id].hp;
+    fresh(t, 'A1').start('A1').dice([20, 1], [8, 7]).act(t.way('altar')); t.free();
+    expect([50 - t.u('A1').hp, 50 - t.u('B1').hp, hp - t.s.units[g.id].hp]).toEqual([7, 7, 0]);
+  });
+});

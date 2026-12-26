@@ -475,3 +475,54 @@ describe('closer, 19: the obelisk', () => {
     expect(t.s.patches.find((p) => p.obj === obj(t, 'obelisk')!.id)!.elev).toBe(5);
   });
 });
+
+describe('sweep 3', () => {
+  it('sec.ashlands.prophetic-mural-fragment (11342, 17797): a Hero who is Knocked Out forces nobody, and has the Prophecy still', () => {
+    const t = some((seed) => { const x = go('prophetic-mural-fragment', { mode: 'pvpve', seed, rec: { B1: { items: [] } } }), w = x.s.map.w, q = Array.from({ length: w * x.s.map.h }, (_, i) => i).find((i) => i % w > 2 && i % w < w - 5 && [-2, -1, 0, 1, 2, 3, 4].every((d) => free(x, i + d, x.s.map.elev[i]))); if (q === undefined) return undefined; stand(x, 'B1', q); stand(x, 'A2', q - 1); stand(x, 'A1', q + 2); return x; });
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('prophecy') }]);
+    t.set((s) => { for (const u of s.units) u.hp = u.hpMax = 60; s.units[t.id('A1')].hp = 0; }).free();
+    const was = t.asked.length, q = t.u('A2').sq;
+    t.start('B1').say('Prophecy').dice([20, 20], [20, 20]).act('push', 'A2');
+    expect([noted(t, 'rejected'), t.u('A2').sq !== q, has(t, 'A1', FX('prophecy'))]).toEqual([0, true, true]);
+    expect(t.asked.slice(was).filter((a) => a.options.some((o) => /Prophecy/.test(o.label)))).toEqual([]);
+  });
+  it('sec.ashlands.oracle-heads-cryptic-clue (11362): it names only a Resting Group, and only those of it who still live', () => {
+    const t = go('oracle-heads-cryptic-clue'), c = obj(t, 'oracle')!.sq, n = bring(t, 'mon.undead-warrior', c, '3'), m = bring(t, 'mon.dire-wolf', c);
+    t.set((s) => { s.groups[s.units[n].group - 1].awake = false; s.groups[s.units[m].group - 1].awake = true; s.units[n + 2].at = 'dead'; s.units[n + 2].hp = 0; for (const u of [n, n + 1, m]) s.units[u].sq = [0, 1, 2][[n, n + 1, m].indexOf(u)]; });
+    act(t, 'A1', 'oracle', 'ask'); if (t.ask?.point === 'pick') { expect(t.ask.options).toHaveLength(1); t.answer(t.ask.options[0].id); }
+    const said = t.ev.filter((e) => e.t === 'note').map((e) => String((e as { text?: string }).text)).filter((x) => /^The Oracle Head names/.test(x));
+    expect([said.length, said[0].match(/Undead Warrior/g)!.length >= 2, /Dire Wolf/.test(said[0]), said[0].split(': ')[1].split(',').length]).toEqual([1, true, false, 2]);
+    expect(t.no(t.way('oracle', 'ask'))).toBeTruthy();
+  });
+  it('sec.ashlands.vultures-prize (11378, 11379): the last activation of Round 3 is before the Vultures, and one square past adjacency is not there yet', () => {
+    const t = go('vultures-prize'); t.until(2); const c = obj(t, 'fallen')!.sq; stand(t, 'A2', 0); t.until(3);
+    const had = t.u('A1').items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0);
+    placeTo(t, 'A1', at(t, 'fallen', 2, 2)); expect(paid(t, 'vultures-prize')).toBe(0);
+    placeTo(t, 'A1', at(t, 'fallen', 1.5, 1.5));
+    expect([paid(t, 'vultures-prize'), t.u('A1').items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0) - had, obj(t, 'fallen'), c >= 0]).toEqual([12, 1, undefined, true]);
+    t.round(); expect(paid(t, 'vultures-prize')).toBe(12);
+  });
+  it('sec.ashlands.vultures-prize (961): a Hero who flies past 5" above the Fallen Adventurer has not reached them', () => {
+    const t = some((seed) => { const x = go('vultures-prize', { seed }); x.until(2); const o = obj(x, 'fallen'); if (!o) return undefined; const z = x.s.map.elev[o.sq]; return o.sq % x.s.map.w > 0 && free(x, o.sq - 1, z) ? x : undefined; }), q = obj(t, 'fallen')!.sq - 1, z = t.s.map.elev[q];
+    const over = (h: number): number => { t.set((s) => { const u = s.units[t.id('A1')]; u.at = 'in'; u.sq = q; u.z = z + h; }).run((g) => { g.fire('moveStep', { u: t.id('A1'), e: { trail: [q - 1, q], kind: 'fly' } }); }); return paid(t, 'vultures-prize'); };
+    expect([over(5), over(1)]).toEqual([0, 12]);
+  });
+  it('sec.ashlands.rigged-pedestal (11393, 1924): the gas asks a Hero of the other party too; a pass resists it, and Immobilized ends with the next activation', () => {
+    const t = some((seed) => { const x = go('rigged-pedestal', { mode: 'pvpve', seed }); return at(x, 'pedestal', 2, 2) >= 0 && at(x, 'pedestal', 1, 1) >= 0 ? x : undefined; });
+    for (const u of ['A2', 'B2']) stand(t, u, at(t, 'pedestal', 6, 99));
+    stand(t, 'B1', at(t, 'pedestal', 2, 2)); stand(t, 'A1', at(t, 'pedestal', 1, 1)).start('A1');
+    t.dice([20, 1], [20, 20], [20, 1]).act(t.way('pedestal', 'take'));
+    const l = ['A1', 'B1'].map((u) => conds(t, u).includes('immobilized'));
+    expect([t.left, l.filter(Boolean).length, paid(t, 'rigged-pedestal', 0), paid(t, 'rigged-pedestal', 1)]).toEqual([0, 1, 30, 0]);
+    const who = l[0] ? 'A1' : 'B1'; t.end(); if (who === 'A1') t.round(); fresh(t, who).start(who).end();
+    expect(conds(t, who)).not.toContain('immobilized');
+  });
+  it('sec.ashlands.weathered-obelisk-of-omens (11430): the ended Weather stays away in later rounds, and a new result stays in its place', () => {
+    const wx = (t: Scene): string[] => t.s.global.filter((x) => (x as { wx?: number }).wx === 1).map((x) => x.r);
+    const e = go('weathered-obelisk-of-omens', { wea: 'wea.ashlands.dust-haze' }); expect(wx(e).length).toBeGreaterThan(0);
+    e.say('End the Weather'); act(e, 'A1', 'obelisk', 'read', [20, 20]); e.free().end().round().round(); expect([wx(e), e.s.scen.wea]).toEqual([[], '']);
+    const n = go('weathered-obelisk-of-omens', { wea: 'wea.ashlands.dust-haze' }); n.say('Roll a new'); act(n, 'A1', 'obelisk', 'read', [20, 20], [6, 1]);
+    const now = wx(n); expect([now.length, now.some((r) => /dust-haze/.test(r)), n.left]).toEqual([1, false, 0]);
+    n.free().end().round().round(); expect(wx(n)).toEqual(now);
+  });
+});

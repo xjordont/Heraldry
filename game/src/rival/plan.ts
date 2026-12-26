@@ -22,7 +22,7 @@ import { burden, effect, NRG } from './worth.ts';
 
 export type Dull = Map<string, { n: number; best: number }>;
 /** What a step is for: a blow, something to take, the way to a thing, to an enemy, or out, or safer ground. */
-export interface Point { k: 'strike' | 'take' | 'toward' | 'close' | 'exit' | 'safe' | 'site' | 'stay'; u?: Uid; o?: number }
+export interface Point { k: 'strike' | 'take' | 'use' | 'toward' | 'close' | 'exit' | 'safe' | 'site' | 'stay'; u?: Uid; o?: number }
 export interface Step { v: number; why: string; make: () => ActionDecl | null; point?: () => Point }
 /** A place to go: what it costs, and in which way of moving. */
 interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
@@ -107,7 +107,7 @@ export class Turn {
         const ap = u.acted ? 0 : Math.max(0, freeAp(u)), load = l.laden(u, j.goal.k === 'carry' ? j.obj : null);
         let v = this.job(j, u.sq, u, load, ap);
         // Whoever is on the way now stays on it, and whoever stands beside a thing takes it.
-        if (u.acting) { if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = 1000 + (j.goal.k === 'use' ? j.worth : this.job(j, u.sq, u, load, ap - 1, true)); v *= 1.25; }
+        if (u.acting) { if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = 1000 + (j.goal.k === 'use' ? j.worth : this.job(j, u.sq, u, load, ap - 1, true)); if (j.unit && ap >= (j.ap ?? 1) && gap(l.w, u.sq, u.sz, j.unit.sq, j.unit.sz) <= 1) v = 1000 + j.worth; v *= 1.25; }
         pairs.push({ u: u.id, j: i, v: v + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) });
       });
       pairs.sort((a, b) => b.v - a.v || a.u - b.u || a.j - b.j);
@@ -146,7 +146,7 @@ export class Turn {
     }
     if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * l.pull);
     // What is still shut is worth clearly less than what has been opened, or to stand beside it would be as good as to open it.
-    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * (k === 'use' ? 0.6 : 0.85) - d * l.pull);
+    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? j.ap ?? 1 : 0)) * (k === 'use' ? 0.6 : 0.85) - d * l.pull);
   }
   private work(sq: Sq, ap: number): number { let n = 0; for (const x of this.jobs) n += x.w * this.job(x.j, sq, this.u, x.j.goal.k === 'exit' ? this.spd : x.laden, ap); return n; }
 
@@ -262,7 +262,7 @@ export class Turn {
         b = v + this.keep(d, m); what = ''; is = { k: 'stay' };
         this.tail[j] = Math.max(this.tail[j], b);
         for (let n = 1; n <= m; n++) if (f.by[n]) { const x = v + f.by[n] + this.keep(d, m - n); if (x > b) { b = x; what = `, strike with ${n} AP`; is = { k: 'strike', u: f.on[n] }; } }
-        if (grab && m > 0) { const g = grab(m), x = v + g.v; if (x > b) { b = x; what = ', take something'; is = { k: 'take', o: g.o }; } }
+        if (grab && m > 0) { const g = grab(m), x = v + g.v; if (x > b) { b = x; what = g.u === undefined ? ', take something' : ', use something'; is = g.u === undefined ? { k: 'take', o: g.o } : { k: 'use', u: g.u }; } }
         this.best[j] = Math.max(this.best[j], b);
       }
       this.go2.push(b); this.aim.push(what); this.what.push(is);
@@ -305,16 +305,17 @@ export class Turn {
   /** What it is like to end there, without anything that is still to be done. */
   private place(sq: Sq): number { const { l, u } = this, d = l.danger(u, sq); return -d.all * l.hurt(u) - falls(d.all, u.hp + u.thp) * l.life(u) + this.work(sq, 0) + this.fight({ sq, ap: this.k, how: 'stay', at: 0 }).hope - this.wake(sq); }
   /** What picking up or using something from this square adds, by the AP that are there for it, or null. */
-  private grab(p: Place): ((m: number) => { v: number; o: number }) | null {
-    if (this.beside[p.sq] || this.u.kind !== 'hero') return null;
-    const l: { o: number; f: (m: number) => number }[] = [];
+  private grab(p: Place): ((m: number) => { v: number; o: number; u?: Uid }) | null {
+    if (this.u.kind !== 'hero') return null;
+    const l: { o: number; u?: Uid; f: (m: number) => number }[] = [];
     for (const x of this.jobs) {
-      const o = x.j.obj, k = x.j.goal.k;
-      if (!o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
+      const o = x.j.obj, k = x.j.goal.k, t = x.j.unit;
+      if (t && gap(this.l.w, p.sq, this.u.sz, t.sq, t.sz) <= 1) { const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0); l.push({ o: -1, u: t.id, f: (m) => (m >= (x.j.ap ?? 1) ? x.j.worth - was : -1e9) }); continue; }
+      if (this.beside[p.sq] || !o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
       const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0);
       l.push({ o: o.id, f: (m) => (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - 1, true)) - was });
     }
-    return l.length ? (m) => { let v = -1e9, o = -1; for (const x of l) { const n = x.f(m); if (n > v) { v = n; o = x.o; } } return { v, o }; } : null;
+    return l.length ? (m) => { let v = -1e9, o = -1, u: Uid | undefined; for (const x of l) { const n = x.f(m); if (n > v) { v = n; o = x.o; u = x.u; } } return { v, o, ...(u === undefined ? {} : { u }) }; } : null;
   }
   private near(sq: Sq, o: Obj, u = this.u): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, u.sz, c, 1) <= 1) return true; return false; }
 
@@ -517,6 +518,9 @@ export class Turn {
       const g = this.grab(this.places[0]);
       if (g) { const o = goal.j.obj!, was = goal.w * this.job(goal.j, u.sq, u, goal.laden, 0), v = (goal.j.goal.k === 'use' ? goal.j.worth : this.job(goal.j, u.sq, u, goal.laden, k - 1, true)) - was; add(Math.max(this.pos[0], this.tail[Math.max(0, k - b.cost.ap)]) + v, `take ${o.name}`, () => legal.declare(s, u.id, b.id), () => ({ k: 'take', o: o.id })); return; }
     }
+    // What the scenario wants done to a combatant beside us.
+    const deal = kind === 'ability' ? this.jobs.find((x) => x.j.unit && b.id === `ability:${x.j.goal.act}@${x.j.unit.id}`) : undefined;
+    if (deal) { const t = deal.j.unit!; add(Math.max(this.pos[0], this.tail[Math.max(0, k - b.cost.ap)]) + deal.j.worth - deal.w * this.job(deal.j, u.sq, u, deal.laden, 0), b.label, () => legal.declare(s, u.id, b.id), () => ({ k: 'use', u: t.id })); return; }
     // What is put down has to be picked up again, and what is handed over is gone.
     const does = kind === 'interact' || kind === 'ability' ? C.acts.get((kind === 'interact' ? b.id.split(':').slice(2) : b.id.split(':').slice(1)).join(':').replace(/@\d+$/, ''))?.spec.do ?? [] : [];
     if (does.some((o) => (o.op === 'custom' && o.fn === 'putDown') || (o.op === 'object' && o.how === 'drop'))) return;

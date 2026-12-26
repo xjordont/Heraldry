@@ -190,7 +190,8 @@ const SPECS: Record<string, RuleSpec> = {
       ...(['actEnd', 'monsterPhaseStart'] as const).map((at) => ({ at, ...(at === 'actEnd' ? { who: 'any' as const } : {}), if: "scen('stirred') && !scen('forfeit') && !scen('boon')", do: [{ op: 'custom' as const, fn: 'sd3Spare' }] })),
     ],
   },
-  [`${FX}.boon`]: { name: "Cinder Lord's Boon", mods: [{ q: 'checkNat', v: 20, may: "Spend the Cinder Lord's Boon", once: 'adventure' }] },
+  // 14228: "any one d20 roll" is an Injuries Roll too. That part, and `sd2First`, stand in scn-sun-drowned-1, whose token says the same.
+  [`${FX}.boon`]: { name: "Cinder Lord's Boon", mods: [{ q: 'checkNat', v: 20, may: "Spend the Cinder Lord's Boon", once: 'adventure' }], on: [{ at: 'zeroAfter', do: [{ op: 'custom', fn: 'sd2First' }] }] },
   // 14230.
   [`${C6}.dais-energy`]: {
     name: 'Dais Energy',

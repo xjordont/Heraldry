@@ -75,8 +75,12 @@ export interface RandomDef {
   edge?: (g: G) => Sq;
   /** Not on the board until a rule calls `arriveGroup`. */
   wait?: boolean;
-  /** Parties alternate placing it, at least so far from these (`placing.ts`). */
+  /** Parties alternate placing it, at least so far from these (`placing.ts`). Every Monster of the Group keeps these terms, not only the first. */
   place?: SpotSpec;
+  /** The same terms for a place that the text names and nobody chooses, such as "in icy streets" (13513). Every Monster of the Group keeps them. */
+  spot?: SpotSpec;
+  /** The instruction is one for each Final Random Monster Group (13448), so `place`, `spot`, and `first` hold for those that repeat it too (10.6.5). */
+  each?: true;
   /** Who places the first of these Groups, if the text or a ruling says it (R-263). Write it on every one that has `place`. */
   first?: 'winner' | 'loser';
   guard?: string;
@@ -90,6 +94,10 @@ export interface SpotSpec {
   max?: [string, number][];
   /** Only squares of this kind of ground: a type, a tag, or what the map calls it. Several words are any of them: 'tree ruin'. */
   on?: 'open' | 'cover' | 'difficult' | 'water' | 'deep' | 'shallow' | 'high' | 'low' | 'tree' | string;
+  /** Not on squares of these kinds: 'building doorway'. */
+  off?: string;
+  /** For a Group: on the same piece of terrain of this kind as the mark where it starts, such as one building among several (13514). */
+  same?: string;
   /** Beside terrain of this kind or tag. */
   by?: string;
   /** Footprint in squares. Default 1. */
@@ -122,9 +130,11 @@ export interface JudgeDef {
 
 /** What the rival AI should want, given afresh for every state. Weights are in coins. */
 export interface Goal {
-  /** 'use' an object, 'hold' a place, 'kill' a Monster, 'carry' an object out, 'guard' something, 'exit'. */
-  k: 'use' | 'hold' | 'kill' | 'carry' | 'guard' | 'exit' | 'deny';
+  /** 'use' an object, or with `u` and `act` a combatant, 'hold' a place, 'kill' a Monster, 'spare' one: any damage to it by this party costs `worth`. 'carry' an object out, 'guard' something, 'exit'. */
+  k: 'use' | 'hold' | 'kill' | 'spare' | 'carry' | 'guard' | 'exit' | 'deny';
   obj?: number; u?: Uid; sq?: Sq;
+  /** With `u`: the path of what a Hero beside that combatant does, `<rule>#act.<id>`. */
+  act?: string;
   worth: number;
   /** For whom only. */
   who?: Uid;

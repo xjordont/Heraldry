@@ -8,6 +8,8 @@ import { SCN } from '../../src/scenarios/index.ts';
 import { placeAt } from '../../src/engine/place.ts';
 import { DEF } from '../../src/scenarios/index.ts';
 import { J } from '../../src/scenarios/judge.ts';
+import { primaryOf } from '../../src/monsters/target.ts';
+import { sees } from '../../src/monsters/sight.ts';
 
 const S = 'scn.undermarches-3', ID = (k: string): string => `sec.undermarches.${k}`;
 const BRIDGE = ID('unstable-rock-bridge-hazard'), GEODE = ID('luminous-crystal-geode-harvest'), EGGS = ID('spider-ambush-ledge-and-eggs'), SPRING = ID('subterranean-spring-of-vigour');
@@ -490,5 +492,131 @@ describe('the closer: the corrections tried again', () => {
     expect(got.map((e) => e.u)).toEqual(hit === undefined ? [] : [m.id]);
     t.fire('monsterPhaseStart');
     expect(t.evs('damage').length).toBe(n + got.length);
+  });
+});
+
+describe('sweep 3', () => {
+  const NEC = 'fx.aum.necro', DART = 'pow.arcane.arcane-dart', SMOKE = 'pow.arcane.stage-smoke';
+  const knows = (t: Scene, who: string, necrotic = true): Scene => {
+    if (!C.rules.has(NEC)) C.addRule(NEC, NEC, { name: 'necro', mods: [{ q: 'dmgType', v: 'necrotic', type: 'all' }] });
+    return t.set((s) => { const u = s.units[t.id(who)]; u.nrg = 10; if (necrotic) u.rules.push({ r: NEC, id: s.nextId++, own: -1 }); u.powers.push(DART, SMOKE); });
+  };
+  const shadowAsked = (t: Scene): number => t.asked.filter((a) => a.options.some((o) => /additional 1d4/.test(o.label))).length;
+  it('sec.undermarches.deep-elf-ritual-remnants (11515): a Power that is neither necrotic nor Darkness uses nothing up, and any Hero of the party has the next one', () => {
+    const t = go(ELF); knows(t, 'A1', false); knows(t, 'A2');
+    t.put('A1', 'alcove').start('A1').dice([20, 19]).act(t.way('alcove', 'examine')).end().round();
+    const known = (): boolean => (t.s.parties[0]!.rules ?? []).some((x) => x.r === 'fx.sec-undermarches.shadow'); // It is the party's, not a Hero's.
+    expect(known()).toBe(true);
+    t.start('A1').dice([20, 15]).act(`power:${SMOKE}`, xy(t, t.u('A1').sq)).free().end();
+    expect([shadowAsked(t), known()]).toEqual([0, true]);
+    t.say('lasts').start('A2').dice([20, 15]).act(`power:${SMOKE}`, xy(t, t.u('A2').sq)).free().end();
+    expect([shadowAsked(t), known()]).toEqual([1, false]);
+    t.round().start('A1').dice([20, 15]).act(`power:${SMOKE}`, xy(t, t.u('A1').sq)).free(); expect(shadowAsked(t)).toBe(1);
+  });
+  it('sec.undermarches.deep-elf-ritual-remnants (11515): in an Area of Effect the additional 1d4 is part of the one damage roll that everyone in it suffers', () => {
+    const P = 'pow.arcane.storm-of-annihilation', t = go(ELF, { lvl: 6 }); knows(t, 'A1');
+    t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.troglodyte', n: 2 }], at: 'centre', within: 12 }] as never);
+    const l = live(t, 'mon.troglodyte'), q = free(t, (a, b) => a + 4 < W(t) && [1, 2, 3, 4].every((d) => open(t, at(t, a + d, b))));
+    set(t, 'A2', W(t) * t.s.map.h - 1); set(t, 'A1', q);
+    t.set((s) => { const u = s.units[t.id('A1')]; u.nrg = 20; u.rules = u.rules.filter((r) => r.r === NEC); u.powers.push(P); l.forEach((m, i) => { const x = s.units[m.id]; x.sq = q + 2 + i; x.hp = x.hpMax = 90; }); });
+    t.ops('A1', [{ op: 'grant', to: 'party', until: 'adventure', rule: 'fx.sec-undermarches.shadow' }] as never);
+    // 6d6 + INT, and 1d4: six 1s, the caster's INT, and 3.
+    const int = t.u('A1').ab![2];
+    t.say('additional').start('A1').dice([20, 19], [6, 1], [6, 1], [6, 1], [6, 1], [6, 1], [6, 1], [4, 3]).act(`power:${P}`, { dir: q + 4 } as never);
+    expect([t.left, (t.evs('damage') as unknown as { raw: number }[]).map((e) => e.raw)]).toEqual([0, [9 + int, 9 + int]]);
+  });
+  it('sec.undermarches.deep-elf-ritual-remnants (11516): the Disadvantage waits for a Check against Frightened, and is for one alone', () => {
+    const t = go(ELF);
+    t.put('A1', 'alcove').start('A1').dice([20, 2]).act(t.way('alcove', 'examine')).end();
+    const dis = (x: Record<string, unknown>): boolean => { t.set((s) => { s.units[t.id('A1')].rules = s.units[t.id('A1')].rules.filter((r) => r.r.startsWith('fx.sec-undermarches')); }).dice([20, 15], [20, 15]).ops('A1', [{ op: 'check', who: 'self', ...x }] as never); return JSON.stringify(t.last.find((e) => e.t === 'check')).includes('Unnerved'); };
+    expect([dis({ ab: 'SPI' }), dis({ ab: 'INT', against: 'frightened' }), dis({ ab: 'SPI', against: 'stunned' }), dis({ ab: 'SPI', against: 'frightened' }), dis({ ab: 'SPI', against: 'frightened' })]).toEqual([false, false, false, true, false]);
+  });
+  const near = (t: Scene): [number, number, number] => { const [x, y] = xy(t, obj(t, 'lodestone')!.sq); return [x, y, x < 18 ? 1 : -1]; };
+  it('sec.undermarches.the-lodestone-anomaly (11531): a Monster who comes beside it in its own activation is held through the next one', () => {
+    const t = go(LODE), [x, y, dx] = near(t);
+    t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: '$q', within: 3 }] as never, { q: placeAt(at(t, x + 8 * dx, y)) });
+    const m = live(t, 'mon.kobold')[0].id as never as string, held = (): boolean => conds(t, m).includes('immobilized');
+    set(t, m, at(t, x + 2 * dx, y)).start(m);
+    t.run((g) => { const u = g.s.units[Number(m)]; u.sq = at(t, x + dx, y); g.fire('moveStep', { u: u.id, e: { trail: [at(t, x + 2 * dx, y), u.sq], kind: 'walk' } }); });
+    expect(held()).toBe(true);
+    if (t.s.ask?.point === 'act') t.end();
+    expect(held()).toBe(true);
+  });
+  it('sec.undermarches.the-lodestone-anomaly (11531): 4" is pulled and 4.5" is not; a combatant in the way stops it, and nobody is hurt', () => {
+    const t = go(LODE), [x, y, dx] = near(t), way = [2, 3, 4, 5].map((d) => at(t, x + d * dx, y));
+    if (!way.every((q) => open(t, q))) throw new Error('the way is not open');
+    set(t, 'A1', way[2]); set(t, 'A2', way[1]);
+    t.set((s) => { s.units[t.id('A2')].sq = way[1]; }).ops('', [{ op: 'cond', to: '$x', c: 'prone' }] as never, { x: t.id('A2') });
+    const hp = [t.u('A1').hp, t.u('A2').hp]; t.dice().fire('roundStart');
+    expect([xy(t, t.u('A2').sq), [way[1], way[2]].includes(t.u('A1').sq), t.u('A1').hp, t.u('A2').hp]).toEqual([xy(t, way[0]), true, ...hp]);
+    const f = go(LODE), [a, b, d] = near(f); set(f, 'A2', 0); set(f, 'A1', at(f, a + 5 * d, b)).fire('roundStart');
+    expect(f.u('A1').sq).toBe(at(f, a + 5 * d, b));
+  });
+  const guards = (t: Scene) => t.s.units.filter((u) => u.at === 'in' && u.group && t.s.groups[u.group - 1].x?.sec === EMBER), awake = (t: Scene): boolean => t.s.groups[guards(t)[0].group - 1].awake;
+  it('sec.undermarches.dormant-ember-guardians (11540): an Explosion whose edge lies 6" away wakes them, and 7" away it does not; the first to disturb them stays the target', () => {
+    const K = 'fx.aum.bang'; if (!C.rules.has(K)) C.addRule(K, K, { name: K, tags: ['explosion'], acts: [{ id: 'go', name: 'bang', cost: { ap: 0 }, target: [{ t: 'area', shape: { burst: 1 }, range: 99, los: false, hits: 'any' }], do: [] }] } as never);
+    const t = go(EMBER), up = (): boolean => t.s.groups[guards(t)[0].group - 1].awake;
+    t.set((s) => { for (const w of ['A1', 'A2']) s.units[t.id(w)].rules.push({ r: K, id: s.nextId++, own: -1 }); });
+    const [fx, fy] = xy(t, obj(t, 'formation')!.sq), off = (d: number): [number, number] => { const q = [[d, 0], [-d, 0], [0, d], [0, -d]].map(([a, b]) => [fx + a, fy + b] as [number, number]).find(([a, b]) => a >= 0 && b >= 0 && a < W(t) && b < t.s.map.h && open(t, at(t, a, b))); if (!q) throw new Error(`no square ${d} away`); return q; };
+    set(t, 'A1', free(t, (a, b) => Math.abs(a - fx) + Math.abs(b - fy) > 16)); t.start('A2').act(`ability:${K}#act.go`, { at: off(8) }).free().end();
+    expect(up()).toBe(false);
+    t.start('A1').act(`ability:${K}#act.go`, { at: off(7) }).free().end(); expect(up()).toBe(true);
+    t.set((s) => { const u = s.units[t.id('A2')]; u.acted = false; u.ap = 3; }).start('A2').act(`ability:${K}#act.go`, { at: off(3) }).free();
+    for (const g of guards(t)) expect(g.rules.filter((r) => r.r === 'fx.sec-undermarches.disturbed').map((r) => Number((r.v as Record<string, number>).t))).toEqual([t.id('A1')]);
+  });
+  /** A Dragon Egg (4238) so far from the formation, with A2 beside it or with nobody in its Aura 3", bursts. Are the Guardians up? */
+  const egg = (d: number, near: boolean): boolean => {
+    const t = go(EMBER), f = obj(t, 'formation')!, far = (q: number, c: number): boolean => t.gap(q, c) > 6;
+    const q = free(t, (a, b) => t.gap(at(t, a, b), 'formation') === d && guards(t).every((u) => t.gap(at(t, a, b), u.sq) > 3.5));
+    for (const w of ['A1', 'A2']) set(t, w, w === 'A2' && near ? free(t, (a, b) => t.gap(at(t, a, b), q) === 1) : free(t, (a, b) => far(at(t, a, b), q) && far(at(t, a, b), f.sq)));
+    t.ops('A1', [{ op: 'zone', at: '$q', until: 'adventure', name: 'Dragon Egg', rule: { on: [{ at: 'roundEnd', whole: true, do: [{ op: 'area', at: 'point', shape: { aura: 3 }, hits: 'any', tags: ['explosion'] }, { op: 'damage', to: 'area', roll: '2d6', type: 'fire' }, { op: 'endZone' }] }] } }] as never, { q: placeAt(q) });
+    t.fire('roundEnd').free();
+    expect(t.s.zones.some((z) => z.name === 'Dragon Egg')).toBe(false);
+    return t.s.groups[guards(t)[0].group - 1].awake;
+  };
+  it('sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5" away beside a Hero wakes them, and one 10" away does not', () => {
+    expect([egg(5, true), egg(10, true)]).toEqual([true, false]);
+  });
+  it('sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5" away wakes them although nobody stands in its Aura', () => {
+    expect(egg(5, false)).toBe(true);
+  });
+  it('sec.undermarches.dormant-ember-guardians (11540): both Guardians take the one who disturbed them before a nearer Hero, and the other once that one is no longer legal', () => {
+    const t = go(EMBER, { lvl: 3 }), ids = guards(t).map((m) => m.id);
+    expect(ids).toHaveLength(2);
+    // Every square where both Guardians see a Hero, from the nearest to the farthest.
+    const spots: [number, number][] = [];
+    for (let q = 0; q < W(t) * t.s.map.h; q++) if (open(t, q) && G2(t.s).elev[q] === 0) { const d = Math.max(...ids.map((i) => t.gap(q, t.s.units[i].sq))); if (d <= 6) { set(t, 'A1', q); if (ids.every((i) => sees(t.s, t.s.units[i], t.u('A1')))) spots.push([d, q]); } }
+    spots.sort((a, b) => a[0] - b[0]);
+    const near = spots[0], far = spots.filter(([d, q]) => ids.every((i) => t.gap(q, t.s.units[i].sq) > t.gap(near[1], t.s.units[i].sq)) && d > near[0])[0];
+    set(t, 'A2', near[1]); set(t, 'A1', far[1]);
+    const first = (): number[][] => ids.map((i) => primaryOf(t.s, t.s.units[i]).tied);
+    expect(first()).toEqual([[t.id('A2')], [t.id('A2')]]);
+    t.ops('A1', [{ op: 'area', at: 'obj:formation', shape: { aura: 6 }, hits: 'ally', tags: ['explosion'] }, { op: 'damage', to: 'area', roll: '1', type: 'fire' }] as never).free();
+    expect([awake(t), first()]).toEqual([true, [[t.id('A1')], [t.id('A1')]]]);
+    t.set((s) => { s.units[t.id('A1')].at = 'escaped'; });
+    expect(first()).toEqual([[t.id('A2')], [t.id('A2')]]);
+  });
+  it('sec.undermarches.dormant-ember-guardians (11537-11538): a Hero who walks up in plain sight does not wake them; the Interact asks a Hero beside the formation, 1 AP, and can be done once', () => {
+    const t = go(EMBER, { lvl: 3 }), f = obj(t, 'formation')!, use = t.way('formation', 'awaken');
+    // Two squares side by side, one 1" and one 2" from the formation: both far inside the 6" and 12" that wake others (7623-7624).
+    const to = free(t, (a, b) => t.gap(at(t, a, b), 'formation') === 1 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => a + i >= 0 && b + j >= 0 && a + i < W(t) && b + j < t.s.map.h && open(t, at(t, a + i, b + j)) && t.gap(at(t, a + i, b + j), 'formation') === 2)), [x, y] = xy(t, to);
+    const from = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => at(t, x + i, y + j)).find((q) => open(t, q) && t.gap(q, 'formation') === 2)!;
+    set(t, 'A2', free(t, (a, b) => t.gap(at(t, a, b), f.sq) > 12)); set(t, 'A1', from); t.start('A1');
+    expect(t.no(use)).not.toBeNull();
+    t.move(x, y).free();
+    expect([guards(t).length, awake(t)]).toEqual([2, false]);
+    const ap = t.u('A1').ap;
+    t.act(use).free();
+    expect([awake(t), ap - t.u('A1').ap]).toEqual([true, 1]);
+    expect(t.no(use)).not.toBeNull();
+  });
+  it('sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain rather than to a nearer edge, and a Push through the water asks no Check', () => {
+    const t = go(FLOOD), l = t.s.scen.flood as unknown as number[], [x, y] = xy(t, l[0]);
+    t.set((s) => { s.patches.push({ id: s.nextId++, cells: [l[3] + 3], name: 'Fire', addTags: TAG.dangerous } as never); s.terrKey += 'f'; });
+    set(t, 'A2', 0); set(t, 'A1', at(t, x - 1, y)).start('A1').dice([20, 1], [4, 4]).move(x, y);
+    // 1385: Difficult Terrain counts against the distance of a Pull, so 4" are 2 squares.
+    expect([t.left, xy(t, t.u('A1').sq)]).toEqual([0, [x + 2, y]]);
+    const p = go(FLOOD), m = p.s.scen.flood as unknown as number[]; set(p, 'A1', m[0] - 1); p.dice(); push(p, 'A1', 'A2', 1, 0, 2);
+    expect([p.evs('check').length, paid(p, FLOOD)]).toEqual([0, 0]);
   });
 });

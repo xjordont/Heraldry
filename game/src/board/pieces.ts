@@ -192,11 +192,14 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
   const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
   const top = -p / 2 + 5.4 * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
+  let edge = NaN;
   if (pictured) {
     if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; tag(g, mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size, d, l.form !== 'rival'); }
-    else tag(g, mark, wide ? 0 : -r * 0.8, wide ? -p / 2 + d : big ? -r * 0.8 : top, wide ? 12 * d : big ? text : 10 * d, d, l.form !== 'rival');
+    else { const x = wide ? 0 : -r * 0.8, size = wide ? 12 * d : big ? text : 10 * d; tag(g, mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size, d, l.form !== 'rival'); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2; }
   }
-  if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : r * 0.8, big ? -r * 0.8 : top, big ? text : 9 * d, d, false); }
+  if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); const size = big ? text : 9 * d;
+    // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
+    tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, big ? -r * 0.8 : top, size, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
   if (l.z) height(g, l.z, p / 2, r * (l.acted && wide && !full ? 0.42 : 0.2), text, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, true)); }

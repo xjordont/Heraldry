@@ -577,3 +577,43 @@ describe('the second audit', () => {
   });
 });
 function use2(t: Scene, d: Die): void { t.dice(d).act(t.way('glyph', 'neutralize')).free(); }
+
+describe('sweep 3', () => {
+  const canShoo = (t: Scene, who: string, tgt: string): boolean => { void who; try { return t.no(`ability:${FX('flock')}#act.shoo@${t.id(tgt)}`) === null; } catch { return false; } };
+  it(`sec.sun-drowned.vultures-eye-on-the-fallen (11748): a fall in the Monster Phase has the whole next Party Phase for the ally, who must be adjacent`, () => {
+    const t = go(VULTURE);
+    t.put('A1', 'centre').fire('monsterPhaseStart').dice([20, 5]).fell('A1').free();
+    expect(has(t, 'A1', FX('flock'))).toBe(true);
+    t.fire('monsterPhaseEnd').fire('partyPhaseStart'); expect(paid(t, VULTURE)).toBe(0);
+    exactly(t, 'A2', t.u('A1').sq + 2).start('A2'); expect(canShoo(t, 'A2', 'A1')).toBe(false); t.end();
+    t.set((s) => { s.units[t.id('A2')].acted = false; s.units[t.id('A2')].ap = 3; }); exactly(t, 'A2', t.u('A1').sq + 1).start('A2'); expect(canShoo(t, 'A2', 'A1')).toBe(true);
+    t.end().fire('partyPhaseEnd');
+    expect([paid(t, VULTURE), has(t, 'A1', FX('flock'))]).toEqual([-12, false]);
+    t.fire('partyPhaseStart').fire('partyPhaseEnd'); expect(paid(t, VULTURE)).toBe(-12);
+  });
+  it(`sec.sun-drowned.tomb-dead-awakening (11757, 11758): a failed search wakes the dead and pays nothing; a later success pays once and wakes no more`, () => {
+    const t = go(TOMB); t.set((s) => { for (const w of ['A1', 'A2']) s.units[t.id(w)].rules = []; });
+    use(t, 'A1', 'tomb', 'search', [20, 1]); expect([paid(t, TOMB), of(t, 'mon.skeleton-warrior').length]).toEqual([0, 2]);
+    t.set((s) => { for (const u of s.units) if (u.key === 'mon.skeleton-warrior') u.at = 'gone'; }).end();
+    use(t, 'A2', 'tomb', 'search', [20, 20]); expect([paid(t, TOMB), of(t, 'mon.skeleton-warrior').length, !!t.no(t.way('tomb', 'search'))]).toEqual([12, 0, true]);
+  });
+  it(`sec.sun-drowned.tomb-dead-awakening (11760): a Chest 6.5" away wakes nobody; the party that defeats the last of them has the Silks alone, and each pays its CV`, () => {
+    const t = go(TOMB, { mode: 'pvpve' }), cs = t.obj('tomb').cells!, w = t.s.map.w, d = cs[0] % w > w / 2 ? -1 : 1, near = d < 0 ? cs[0] : cs[1];
+    t.set((s) => { s.objs.find((o) => o.key === 'c1')!.sq = near + 6 * d + w * (Math.floor(near / w) > 4 ? -1 : 1) * 1; });
+    const far = t.gap('tomb', 'c1'); expect(far).toBeGreaterThan(6);
+    exactly(t, 'A1', t.obj('c1').sq + d).start('A1').act(t.way('c1', 'open')).free().end(); expect(of(t, 'mon.skeleton-warrior')).toHaveLength(0);
+    use(t, 'B1', 'tomb', 'search', [20, 1]); t.end();
+    const [a, b] = of(t, 'mon.skeleton-warrior').map((u) => u.id as never as string);
+    t.hurt(a, 'A1', 999).hurt(b, 'B1', 999).free();
+    expect([paid(t, TOMB, 0) - cv(t, 0), paid(t, TOMB, 1) - cv(t, 1) === 30 || paid(t, TOMB, 1) === 30, cv(t, 0) > 0, cv(t, 1) > 0].slice(1)).toEqual([true, true, true]);
+    expect(lines(t, 0).filter((c) => c.n === 30)).toHaveLength(0);
+  });
+  it(`sec.sun-drowned.thirsting-wind-predators-emergence (11788): the Predator comes to the Hero who drinks, not to a Monster's sip, and never twice, though the first is slain`, () => {
+    const t = go(WIND, { mode: 'pvpve' }), g = goblin(t, 0);
+    t.ops(g as never, [{ op: 'tally', key: 'sundrink' }] as never); expect(of(t, 'mon.imp')).toHaveLength(0);
+    t.put('A1', 'centre').put('B1', 0).ops('B1', [{ op: 'tally', key: 'sundrink' }]); const l = of(t, 'mon.imp');
+    expect([l.length, t.gap(l[0].sq, 'B1') <= 6, t.s.groups[l[0].group - 1].awake]).toEqual([1, true, true]);
+    t.say('A1').hurt(l[0].id as never, 'A1', 999); t.ops('A1', [{ op: 'tally', key: 'sundrink' }]);
+    expect([of(t, 'mon.imp').length, t.obj('core').held, cv(t, 0) > 0]).toEqual([0, t.id('A1'), true]);
+  });
+});

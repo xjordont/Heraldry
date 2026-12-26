@@ -3,7 +3,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { table } from '../kit.ts';
 import { dirOf, distHalf } from '../../src/engine/geom.ts';
 import { everySize, load, ready, scene, type Scene } from './kit.ts';
-beforeAll(async () => { await ready('scn-pale-city-1'); await load('scn-pale-city-1'); });
+import { picker } from '../../src/ai/random.ts';
+import { step } from '../../src/engine/index.ts';
+import type { State } from '../../src/engine/types.ts';
+import { suggested } from '../../src/scenarios/index.ts';
+import { newGame } from '../../tools/load.ts';
+let db: Awaited<ReturnType<typeof ready>>;
+beforeAll(async () => { db = await ready('scn-pale-city-1'); await load('scn-pale-city-1'); });
 const S = 'scn.pale-city-1', L = 'scn.pale-city-2', G = 'mon.alchemical-golem';
 const coinOf = (t: Scene): number => 2 + 4 * t.s.apl;
 const chestKey = (t: Scene, n: number): string => t.s.objs.find((o) => o.kind === 'chest' && o.secret === n)!.key;
@@ -466,3 +472,33 @@ describe('Alchemical Golem', () => {
 
 everySize(S);
 everySize(L);
+
+/** The board when the first Hero is to be placed, and the one when Round 1 begins. */
+function boards(id: string, seed: number): { first: State; last: State } {
+  let s = newGame(db, { seed, scenario: id, mode: 'pvpve', size: 4 }, picker(seed)).state, first: State | null = null;
+  for (let i = 0; i < 300 && s.round < 1 && s.ask && s.ask.point !== 'act'; i++) { if (s.ask.point === 'deploy') first ??= s; s = step(s, { n: s.ask.n, pick: suggested(s.ask) ?? [s.ask.options[0].id] }).state; }
+  return { first: first!, last: s };
+}
+const wild = (s: State) => s.groups.filter((g) => g.x?.rnd).map((g) => g.units.map((i) => s.units[i]));
+const ground = (s: State, u: { sq: number; sz: number }): number[] => { const n = Math.max(1, u.sz); return Array.from({ length: n * n }, (_, i) => u.sq + (i % n) + ((i / n) | 0) * s.map.w); };
+describe('where the Groups stand while the parties deploy', () => {
+  it('scn.pale-city-1 (13448): every Monster of each Group keeps 6" from the Chests and 8" from the zones before anybody is deployed, and none is moved afterwards', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const { first, last } = boards('scn.pale-city-1', seed), w = first.map.w, far = (u: { sq: number; sz: number }, l: number[]): number => Math.min(...l.map((q) => distHalf(w, u.sq, u.sz as 1, q, 1)));
+      // Eight Heroes: five Groups (10.6.4), each by the one instruction.
+      expect(wild(first)).toHaveLength(5);
+      for (const g of wild(first)) for (const u of g) { n++; expect(far(u, first.objs.filter((o) => o.kind === 'chest').map((o) => o.sq)), `${seed} ${u.name}`).toBeGreaterThanOrEqual(12); expect(far(u, [...first.map.zones.A, ...first.map.zones.B]), `${seed} ${u.name}`).toBeGreaterThanOrEqual(16); }
+      expect(wild(last).map((g) => g.map((u) => u.sq))).toEqual(wild(first).map((g) => g.map((u) => u.sq)));
+    }
+    expect(n).toBeGreaterThan(50);
+  });
+  it('scn.pale-city-2 (13513, 13514): all of Group 1 is in the streets and all of Group 2 in its building before anybody is deployed, and none is moved afterwards', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { first, last } = boards('scn.pale-city-2', seed), [one, two] = wild(first), built = new Set(first.map.features.filter((f) => f.sem?.some((x) => /^(building|doorway|upper-floor)$/.test(x))).flatMap((f) => f.cells)), house = first.map.features.find((f) => f.id === 'bd2')!.cells;
+      for (const u of one) expect(ground(first, u).some((q) => built.has(q)), `${seed} ${u.name}`).toBe(false);
+      for (const u of two) expect(ground(first, u).every((q) => house.includes(q)), `${seed} ${u.name}`).toBe(true);
+      expect(wild(last).map((g) => g.map((u) => u.sq))).toEqual(wild(first).map((g) => g.map((u) => u.sq)));
+    }
+  });
+});

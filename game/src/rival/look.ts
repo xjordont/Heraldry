@@ -4,7 +4,8 @@
 import { D, type Term } from '../engine/data.ts';
 import { avPlan, mult } from '../engine/hp.ts';
 import { C } from '../engine/content.ts';
-import { castCost, castAbility, castCtx, info, isScroll, specsOf } from '../engine/cast.ts';
+import { actCtx, castCost, castAbility, castCtx, info, isScroll, specsOf } from '../engine/cast.ts';
+import { checkOdds } from '../engine/flow.ts';
 import { distHalf, sight, SIGHT, type Grid } from '../engine/geom.ts';
 import { EXITS } from '../engine/move.ts';
 import { interactNo, probe } from '../engine/legal.ts';
@@ -138,6 +139,8 @@ export interface GroupSight { n: number; units: Unit[]; hp: number; dpr: number;
 /** What a goal is worth to one Hero at a square: see `Job`. */
 export interface Job {
   goal: Goal; obj: Obj | null; worth: number;
+  /** A combatant beside whom it is done, and the AP that it takes. */
+  unit?: Unit; ap?: number;
   /** AP that are needed from each square, with `legs` in half inches: to the thing, and from there to the way out. */
   to: Int16Array | null; out: Int16Array | null; outFrom: number;
   /** AP to clear away whoever stands guard. */
@@ -302,8 +305,11 @@ export class Look {
   strikes(u: Unit): number { return u.mon?.boss ? 3 : (u.mon?.lvl ?? 1) >= 4 ? 2 : 1; }
   /** Coins that somebody carries. */
   loot(u: Unit): number { let n = 0; for (const i of u.carry) n += this.s.objs[i]?.cv ?? 0; return n; }
-  /** What it is worth to us to see this enemy fall. */
-  kill(t: Unit): number {
+  /** What any damage to this enemy costs us, because the scenario wants it spared. */
+  spares(t: Unit): number { return this.once(`spare${t.id}`, () => this.goals().reduce((n, g) => n + (g.k === 'spare' && g.u === t.id ? this.coins(g.worth) : 0), 0)); }
+  /** What it is worth to us to see this enemy fall: less than nothing for one who is to be spared. */
+  kill(t: Unit): number { return this.falling(t) - this.spares(t); }
+  private falling(t: Unit): number {
     return this.once(`kill${t.id}`, () => {
       const rest = Math.min(2.5, this.left + 0.4);
       if (t.kind === 'monster') {
@@ -338,10 +344,10 @@ export class Look {
   blow(t: Unit, p: Pmf, sure = 1): number {
     // Whoever lies there already is worth a blow only if somebody could still bring them back.
     if (t.hp <= 0) return p.length > 1 ? sure * this.kill(t) * (this.left > 0 ? 0.25 : 0) : 0;
-    const hp = t.hp + t.thp, k = this.kill(t);
-    let n = 0;
-    for (let i = 1; i < p.length; i++) n += p[i] * (i >= hp ? 1 : (TUNE.dmg * i) / hp);
-    return n * k * sure;
+    const hp = t.hp + t.thp, spare = this.spares(t), k = this.kill(t) + spare;
+    let n = 0, any = 0;
+    for (let i = 1; i < p.length; i++) { n += p[i] * (i >= hp ? 1 : (TUNE.dmg * i) / hp); any += p[i]; }
+    return (n * k - any * spare) * sure;
   }
   /** A blow against one of ours. */
   wound(t: Unit, p: Pmf, sure = 1): number {
@@ -516,6 +522,16 @@ export class Look {
         const o = g.obj !== undefined ? s.objs[g.obj] ?? null : null, worth = this.coins(g.worth);
         if (g.k === 'exit') { if (away) out.push({ goal: g, obj: null, worth, to: null, out: away, outFrom: -1, guard: 0, rival: 99 }); continue; }
         if (g.k === 'kill' || g.k === 'deny') { const t = g.u !== undefined ? s.units[g.u] : null; if (t && on(t)) out.push({ goal: g, obj: null, worth: worth * 0.25, to: flood(this.g, [t.sq]), out: null, outFrom: 0, guard: 0, rival: 99 }); continue; }
+        if (g.k === 'use' && g.u !== undefined) {
+          const t = s.units[g.u], a = C.acts.get(g.act ?? ''), c = t && a ? actCtx(s, u, a, undefined, undefined, t.id) : null;
+          // Whom the act is not open to walks nowhere for it.
+          if (!t || !a || !c || !on(t) || (a.if && !a.if(lookCtx(s, c)))) continue;
+          const k = a.spec.do.find((x) => x.op === 'check');
+          let sure = 1;
+          if (k?.op === 'check' && k.who === 'self' && k.pass) { try { sure = checkOdds(probe(s), { u: u.id, ab: k.ab === 'cast' ? 'INT' : k.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : k.ab, kind: 'check', why: '', against: k.against }) / 400; } catch { sure = 0.5; } }
+          out.push({ goal: g, obj: null, unit: t, ap: Number(a.spec.cost.ap ?? 0), worth: worth * sure, to: flood(this.g, cellsAt(this.w, t.sq, t.sz)), out: null, outFrom: 0, guard: 0, rival: 99 });
+          continue;
+        }
         const at = o ? (o.held >= 0 ? s.units[o.held].sq : o.sq) : g.sq ?? -1;
         if (at < 0 || (o && (o.gone || o.held >= 0))) continue;
         // Nothing is left to be done with it, whatever the scenario still says of its worth: nobody walks there for that.

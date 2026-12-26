@@ -6,9 +6,11 @@ import { refreshSaves, register, screen, session, store, trouble, Unwritten } fr
 import { Battle } from './battle.tsx';
 import { loadBook } from './book.ts';
 import { EntrySheet } from './card.tsx';
+import { Campaigns, openCampaigns } from './campaign/index.tsx';
 import { Codex } from './codex.tsx';
 import { fakeSession } from './fake.ts';
 import { watchSaves } from './games.ts';
+import { Heroes } from './heroes.tsx';
 import { installHook } from './hook.ts';
 import { Btn } from './kit.tsx';
 import { Draft, Learn, Muster, PlayNow, Skirmish } from './muster.tsx';
@@ -26,6 +28,8 @@ register('skirmish', { title: 'Skirmish', arms: 10, view: Skirmish });
 register('learn', { title: 'Learn to Play', arms: 12, view: Learn });
 register('muster', { title: 'Briefing', arms: 10, view: Muster });
 register('draft', { title: 'The draft', arms: 13, view: Draft });
+register('heroes', { title: 'Heroes', arms: 6, view: Heroes });
+register('campaign', { title: 'Campaign', arms: 11, view: Campaigns });
 register('settings', { title: 'Settings', arms: 2, view: Settings });
 register('battle', { title: 'Battle', arms: 5, view: Battle });
 /** '#demo', or '#demo/react' for one of the questions in fake.ts. */
@@ -66,3 +70,4 @@ void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (st) =
 startSound();
 watchSaves();
 installHook();
+openCampaigns();

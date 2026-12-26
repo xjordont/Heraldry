@@ -1,7 +1,7 @@
 // The audit of batch scn-greenmark-1. Every expected number was worked out from the manuscript lines that the names give, before the first run.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
-import { C, table, type Table, type Unit } from '../kit.ts';
+import { C, legal, table, type Table, type Unit } from '../kit.ts';
 import { ctx } from '../../src/engine/flow.ts';
 import type { Obj } from '../../src/engine/types.ts';
 
@@ -419,5 +419,67 @@ describe('scn.greenmark-1 and 2: the closer', () => {
     expect(t.evs('note').some((e) => e.k === 'redirect')).toBe(false);
     expect(t.evs('cast.result').map((e) => [e.ok, e.illegal])).toEqual([[true, undefined]]);
     expect([t.u('B').hp < 20, t.u('C').hp < 20]).toEqual([true, true]);
+  });
+});
+
+describe('sweep 3, auditor e1', () => {
+  const S = `${S2}.wild-magic-flux`, SF = 'pow.divine.sacred-flame', foe = { ...plain, side: 1 };
+  const grove = (rows: string[], who: Record<string, unknown>, stone = 1): Table => field(rows, who).set((s) => { s.global.push({ r: S, id: s.nextId++, own: -1 }); s.objs.push({ id: s.objs.length, kind: 'stone', key: 's1', name: 'Standing Stone', sq: stone, held: -1, owner: 1, x: { claim: 1 } } as never); for (const u of s.units) if (u.powers.length) { if (u.x) delete u.x.martial; u.nrgMax = 9; u.nrg = 9; } });
+  const mage = { plain: [0, 0, 3, 3], rec: { powers: [SF] } };
+  const flux = (t: Table): number => t.evs('roll').filter((e) => JSON.stringify(e).includes('Wild Magic Flux')).length;
+  it('scn.greenmark-2.wild-magic-flux (12151): a claimed Stone still does it, at 6" and not at 7"', () => {
+    for (const [stone, n] of [[6, 1], [7, 0]] as const) {
+      const t = grove(['A........B'], { A: mage, B: foe }, stone);
+      t.start('A').act(`power:${SF}`, 'B');
+      expect([stone, flux(t)]).toEqual([stone, n]);
+    }
+  });
+  it('scn.greenmark-2.wild-magic-flux (12151): an enemy within 3" is no valid target for a healing Power, so the caster alone takes the place of their ally', () => {
+    // Healing Touch (5930): 1 ally or yourself within 1", and 1d10 + SPI.
+    const HT = 'pow.divine.healing-touch', t = grove(['BAC'], { A: { ...mage, rec: { powers: [HT] } }, B: { ...plain, side: 0 }, C: foe });
+    t.set((s) => { for (const u of s.units) u.hp = 5; });
+    t.start('A').dice([6, 1], [3, 2], [20, 15], [10, 4]).act(`power:${HT}`, 'B');
+    expect([t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([12, 5, 5, 0]);
+  });
+  it('scn.greenmark-2.wild-magic-flux (12151): the roll comes before a Reaction to the Power, which is asked of the new target', () => {
+    const t = grove(['A.....B..', '........C'], { A: mage, B: foe, C: foe });
+    // Both could Dodge or block, and only the new target is asked.
+    t.start('A').dice([6, 1], [3, 2], [20, 15], [10, 4]).act(`power:${SF}`, 'B');
+    const asked = t.ev.filter((e) => ['react', 'ask', 'reaction'].includes(e.t));
+    expect(asked.map((e) => (e as unknown as { u: number }).u)).not.toContain(t.id('B'));
+    const l = t.ev.map((e) => JSON.stringify(e)), first = l.findIndex((x) => x.includes('Wild Magic Flux')), check = l.findIndex((x) => x.includes('Casting Check'));
+    expect([first >= 0, check > first]).toEqual([true, true]);
+    expect([t.u('B').hp, t.u('C').hp]).toEqual([20, 13]);
+  });
+
+  it('mon.great-forest-boar.target-priority (12053): damage that AV stops entirely is no damage, and the later of two damagers counts', () => {
+    const t = scene(S1, { mode: 'pvpve', size: 1 }).clear(), id = t.id('boar');
+    t.set((s) => { const n = s.map.w * s.map.h; s.map = { ...s.map, type: new Uint8Array(n), tags: new Uint16Array(n) }; s.terrKey = 'bare'; s.units[id].sq = 10 * s.map.w + 10; s.units[id].av = 5; s.units[t.id('A1')].sq = 10 * s.map.w + 19; s.units[t.id('B1')].sq = 16 * s.map.w + 10; });
+    const hit = (who: string, n: number): unknown => t.ops(who, [{ op: 'damage', to: '$x', roll: String(n), type: 'slashing' }], { x: id });
+    hit('B1', 9); hit('A1', 9); hit('B1', 2);
+    t.start('boar');
+    expect(t.u('boar').mon!.primary).toBe(t.id('A1'));
+  });
+  it('mon.great-forest-boar.target-priority (12053): the last damager is Invisible, so the normal priorities choose', () => {
+    const t = scene(S1, { mode: 'pvpve', size: 1 }).clear(), id = t.id('boar');
+    t.set((s) => { const n = s.map.w * s.map.h; s.map = { ...s.map, type: new Uint8Array(n), tags: new Uint16Array(n) }; s.terrKey = 'bare'; s.units[id].sq = 10 * s.map.w + 10; s.units[t.id('A1')].sq = 10 * s.map.w + 19; s.units[t.id('B1')].sq = 16 * s.map.w + 10; });
+    t.hurt('boar', 'A1', 1).set((s) => { s.units[t.id('A1')].cond = [{ c: 'hidden', by: -1 } as never, { c: 'invisible', by: -1 } as never]; });
+    t.start('boar');
+    expect(t.u('boar').mon!.primary).toBe(t.id('B1'));
+  });
+
+  it('scn.greenmark-2 (12105, 12155): solo, a majority alone ends nothing, and all Heroes out without one is a loss', () => {
+    const t = scene(S2, { size: 1 }).clear(true), go = (k: string): void => { t.put('A1', k).start('A1').dice([20, 20], [6, 1]).say('Heal').act(t.way(k)); t.free().end(); t.set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; for (const m of s.units) if (m.kind === 'monster') m.at = 'gone'; }); };
+    for (const o of t.j.objs('stone').slice(0, Math.floor(t.j.objs('stone').length / 2) + 1)) { expect(t.end_).toBeNull(); go(o.key); }
+    expect(t.end_).toBeNull();
+    const u = scene(S2, { size: 1 }).clear(true).leave('A1');
+    expect(u.end_).not.toBeNull();
+    expect(u.end_!.winner).toBe(-1);
+  });
+  it('scn.greenmark-2 (12135): a second Hero at another Stone, of the other party, brings no second Warden', () => {
+    const t = scene(S2, { mode: 'pvpve', size: 2 }).clear(true);
+    for (const [who, k] of [['A1', 's1'], ['B1', 's2']] as const) { t.put(who, k).start(who).dice([20, 1]).act(t.way(k)); t.free().end(); }
+    expect(t.s.units.filter((u) => u.key === WARDEN)).toHaveLength(1);
+    expect(t.u('A1').x?.stoneAt! < t.u('B1').x?.stoneAt!).toBe(true);
   });
 });

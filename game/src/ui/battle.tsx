@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ActionButton, ActionGroup, Preview } from '../engine/api.ts';
 import { engaging } from '../engine/legal.ts';
 import { T_BLOCKING, T_COVER, T_IMPASSABLE, TAG, type Ask, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
-import { Page, saves, session, store, trouble } from './app.tsx';
+import { onward, Page, saves, session, store, trouble } from './app.tsx';
 import { armsOf } from './arms.ts';
 import { artFor } from './assets.ts';
 import { EntryBody, faceOf, show, States, UnitSheet } from './card.tsx';
@@ -441,7 +441,7 @@ function doing(t: Table): string { const s = t.stage.shown.value, u = s.units[s.
 
 function Report({ t }: { t: Table }) {
   const o = t.s.view.value.over!, r = t.s.brief.value.report, m = { id: t.s.id, kind: 'battle' as const, name: t.s.title, note: '', at: Date.now() };
-  const [open, set] = useState(true), b = battle();
+  const [open, set] = useState(true), b = battle(), next = onward.value?.id === t.s.id ? onward.value : null;
   const body = (
     <>
       <p class="lede">{o.why.replace(/[.]?$/, '.')}</p>
@@ -450,12 +450,12 @@ function Report({ t }: { t: Table }) {
       {r?.rival && <><Label>The rivals</Label>{r.rival.split(/ Their \d+c: /)[0].split(/(?<=[.])\s+/).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
       {r?.theirs?.length ? <><Label>Their coins</Label><table class="tally"><tbody>{r.theirs.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.theirs.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
       {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
-      {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>Export this battle</Btn>}
+      {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>{next ? 'Export this campaign' : 'Export this battle'}</Btn>}
     </>
   );
   return <>
-    <div class="dock slim"><p>{r?.grade ?? 'The battle is over'}.</p><Btn onClick={() => set(true)}>Report</Btn><Btn kind="main" onClick={home}>Leave</Btn></div>
-    {open && <Sheet title={r?.grade ?? 'The battle is over'} cls="card report" bare onClose={() => set(false)} foot={<><Btn onClick={() => set(false)}>See the map</Btn>{b && <Btn onClick={() => { home(); b.plan.from === 'learn' ? go('play') : again(b.plan); }}>{b.plan.from === 'learn' ? 'Play Now' : 'Play again'}</Btn>}<Btn kind="main" onClick={home}>Title screen</Btn></>}><Picture id={pictureOf({ id: t.s.brief.value.ent ?? '', climate: '' })} cls="entry-art scenario" alt="" /><header class="report-head"><Tag>{t.s.brief.value.name}</Tag><h2>{r?.grade ?? 'The battle is over'}</h2><Brush /></header>{body}</Sheet>}
+    <div class="dock slim"><p>{r?.grade ?? 'The battle is over'}.</p><Btn onClick={() => set(true)}>Report</Btn>{next ? <Btn kind="main" onClick={next.go}>{next.label}</Btn> : <Btn kind="main" onClick={home}>Leave</Btn>}</div>
+    {open && <Sheet title={r?.grade ?? 'The battle is over'} cls="card report" bare onClose={() => set(false)} foot={<><Btn onClick={() => set(false)}>See the map</Btn>{b && !next && <Btn onClick={() => { home(); b.plan.from === 'learn' ? go('play') : again(b.plan); }}>{b.plan.from === 'learn' ? 'Play Now' : 'Play again'}</Btn>}{next ? <Btn kind="main" onClick={next.go}>{next.label}</Btn> : <Btn kind="main" onClick={home}>Title screen</Btn>}</>}><Picture id={pictureOf({ id: t.s.brief.value.ent ?? '', climate: '' })} cls="entry-art scenario" alt="" /><header class="report-head"><Tag>{t.s.brief.value.name}</Tag><h2>{r?.grade ?? 'The battle is over'}</h2><Brush /></header>{body}</Sheet>}
   </>;
 }
 

@@ -112,7 +112,7 @@
  },
  {
   "id": "mon.cursed-colossus.glowing-rune-weakness",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.cursed-colossus.glowing-rune-weakness (14125): from within 1",
    "mon.cursed-colossus.glowing-rune-weakness (14125): from on top of it the AV counts for nothing, from the ground beside it it does",
@@ -121,14 +121,17 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.glowing-rune-weakness (14125): from the shoulders of the inert statue, away from the mark",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.glowing-rune-weakness (14125): the marker moves with it, and a Hero beside the place where it was has to beat the AV again",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.glowing-rune-weakness (14125): a Hero alone, for a Monster beside the marker meets the AV",
-   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.glowing-rune-weakness (14125): it moves with it at every step of a move, so a Reflex Attack in the middle of one finds it there"
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.glowing-rune-weakness (14125): it moves with it at every step of a move, so a Reflex Attack in the middle of one finds it there",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#mon.cursed-colossus.glowing-rune-weakness (14125), sweep 3: from on top of the fallen "
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the closer: the marker goes with the Colossus at every step, and not only when its movement has ended, so a Reflex Attack in between finds it in the right place."
+  "note": "Corrected by the closer: the marker goes with the Colossus at every step, and not only when its movement has ended, so a Reflex Attack in between finds it in the right place.",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "a215f5b0de897c48"
  },
  {
   "id": "mon.cursed-colossus.awaken-protocol",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.cursed-colossus.awaken-protocol (14126): 14 damage leaves it inert, and the 15th wakes it, hostile to all",
    "mon.cursed-colossus.awaken-protocol (14126): whoever stood on it is put down and falls from where they were",
@@ -154,10 +157,14 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.awaken-protocol (14126): a Hero pushed off it falls to the ground",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.awaken-protocol (14126): the chest cavity is robbed from on top alone, once, and then its rules are those of a carried objective",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.awaken-protocol (14126): areas over the middle and over one leg hurt the statue once each, and one for allies alone does not",
-   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.awaken-protocol (14126): an area whose damage reaches 15 wakes it"
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.cursed-colossus.awaken-protocol (14126): an area whose damage reaches 15 wakes it",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#mon.cursed-colossus.awaken-protocol (14126), sweep 3: Immobilized or Stunned ser",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#mon.cursed-colossus.awaken-protocol (14126), sweep 3: inert it neither acts nor "
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the closer: whoever climbs the Colossus now stands on its body (op mount) at 2\", where the chest cavity at 3\" is adjacent. The Climb needs 4\" of movement in one Move (1303, 1393), or 2\" with a Climb Speed, its STR Check is a Climb Check, other enemies may answer it with a Reflex Attack, a rule against moving or climbing prevents it, and whoever is pushed off falls (4.4.6). Areas reach the inert Colossus. The Climb is a button of its own beside the Colossus, so movement left over from walking there is not used for it."
+  "note": "Corrected by the closer: whoever climbs the Colossus now stands on its body (op mount) at 2\", where the chest cavity at 3\" is adjacent. The Climb needs 4\" of movement in one Move (1303, 1393), or 2\" with a Climb Speed, its STR Check is a Climb Check, other enemies may answer it with a Reflex Attack, a rule against moving or climbing prevents it, and whoever is pushed off falls (4.4.6). Areas reach the inert Colossus. The Climb is a button of its own beside the Colossus, so movement left over from walking there is not used for it.",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "200b9d34e8af74f9"
  },
  {
   "id": "scn.sun-drowned-5.scenario-minions",
@@ -445,7 +452,7 @@
  },
  {
   "id": "scn.sun-drowned-6.cinder-lords-release",
-  "status": "audited",
+  "status": "implemented",
   "tests": [
    "scn.sun-drowned-6.cinder-lords-release (14228): a majority shattered places them Awake at the centre of the Dais, unable to attack until the next round ends",
    "scn.sun-drowned-6.cinder-lords-release (14228): unattacked, their next activation grants the Boon, and competitive play ends",
@@ -462,12 +469,26 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): the Boon is good for one roll",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6.cinder-lords-release (14228): an attack that is wholly blocked by the other side still makes them hostile, and their next activation grants the Boon and goes on",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6.cinder-lords-release (14228): defeated before their next activation, they grant nothing",
-   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6.cinder-lords-release (14228): after the Boon a Hero of the Liberators may attack them, and nothing is forfeited"
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6.cinder-lords-release (14228): after the Boon a Hero of the Liberators may attack them, and nothing is forfeited",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228, 1781), sweep 3: the token serves for",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: on a Casting",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: kept",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228, 1778), f2",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228, 13940), f2",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: spent on",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: \"during",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: in a campaign",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f2: who has won two",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f3: two bearers with a token each",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f3: a token that nobody",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f3: two bearers with two",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228, 3427), f4",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: a Monster",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: Party B",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: exactly half"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the auditor: they are nobody's enemy until they are attacked, every target of an attack counts, and an attack by a Summon or a Hireling of the Liberators leaves their Heroes at peace with them (R-244).",
-  "auditedBy": "scn-sun-drowned-3 closer",
-  "auditedHash": "53a031141981aad0"
+  "note": "Still open, confirmed by sweep-3 auditor f4: every other clause of 14228 holds, but `fallen` still takes every equal token for one use, so the two tests named below fail. With the fix of f3 tried in a private copy, both pass. Still open, confirmed by sweep-3 auditor f3: the tests \"f2: who has won two\" and \"f3: two bearers with two\" fail until `fallen` takes one token for one use. Open, found by sweep-3 auditor f2: a Hero who holds two of these tokens and spends one loses both after the adventure, because `fallen` in src/campaign/aftermath.ts takes away every token with the rule that was used. The test \"f2: who has won two\" fails until it takes away only one. Everything else in 14228 is right. Before that: Corrected by sweep-3 auditor f1: the Boon token serves for an Injuries Roll too, for 14228 says \"any one d20 roll\" (1781), as the token of 13940 does. Before that: Corrected by the auditor: they are nobody's enemy until they are attacked, every target of an attack counts, and an attack by a Summon or a Hireling of the Liberators leaves their Heroes at peace with them (R-244)."
  },
  {
   "id": "scn.sun-drowned-6.dais-energy",

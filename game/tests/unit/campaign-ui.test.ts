@@ -39,6 +39,17 @@ describe('a solo campaign', () => {
     expect(s.say({ draft: { quick: { cls: 'cls.wizard' } } })).toBeNull();
     expect(s.c.value.parties[0].heroes[0].hero).toEqual((m as { hero: unknown }).hero);
   });
+  it('fills in whatever is open about a Hero, after a roll of the dice too, and leaves the signing to the player', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = start({ seed, size: 1 });
+      if (seed % 3) expect(s.say({ draft: { roll: seed % 3 === 1 ? 'anc' : 'bg' } })).toBeNull();
+      if (seed % 2) expect(s.say({ draft: { roll: 'cls', die: 12 } })).toBeNull();
+      expect(s.fill(), `seed ${seed}`).toBe(true);
+      expect(s.c.value.parties[0].heroes).toHaveLength(0);
+      expect(s.say({ draft: { done: true } }), `seed ${seed}`).toBeNull();
+      expect(audit(s.c.value)).toEqual([]);
+    }
+  });
   it('goes from the road into the battle, and takes its result back with every Coin and Wound', () => {
     const s = start({ size: 3 });
     s.deal(); until(s, 'brief');
@@ -105,7 +116,7 @@ describe('a solo campaign', () => {
     expect(s.place.value).toBe('over');
     expect(s.c.value.over).toMatchObject({ winners: [] });
     expect(fallen(s.c.value).every((x) => x.gone)).toBe(true);
-    expect(s.meta()).toMatchObject({ done: true, note: 'Solo campaign: defeat after 2 adventures' });
+    expect(s.meta()).toMatchObject({ done: true, note: 'Solo campaign: defeat after 1 adventure' });
   });
   it('refuses a file of a newer version, and something that is no campaign, in plain words', () => {
     const k = start().saved();

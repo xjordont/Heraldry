@@ -28,7 +28,7 @@ export function aims(l: Look, u: Unit): Aim[] {
     const out: Aim[] = [], jobs = l.jobs(u), exit = jobs.find((j) => j.goal.k === 'exit'), near = (t: Unit): number => distHalf(l.w, u.sq, u.sz, t.sq, t.sz), d = l.danger(u, u.sq);
     if (exit) out.push({ k: u.carry.length ? 'carry' : 'extract', v: 4 + exit.worth * 0.4, ...(u.carry.length && l.s.objs[u.carry[0]] ? { obj: l.s.objs[u.carry[0]] } : {}) });
     let job: Aim | null = null;
-    for (const j of jobs) if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && j.to) { const far = j.to[u.sq] < 0 ? 60 : j.to[u.sq], v = j.worth * slack(3 * l.left + 2 - far / l.pace(u) - j.guard) / (1 + far / 20); if (!job || v > job.v) job = { k: 'grab', v, obj: j.obj }; }
+    for (const j of jobs) if ((j.goal.k === 'carry' || j.goal.k === 'use') && (j.obj || j.unit) && j.to) { const far = j.to[u.sq] < 0 ? 60 : j.to[u.sq], v = j.worth * slack(3 * l.left + 2 - far / l.pace(u) - j.guard) / (1 + far / 20); if (!job || v > job.v) job = { k: 'grab', v, ...(j.obj ? { obj: j.obj } : { u: j.unit!.id }) }; }
     if (job) out.push(job);
     for (const j of jobs) if (j.goal.k === 'hold' || j.goal.k === 'guard') { out.push({ k: 'hold', v: j.worth * 0.5, ...(j.obj ? { obj: j.obj } : {}) }); break; }
     const q = quarry(l);
@@ -50,7 +50,7 @@ export function serves(l: Look, u: Unit, a: Aim, x: ActionDecl): number {
   const closer = (cost: Int16Array | null): number => (!cost || cost[u.sq] < 0 || cost[to] < 0 ? 0 : Math.max(0, Math.min(1, (cost[u.sq] - cost[to]) / l.pace(u))));
   switch (a.k) {
     case 'carry': case 'extract': return x.k === 'move' && x.exit !== undefined ? 1 : closer(l.jobs(u).find((j) => j.goal.k === 'exit')?.out ?? null);
-    case 'grab': return x.k === 'interact' && x.o === a.obj?.id ? 1 : a.obj && to !== u.sq ? closer(flood(l.g, a.obj.cells ?? [a.obj.sq])) : 0;
+    case 'grab': if (a.u !== undefined) return x.k === 'ability' && x.r.endsWith(`@${a.u}`) ? 1 : to !== u.sq ? closer(flood(l.g, [l.s.units[a.u].sq])) : 0; return x.k === 'interact' && x.o === a.obj?.id ? 1 : a.obj && to !== u.sq ? closer(flood(l.g, a.obj.cells ?? [a.obj.sq])) : 0;
     case 'focus': case 'intercept': return a.u !== undefined && t.includes(a.u) ? 1 : a.u !== undefined && to !== u.sq ? 0.5 * closer(flood(l.g, [l.s.units[a.u].sq])) : 0;
     case 'kite': { if (to === u.sq || a.u === undefined) return 0; const f = l.s.units[a.u]; return Math.max(0, Math.min(1, (distHalf(l.w, to, u.sz, f.sq, f.sz) - distHalf(l.w, u.sq, u.sz, f.sq, f.sz)) / 8)); }
     case 'hold': return x.k === 'end' || x.k === 'wait' || x.k === 'hide' ? 1 : 0;

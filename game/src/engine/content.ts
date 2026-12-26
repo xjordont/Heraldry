@@ -282,6 +282,7 @@ export class Content {
         for (const u of o.units ?? []) { only(u, ['m', 'n'], 'units'); if (u.n !== undefined) dice(u.n); }
         if ((o.mid || o.free || o.near) && !/^edge:/.test(o.at ?? '')) throw new Error('arrive: mid, free, and near belong to an edge');
         if (o.cap !== undefined) compile(o.cap);
+        if (o.within === 'adj') { if (/^edge:/.test(o.at ?? '') || o.group !== undefined || o.npc) throw new Error('arrive: "adj" is for Monsters beside a combatant, an object, or a square'); }
         word(o.hostile, HOSTILE, 'arrive.hostile');
         return;
       case 'wake': if (o.maxLvl !== undefined) compile(o.maxLvl); return;
@@ -330,7 +331,7 @@ export class Content {
       if (o.op === 'uncond' && o.of) compile(o.of);
       if ((o.op === 'attack' || o.op === 'strike' || o.op === 'cast') && o.mods) this.addRule(`${p}.rule`, ent, { mods: o.mods });
       if (x.if) compile(x.if);
-      for (const k of ['within', 'pass']) if (typeof x[k] === 'string') compile(x[k]);
+      for (const k of ['within', 'pass']) if (typeof x[k] === 'string' && !(o.op === 'arrive' && x[k] === 'adj')) compile(x[k]);
       if (o.op === 'strike') { if (o.pick && !RANKS.has(o.pick)) compile(o.pick); if (o.prefer) compile(o.prefer); }
       for (const k of ['adv', 'dis', 'half']) if (typeof x[k] === 'string') compile(x[k]);
       if (typeof x.roll === 'string' && !(o.op === 'extra' && x.roll === 'baseDie')) dice(x.roll);

@@ -28,11 +28,13 @@ function sideOf(l: Look): Half2 {
       if (loot) { const j = jobs.find((x) => x.goal.k === 'exit' && x.out), far = j ? (j.out![u.sq] >= 0 ? j.out![u.sq] : 60) : 60; o.carried += loot * slack(time - Math.ceil((far + exit) / spd)) * (1 - 0.75 * fall); }
       for (const j of jobs) {
         if (j.goal.k === 'exit' || j.goal.k === 'deny') continue;
-        const w = j.to && j.to[u.sq] >= 0 ? j.to[u.sq] : 60, there = Math.ceil(Math.max(0, w - 3) / spd) + (u.carry.length ? 3 : 0) + j.guard, need = j.goal.k === 'carry' ? 1 + Math.ceil((j.outFrom + exit) / l.laden(u, j.obj)) : 1;
+        const w = j.to && j.to[u.sq] >= 0 ? j.to[u.sq] : 60, there = Math.ceil(Math.max(0, w - 3) / spd) + (u.carry.length ? 3 : 0) + j.guard, need = j.goal.k === 'carry' ? 1 + Math.ceil((j.outFrom + exit) / l.laden(u, j.obj)) : j.ap ?? 1;
         const k = `${j.goal.k}.${j.goal.obj ?? ''}.${j.goal.u ?? ''}.${j.goal.sq ?? ''}`, was = o.reach.get(k), x = { p: slack(time - there - need), ap: there + wait, worth: j.goal.worth, kill: j.goal.k === 'kill' };
         if (!was || x.p / (4 + x.ap) > was.p / (4 + was.ap)) o.reach.set(k, x);
       }
     }
+    // Who is to be spared counts for us as long as nobody of ours has hurt them: afterwards the scenario says it no more.
+    if (o.n) for (const g of l.goals()) if (g.k === 'spare' && g.u !== undefined && l.s.units[g.u]?.at === 'in') o.reach.set(`spare.${g.u}`, { p: 1, ap: 0, worth: g.worth, kill: false });
     return o;
   });
 }

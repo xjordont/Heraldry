@@ -5,6 +5,9 @@ import { C, legal, table, type Table } from '../kit.ts';
 import { OPS } from '../../src/engine/core.ts';
 import { ctx } from '../../src/engine/flow.ts';
 import { placeAt } from '../../src/engine/place.ts';
+import { openCampaign } from '../../src/campaign/index.ts';
+import { Camp, heroes } from '../../src/campaign/bench.ts';
+import { ready } from '../kit.ts';
 
 const C5 = 'scn.sun-drowned-5', C6 = 'scn.sun-drowned-6', COL = 'mon.cursed-colossus', LORD = 'mon.bound-cinder-lord', MEPH = 'mon.flame-mephit';
 beforeAll(async () => {
@@ -654,5 +657,162 @@ describe('closing audit', () => {
     const t = table({ rows: ['L..#...A......', '...#..........', '...#..........', '...#..........'], who: { L: { m: LORD }, A: NONE } } as never);
     t.start('L');
     expect(t.evs('attack').some((e) => JSON.stringify(e).includes('cinder-volley'))).toBe(false);
+  });
+});
+
+describe('sweep 3', () => {
+  const on5 = (t: Scene, who: string): boolean => !!t.u(who).x?.on;
+  const under = (...cs: string[]): Scene => { const t = wake(five()); t.ops('', cs.map((c) => ({ op: 'cond', to: '$x', c })) as never, { x: t.id('colossus') }); stand(t, 'A1', t.u('colossus').sq - 1); give(t, 'A1', 'fx.audsd3.climber'); return t; };
+  it('mon.cursed-colossus.awaken-protocol (14126), sweep 3: Immobilized or Stunned serves as well as Prone, Weakened does not, and one of two is enough to stay on it', () => {
+    for (const c of ['immobilized', 'stunned']) { const t = under(c).start('A1').act(CLIMB(under(c))); expect(on5(t, 'A1'), c).toBe(true); }
+    const no = under('weakened').start('A1'); expect(no.no(CLIMB(no))).not.toBeNull();
+    const t = under('prone', 'immobilized'); t.start('A1').act(CLIMB(t)).end();
+    const drop = (c: string) => t.ops('', [{ op: 'uncond', to: '$x', c: c as never }], { x: t.id('colossus') });
+    drop('prone'); expect(on5(t, 'A1')).toBe(true);
+    drop('immobilized'); expect([on5(t, 'A1'), t.u('A1').z, t.evs('fall').length]).toEqual([false, 0, 1]);
+  });
+  it('mon.cursed-colossus.awaken-protocol (14126), sweep 3: inert it neither acts nor is chosen by the clock of its Group, and blows that its AV takes away wake nobody', () => {
+    const t = five(), q = part(t, 'coll')[0];
+    for (let i = 0; i < 4; i++) t.ops('A1', [{ op: 'damage', to: '$x', roll: '4', type: 'blunt' }], { x: body(t, q) });
+    // AV 4 at APL 1.
+    expect([t.u('colossus').still, t.u('colossus').hp]).toEqual([1, 30]);
+    t.free().fire('monsterPhaseStart');
+    expect(t.evs('attack')).toHaveLength(0);
+  });
+  it('mon.cursed-colossus.glowing-rune-weakness (14125), sweep 3: from on top of the fallen Colossus the AV counts for nothing on the side away from the marker', () => {
+    const t = wake(five()); t.ops('', [{ op: 'cond', to: '$x', c: 'prone' }], { x: t.id('colossus') });
+    const w = t.s.map.w, mid = t.u('colossus').sq + w + 1, d = t.obj('rune').sq - mid;
+    stand(t, 'A1', mid - 2 * d); give(t, 'A1', 'fx.audsd3.climber');
+    t.start('A1').act(CLIMB(t)); t.set((s) => { s.units[t.id('A1')].sq = mid - d; s.units[t.id('A1')].ap = 3; });
+    expect(t.gap('rune', 'A1')).toBeGreaterThan(1);
+    t.free().act('attack:0', 'colossus');
+    expect(used(t)).toBe(0);
+  });
+  it("scn.sun-drowned-6.cinder-lords-release (14228, 1781), sweep 3: the token serves for an Injuries Roll too, and is then gone for Checks", () => {
+    const t = six(), id = t.id('A1'), roll = () => t.run((g) => g.push('check', { u: id, ab: 'STR', kind: 'check', why: 'test', ent: 'act.interact' }));
+    t.set((s) => { s.units[id].rules.push({ r: 'fx.scn-sun-drowned-3.boon', id: s.nextId++, own: id } as never); });
+    t.say("Spend the Cinder Lord's Boon").dice().hurt('A1', 'A2', 999);
+    expect(t.evs('injury').at(-1)).toMatchObject({ nat: 20, n: 20 });
+    t.set((s) => { s.units[id].hp = 9; }).say("Spend the Cinder Lord's Boon", 'yes').dice([20, 5]); roll();
+    expect([t.evs('check').at(-1)!.nat, t.left]).toEqual([5, 0]);
+  });
+});
+
+describe("sweep 3, the second look at the Cinder Lord's Boon", () => {
+  const ID = 'scn.sun-drowned-6.cinder-lords-release', OWN = 'fx.scn-sun-drowned-3.boon', TWIN = 'fx.scn-sun-drowned-1.boon', SPEND = "Spend the Cinder Lord's Boon";
+  const holder = (...r: string[]): Scene => { const t = six(); for (const x of r) give(t, 'A1', x); return t; };
+  const check = (t: Table, x: object = {}): void => { t.run((g) => g.push('check', { u: t.id('A1'), ab: 'STR', kind: 'check', why: 'test', ent: 'act.interact', ...x })); };
+  const again = (t: Table): void => { t.set((s) => { const u = s.units[t.id('A1')]; u.hp = 9; u.cond = []; }); };
+  it(`${ID} (14228), f2: on a Casting Check it is a Critical Cast, and no Disadvantage takes it away`, () => {
+    const t = holder(OWN);
+    t.say(SPEND, 'yes').dice(); check(t, { kind: 'cast', dis: ['a test'] });
+    expect(t.evs('check').at(-1)).toMatchObject({ nat: 20, ok: true, crit: true });
+  });
+  it(`${ID} (14228), f2: kept at an Injuries Roll, it is rolled as usual, and the token is still there for the next one`, () => {
+    const t = holder(OWN);
+    t.dice([20, 16, 'Injuries']).hurt('A1', 'A2', 999);
+    expect([t.evs('injury').at(-1)!.nat, t.left]).toEqual([16, 0]);
+    again(t);
+    t.say(SPEND, 'yes').dice().hurt('A1', 'A2', 999);
+    expect(t.evs('injury').at(-1)).toMatchObject({ nat: 20, n: 20 });
+    // The table's 20: half their Max HP, and on their feet.
+    expect([t.u('A1').hp, conds(t, 'A1').includes('prone')]).toEqual([Math.floor(t.u('A1').hpMax / 2), false]);
+  });
+  it(`${ID} (14228, 1778), f2: a third Wound asks for no roll, so nothing is asked and nothing is spent`, () => {
+    const t = holder(OWN);
+    t.set((s) => { s.units[t.id('A1')].wounds = 2; });
+    const n = t.asked.length;
+    t.dice().hurt('A1', 'A2', 999);
+    expect([t.u('A1').at, t.evs('injury').length, t.asked.slice(n).filter((a) => /Boon/.test(String(a.title))).length, t.u('A1').used[`adventure:${OWN}`]]).toEqual(['dead', 0, 0, undefined]);
+  });
+  it(`${ID} (14228, 13940), f2: it and the token of the Brazier are two tokens, each good for one roll`, () => {
+    const t = holder(OWN, TWIN);
+    t.say(SPEND, 'yes').dice().hurt('A1', 'A2', 999);
+    expect(t.evs('injury').at(-1)).toMatchObject({ nat: 20 });
+    again(t);
+    t.say(SPEND, 'yes').dice().hurt('A1', 'A2', 999);
+    expect(t.evs('injury').at(-1)).toMatchObject({ nat: 20 });
+    again(t);
+    t.say(SPEND, 'yes').dice([20, 7]); check(t);
+    expect([t.evs('check').at(-1)!.nat, t.left]).toEqual([7, 0]);
+  });
+  it(`${ID} (14228), f2: spent on a Check, it is gone for the Injuries Roll, and it serves its bearer alone`, () => {
+    const t = holder(OWN);
+    t.say(SPEND, 'yes').dice(); check(t);
+    t.say(SPEND, 'yes').dice([20, 16]).hurt('A1', 'A2', 999);
+    expect([t.evs('injury').at(-1)!.nat, t.left]).toEqual([16, 0]);
+    const x = holder(OWN);
+    x.say(SPEND, 'yes').dice([20, 16]).run((g) => g.push('injury', { u: x.id('A2') }));
+    expect([x.evs('injury').at(-1)!.nat, x.left]).toEqual([16, 0]);
+  });
+  it(`${ID} (14228), f2: "during a future adventure": the token just won does nothing in this one`, () => {
+    const t = freed(six());
+    t.say('A1').start(lord(t).id).end();
+    expect(t.s.scen.boon).toBe(1);
+    t.say(SPEND, 'yes').dice([20, 16]).hurt('A1', 'A2', 999);
+    expect([t.evs('injury').at(-1)!.nat, t.left]).toEqual([16, 0]);
+  });
+  /** How many of so many equal tokens of one Hero are left after an adventure in which they spent one at an Injuries Roll. */
+  const leftOf = async (n: number): Promise<number> => {
+    openCampaign(await ready());
+    const t = holder(OWN);
+    t.say(SPEND, 'yes').dice().hurt('A1', 'A2', 999);
+    const c = Camp.at('solo', [1, 1], (x) => { x.parties[0].boons = Array.from({ length: n }, () => ({ ent: ID, name: "Cinder Lord's Boon", r: OWN, hero: 'h1' })); });
+    c.dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [20, 6, 'Journey']).go(...heroes(1, 1).map((h) => h.id)).say('greenmark').win((u) => { u('h1').used = { ...t.u('A1').used }; });
+    return c.p().boons.length;
+  };
+  it(`${ID} (14228), f2: in a campaign the token spent at an Injuries Roll is gone after the adventure`, async () => { expect(await leftOf(1)).toBe(0); });
+  // Fails: src/campaign/aftermath.ts, `fallen`, takes away every token with the rule that was used, and not one.
+  it(`${ID} (14228), f2: who has won two such tokens and spends "the token" keeps the other one`, async () => { expect(await leftOf(2)).toBe(1); });
+  /** Whose tokens are left when these Heroes held one each (no name: nobody's own) and these spent theirs. */
+  const kept = async (own: (string | undefined)[], by: string[]): Promise<(string | undefined)[]> => {
+    openCampaign(await ready());
+    const c = Camp.at('solo', [2, 1], (x) => { x.parties[0].boons = own.map((hero) => ({ ent: ID, name: "Cinder Lord's Boon", r: OWN, ...(hero ? { hero } : {}) })); });
+    c.dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [20, 6, 'Journey']).go(...heroes(2, 1).map((h) => h.id)).say('greenmark').win((u) => { for (const h of by) u(h).used = { [`adventure:${OWN}`]: 1 }; });
+    return c.p().boons.map((b) => b.hero);
+  };
+  it(`${ID} (14228), f3: two bearers with a token each: the one who spends loses theirs, and the other keeps theirs`, async () => { expect(await kept(['h1', 'h2'], ['h2'])).toEqual(['h1']); });
+  it(`${ID} (14228), f3: a token that nobody spent stays for another adventure`, async () => { expect(await kept(['h1', 'h1', 'h2'], [])).toEqual(['h1', 'h1', 'h2']); });
+  // Fails until `fallen` takes one token for one use, like the test of f2 above.
+  it(`${ID} (14228), f3: two bearers with two tokens each spend one each, and both keep one`, async () => { expect(await kept(['h1', 'h1', 'h2', 'h2'], ['h1', 'h2'])).toEqual(['h1', 'h2']); });
+});
+
+describe("sweep 3, the third look at the Cinder Lord's Release", () => {
+  const ID = 'scn.sun-drowned-6.cinder-lords-release';
+  it(`${ID} (14228, 3427), f4: with a Hero on the centre of the Dais as the last Stone breaks, they take the nearest legal space, still on the Dais`, () => {
+    const free = lord(freed(six())).sq, t = six();
+    stand(t, 'A1', free, 2);
+    freed(t);
+    const u = lord(t), a = t.u('A1'), w = t.s.map.w, body = [u.sq, u.sq + 1, u.sq + w, u.sq + w + 1];
+    // 3427: "place that combatant in the nearest legal space instead". The Hero stays, and the space beside it is 1" away.
+    expect([a.sq, u.at, u.z, body.includes(a.sq)]).toEqual([free, 'in', 2, false]);
+    expect(Math.max(Math.abs((u.sq % w) - (free % w)), Math.abs(Math.floor(u.sq / w) - Math.floor(free / w)))).toBe(1);
+    expect(body.filter((q) => !part(t, 'dais').includes(q))).toEqual([]);
+  });
+  it(`${ID} (14228), f4: a Monster is a combatant "from any other side" too: attacked by one, they turn hostile, and still grant the Boon`, () => {
+    const t = freed(six({ mode: 'pvpve' })), side = lib(t) === 'B' ? 1 : 0, imp = t.s.units.find((u) => u.key === MEPH)!;
+    t.hurt(lord(t).id as never, imp.id as never, 1);
+    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'heroes'] : ['heroes', '']]]);
+    t.start(lord(t).id);
+    expect(t.s.scen.boon).toBe(side + 1);
+  });
+  it(`${ID} (14228), f4: Party B chooses the bearer among all their Heroes, one at 0 HP included, but never a dead one, and only one token is given`, () => {
+    const t = freed(six({ mode: 'pvpve', size: 3 })), b = lib(t);
+    t.set((s) => { s.units[t.id(`${b}1`)].at = 'dead'; s.units[t.id(`${b}2`)].hp = 0; });
+    const n = t.asked.length;
+    t.say(`${b}2`).start(lord(t).id);
+    const q = t.asked.slice(n).find((a) => /carries the Cinder Lord's Boon/.test(String(a.title)))!;
+    expect([q.side, q.options.map((o) => o.id)]).toEqual([b === 'B' ? 1 : 0, [String(t.id(`${b}2`)), String(t.id(`${b}3`))]]);
+    expect((t.s.scen.lasting as unknown as { u: number }[]).map((x) => x.u)).toEqual([t.id(`${b}2`)]);
+  });
+  it(`${ID} (14228), f4: exactly half of the Stones is no majority, and frees nobody`, () => {
+    const t = six({ mode: 'pvpve', size: 4 }), n = t.s.objs.filter((o) => o.kind === 'stone').length, b = `${lib(t)}1`;
+    for (let i = 1; i <= Math.floor(n / 2); i++) t.hurt(stone(t, `gs${i}`), b, 99);
+    expect([t.s.scen.released, t.s.units.some((u) => u.key === LORD)]).toEqual([undefined, false]);
+    t.hurt(stone(t, `gs${Math.floor(n / 2) + 1}`), b, 99);
+    expect([t.s.scen.released, t.s.units.filter((u) => u.key === LORD).length]).toEqual([1, 1]);
+    // One Stone more frees no second one.
+    if (n > Math.floor(n / 2) + 1) t.hurt(stone(t, `gs${Math.floor(n / 2) + 2}`), b, 99);
+    expect(t.s.units.filter((u) => u.key === LORD)).toHaveLength(1);
   });
 });

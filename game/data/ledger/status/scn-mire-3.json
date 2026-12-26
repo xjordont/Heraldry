@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.mire-5",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.mire-5 (14549)",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551)",
@@ -20,13 +20,13 @@
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596): both Crocodiles start in the water beside the Ritual Island, with no part of their Large bodies on it",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): the Pact wins nothing when a majority of the Effigies does not remain, whoever broke them",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551): once the ritual cannot complete, the Usurpers no longer spare Salttide",
+   "scn.mire-5 (14551, 14612): the Usurpers want the Pact",
+   "scn.mire-5 (14551, 14612): the rival beside Salttide",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596, 11037): on every size and mode both Crocodiles are Awake with Salttide, on the board, and clear of everybody and of the Effigies",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551.",
-  "auditedBy": "sweep-3 auditor d1",
-  "auditedHash": "20bdedf28a1d0e8f"
+  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551. The sweep-3 auditor d1 audited the row, and the engine author changed it afterwards: the goals of the Usurpers (14551, 14612) name the Pact Interact and spare Salttide. Only that change waits for an auditor."
  },
  {
   "id": "mon.edrava-salttide",

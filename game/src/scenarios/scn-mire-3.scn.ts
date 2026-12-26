@@ -118,7 +118,13 @@ export default {
       for (const o of effigies(j).filter((x) => !x.gone)) if (mine) out.push({ k: 'kill', u: o.body![0], worth: 4 * j.coin }); else out.push({ k: 'guard', obj: o.id, worth: 2 * j.coin });
       // 14612, 14621: the Usurpers need Salttide alive and unhurt by them, and somebody at their side for the Pact, until the ritual completes.
       const ritual = !mine && !j.s.scen.ritualDone && j.round <= 7 && more(intact(j), effigies(j).length);
-      if (sal && on(sal) && ritual) out.push({ k: 'hold', sq: sal.sq, worth: 4 * j.coin });
+      if (sal && on(sal) && ritual) {
+        const pact = !!j.s.scen.pact, open = !pact && j.round - Number(j.s.scen.hurtRound ?? 0) >= 3;
+        // 14612: their own blows start the two rounds again, and break a Pact that is in force. The rounds are worth less than the Pact.
+        out.push({ k: 'spare', u: sal.id, worth: (pact ? 16 : 4) * j.coin });
+        if (open) out.push({ k: 'use', u: sal.id, act: `${M5}.salttides-pact#act.pact`, worth: 10 * j.coin });
+        else if (!pact) out.push({ k: 'hold', sq: sal.sq, worth: 4 * j.coin });
+      }
       else if (sal && on(sal)) out.push({ k: 'kill', u: sal.id, worth: (mine ? 2 : 1) * j.coin });
       if (stone && !stone.gone) out.push(b?.side === side ? { k: 'exit', who: b.id, worth: 10 * j.coin } : { k: b ? 'deny' : 'carry', obj: stone.id, ...(b ? { u: b.id } : {}), worth: 5 * j.coin });
       for (const o of j.objs('chest').filter((x) => !x.gone)) out.push({ k: 'use', obj: o.id, worth: j.coin });

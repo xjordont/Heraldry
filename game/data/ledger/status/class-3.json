@@ -185,7 +185,7 @@
   },
   {
     "id": "tal.ranger.trailblazer",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.ranger.trailblazer (2920): natural and weather-made Difficult Terrain cost nothing more, made ground does",
       "tal.ranger.trailblazer (2920): weather-made Difficult Terrain too, and no other made ground",
@@ -201,11 +201,18 @@
       "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a2: an enemy Ranger",
       "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a2: a Knocked Out",
       "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a2: only during the",
-      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a2: movement outside"
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a2: movement outside",
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a3: the Ranger ignores",
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a3: \"each of their",
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a3: snow",
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a3: the 2\" for",
+      "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a3: natural Deep"
     ],
     "implementedBy": "class-3 author",
     "ruling": "R-74.",
-    "note": "Corrected by sweep-3 auditor a2: an ally had the first 1\" waived in movement granted during somebody else's activation too, but the text says \"during each of their activations\", so the Aura now asks for self.acting. Earlier: Corrected by sweep-3 auditor a1: a Ranger 5.5\" to 6.5\" away was not met on the way, because besideRanger (move.ts) doubled a distance that was in half inches already, so legal squares were not offered. Earlier: Corrected by the auditor: an ally diagonally beside the Ranger got nothing, because the Aura reached 1\" and a diagonal neighbour is at 1.5\"."
+    "note": "Corrected by sweep-3 auditor a2: an ally had the first 1\" waived in movement granted during somebody else's activation too, but the text says \"during each of their activations\", so the Aura now asks for self.acting. Earlier: Corrected by sweep-3 auditor a1: a Ranger 5.5\" to 6.5\" away was not met on the way, because besideRanger (move.ts) doubled a distance that was in half inches already, so legal squares were not offered. Earlier: Corrected by the auditor: an ally diagonally beside the Ranger got nothing, because the Aura reached 1\" and a diagonal neighbour is at 1.5\".",
+    "auditedBy": "sweep-3 auditor a3",
+    "auditedHash": "711e4a278e38738b"
   },
   {
     "id": "tal.ranger.ambusher",

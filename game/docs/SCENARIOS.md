@@ -102,11 +102,11 @@ Later in play, the op `object` places, changes, moves, reveals, and removes them
 
 `GroupDef`: `name`, `units` (`m` profile, `at` mark or square, `key` its name for `j.foes`, `primary: true` for the target of the objective), `awake`, `guard` (mark of the Guard Point), `hostileToAll`, `x`. With `place: { min: [['zone', 8]] }` on a unit, a party chooses its exact place: `by: 'loser'` (default) or `'winner'`. Everything under one heading is one Group (11033).
 
-`RandomDef`: `at` (default `g1`, `g2`, ...), `awake`, `guard`, `fixed: (s) => [{ mon: 'mon.goblin', n: 4 }]` in place of a roll, `place: { ... }` (parties place it in turn, the loser of the Roll-off first, or with `first: 'winner'` on each of them the winner), `round: 2` (comes at the start of that round, at a random edge or `edge: (g) => square`), `wait: true` (until `arriveGroup(g, n, square)` or `{ op: 'arrive', group: ... }`). More Groups than entries: the entries repeat without their special words (14957).
+`RandomDef`: `at` (default `g1`, `g2`, ...), `awake`, `guard`, `fixed: (s) => [{ mon: 'mon.goblin', n: 4 }]` in place of a roll, `place: { ... }` (parties place it in turn, the loser of the Roll-off first, or with `first: 'winner'` on each of them the winner), `round: 2` (comes at the start of that round, at a random edge or `edge: (g) => square`), `wait: true` (until `arriveGroup(g, n, square)` or `{ op: 'arrive', group: ... }`). More Groups than entries: the entries repeat without their special words (14957), unless the text gives one instruction for each Group (13448): `each: true`. `spot: { ... }` says in the same terms where the text puts a Group that nobody places: `spot: { off: 'building doorway' }` for "in icy streets", `spot: { same: 'building' }` for "inside a ruined building". Every Monster of a Group keeps the terms of its `place` or `spot`, with its whole space, before anybody is deployed. If its start already breaks them, only the 3" of 7600 counts.
 
 Later Monsters: the op `arrive` (EFFECTS.md, section 8). It keeps every limit, joins the Group with the same `key`, tries again when there is no room, and asks a party that may ignore reinforcements (15452).
 
-`SpotSpec`, wherever a place is chosen: `min` and `max` as `[what, inches]` with `'edge' 'primary' 'zone' 'centre' 'monsters' 'markers' 'objects'`, a mark, or a word of the terrain; `on: 'tree ruin'` (any of these kinds of ground); `by: 'wall'` (beside); `size`; `test: (s, q) => boolean`. When nothing fits, terms are given up one by one, the farthest first.
+`SpotSpec`, wherever a place is chosen: `min` and `max` as `[what, inches]` with `'edge' 'primary' 'zone' 'centre' 'monsters' 'markers' 'objects'`, a mark, or a word of the terrain; `on: 'tree ruin'` (any of these kinds of ground); `off: 'building'` (none of these); for a Group also `same: 'building'` (the piece of terrain where its mark lies); `by: 'wall'` (beside); `size`; `test: (s, q) => boolean`. When nothing fits, terms are given up one by one, the farthest first.
 
 ## 5. A Secondary Objective: `SecondaryDef`
 
@@ -179,6 +179,8 @@ Coins during play: `{ op: 'coins', n: '2 * coin' }`, with `kind: 'loot'` for tre
 | `k` | Needs | Example |
 |---|---|---|
 | `use` | `obj`: go there and Interact | `{ k: 'use', obj: o.id, worth: j.coin }` |
+| `use` | `u` and `act`: go to this combatant and use an act that their rule offers with `for` | `{ k: 'use', u: sal.id, act: 'scn.mire-5.salttides-pact#act.pact', worth: 10 * j.coin }` |
+| `spare` | `u`: any damage that this party does to them costs `worth`, however small. It also counts as something that the party has, so when an act turns it into more, let `spare` afterwards be worth more than `spare` and `use` before | `{ k: 'spare', u: sal.id, worth: 4 * j.coin }` |
 | `carry` | `obj`, and an exit that is open to the bearer | `{ k: 'carry', obj: pelt.id, worth: 5 * j.coin }` |
 | `exit` | `who`: this Hero should leave | `{ k: 'exit', who: b.id, worth: 5 * j.coin }` |
 | `kill` | `u`: damage already counts | `{ k: 'kill', u: boar.id, worth: 3 * j.coin }` |

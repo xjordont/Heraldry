@@ -287,35 +287,37 @@ export const giveName = (db: Db, m: Making, pick: Chance, not: readonly string[]
 
 /* ---------------------------------------------------------------- equipment */
 
-/** What a Hero does with what is in their hands and on their body. `dmg`: the average of one attack before Critical Hits, armour, and Reactions. */
+/** What a Hero does with what is in their hands and on their body. `dmg`: about the average of one attack, quick to work out, to compare hundreds of things by. What a player reads comes from the engine (src/ui/arms.ts), which knows every trait. */
 export interface Gist { dmg: number; av: number; shield: number; spd: number; hp: number; dex: number }
 export function gist(db: Db, h: HeroRecord): Gist {
   const g = gear(db), s = sheet(db, h), of = (slot: string): ItemInst | undefined => h.items.find((x) => x.slot === slot), it = of('both') ?? of('main') ?? of('off'), w = it && g.weapon(it), arm = of('chest') && g.armour(of('chest')!), sh = [of('off'), of('main')].map((x) => x && g.shield(x)).find(Boolean);
   let dmg = 0;
   if (w && (w.dice.length || w.flat.length)) {
     const two = !!of('both'), dice = two && w.dice2 ? w.dice2 : w.dice, flat = two && w.flat2 ? w.flat2 : w.flat, agile = w.traits.includes('finesse') || w.traits.includes('ranged');
-    dmg = dice.reduce((n, d) => n + (d.n * (d.sides + 1)) / 2, 0) + flat.reduce((n, f) => n + f.n, 0) + (agile ? s.ab[1] : s.ab[0]) + w.plus;
+    const base = dice.flatMap((d) => Array.from({ length: d.n }, () => d.sides)), plus = flat.reduce((n, f) => n + f.n, 0) + (agile ? s.ab[1] : s.ab[0]) + w.plus;
     // Martial Supremacy gives one more base damage die from Level 4 (2725).
-    if (h.lvl >= 4 && db.classes.get(h.cls).archetype !== 'Caster' && dice[0]) dmg += (dice[0].sides + 1) / 2;
+    if (h.lvl >= 4 && db.classes.get(h.cls).archetype !== 'Caster' && dice[0]) base.push(dice[0].sides);
+    // A die that explodes again and again: its mean, times d / (d - 1). All 1s deal nothing.
+    dmg = base.reduce((n, d) => n + (((d + 1) / 2) * d) / (d - 1), plus) - (base.length ? base.reduce((n, d) => n / d, 1) * Math.max(0, base.length + plus) : 0);
   }
   const mean = (a: { ad: number; adFlat: number; av: number } | null | undefined): number => (a ? (a.ad ? (a.ad + 1) / 2 : 0) + a.adFlat + a.av : 0);
   return { dmg: Math.max(0, dmg), av: mean(arm), shield: mean(sh), spd: s.spd, hp: s.hp, dex: Math.min(0, (arm?.dexPen ?? 0) + (sh?.dexPen ?? 0)) };
 }
-export interface Offer { good: Good; key: string; /** Why it cannot be bought now. */ no?: string; /** Bought, but never equipped by this Hero. */ unfit?: string; /** What changes when it is bought and put on. */ was: Gist; then: Gist; worn: boolean; v: number }
+export interface Offer { good: Good; key: string; /** Why it cannot be bought now. */ no?: string; /** Bought, but never equipped by this Hero. */ unfit?: string; /** What changes when it is bought and put on. */ was: Gist; then: Gist; worn: boolean; /** It would be held in both hands. */ both?: boolean; v: number }
 const HAND = /^(wpn|arm|shd)\./;
 /** Everything for sale, with what it would change for this Hero. `coins`: what may be spent. */
 export function offers(db: Db, h: HeroRecord, want: Want, coins: number): Offer[] {
   const was = gist(db, h), own = new Set(h.items.map(keyOf));
   return market(db).map((good) => {
     const it = good.it, unfit = HAND.test(it.e) ? equipNo(db, h, it) ?? undefined : undefined, no = good.price > coins ? `It costs ${good.price}c, and ${coins}c ${coins === 1 ? 'is' : 'are'} left.` : undefined;
-    let then = was, worn = false;
+    let then = was, worn = false, both = false;
     if (HAND.test(it.e) && !unfit && !own.has(keyOf(it))) {
       const y = outfit(db, { ...h, items: [...h.items.map((x) => ({ ...x })), structuredClone(it)] }, want);
       worn = y.items.some((x) => x.slot && keyOf(x) === keyOf(it));
-      if (worn) then = gist(db, y);
+      if (worn) { then = gist(db, y); both = y.items.some((x) => x.slot === 'both' && keyOf(x) === keyOf(it)); }
     }
     const gain = (then.dmg - was.dmg) * (want.fights ? 1 : 0.35) + (then.av - was.av) * 1.3 + (then.shield - was.shield) * 0.6 + (then.spd - was.spd) * 0.35;
-    return { good, key: keyOf(it), was, then, worn, v: worn ? gain / Math.sqrt(Math.max(1, good.price)) : 0, ...(no ? { no } : {}), ...(unfit ? { unfit } : {}) };
+    return { good, key: keyOf(it), was, then, worn, ...(both ? { both } : {}), v: worn ? gain / Math.sqrt(Math.max(1, good.price)) : 0, ...(no ? { no } : {}), ...(unfit ? { unfit } : {}) };
   });
 }
 /** Three sensible purchases: the best for the hands or the body, one of another kind, and something to drink or bind. */

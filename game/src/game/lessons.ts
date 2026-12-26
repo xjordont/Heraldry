@@ -51,6 +51,8 @@ export const LESSONS: readonly Lesson[] = [
   { id: 'carry', title: 'The one who carries it', from: [['rule.a-10', 'The **Dispatch Satchel** must', 'If your satchel carrier']], when: (m) => !!m.ask && m.s.objs.some((o) => o.x?.primary && o.held >= 0 && m.s.units[o.held].side === 0) },
   { id: 'habits', title: 'Good habits', from: [['rule.a-12', 'Keep **1 AP** available']], when: (m) => !!m.ask && m.s.round >= 3 },
 ];
+/** The lesson that waits in front of these events. None does once the battle is over: the report stands where it would, and nobody could go on. */
+export const lessonBefore = (evs: readonly Ev[], done: readonly string[], over: boolean): Lesson | undefined => (over ? undefined : LESSONS.find((l) => !done.includes(l.id) && l.before?.(evs)));
 /** The sentences of a lesson, exactly as they are printed, in Markdown. Throws when the book has no such sentence. */
 export function quote(db: Db, l: Lesson): string {
   return l.from.map(([src, ...starts]) => {

@@ -1,7 +1,9 @@
 // The auditor's tests of The Quake (13062) and The Undermarches Outpost Raid (13127). Expected values are worked out from the manuscript.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
-import { table } from '../kit.ts';
+import { C, table } from '../kit.ts';
+import { ctx } from '../../src/engine/flow.ts';
+import { addCond } from '../../src/engine/unit.ts';
 import { G2, hasLos, losToSq, view } from '../../src/engine/space.ts';
 
 const Q = 'scn.undermarches-3', R = 'scn.undermarches-4';
@@ -319,5 +321,114 @@ describe('The closer', () => {
       e.free().start('C');
       expect(e.u('A').rules.some((r) => r.r.includes('umbral-veil')), `${gap + 1}"`).toBe(lit);
     }
+  });
+});
+
+describe('sweep 3', () => {
+  const outlined = (t: ReturnType<typeof table>, who: string): boolean => t.u(who).rules.some((r) => r.r.includes('umbral-veil'));
+  it('mon.outpost-commander-deep-elf.umbral-veil (13175, 7683), sweep 3: of two who are equally near, the light takes the one with the lowest current HP, then the most recent attacker, and only then a die', () => {
+    const go = (a: number, b: number, last = ''): [boolean, boolean] => {
+      const t = table({ rows: ['A.......C.......B'], who: { C: { m: ELF }, A: { ...hero, hp: a }, B: { ...hero, hp: b } } });
+      if (last) t.set((s) => { s.units[t.id('C')].mon!.lastHit = t.id(last); });
+      t.dice().start('C');
+      expect([t.s.zones.length, t.left]).toEqual([0, 0]);
+      return [outlined(t, 'A'), outlined(t, 'B')];
+    };
+    expect([go(90, 40), go(40, 90), go(50, 50, 'A'), go(50, 50, 'B')]).toEqual([[false, true], [true, false], [true, false], [false, true]]);
+    const tie = table({ rows: ['A.......C.......B'], who: { C: { m: ELF }, A: hero, B: hero } });
+    // Their Primary Target is a tie of its own, settled before.
+    tie.dice([2, 1, 'Primary Target'], [2, 2, 'Umbral Veil']).start('C');
+    expect([outlined(tie, 'A'), outlined(tie, 'B'), tie.left]).toEqual([false, true, 0]);
+    // The nearer one goes before the weaker one.
+    const near = table({ rows: ['A......C.......B'], who: { C: { m: ELF }, A: hero, B: { ...hero, hp: 5 } } });
+    near.dice().start('C');
+    expect([outlined(near, 'A'), outlined(near, 'B')]).toEqual([true, false]);
+  });
+  it('mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: both effects end the activation, last until the end of the round, and serve once per adventure', () => {
+    for (const rows of [['C.....A'], ['C.....AB']]) {
+      const who = { C: { m: ELF }, A: hero, ...(rows[0].includes('B') ? { B: hero } : {}) };
+      const t = table({ rows, who } as never);
+      t.free().start('C');
+      expect([t.evs('attack').length, t.u('A').hp]).toEqual([0, 90]);
+      const on = (): boolean => t.s.zones.length > 0 || outlined(t, 'A');
+      expect(on()).toBe(true);
+      t.free().round();
+      expect(on()).toBe(false);
+      t.start('C');
+      expect([on(), t.evs('attack').length > 0]).toEqual([false, true]);
+    }
+  });
+  it('mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: with nobody in reach it is not used up, and an outlined enemy cannot become Hidden', () => {
+    const t = table({ rows: ['C...........A'], who: { C: { m: ELF }, A: hero } });
+    t.set((s) => { s.units[t.id('C')].spd = 0; }).free().start('C').end();
+    expect(outlined(t, 'A')).toBe(false);
+    t.set((s) => { s.units[t.id('A')].sq = t.sq(6, 0); }).start('C').end();
+    expect(outlined(t, 'A')).toBe(true);
+    t.run((g) => { addCond(g, g.s.units[t.id('A')], 'hidden', {}); });
+    expect(has(t, 'A', 'hidden')).toBe(false);
+  });
+  it('mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: the witchlight reaches 10" and no farther, and passes over a nearer enemy who is Hidden', () => {
+    for (const [gap, hit] of [[9, true], [10, false]] as const) {
+      const t = table({ rows: [`C${'.'.repeat(gap)}A`], who: { C: { m: ELF }, A: hero } });
+      t.free().start('C');
+      expect(outlined(t, 'A'), `${gap + 1}"`).toBe(hit);
+    }
+    const t = table({ rows: ['A...C.......B'], who: { C: { m: ELF }, A: hero, B: hero } });
+    t.run((g) => { addCond(g, g.s.units[t.id('A')], 'hidden', {}); }).free().start('C');
+    expect([outlined(t, 'A'), outlined(t, 'B')]).toEqual([false, true]);
+  });
+  it('scn.undermarches-3.blocked-exit (13117), sweep 3: only at the end of Round 5, and an edge that an Aftershock opened is still a way out', () => {
+    for (const n of [4, 5, 6]) {
+      const t = scene(Q, { size: 2 }).clear(true);
+      t.set((s) => { s.round = n; for (const u of s.units) u.hp = 90; }); standing(t, 1).free().fire('roundEnd');
+      expect(Number(t.s.scen.mainShut ?? 0), `Round ${n}`).toBe(n === 5 ? 1 : 0);
+    }
+    const t = scene(Q, { size: 2 }).clear(true), edge = t.s.map.features.find((f) => f.sem?.includes('collapsed-tunnel') || /Collapsed Tunnel/.test(String(f.name)))!;
+    expect(edge).toBeTruthy();
+    t.set((s) => { s.round = 5; s.scen.opened = [edge.id]; }); standing(t, 0).fire('roundEnd');
+    const x = t.j.def.exits!(t.s, t.u('A1'))!;
+    // A corner square lies on both edges.
+    const W = t.s.map.w, corner = (q: number): boolean => [0, W - 1].includes(q % W) && [0, t.s.map.h - 1].includes((q / W) | 0);
+    expect([x.length > 0, x.filter((q) => t.s.map.zones.mx.includes(q)).every(corner)]).toEqual([true, true]);
+    t.fire('partyPhaseStart' as never);
+    expect(t.s.scen.opened).toEqual([edge.id]);
+  });
+});
+
+describe('sweep 3, the second look at the witchlight', () => {
+  const ID = 'mon.outpost-commander-deep-elf.umbral-veil';
+  const outlined = (t: ReturnType<typeof table>, who: string): boolean => t.u(who).rules.some((r) => r.r.includes('umbral-veil'));
+  const wound = (t: ReturnType<typeof table>, who: string, by: string, n: number): void => {
+    const k = `fx.audum2.b${n}`;
+    C.addProg(`${k}#do`, k, [{ op: 'damage', to: '$x', roll: String(n), type: 'psychic', ignoreAv: true }]);
+    t.run((g) => g.push('prog', { c: ctx({ self: t.id(by), tgt: -1, by: t.id(by), own: t.id(by), ent: k, names: { x: t.id(who) } as never }), ps: [{ p: `${k}#do`, i: 0 }] }));
+  };
+  it(`${ID} (13175, 7685), f2: the lowest current HP goes before the most recent attacker, whose damage is remembered from real blows, the last one alone`, () => {
+    const go = (a: number, b: number, ...blows: string[]): boolean[] => {
+      const t = table({ rows: ['A.......C.......B'], who: { C: { m: ELF }, A: { ...hero, hp: a }, B: { ...hero, hp: b } } });
+      for (const w of blows) wound(t, 'C', w, 1);
+      t.dice().start('C');
+      expect([t.s.zones.length, t.left]).toEqual([0, 0]);
+      return [outlined(t, 'A'), outlined(t, 'B')];
+    };
+    expect([go(50, 49, 'A'), go(50, 50, 'A', 'B'), go(50, 50, 'B', 'A')]).toEqual([[false, true], [false, true], [true, false]]);
+  });
+  it(`${ID} (13175, 7687), f2: of three equally near, the die is only between the two who share the lowest HP`, () => {
+    const blank = '.'.repeat(17), rows = Array.from({ length: 17 }, (_, y) => (y === 8 ? 'A.......C.......B' : y === 0 ? '........D........' : blank));
+    const t = table({ rows, who: { C: { m: ELF }, A: { ...hero, hp: 60 }, B: { ...hero, hp: 40 }, D: { ...hero, hp: 40 } } });
+    t.dice([2, 1, 'Primary Target'], [2, 2, 'Umbral Veil']).start('C');
+    expect([t.s.zones.length, outlined(t, 'A'), Number(outlined(t, 'B')) + Number(outlined(t, 'D')), t.left]).toEqual([0, false, 1, 0]);
+  });
+  it(`${ID} (13175), f2: a nearer and weaker enemy behind a wall is not visible, and is passed over`, () => {
+    const t = table({ rows: ['A.#.C.......B'], who: { C: { m: ELF }, A: { ...hero, hp: 3 }, B: hero } });
+    t.free().start('C');
+    expect([outlined(t, 'A'), outlined(t, 'B')]).toEqual([false, true]);
+  });
+  it(`${ID} (13175, 7691), f2: of two places with as many enemies, the one that covers no ally`, () => {
+    const t = table({ rows: ['AB.......C.......DE', '.................G.'], who: { C: { m: ELF }, A: hero, B: hero, D: hero, E: hero, G: { m: 'mon.elite-guard' } } });
+    t.free().start('C');
+    const z = t.s.zones[0].cells!;
+    expect([t.s.zones.length, ...['A', 'B', 'D', 'E', 'G'].map((w) => z.includes(t.u(w).sq))]).toEqual([1, true, true, false, false, false]);
+    expect(['A', 'B', 'D', 'E'].some((w) => outlined(t, w))).toBe(false);
   });
 });

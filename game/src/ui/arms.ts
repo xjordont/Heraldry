@@ -1,10 +1,15 @@
 // What the weapons of a Hero do in their hands, by the engine's own reckoning: ability, exploding dice, and Total Miss are all in it (1547, 1548).
+import type { Db } from '../data/load.ts';
+import type { HeroRecord } from '../engine/api.ts';
 import { hold, type Hands } from '../engine/actors.ts';
 import { attackRoll } from '../engine/attack.ts';
 import { cloneState } from '../engine/clone.ts';
 import { mockSrc, rollDist } from '../engine/odds.ts';
-import type { State, Uid } from '../engine/types.ts';
+import type { ItemInst, State, Uid } from '../engine/types.ts';
 import { attacksOf } from '../engine/unit.ts';
+import { begin } from '../game/battle.ts';
+import { makePlan } from '../game/plan.ts';
+import { equipNo } from '../setup/create.ts';
 
 /** One way to attack with something in hand: '1d4 + 3 piercing', and what a roll deals on average before armour. */
 export interface Arm { /** Its place among the Hero's items. */ i: number; how: 'melee' | 'ranged' | 'thrown'; dice: string; avg: number; range: number }
@@ -21,3 +26,22 @@ export function armsOf(s: State, u: Uid, grip = 'keep'): Arm[] {
     });
   } catch { return []; }
 }
+/** The ways to attack with each thing that a Hero has, or could buy, by the engine: the Hero stands alone on a map, and takes one after the other in hand. */
+export function arsenal(db: Db, h: HeroRecord, more: readonly ItemInst[] = []): (it: ItemInst, both: boolean) => Arm[] {
+  let s: State | null = null;
+  const items = [...h.items, ...more.map((x) => ({ ...x, slot: undefined }))].map(({ slot, ...x }) => (slot ? { ...x, slot } : x)) as ItemInst[], key = (x: ItemInst): string => `${x.e}|${(x.qual ?? []).join()}|${x.plus ?? 0}`, seen = new Map<string, Arm[]>();
+  return (it, both) => {
+    const k = `${key(it)}${both ? '|both' : ''}`, was = seen.get(k);
+    if (was) return was;
+    let out: Arm[] = [];
+    try {
+      s ??= begin(makePlan(db, { seed: 1, mode: 'pve', size: 1, level: h.lvl, variants: ['auto-setup'], parties: [{ name: 'One', heroes: [{ ...h, items }], leader: 0 }] })).state;
+      const u = s.units[s.parties[0]!.heroes[0]], i = u.items.findIndex((x) => key(x) === key(it));
+      if (i >= 0 && !equipNo(db, h, it)) out = armsOf(s, u.id, `${both ? 'both' : 'main'}:${i}`).filter((a) => a.i === i);
+    } catch { /* it has no attack to reckon */ }
+    seen.set(k, out);
+    return out;
+  };
+}
+/** The average of the first way that is no throw. */
+export const mean = (l: readonly Arm[]): number => (l.find((a) => a.how !== 'thrown') ?? l[0])?.avg ?? 0;

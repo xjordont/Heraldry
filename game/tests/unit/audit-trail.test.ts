@@ -182,4 +182,54 @@ describe('a Trailblazer, by the second auditor of the sweep', () => {
     expect(cost(t, 'C', 2, 1)).toBe(1);
   });
 });
+describe('a Trailblazer, by the third auditor of the sweep', () => {
+  const grant = (d: number): string => { const k = `fx.audit-trail.a3-${d}`; if (!C.rules.has(k)) C.addRule(k, k, { name: k, acts: [{ id: 'go', name: 'Go', cost: {}, harmful: false, target: [{ t: 'unit', who: 'any', range: 20 }], do: [{ op: 'move', who: 't0', d }] }] } as never); return k; };
+  const last = (t: Table): number => (t.evs('step') as unknown as { cost: number }[]).at(-1)!.cost / 2;
+
+  it('tal.ranger.trailblazer (2920): a3: the Ranger ignores the cost in the activation of somebody else too: only the inch of the allies is tied to an activation', () => {
+    const go = (talents: string[]): number => {
+      const t = table({ rows: ['C.....', '.Ann..'], who: { A: pc(talents), C: pc([], { rules: [grant(4)] }) } });
+      t.stop = true; t.start('C').act(`ability:${grant(4)}#act.go`, 'A');
+      t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[t.sq(2, 1), 'w']] } } as never);
+      expect(t.u('A').sq).toBe(t.sq(2, 1));
+      return last(t);
+    };
+    expect([go([T]), go([])]).toEqual([1, 2]);
+  });
+  it('tal.ranger.trailblazer (2920): a3: "each of their activations": a second one in the same round has an inch of its own, and that of another ally is untouched', () => {
+    const t = table({ rows: ['.A......', 'Cnn.....', 'D.......'], who: { A: pc([T]), C: pc([], { ap: 9 }), D: pc([]) } }).start('C');
+    t.move(1, 1);
+    expect(cost(t, 'C', 2, 1)).toBe(2);
+    t.end().set((s) => { const u = s.units[t.id('C')]; u.acted = false; u.ap = 9; }).start('C');
+    expect(cost(t, 'C', 2, 1)).toBe(1);
+    t.end().set((s) => { s.units[t.id('C')].sq = t.sq(5, 2); s.units[t.id('D')].sq = t.sq(0, 1); }).start('D');
+    expect(cost(t, 'D', 1, 1)).toBe(1);
+  });
+  it('tal.ranger.trailblazer (2920): a3: snow, which is ice and weather at once, is weather, and ice that is neither natural nor weather is not', () => {
+    const go = (cause: number): number[] => {
+      const t = table({ rows: ['A.....', 'C.....'], who: { A: pc([T]), C: pc([]) } }).set((s) => { s.patches.push({ id: s.nextId++, cells: [1, 0].map((y) => s.map.w * y + 1), addTags: TAG.difficult | TAG.slippery, cause } as never); s.terrKey += `a3${cause}`; }).start('C');
+      const c = cost(t, 'C', 1, 1);
+      return [c, cost(t.end().start('A'), 'A', 1, 0)];
+    };
+    expect([go(CAUSE.weather | CAUSE.ice), go(CAUSE.ice)]).toEqual([[1, 1], [2, 2]]);
+  });
+  it('tal.ranger.trailblazer (2920): a3: the 2" for each 1" climbed stay (1387), and only the undergrowth on top is ignored', () => {
+    // Up 2" for 4", and 1" onto the ledge, which is 2" where undergrowth grows on it.
+    const go = (talents: string[], who: 'A' | 'C', green: boolean): number => {
+      const t = table({ rows: ['A2222222', 'C2222222', '########'], who: { A: pc(talents), C: pc([]) } }).set((s) => {
+        for (const u of s.units) u.spd = 14;
+        const up = [0, 1].map((y) => s.map.w * y + 1);
+        s.patches.push({ id: s.nextId++, cells: [...up, ...up.map((c) => c - 1)], addTags: TAG.climbable } as never);
+        if (green) s.patches.push({ id: s.nextId++, cells: up, addTags: TAG.difficult, cause: CAUSE.natural } as never);
+        s.terrKey += `a3climb${green}`;
+      }).start(who);
+      return cost(t, who, 1, who === 'A' ? 0 : 1);
+    };
+    for (const who of ['A', 'C'] as const) expect([go([], who, false), go([T], who, false), go([], who, true), go([T], who, true)], who).toEqual([5, 5, 6, 5]);
+  });
+  it('tal.ranger.trailblazer (2920): a3: natural Deep Water is Difficult Terrain for a swimmer (2.9.7): nothing more for the Ranger, and the first 1" for an ally', () => {
+    const go = (talents: string[], who: 'A' | 'C'): number[] => { const t = table({ rows: ['A==...', 'C==...'], who: { A: pc(talents), C: pc([]) } }).start(who), y = who === 'A' ? 0 : 1; return [cost(t, who, 1, y), cost(t, who, 2, y)]; };
+    expect([go([T], 'A'), go([T], 'C'), go([], 'C')]).toEqual([[1, 2], [1, 3], [2, 4]]);
+  });
+});
 function t0(s: { units: { name: string; key?: string }[] }, _k: string): number { return s.units.findIndex((u) => u.name === _k); }

@@ -1,6 +1,8 @@
 // Audit of The Ambushed Emissary (12307) and Ritual of the Old Growth (12385). Every number is worked out from the manuscript.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { grid } from '../../src/engine/geom.ts';
 import { TAG } from '../../src/engine/types.ts';
+import { legal } from '../kit.ts';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 
 const E = 'scn.greenmark-5', R = 'scn.greenmark-6', REEVE = 'mon.forest-road-reeve', TREANT = 'mon.old-growth-treant';
@@ -470,5 +472,247 @@ describe('closing audit', () => {
     expect([ring.type, ring.cells.includes(17 * 36 + 8), ring.cells.includes(17 * 36 + 7)]).toEqual([1, true, false]);
     // The next round grows nothing and heals nobody.
     const was = t.u('A1').hp; t.free().round(); expect(t.u('A1').hp).toBe(was);
+  });
+});
+
+describe('sweep 3, auditor e1', () => {
+  /** Somebody is granted a move by an effect, in whosever activation: which of these squares (on row 17) can they declare? */
+  const granted = (t: Scene, who: string, d: number, from: number, xs: number[]): number[] => {
+    t.stop = true;
+    t.ops('', [{ op: 'move', who: '$x', d }], { x: t.id(who) });
+    expect([t.ask?.domain, t.ask?.u]).toEqual(['path', t.id(who)]);
+    const ok = xs.filter((x) => { const l = Array.from({ length: Math.abs(x - from) }, (_, i) => [17 * 36 + from + (i + 1) * Math.sign(x - from), 'w'] as [number, 'w']); return legal.pathInfo(t.s, t.u(who), 'walk', l, { granted: 1 } as never)!.cost <= 2 * d; });
+    t.stop = false;
+    return ok;
+  };
+  it('scn.greenmark-6 (12410): a Hero who is granted a move in the activation of another pays for the Grove by their own class and Check', () => {
+    // 4" from x = 9: the Grove begins at x = 10, so two squares for whoever has not passed, and four for the others.
+    const go = (actor: object, mover: object, passed = 0): number[] => {
+      const t = grove({ rec: { A1: actor, B1: mover } });
+      at(t, t.id('B1'), 9, 17); t.set((s) => { const u = s.units[t.id('B1')]; u.x = { ...u.x, grove: passed }; });
+      stand(t, 'A1', 2, 30);
+      return granted(t, 'B1', 4, 9, [10, 11, 12, 13]);
+    };
+    const F = { cls: 'cls.fighter' }, D = { cls: 'cls.druid' }, N = { cls: 'cls.ranger' };
+    expect(go(D, F)).toEqual([10, 11]);
+    expect(go(F, F)).toEqual([10, 11]);
+    expect(go(F, D)).toEqual([10, 11, 12, 13]);
+    expect(go(F, N)).toEqual([10, 11, 12, 13]);
+    expect(go(F, F, 1)).toEqual([10, 11, 12, 13]);
+  });
+  it('scn.greenmark-6 (12410): Difficult Terrain "for Heroes": a Monster pushed in the Grove goes the whole way, whoever acts', () => {
+    const t = grove({ rec: { A1: { cls: 'cls.fighter' } } });
+    t.ops('', [{ op: 'arrive', units: [{ m: 'mon.bandit', n: 1 }], at: 'sq:$r', within: 1, key: 'b', hostile: 'all' }], { r: t.id('A2') });
+    const b = t.s.units.find((u) => u.key === 'mon.bandit' && u.at === 'in')!;
+    stand(t, 'A1', 9, 17); at(t, b.id, 10, 17);
+    t.ops('A1', [{ op: 'push', to: '$x', d: 3 } as never], { x: b.id });
+    expect(t.s.units[b.id].sq % 36).toBe(13);
+  });
+  it('scn.greenmark-6 (12410): the Grove is natural, so a rule that ignores natural Difficult Terrain works there', () => {
+    const t = grove({ rec: { A1: { cls: 'cls.fighter' } } });
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Woodsman', mods: [{ q: 'ignoreTerrain', v: 'natural' }] } }]);
+    t.set((s) => { s.units[t.id('A1')].spd = 12; });
+    stand(t, 'A1', 9, 17);
+    expect(t.no('move', [15, 17])).toBeNull();
+  });
+  it('scn.greenmark-6 (12410): open ground beside the Grove costs nothing more, and the Check comes again on the next entry', () => {
+    const t = grove({ rec: { A1: { cls: 'cls.fighter' } } });
+    t.set((s) => { const u = s.units[t.id('A1')]; u.spd = 12; u.luck = 0; }); stand(t, 'A1', 9, 17);
+    expect([t.no('move', [3, 17]), t.no('move', [12, 17])]).toEqual([null, null]);
+    expect(t.no('move', [13, 17])).not.toBeNull();
+    t.dice([20, 20]).move(10, 17).free(); expect(t.u('A1').x?.grove).toBe(1);
+    t.move(9, 17); expect(t.u('A1').x?.grove).toBe(0);
+    t.dice([20, 1]).move(10, 17); expect([t.u('A1').x?.grove, t.left]).toEqual([2, 0]);
+  });
+  it('scn.greenmark-6 (12410, 901): each square of the Grove that is entered costs 2", the first one too, and the first one outside costs 1"', () => {
+    // The Grove is x = 10 and beyond. 3" from x = 9 pay for x = 10 (2") and not for x = 11 (4").
+    const go = (from: number, d: number, xs: number[]): number[] => {
+      const t = grove({ rec: { A1: { cls: 'cls.fighter' }, B1: { cls: 'cls.fighter' } } });
+      at(t, t.id('B1'), from, 17); t.set((s) => { const u = s.units[t.id('B1')]; u.x = { ...u.x, grove: from >= 10 ? 2 : 0 }; });
+      stand(t, 'A1', 2, 30);
+      return granted(t, 'B1', d, from, xs);
+    };
+    expect(go(9, 3, [10, 11])).toEqual([10]);
+    expect(go(9, 1, [10])).toEqual([]);
+    // Out of it from x = 11: x = 10 costs 2", and x = 9 and x = 8 cost 1" each.
+    expect(go(11, 4, [10, 9, 8, 7])).toEqual([10, 9, 8]);
+    expect(go(10, 2, [9, 8, 7])).toEqual([9, 8]);
+  });
+  it('scn.greenmark-6 (12410, 1385): a Hero who is pushed into, in, or out of the Grove pays for its squares, and a Druid does not', () => {
+    const go = (cls: string, from: number, to: 1 | -1, d: number, grove0 = 0, d20 = 1): number => {
+      const t = grove({ rec: { A1: { cls: 'cls.fighter' }, B1: { cls } } });
+      at(t, t.id('B1'), from, 17); t.set((s) => { const u = s.units[t.id('B1')]; u.luck = 0; u.x = { ...u.x, grove: grove0 }; });
+      stand(t, 'A1', from - to, 17); t.dice(...(cls === 'cls.fighter' && !grove0 && to > 0 ? [[20, d20] as [number, number]] : []));
+      t.ops('A1', [{ op: 'push', to: '$x', d } as never], { x: t.id('B1') });
+      return t.s.units[t.id('B1')].sq % 36;
+    };
+    const F = 'cls.fighter', D = 'cls.druid';
+    // From open ground at x = 8, 5": 1" for x = 9, and 2" each for x = 10 and 11.
+    expect([go(F, 8, 1, 5), go(D, 8, 1, 5)]).toEqual([11, 13]);
+    expect([go(F, 10, 1, 4, 2), go(D, 10, 1, 4)]).toEqual([12, 14]);
+    // Whoever has passed the Check is moved as on open ground (12410: "unless they pass").
+    expect(go(F, 10, 1, 4, 1)).toBe(14);
+    // Out of it from x = 11, 4": 2" for x = 10, 1" each for x = 9 and 8.
+    expect([go(F, 11, -1, 4, 2), go(D, 11, -1, 4)]).toEqual([8, 7]);
+  });
+  it('scn.greenmark-6 (12410): printed Undergrowth in the Grove still slows a Monster and a Druid, and no square costs more than 2"', () => {
+    const go = (cls: string): number[] => {
+      const t = grove({ rec: { A1: { cls: 'cls.fighter' }, B1: { cls } } });
+      t.set((s) => { s.patches.push({ id: s.nextId++, cells: [11, 12, 13].map((x) => 17 * 36 + x), name: 'Undergrowth', addTags: TAG.difficult | TAG.natural }); s.terrKey = `u${s.nextId++}`; });
+      at(t, t.id('B1'), 10, 17); t.set((s) => { const u = s.units[t.id('B1')]; u.x = { ...u.x, grove: 2 }; });
+      stand(t, 'A1', 2, 30);
+      return granted(t, 'B1', 4, 10, [11, 12, 13]);
+    };
+    expect([go('cls.druid'), go('cls.fighter')]).toEqual([[11, 12], [11, 12]]);
+  });
+  it('scn.greenmark-6 (12410, 12451): on the real board the Grove is Difficult Terrain before anybody has acted, and out to 8" from step 3', () => {
+    const t = scene(R, { mode: 'pvpve', variants: ['role:Theft,Protection'] }).clear();
+    const hard = (): number[] => { const g = grid(t.s), w = t.s.map.w, tree = t.cells('mother-tree'), n = [0, 0, 0]; for (let q = 0; q < w * w; q++) if (!tree.includes(q)) { const d = t.gap(q, 'mother-tree'); if (d <= 8) n[d <= 6 ? 0 : g.tags[q] & TAG.difficult ? 1 : 2]++; if (d <= 6) expect(g.tags[q] & TAG.difficult).toBeTruthy(); } return n; };
+    expect(hard()[2]).toBeGreaterThan(0);
+    t.round().round().round();
+    expect([step(t), hard()[2]]).toEqual([3, 0]);
+  });
+  it('mon.old-growth-treant.guardians-fury (12432): a Fireball whose edge reaches the Treant is an attack on them; loss of HP is none', () => {
+    const t = grove();
+    t.ops('A1', [{ op: 'lose', to: '$x', roll: '3' }], { x: treant(t).id });
+    expect(t.s.scen.g6fury ?? 0).toBe(0);
+    stand(t, 'A1', 23, 16).act('attack:0', treant(t).name);
+    expect(t.s.scen.g6fury).toBe(1);
+    // A Fireball of 4 by 4 squares, x 22 to 25: only its edge reaches the Treant (x 20 to 22). B1 is of the party of Protection, which forfeits its Step (12453).
+    const BALL = 'pow.arcane.fireball', u = grove({ rec: { B1: { items: [], cls: 'cls.wizard' } } }); tend(u, 'B1');
+    expect([ward(u), u.s.scen.g6fury ?? 0]).toEqual([1, 0]);
+    u.set((s) => { const h = s.units[u.id('B1')]; h.powers = [BALL]; h.items = []; if (h.x) delete h.x.martial; h.nrg = h.nrgMax = 9; h.ab![2] = 40; });
+    stand(u, 'B1', 30, 17).act(`power:${BALL}`, { at: [23, 17] } as never);
+    expect(treant(u).hp).toBeLessThan(treant(u).hpMax);
+    expect([ward(u), u.s.scen.g6fury]).toEqual([0, 1]);
+  });
+  it('mon.old-growth-treant.guardians-fury (12432): the round of the attack itself is not quiet, the next one is, and only then does the Treant rest again', () => {
+    const t = grove(); at(t, t.id('A2'), 26, 17);
+    stand(t, 'A1', 23, 16).act('attack:0', treant(t).name); t.end(); at(t, t.id('A1'), 2, 33);
+    t.round(); expect([t.s.scen.g6fury, step(t)]).toEqual([1, 0]);
+    t.round(); expect([t.s.scen.g6fury, step(t)]).toEqual([0, 1]);
+    ai(t); expect([slams(t), immob(t, 'A2')]).toEqual([0, false]);
+  });
+  it('mon.old-growth-treant.guardians-fury (12432, 12457): a failed attempt to pry the Totem loose touches it', () => {
+    const t = grove();
+    stand(t, 'A1', 21, 15).dice([20, 1]).act(t.way('totem', 'pry'));
+    expect([t.s.scen.g6fury, t.obj('totem').held]).toEqual([1, -1]);
+    t.end().round(); expect([step(t), t.s.scen.g6fury]).toEqual([0, 1]);
+  });
+
+  const led = (hx: number, ex: number, o: SceneOpts = {}) => { const t = begin(freeIt(open({ mode: 'pvpve', ...o }))); t.end(); at(t, t.id('A1'), hx, 18); at(t, em(t).id, ex, 18); return fresh(t, 'A1').start('A1'); };
+  it('scn.greenmark-5 (12375, 11029): an Emissary who cannot move, or whose way is shut, holds the escort back', () => {
+    const t = led(2, 3); expect(t.no('leave', [0, 18])).toBeNull();
+    t.set((s) => { em(t).cond = [{ c: 'immobilized' } as never]; s.units[em(t).id].cond = [{ c: 'immobilized' } as never]; });
+    expect(t.no('leave', [0, 18])).not.toBeNull();
+    // A wall along the second column: nobody comes to the west edge.
+    const u = led(2, 3); u.set((s) => { s.map = { ...s.map, type: s.map.type.slice() }; for (let y = 0; y < 36; y++) s.map.type[y * 36 + 1] = 2; s.terrKey = 'wall'; });
+    expect(u.no('leave', [0, 18])).not.toBeNull();
+  });
+  it('scn.greenmark-5 (12375, 12379): only the escort leaves, not an ally at the same edge, and not the escort without the Emissary', () => {
+    const t = led(0, 0); at(t, em(t).id, 1, 19); at(t, t.id('A2'), 0, 20); t.end();
+    fresh(t, 'A2').start('A2');
+    expect(t.no('leave', [0, 20])).not.toBeNull();
+    t.end(); at(t, em(t).id, 6, 18); fresh(t, 'A1').start('A1');
+    expect(t.no('leave', [0, 18])).not.toBeNull();
+    expect(t.end_).toBeNull();
+  });
+  it('scn.greenmark-5 (12361): the party that lost the Setup Roll-off places the first Hero, and then they take turns', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = scene(E, { mode: 'pvpve', size: 3, seed }), l = t.laid.filter((e) => e.t === 'place' && t.s.units[(e as { u: number }).u]?.kind === 'hero').map((e) => t.s.units[(e as unknown as { u: number }).u].side);
+      const loser = 1 - Number(t.s.scen.winner);
+      expect(l, `seed ${seed}`).toEqual([loser, 1 - loser, loser, 1 - loser, loser, 1 - loser]);
+    }
+  });
+  it('scn.greenmark-5 (12381): the Satchel secured by the other party leaves the killer of the Reeve only the CV', () => {
+    const t = led(2, 3); t.end(); t.fell(reeve(t).name, 'B1');
+    fresh(t, 'A1').start('A1').act('leave', [0, 18]);
+    expect(t.end_).toMatchObject({ winner: 0, coins: [54, 6] });
+  });
+});
+
+describe('sweep 3, auditor e3', () => {
+  const F = { cls: 'cls.fighter' }, D = { cls: 'cls.druid' };
+  const xy = (t: Scene, id: number): [number, number] => [t.s.units[id].sq % 36, Math.floor(t.s.units[id].sq / 36)];
+  const T = (t: Scene) => grid(t.s), sqAt = (x: number, y: number) => y * 36 + x;
+  /** What this way costs a Hero, in inches, step by step from where they stand. */
+  const price = (t: Scene, who: string, way: [number, number][]): number => legal.pathInfo(t.s, t.u(who), 'walk', way.map(([x, y]) => [sqAt(x, y), 'w'] as [number, 'w']), { granted: 1 } as never)!.cost / 2;
+  it('scn.greenmark-6 (12410, 901): a diagonal step into the Grove costs 3", a Druid pays no more than on open ground, and a pass gives the additional movement back', () => {
+    const cost = (rec: object, grove0 = 0) => { const t = grove({ rec: { A1: rec } }); stand(t, 'A1', 9, 17); t.set((s) => { const u = s.units[t.id('A1')]; u.x = { ...u.x, grove: grove0 }; }); return price(t, 'A1', [[10, 18]]); };
+    const open = (() => { const t = grove({ rec: { A1: F } }); stand(t, 'A1', 4, 17); return price(t, 'A1', [[5, 18]]); })();
+    expect(cost(F)).toBe(3);
+    expect([cost(F, 2), cost(F, 1), cost(D), cost({ cls: 'cls.ranger' })]).toEqual([3, open, open, open]);
+    const t = grove({ rec: { A1: F } }); t.set((s) => { const u = s.units[t.id('A1')]; u.spd = 12; u.luck = 0; }); stand(t, 'A1', 9, 17);
+    t.dice([20, 20]); t.stop = true;
+    t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[sqAt(10, 18), 'w'], [sqAt(11, 18), 'w']] } } as never);
+    // 6" of Speed: declared at 3" and 2", paid as open ground after the pass.
+    expect([xy(t, t.id('A1')), t.ask?.domain, (t.ask!.ctx as { max: number }).max]).toEqual([[11, 18], 'path', 2 * (6 - open - 1)]);
+  });
+  it('scn.greenmark-6 (12410): a Hero who failed goes on slowly without another Check, and one who was teleported in or walks in after a push out makes it', () => {
+    const t = grove({ rec: { A1: F } }); t.set((s) => { const u = s.units[t.id('A1')]; u.spd = 12; u.luck = 0; }); stand(t, 'A1', 9, 17);
+    t.dice([20, 1]).move(10, 17); expect([t.u('A1').x?.grove, t.left]).toEqual([2, 0]);
+    t.dice().move(12, 17); expect([t.u('A1').x?.grove, xy(t, t.id('A1'))]).toEqual([2, [12, 17]]);
+    expect(price(t, 'A1', [[13, 17], [14, 17]])).toBe(4);
+    // Pushed out from x = 10 to x = 8 they have left it, and the next entry asks again.
+    const u = grove({ rec: { A1: F, B1: F } }); at(u, u.id('B1'), 10, 17); u.set((s) => { const x = s.units[u.id('B1')]; x.luck = 0; x.x = { ...x.x, grove: 1 }; });
+    stand(u, 'A1', 11, 17); u.dice(); u.ops('A1', [{ op: 'push', to: '$x', d: 2 } as never], { x: u.id('B1') });
+    expect([xy(u, u.id('B1')), u.u('B1').x?.grove]).toEqual([[8, 17], 0]);
+    u.end(); stand(u, 'B1', 8, 17); u.dice([20, 1]).move(10, 17); expect([u.u('B1').x?.grove, u.left]).toEqual([2, 0]);
+    const v = grove({ rec: { A1: F } }); v.set((s) => { s.units[v.id('A1')].luck = 0; }); stand(v, 'A1', 8, 17);
+    v.dice([20, 20]); v.ops('A1', [{ op: 'teleport', who: 'self', d: 8, to: '$q' } as never], { q: sqAt(12, 17) });
+    expect([xy(v, v.id('A1')), v.u('A1').x?.grove, v.left]).toEqual([[12, 17], 1, 0]);
+  });
+  it('scn.greenmark-6 (12410): the pass of one Hero is theirs alone, and two in the Grove at once each pay their own price', () => {
+    const t = grove({ rec: { A1: F, A2: F, B1: D } });
+    for (const [who, y, v] of [['A1', 17, 1], ['A2', 18, 2], ['B1', 19, 0]] as const) { at(t, t.id(who), 10, y); t.set((s) => { const u = s.units[t.id(who)]; u.x = { ...u.x, grove: v }; }); }
+    for (const actor of ['A1', 'A2', 'B1']) {
+      fresh(t, actor); t.start(actor);
+      expect([price(t, 'A1', [[11, 17], [12, 17]]), price(t, 'A2', [[11, 18], [12, 18]]), price(t, 'B1', [[11, 19], [12, 19]])]).toEqual([2, 4, 2]);
+    }
+  });
+  it('scn.greenmark-6 (12410): a Hero who has passed still pays for what else is Difficult there', () => {
+    const t = grove({ rec: { A1: F } });
+    t.set((s) => { s.patches.push({ id: s.nextId++, cells: [sqAt(11, 17)], name: 'Grease', addTags: TAG.difficult }); s.terrKey = `g${s.nextId++}`; });
+    stand(t, 'A1', 10, 17); t.set((s) => { const u = s.units[t.id('A1')]; u.x = { ...u.x, grove: 1 }; });
+    expect(price(t, 'A1', [[11, 17], [12, 17]])).toBe(3);
+  });
+  it('scn.greenmark-6 (12410, 12451): Cover, natural, and Difficult within 6" and not at 7", and within 8" from step 3; the Tree is Blocking Terrain 4" across', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = scene(R, { mode: 'pvpve', seed, variants: ['role:Theft,Protection'] }).clear(), tree = t.cells('mother-tree');
+      const xs = tree.map((q) => q % 36), ys = tree.map((q) => Math.floor(q / 36));
+      expect([Math.min(...xs) + Math.max(...xs), Math.min(...ys) + Math.max(...ys)]).toEqual([35, 35]);
+      expect(Math.max(...xs) - Math.min(...xs) + 1).toBe(4);
+      expect(tree.every((q) => T(t).type[q] === 3)).toBe(true);
+      const bad = (r: number) => { const g = T(t); let n = 0; for (let q = 0; q < 36 * 36; q++) if (!tree.includes(q) && t.gap(q, 'mother-tree') <= r && !(g.type[q] === 1 && g.tags[q] & TAG.natural && g.tags[q] & TAG.difficult)) n++; return n; };
+      expect(bad(6)).toBe(0);
+      expect(bad(8)).toBeGreaterThan(0);
+      // 12410: 4 to 6 Tree areas and 2 or 3 patches of Undergrowth, all of them outside.
+      const f = t.s.map.features, n = (re: RegExp) => f.filter((x) => re.test(x.id));
+      const trees = n(/^tr(ees)?\d+$/), ug = n(/^ug\d*$/);
+      expect([trees.length >= 4 && trees.length <= 6, ug.length >= 2 && ug.length <= 3]).toEqual([true, true]);
+      expect([...trees, ...ug].flatMap((x) => x.cells).every((q) => t.gap(q, 'mother-tree') > 6)).toBe(true);
+      if (seed > 2) continue;
+      t.round().round().round();
+      expect([step(t), bad(8)]).toEqual([3, 0]);
+    }
+  });
+  it('scn.greenmark-6 (12410): a Monster crosses the Grove on the real board at 1" a square, before and after the growth', () => {
+    const t = grove(); t.ops('', [{ op: 'arrive', units: [{ m: 'mon.bandit', n: 1 }], at: 'sq:$r', within: 1, key: 'b', hostile: 'all' }], { r: t.id('A2') });
+    const b = t.s.units.find((u) => u.key === 'mon.bandit' && u.at === 'in')!;
+    for (const [k, x] of [[0, 9], [3, 7]] as const) {
+      if (k) t.round().round().round();
+      at(t, b.id, x, 17);
+      expect(legal.pathInfo(t.s, t.s.units[b.id], 'walk', [1, 2, 3].map((d) => [sqAt(x + d, 17), 'w'] as [number, 'w']), { granted: 1 } as never)!.cost).toBe(6);
+    }
+  });
+  it('scn.greenmark-6 (12441): Group 1 wakes when somebody outside attacks somebody in the Grove, and sleeps through a fight outside it', () => {
+    for (const [x, wakes] of [[10, true], [6, false]] as const) {
+      const t = scene(R, { mode: 'pvpve', size: 2, variants: ['role:Theft,Protection'] }), g = t.s.groups.filter((k) => k.x?.rnd)[0], w0 = tree(t)[0] - 16, y = tree(t)[1] + 1;
+      // The other Groups and every mark of Group 1 out of the way of the two, who stand on open ground of the map or in the Grove.
+      t.set((s) => { for (const k of s.groups.filter((q) => q.x?.rnd)) for (const i of k.units) s.units[i].sq = 35 * 36 + 35 - i % 30; });
+      at(t, t.id('A1'), x + w0 - 1, y); at(t, t.id('B1'), x + w0, y);
+      t.hurt('B1', 'A1', 1);
+      expect(t.s.groups[g.n - 1].awake).toBe(wakes);
+    }
   });
 });

@@ -8,7 +8,7 @@
       "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "note": "Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them.",
+    "note": "Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them. Changed since by the engine author: the layer itself keeps the terms of 13448 for every Monster, before anybody is deployed, and no `ready` moves them afterwards.",
     "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared."
   },
   {
@@ -44,7 +44,7 @@
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared."
+    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed."
   },
   {
     "id": "mon.alchemical-golem",

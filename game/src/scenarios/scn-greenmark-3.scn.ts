@@ -5,13 +5,13 @@ import type { Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
 import { arrive, moverOf, speedOf } from '../engine/move.ts';
 import { reach, pathTo, verifyPath } from '../engine/path.ts';
-import { moved, touch } from '../engine/query.ts';
+import { ignores, moved, touch } from '../engine/query.ts';
 import { lasting, stand } from '../engine/setup.ts';
 import { G2, occ } from '../engine/space.ts';
 import { takeObj } from '../engine/battle.ts';
 import { unled } from '../engine/object.ts';
 import { placeNpc, placesWithin, reinforce } from './arrivals.ts';
-import { TAG, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
+import { CAUSE, TAG, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { generate } from '../setup/mapgen.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { T } from './data.ts';
@@ -101,11 +101,26 @@ function inGrove(s: State, u: Unit): boolean {
 }
 const groveSubject = (s: State, u: Unit | undefined): boolean => !!u && u.kind === 'hero' && !['cls.druid', 'cls.ranger'].includes(String(u.cls ?? ''));
 const HARD = 'Sacred Grove: Difficult Terrain';
-/** The Difficult Terrain of the Grove counts for some Heroes only, so it lies there while one of them acts and has not passed the Check. */
-function groveGround(s: State, u: Unit | undefined): void {
-  const want = !!u && groveSubject(s, u) && u.x?.grove !== 1, have = s.patches.findIndex((p) => p.name === HARD);
+/**
+ * 12410: the Grove as Difficult Terrain, on its own squares, so that 901 and 1385 price each square that is entered, on foot or by a push. It is natural ground, and
+ * its second cause is one that nothing else in this scenario has (a Webbed Section, 12277): whoever the Grove does not slow ignores that cause (the rule `rite`).
+ */
+function groveLand(s: State): void {
+  const cells = around(s, radius(s)), have = s.patches.findIndex((p) => p.cause === CAUSE.web);
+  if (have >= 0 && s.patches[have].cells.length === cells.length) return;
   if (have >= 0) s.patches.splice(have, 1);
-  if (want) s.patches.push({ id: s.nextId++, cells: around(s, radius(s)), name: HARD, addTags: TAG.difficult });
+  s.patches.push({ id: s.nextId++, cells, name: 'The Sacred Grove', addTags: TAG.difficult | TAG.natural, cause: CAUSE.web });
+  s.terrKey = terrKeyOf(s); moved(s); touch(s);
+}
+/** Whom the Grove slows. It asks for nothing that the rule `rite` answers. */
+const groveSlows = (s: State, u: Unit | undefined): boolean => groveSubject(s, u) && u!.x?.grove !== 1;
+/** 12410: is the Grove Difficult Terrain for this Hero now? It is natural ground, so whoever ignores natural Difficult Terrain ignores it too. */
+const groveHard = (s: State, u: Unit | undefined): boolean => !!u && groveSlows(s, u) && !ignores(s, u.id, 'natural');
+/** The name of that ground while such a Hero acts. Only a label: `groveLand` has the cost. */
+function groveGround(s: State, u: Unit | undefined): void {
+  const want = groveHard(s, u), have = s.patches.findIndex((p) => p.name === HARD);
+  if (have >= 0) s.patches.splice(have, 1);
+  if (want) s.patches.push({ id: s.nextId++, cells: around(s, radius(s)), name: HARD });
   if (!want && have < 0) return;
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
 }
@@ -236,6 +251,7 @@ export default {
     reserve: 1,
     random: [{ at: 'g1', x: { grove: 1 } }, { at: 'g2' }, { at: 'g3', x: { chest: 1 } }],
     ready: (a) => {
+      groveLand(a.s);
       // 12441: within 8" of the Mother Tree and outside the Grove. 12443: within 3" of one outer Chest.
       gather(a, 'grove', (q, u) => gapFrom(a.s, q, u, treeCells(a.s)) > 6 && gapFrom(a.s, q, u, treeCells(a.s)) <= 8);
       const chests = a.s.objs.filter((o) => o.kind === 'chest').map((o) => o.sq), mark = a.mark('g3');
@@ -305,6 +321,7 @@ export default {
     g6inGrove: (c: ECtx, u: Uid) => (u >= 0 && inGrove(c.s, c.s.units[u]) ? 1 : 0),
     g6subject: (c: ECtx, u: Uid) => (groveSubject(c.s, c.s.units[u]) ? 1 : 0),
     g5inCamp: (c: ECtx, u: Uid) => (u >= 0 && c.s.units[u].at === 'in' && campCells(c.s).some((q) => distHalf(c.s.map.w, q, 1, c.s.units[u].sq, c.s.units[u].sz) <= 8) ? 1 : 0),
+    g6slows: (c: ECtx, u: Uid) => (u >= 0 && groveSlows(c.s, c.s.units[u]) ? 1 : 0),
     g6due: (c: ECtx) => (c.s.scen.g6due !== undefined && c.s.round >= Number(c.s.scen.g6due) ? 1 : 0),
   },
   ops: {
@@ -381,19 +398,19 @@ export default {
         const more = around(s, 8).filter((q) => !tree.includes(q) && G.type[q] === 0);
         s.patches.push({ id: s.nextId++, cells: more, name: 'Sacred Grove', type: 1, addTags: TAG.natural });
         s.terrKey = terrKeyOf(s); moved(s);
+        groveLand(s);
       }
       if (n >= 6) { s.scen.g6wards = [0, 1].map((x) => (pair(s, 'g6lost')[x] ? 0 : wardTally(s, x as Side))); s.scen.g6done = 1; }
       touch(s);
       return g.pop({ names: { mid: n === 3 ? 1 : 0 } });
     },
-    g6ground(g, f) { const s = g.s, u = s.units[(f.v.c as Ctx).self], off = (f.v.a as { off?: number } | undefined)?.off; g.drop(); groveGround(s, off ? undefined : u); },
+    g6ground(g, f) { const s = g.s, u = s.units[(f.v.c as Ctx).self], off = (f.v.a as { off?: number } | undefined)?.off; g.drop(); groveLand(s); groveGround(s, off ? undefined : u); },
     g6entry(g, f) {
       const s = g.s, u = s.units[(f.v.c as Ctx).self], k = (f.v.a as { v: number }).v;
       g.drop();
       if (!u || (u.x?.grove ?? 0) === k) return;
       u.x = { ...u.x, grove: k }; touch(s);
-      if (!u.acting) return;
-      groveGround(s, u);
+      if (u.acting) groveGround(s, u);
       // Whoever passes has entered no Difficult Terrain: the additional movement of this step is theirs again.
       const a = moving(s, u), was = a?.trail.at(-2) as Sq | undefined;
       if (k !== 1 || !a?.info || was === undefined || a.trail.at(-1) !== u.sq) return;
@@ -463,6 +480,8 @@ export default {
     /* ------------------------------------------------------- the rite */
     [`${FX}.rite`]: {
       name: 'The Old Growth',
+      // 12410: Difficult Terrain only for each Hero whom it concerns, in whosever activation they move.
+      mods: [{ q: 'ignoreTerrain', v: 'web', if: "!fn('g6slows', self)" }],
       on: [
         // 12410: Difficult Terrain for a Hero who is no Druid and no Ranger, unless they pass a SPI Check as they enter.
         { at: 'actStart', who: 'any', do: [{ op: 'custom', fn: 'g6ground' }] },

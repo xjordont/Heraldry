@@ -4,8 +4,8 @@ import type { Json, State } from '../engine/types.ts';
 
 export interface Ending { grade?: string; winner?: 0 | 1 | -1; /** Coins that the party secured, by their source. */ coins?: [why: string, n: number][]; /** Wounds to add, by the place of the Hero in the party. The third kills. */ wounds?: Record<number, number>; injuries?: Record<number, number>; dead?: number[] }
 export function ended(was: State, o: Ending = {}): State {
-  const s = cloneState(was), rival = !!s.parties[1], winner = o.winner ?? 0, lines = (o.coins ?? [['The primary objective', 9], ['Monsters defeated', 4]]).map(([why, n]) => ({ why, n, kind: 'cv', kept: true })), sum = lines.reduce((n, l) => n + l.n, 0);
-  s.ask = null; s.stack = []; s.phase = 'over'; s.round = Math.max(4, s.round);
+  const s = cloneState(was), rival = !!s.parties[1], winner = o.winner ?? 0, lines = (o.coins ?? [['The primary objective', 9], ['Monsters defeated', 4]]).map(([why, n]) => ({ why, n, kind: 'other', kept: true })), sum = lines.reduce((n, l) => n + l.n, 0);
+  s.ask = null; s.stack = []; s.phase = 'over'; s.active = -1; s.round = Math.max(4, s.round);
   for (const u of s.units) if (u.side !== 2 && u.at !== 'dead') u.at = 'escaped';
   s.parties[0]!.heroes.forEach((id, i) => {
     const u = s.units[id], w = o.wounds?.[i] ?? 0;

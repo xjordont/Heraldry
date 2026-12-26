@@ -89,7 +89,7 @@
 },
 {
 "id": "mon.toll-captain.take-hostage",
-"status": "tested",
+"status": "audited",
 "tests": [
 "mon.toll-captain.take-hostage (12207): at 25%",
 "mon.toll-captain.take-hostage (12207): it ends",
@@ -98,10 +98,15 @@
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): it begins as well",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): a Hero high",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): a Knocked Out",
-"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): healed above"
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): healed above",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207, 935)",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): 1\" of space",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): it stops"
 ],
 "implementedBy": "scn-greenmark-2 author",
-"note": "Corrected by the closer: being Engaged was measured on the flat grid, so a Hero high above the Captain, or behind blocked LOS, made him seize the Wagon (935, 1475). Before that, the auditor corrected this: a Hero who came next to the Captain by a teleport, or by coming back above 0 HP there, did not begin it."
+"note": "Corrected by the closer: being Engaged was measured on the flat grid, so a Hero high above the Captain, or behind blocked LOS, made him seize the Wagon (935, 1475). Before that, the auditor corrected this: a Hero who came next to the Captain by a teleport, or by coming back above 0 HP there, did not begin it.",
+"auditedBy": "sweep-3 auditor e1",
+"auditedHash": "69946aa1c04f6ce0"
 },
 {
 "id": "scn.greenmark-3.the-barricade",
@@ -207,7 +212,7 @@
 },
 {
 "id": "mon.broodmother-spider.web-barrage",
-"status": "tested",
+"status": "audited",
 "tests": [
 "mon.broodmother-spider.web-barrage (12276): a Primary",
 "mon.broodmother-spider.web-barrage (12276): none",
@@ -215,24 +220,32 @@
 "mon.broodmother-spider.web-barrage (12276): the area",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): each combatant",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): the 2\"",
-"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): its ground"
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): its ground",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): beside",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276, 1924)",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): a target immune"
 ],
 "implementedBy": "scn-greenmark-2 author",
 "ruling": "R-239. The Broodmother is never caught in her own Barrage (Web Walker).",
-"note": " The closer made the last edit and audited it: needs an independent auditor."
+"note": " The closer made the last edit and audited it: needs an independent auditor.",
+"auditedBy": "sweep-3 auditor e1",
+"auditedHash": "f0af438cb639673a"
 },
 {
 "id": "mon.broodmother-spider.web-walker",
-"status": "tested",
+"status": "audited",
 "tests": [
 "mon.broodmother-spider.web-walker (12277)",
 "scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): a combatant",
 "tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): the web costs",
-"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): pushed into"
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): pushed into",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): on a printed"
 ],
 "implementedBy": "scn-greenmark-2 author",
-"note": " The closer made the last edit and audited it: needs an independent auditor."
+"note": " The closer made the last edit and audited it: needs an independent auditor.",
+"auditedBy": "sweep-3 auditor e1",
+"auditedHash": "e8ffdd9c1bdc797c"
 },
 {
 "id": "scn.greenmark-4.webbed-sections-movement-penalty",

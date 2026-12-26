@@ -89,7 +89,7 @@
  },
  {
   "id": "mon.tomb-herald.terror-aura",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.tomb-herald.terror-aura (13992): an enemy who starts an activation within 3",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992): entering the Aura calls for the SPI Check too, once, and 4\" away does not",
@@ -97,10 +97,14 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992, 2.7.3): an Aura stops at Blocking Terrain, for whoever enters and for whoever starts there",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992): starting in it is one Check, and moving about inside is none",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992): the Herald coming closer is not an enemy entering, nor is a fallen Herald an Aura",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992, 9725): another Monster with a Terror Aura keeps its own beside the Herald"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992, 9725): another Monster with a Terror Aura keeps its own beside the Herald",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (13992), sweep 3: whoever leaves and enters ",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (13992), sweep 3: a teleport into it enters "
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the closer: starting an activation within 3\" of the Herald behind Blocking Terrain called for the SPI Check, because the universal rule (7768) measures a range, where 13992 says \"in the Aura\" (2.7.3). Both moments now stand in the Herald's own rule, and the universal trigger is silenced for the Herald. Before that, the auditor added entering the Aura."
+  "note": "Corrected by the closer: starting an activation within 3\" of the Herald behind Blocking Terrain called for the SPI Check, because the universal rule (7768) measures a range, where 13992 says \"in the Aura\" (2.7.3). Both moments now stand in the Herald's own rule, and the universal trigger is silenced for the Herald. Before that, the auditor added entering the Aura.",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "9ea86712bf4ce727"
  },
  {
   "id": "scn.sun-drowned-3.ancient-hazards",

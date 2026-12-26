@@ -5,8 +5,9 @@ import { advance, battleOf, check, decide, fallback, migrate, newCampaign, openC
 import type { Db } from '../data/load.ts';
 import type { Side, State } from '../engine/types.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
-import type { Draft } from '../setup/create.ts';
-import type { Style } from '../setup/party.ts';
+import { answered, asks, dueRolls, type Draft } from '../setup/create.ts';
+import { nameFor, type Style } from '../setup/party.ts';
+import { picker } from '../ai/random.ts';
 import { newBattle, reopen, type Battle, type Saved } from './battle.ts';
 import { openEngine } from './engine.ts';
 import type { Plan, RivalLevel } from './plan.ts';
@@ -59,6 +60,7 @@ export function sided(evs: readonly CampEv[], last: Side = 0): Told[] {
   evs.forEach((e, i) => { const side = after[i] ?? ahead[i] ?? was; was = side; out.push(e.t === 'phase' ? e : { ...e, side } as Told); });
   return out;
 }
+const STYLES: readonly Style[] = ['coinhounds', 'wolf-pack', 'shieldwall', 'skirmishers', 'carrion-crows', 'hexers'];
 const said = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export class CampaignSession {
@@ -118,6 +120,23 @@ export class CampaignSession {
   }
   /** Answers the open question for the player. Returns why, or null when nothing was asked. */
   choose(): string | null { const x = this.suggest(); return x && this.say(x.answer) === null ? x.why : null; }
+  /** Answers whatever is still open about the Hero in the making, and rolls what is due. Nobody signs on yet. */
+  fill(): boolean {
+    const chance = picker((this.#seed ^ Math.imul(this.#raw.peek().next + 31, 0x9e3779b1)) >>> 0), tried = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const a = this.ask.peek(), d = a?.draft, f = a?.format ?? {};
+      if (a?.k !== 'draft' || !d) return false;
+      const due = dueRolls(d, f)[0], open = asks(this.#o.db, d, f).find((x) => !answered(x) && !x.wait);
+      if (due) { if (this.say({ draft: { roll: due } })) return false; continue; }
+      if (!open) return d.name ? true : this.say({ draft: { name: nameFor(this.#o.db, d.a.anc?.[0] ?? '', chance, this.#raw.peek().parties.flatMap((p) => p.heroes.map((m) => m.hero.name))) } }) === null;
+      const left = open.options.filter((o) => !o.no && !open.picked.includes(o.id)), ids = [...open.picked];
+      while (ids.length < open.need && left.length) ids.push(left.splice(chance(left.length), 1)[0].id);
+      const key = `${open.id}:${ids.join()}`;
+      if (tried.has(key) || this.say({ draft: { set: open.id, ids } })) return false;
+      tried.add(key);
+    }
+    return false;
+  }
   /** Creates everybody who is missing, names a Party Leader, and equips the party: a full random party. */
   deal(): void { for (let i = 0; i < 200 && this.#raw.peek().phase === 'setup' && this.ask.peek(); i++) if (this.choose() === null) throw new Error('The party could not be completed.'); }
   /** The Hero that this answer would create, before anything is settled. */
@@ -147,6 +166,8 @@ export class CampaignSession {
       ...(rival ? { rival: { level: this.rival?.level ?? 'recruit', style: rival.style ?? 'coinhounds', ...(this.rival?.hidden ? { hidden: true } : {}) } } : {}),
     };
   }
+  /** Something else took the table: the battle is opened from what was kept, next time. */
+  leave(): void { this.#live?.close(); this.#live = null; }
   /** Takes the finished battle back, and goes on to the Aftermath. Null, or why not. */
   finish(): string | null {
     const s: State | undefined = this.#live?.state ?? this.#battle.peek()?.state;
@@ -190,6 +211,8 @@ export class CampaignSession {
   meta(): Meta { return { id: this.id, kind: 'campaign', name: this.name, note: noteOf(this.#raw.peek(), this.place.peek()), at: Date.now(), ...(this.#raw.peek().over ? { done: true } : {}) }; }
   /** Whoever holds this one keeps nothing more. */
   close(): void { this.#gone = true; this.#live?.close(); this.#live = null; }
+  /** How the rivals played, which nobody learns before the end. */
+  get unmasked(): Style | undefined { const c = this.#raw.value; return c.over ? c.parties[1]?.style : undefined; }
   /** For tests and the hidden hook: the battle on the table. */
   get live(): Battle | null { return this.#live; }
 }
@@ -198,15 +221,17 @@ const PLACES: Record<Place, string> = { make: 'signing on the first Heroes', out
 /** One line for the list of saves. */
 export function noteOf(c: Campaign, at: Place): string {
   const n = new Set(c.parties[0].comps).size, how = c.mode === 'solo' ? 'Solo campaign' : `Against ${c.parties[1].name}`;
-  if (c.over) return `${how}: ${c.over.winners.includes(0) ? (c.over.winners.length > 1 ? 'a shared Triumph' : 'Triumph') : 'defeat'} after ${c.n} ${c.n === 1 ? 'adventure' : 'adventures'}`;
+  if (c.over) return `${how}: ${c.over.winners.includes(0) ? (c.over.winners.length > 1 ? 'a shared Triumph' : 'Triumph') : 'defeat'} after ${c.past.length} ${c.past.length === 1 ? 'adventure' : 'adventures'}`;
   return `${how}, ${c.n ? `adventure ${c.n}: ` : ''}${PLACES[at]}${c.n ? `. ${n} of 5 Components` : ''}`;
 }
 /** A new campaign, at its first question. */
 export function startCampaign(w: Start, o: CampOptions): CampaignSession {
   openRules(o.db);
-  const { state: c, events } = newCampaign({ seed: w.seed, mode: w.mode, ...(w.size ? { size: w.size } : {}), names: [w.name, w.rival?.name], ...(w.variants?.length ? { variants: w.variants } : {}), ...(w.rival?.style ? { style: w.rival.style } : {}) });
+  // A surprise is settled now, and kept: the rivals play one way for the whole campaign.
+  const style = w.rival && (w.rival.style ?? STYLES[picker((w.seed ^ 0x51ed270b) >>> 0)(STYLES.length)]);
+  const { state: c, events } = newCampaign({ seed: w.seed, mode: w.mode, ...(w.size ? { size: w.size } : {}), names: [w.name, w.rival?.name], ...(w.variants?.length ? { variants: w.variants } : {}), ...(style ? { style } : {}) });
   if (w.style) c.parties[0].style = w.style;
-  const s = new CampaignSession({ v: KEPT, c, seed: (w.seed ^ 0x3c6ef372) >>> 0, tale: sided(events).filter((e) => e.side !== 1), seen: 0, ...(w.rival ? { rival: { level: w.rival.level } } : {}) }, o);
+  const s = new CampaignSession({ v: KEPT, c, seed: (w.seed ^ 0x3c6ef372) >>> 0, tale: sided(events).filter((e) => e.side !== 1), seen: 0, ...(w.rival ? { rival: { level: w.rival.level, ...(w.rival.style ? {} : { hidden: true as const }) } } : {}) }, o);
   o.keep?.(s.meta(), s.saved());
   return s;
 }

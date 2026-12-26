@@ -21,6 +21,7 @@ import { db, entry, nameOf } from './book.ts';
 import { show, UnitSheet } from './card.tsx';
 import { teach } from './coach.tsx';
 import { newSeed, ready, startGame } from './games.ts';
+import { OwnParties, ownAgain } from './heroes.tsx';
 import { Band, Brush, Btn, Check, Choices, cx, Face, Label, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
 import { parseText } from './pages.ts';
 import { Rich } from './rich.tsx';
@@ -39,7 +40,7 @@ const Opening = ({ title, arms }: { title: string; arms: number }) => <Page titl
 function prepare(w: Wish): void {
   try { plan.value = makePlan(db.peek()!, { seed: newSeed(), ...w }); wrong.value = null; go('muster'); } catch (e) { wrong.value = (e as Error).message; }
 }
-function change(c: Change): void { try { plan.value = alter(db.peek()!, plan.peek()!, c); wrong.value = null; } catch (e) { wrong.value = (e as Error).message; } }
+function change(c0: Change): void { try { const c = ownAgain(plan.peek()!, c0); plan.value = alter(db.peek()!, plan.peek()!, c); wrong.value = null; } catch (e) { wrong.value = (e as Error).message; } }
 /** The same battle with new dice, by way of the briefing. */
 export function again(p: Plan): void { plan.value = { ...p, seed: newSeed() }; go('muster'); }
 async function fight(lessons = true): Promise<void> {
@@ -189,7 +190,7 @@ function Changer({ k, p, a, onClose }: { k: Item; p: Plan; a: Adventure; onClose
       </>;
       case 'second': { const now = p.variants.includes('matched') ? 'matched' : p.variants.includes('draft') ? 'draft' : 'roll', rest = p.variants.filter((v) => v !== 'matched' && v !== 'draft'); return <Options label="Secondary Objectives" value={now} l={[{ v: 'roll', name: 'Rolled', note: 'Each party rolls one.' }, { v: 'draft', name: 'Drafted', note: 'Each party rolls two, and keeps one.' }, { v: 'matched', name: 'Competitive Matched Play', note: 'One objective for both, no weather, and as little chance as the book allows.' }]} onChange={(v) => done({ variants: v === 'roll' ? rest : [...rest, v] })} />; }
       case 'party': return core
-        ? <><Label>Deal a party that plays as</Label><Options label="Style" value="" l={STYLES.map((s) => ({ v: s as string, name: STYLE[s].name, note: STYLE[s].does }))} onChange={(s) => done({ party: { style: s as Style } })} /></>
+        ? <><OwnParties p={p} sizes={a.sizes} onTake={done} /><Label>Deal a party that plays as</Label><Options label="Style" value="" l={STYLES.map((s) => ({ v: s as string, name: STYLE[s].name, note: STYLE[s].does }))} onChange={(s) => done({ party: { style: s as Style } })} /></>
         : <Roster p={p} onChange={(ids) => change({ party: { name: p.parties[0].name, ids } })} />;
       case 'rivals': return <>
         <Label>Difficulty</Label>{PLAYED.length < 2 ? <p><b>{LEVEL[PLAYED[0]]}</b></p> : <Choices label="Difficulty" value={p.rival!.level} options={PLAYED.map((x): [RivalLevel, string] => [x, LEVEL[x]])} onChange={(level) => change({ rival: { level } })} />}

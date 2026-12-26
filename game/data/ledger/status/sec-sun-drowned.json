@@ -149,7 +149,7 @@
  },
  {
   "id": "sec.sun-drowned.vultures-eye-on-the-fallen",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.vultures-eye-on-the-fallen (11747, 11748, R-248)",
    "sec.sun-drowned.vultures-eye-on-the-fallen (11748)",
@@ -157,11 +157,14 @@
    "sec.sun-drowned.vultures-eye-on-the-fallen (11747)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): the party of the fallen Hero pays",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748, second audit): two who fall to one blow ",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748, second audit): in a campaign the -2 coun"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748, second audit): in a campaign the -2 coun",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): a fall in the Monster Phase"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "Once in the adventure.",
-  "note": "Corrected by the closer: a fallen Hero who dies or leaves takes the marker off without effect (R-248), so nothing is lost for them."
+  "note": "Corrected by the closer: a fallen Hero who dies or leaves takes the marker off without effect (R-248), so nothing is lost for them.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "b6484ec3b83ca3b4"
  },
  {
   "id": "sec.sun-drowned.scorched-earth-scar",
@@ -183,17 +186,21 @@
  },
  {
   "id": "sec.sun-drowned.tomb-dead-awakening",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.tomb-dead-awakening (11758, 11760)",
    "sec.sun-drowned.tomb-dead-awakening (11759)",
    "sec.sun-drowned.tomb-dead-awakening (11760)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): the Tomb Dead are placed within the Sealed Tomb",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760, second audit): both Skeletons stand with",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760, second audit): a Hero wakes them once, b"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760, second audit): a Hero wakes them once, b",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11757, 11758): a failed search",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): a Chest 6.5\" away"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it."
+  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "c7d97ec72b5ccfa1"
  },
  {
   "id": "sec.sun-drowned.whispering-winds-of-prophecy",
@@ -250,7 +257,7 @@
  },
  {
   "id": "sec.sun-drowned.thirsting-wind-predators-emergence",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.thirsting-wind-predators-emergence (11788)",
    "sec.sun-drowned.thirsting-wind-predators-emergence (11787)",
@@ -259,10 +266,13 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787): the rival wants the Core that lies on the ground",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11788, second audit): a Waterskin that is decla",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787, second audit): the +3\" is for one Move a",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787, second audit): defeated while the whole "
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787, second audit): defeated while the whole ",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11788): the Predator comes to the Hero who drinks"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the closer: with no Hero of the party on their feet the Core of Bound Wind lies where the Predator fell, and is not lost."
+  "note": "Corrected by the closer: with no Hero of the party on their feet the Core of Bound Wind lies where the Predator fell, and is not lost.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "1bc5bdc5c21b4548"
  },
  {
   "id": "sec.sun-drowned.treasure-map-piece-desert-ruin",

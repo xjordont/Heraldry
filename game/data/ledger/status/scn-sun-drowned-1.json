@@ -164,14 +164,18 @@
  },
  {
   "id": "scn.sun-drowned-2.interacting-with-the-loci",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-2.interacting-with-the-loci (13934)",
-   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934): walled in by stone"
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934): walled in by stone",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934), sweep 3: a failed search wakes nobo",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934, 11037), sweep 3: with one free squar"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "ruling": "The searching player chooses the empty adjacent square for the Brazier.",
-  "note": "Corrected by the closer: with no free square beside the Hero, the Brazier was laid under the Hero, and now lies in the nearest legal space (11037), chosen by the searching player among equals. Earlier correction: the INT Check is about a search."
+  "note": "Corrected by the closer: with no free square beside the Hero, the Brazier was laid under the Hero, and now lies in the nearest legal space (11037), chosen by the searching player among equals. Earlier correction: the INT Check is about a search.",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "f30de428611d8066"
  },
  {
   "id": "scn.sun-drowned-2.picking-up-the-lost-brazier",
@@ -185,15 +189,19 @@
  },
  {
   "id": "scn.sun-drowned-2.using-the-brazier",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-2.using-the-brazier (13938)",
    "scn.sun-drowned-2.using-the-brazier (13940)",
    "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13941)",
-   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13940): the Boon comes before the die also"
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13940): the Boon comes before the die also",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13940, 13945), sweep 3: Party B claims the ",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13941), sweep 3: the eruption burns rivals "
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "ruling": "The Brazier erupts around whoever carries it. A later activation: at most one attempt in each activation.",
-  "note": "Corrected by the closer: at an Injuries Roll the Boon is offered before the die also when the Hero holds the Luck Point of the bell (11384) or the shrine (15313), and a rule that rolls a high d20 again (14594) does not undo its natural 20. Earlier corrections: the power is claimed and paid only once in solo play, and the Boon serves for an Injuries Roll too (1781)."
+  "note": "Corrected by the closer: at an Injuries Roll the Boon is offered before the die also when the Hero holds the Luck Point of the bell (11384) or the shrine (15313), and a rule that rolls a high d20 again (14594) does not undo its natural 20. Earlier corrections: the power is claimed and paid only once in solo play, and the Boon serves for an Injuries Roll too (1781).",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "cca812b74abaff60"
  }
 ]

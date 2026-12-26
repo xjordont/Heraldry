@@ -350,14 +350,18 @@
  },
  {
   "id": "scn.undermarches-6.binding-the-spirit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-6.binding-the-spirit (13392)",
    "scn.undermarches-6.binding-the-spirit (13394)",
    "scn.undermarches-6.binding-the-spirit (13396)",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit (13392), sweep 3: Party A cannot bind, a fai",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit (13396), sweep 3: 18 HP, 2 AP, adjacent to t"
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "note": "Corrected by the closer: binding needs LOS to the Spirit (1222, 479), a Hero in Deep Shadow can place the Spectre, and the Party Leader chooses which Summon over the cap is dispelled (582)."
+  "note": "Corrected by the closer: binding needs LOS to the Spirit (1222, 479), a Hero in Deep Shadow can place the Spectre, and the Party Leader chooses which Summon over the cap is dispelled (582).",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "4c44d8ff121c7640"
  }
 ]

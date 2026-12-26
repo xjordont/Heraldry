@@ -376,9 +376,9 @@ defOps({
         // Groups that the parties place themselves.
         const lay = v.lay as (Lay & { i: number })[], x = lay[v.i as number];
         if (!x) { f.step = 25; break; }
-        const d = def.random?.[x.i];
+        const d = entryOf(def, x.i);
         if (!d?.place) { v.i++; break; }
-        const l = spots(s, d.place), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, nth = lay.slice(0, v.i as number).filter((y) => def.random?.[y.i]?.place).length;
+        const l = spots(s, { size: Math.max(1, D.profile(x.units[0].m).sz), ...d.place }), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, nth = lay.slice(0, v.i as number).filter((y) => entryOf(def, y.i)?.place).length;
         // Without `first` the loser of the Setup Roll-off has the first Group.
         const side = (d.first ? (noWinner(s) ? 1 : (nth % 2 === 0) === (d.first === 'winner') ? a.winner : a.loser) : (x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
         f.step = 14;
@@ -428,8 +428,8 @@ defOps({
       case 20: { (v.lay as Lay[])[v.shifted as number].at = sqOf(take(f)); v.shift++; f.step = 28; break; }
       case 14: { (v.lay as Lay[])[v.i as number].at = sqOf(take(f)); v.i++; f.step = 13; break; }
       case 15: {
-        const lay = v.lay as Lay[];
-        for (const x of lay) layGroup(g, { ...x, guard: x.guard ?? guardFor(g, x.at) });
+        const lay = v.lay as (Lay & { i: number })[], termsOf = (i: number): SpotSpec | undefined => { const d = entryOf(def, i); return d?.place ?? d?.spot; };
+        for (const x of lay) layGroup(g, { ...x, spot: termsOf(x.i), guard: x.guard ?? guardFor(g, x.at) });
         for (const x of v.groups as GroupDef[]) {
           const us = x.units.map((y) => ({ ...y, at: typeof y.at === 'number' ? y.at : a.mark(y.at) })), at = us[0].at;
           layGroup(g, { name: x.name, at, units: us, awake: x.awake, hostileToAll: x.hostileToAll, x: x.x, guard: x.guard ? a.mark(x.guard) : guardFor(g, at) });
@@ -501,6 +501,8 @@ defOps({
 /** Set by clock.ts: what a Pressure Clock puts on the board. */
 export const CLOCK: { start: (a: Setup, id: string) => void } = { start: () => {} };
 
+/** What the text says of the place of the i-th random Group: its own instruction, or one that is meant for each of them (13448). A numbered instruction is not copied (10.6.5). */
+const entryOf = (def: ScenarioDef, i: number): RandomDef | undefined => { const l = def.random ?? [], d = l[i % Math.max(1, l.length)]; return i < l.length || d?.each ? d : undefined; };
 /** Repeated placement patterns: the nearest place that is not within 6" of another random Group (10.6.5). */
 function farSpot(s: State, at: Sq, others: Sq[]): Sq {
   const g = G2(s), o = occ(s), w = s.map.w;

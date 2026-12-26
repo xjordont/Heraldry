@@ -6,12 +6,13 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page } from 'playwright';
 import { ALL, launch, type BrowserName } from '../../tools/browsers.ts';
+import { audit } from './audit.ts';
 import { seal, toFile, type Meta } from '../../src/save/codec.ts';
 
 const args = process.argv.slice(2), file = args.find((a) => a.startsWith('--file='))?.slice(7) ?? join(import.meta.dirname, '../../dist/heraldry.html');
 const url = pathToFileURL(file).href, names = args.filter((a): a is BrowserName => (ALL as string[]).includes(a));
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]] as const;
-const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#codex/8-powers-and-traditions', '#settings', '#campaign', '#play', '#skirmish', '#learn', '#muster', '#draft',
+const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#codex/8-powers-and-traditions', '#settings', '#campaign', '#campaign/new', '#play', '#skirmish', '#learn', '#muster', '#draft', '#heroes', '#heroes/b/hero.basic.ironscar', '#heroes/make/mini',
   ...['act', 'caster', 'activate', 'react', 'luck', 'order', 'pick', 'units', 'square', 'first', 'crowd', 'over'].map((s) => `#demo/${s}`)];
 
 let bad = 0, good = 0, where = '';
@@ -27,39 +28,6 @@ async function open(c: BrowserContext, hash = ''): Promise<Page> {
   await p.waitForSelector('h1');
   return p;
 }
-/** What no screen may do, whatever it shows. */
-const audit = (p: Page): Promise<{ lost: string[]; wide: number; tall: number; small: string[]; cut: string[]; nameless: string[]; faint: string[]; twice: string[] }> => p.evaluate(() => {
-  const root = document.documentElement, seen = (e: Element): boolean => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('.sr, .mirror:not(.on)'); };
-  const say = (e: Element): string => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).split(' ')[0]} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 30)}"`;
-  const controls = [...document.querySelectorAll('button, input, select, summary, [role=tab]')].filter(seen);
-  const small = controls.filter((e) => {
-    if (e.closest('p, li > .rich, .quiet')) return false;
-    // A pseudo-element may make the area to touch larger than what is drawn.
-    const r = e.getBoundingClientRect(), more = ['::before', '::after'].map((x) => getComputedStyle(e, x)).filter((x) => x.content !== 'none' && x.position === 'absolute');
-    const w = Math.max(r.width, ...more.map((x) => parseFloat(x.width) || 0)), h = Math.max(r.height, ...more.map((x) => parseFloat(x.height) || 0));
-    // Thumb tabs share the height of the page, as in the book, and are as narrow as the book's under a mouse.
-    if (e.closest('.thumbs')) return w < (matchMedia('(pointer: fine)').matches ? 24 : 43.5) || h < 24;
-    return (w < 43.5 || h < 43.5) && (e as HTMLInputElement).type !== 'file';
-  }).map((e) => `${say(e)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`);
-  // Words that stick out of a button.
-  const cut = controls.filter((e) => e.scrollWidth > e.clientWidth + 2 && !/^(INPUT|SELECT)$/.test(e.tagName) && getComputedStyle(e).overflow === 'visible' && !e.closest('.thumbs')).map(say);
-  const nameless = controls.filter((e) => !(e.getAttribute('aria-label') || e.textContent?.trim() || (e as HTMLInputElement).labels?.length || e.getAttribute('title'))).map(say);
-  // Contrast of every run of text against the nearest ground.
-  const rgb = (c: string): number[] => (/rgba?\(([^)]+)\)/.exec(c)?.[1] ?? '').split(/[\s,/]+/).map(Number);
-  const lum = (c: number[]): number => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const over = (f: number[], g: number[]): number[] => { const a = f[3] ?? 1; return [0, 1, 2].map((i) => f[i] * a + g[i] * (1 - a)); };
-  const ground = (e: Element | null): number[] => { const stack: number[][] = []; for (let x = e; x; x = x.parentElement) { /* A number on a shield or a shape of its own. */ const shape = x === e ? x.parentElement?.querySelector(':scope > svg path') : null, box = shape?.getBoundingClientRect(), t = x.getBoundingClientRect(), c0 = shape && box && t.left + t.width / 2 > box.left && t.left + t.width / 2 < box.right && t.top >= box.top - 4 && t.bottom <= box.bottom + 4 ? rgb(getComputedStyle(shape).fill) : []; if (c0.length >= 3) { stack.push(c0); if ((c0[3] ?? 1) === 1) break; } const c = rgb(getComputedStyle(x).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0) { stack.push(c); if ((c[3] ?? 1) === 1) break; } } return stack.reverse().reduce((g, c) => over(c, g), [252, 250, 245]); };
-  const faint = new Set<string>(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    const e = n.parentElement!;
-    if (!n.nodeValue!.trim() || !seen(e) || e.closest('script, style, [aria-hidden=true], [aria-disabled=true], :disabled, svg')) continue;
-    const g = ground(e), f = over(rgb(getComputedStyle(e).color), g), [a, b] = [lum(f), lum(g)].sort((x, y) => y - x), ratio = (a + 0.05) / (b + 0.05);
-    if (ratio < 4.5) faint.add(`${say(e)} ${ratio.toFixed(2)}`);
-  }
-  const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
-  const app = document.getElementById('app')!, lost = [app, ...app.children].filter((e) => e.scrollTop > 0 || (e !== app && e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'auto')).map((e) => `${say(e)} ${e.scrollHeight} in ${e.clientHeight}`);
-  return { lost, wide: root.scrollWidth - innerWidth, tall: root.scrollHeight - innerHeight, small, cut, nameless, faint: [...faint], twice: ids.filter((x, i) => ids.indexOf(x) !== i) };
-});
 const asks = (p: Page): Promise<any> => p.evaluate(() => (window as any).__hs.asks());
 const state = (p: Page): Promise<any> => p.evaluate(() => { const s = (window as any).__hs.state(); return s && { active: s.active, units: s.units.map((u: any) => ({ name: u.name, ap: u.ap, hp: u.hp, sq: u.sq })) }; });
 const text = (p: Page): Promise<string> => p.evaluate(() => (window as any).__hs.text());

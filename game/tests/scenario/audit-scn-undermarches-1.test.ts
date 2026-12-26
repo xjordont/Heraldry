@@ -415,3 +415,25 @@ describe('The closer: the corrections of the first audit', () => {
     expect(rank('A3')).toBeGreaterThan(rank('A1'));
   });
 });
+
+describe('sweep 3', () => {
+  it('scn.undermarches-2 (13058), sweep 3: a Push that ends beside the Stone delivers nothing, and the placing wins at once, although the rivals have more Coins', () => {
+    const t = bare({ mode: 'pvpve', size: 2 }); bald(t, 'A1', 'A2', 'B1');
+    t.put('A1', 'map'); fresh(t, 'A1').start('A1').act(t.way('map', 'take')).end();
+    t.ops('B1', [{ op: 'coins', n: '900' }]);
+    t.put('A1', 'stone'); t.fire('forcedEnd').judge();
+    expect([t.obj('map').held, t.end_]).toEqual([t.id('A1'), null]);
+    fresh(t, 'A1').start('A1').act(t.way('stone', 'deliver'));
+    expect(t.end_).toMatchObject({ winner: 0 });
+    expect(t.coins(0)).toBe(8 * t.j.coin);
+  });
+  it('scn.undermarches-2 (13058), sweep 3: put down two squares from the Stone it is not delivered, and a bearer who falls after that does not deliver it either', () => {
+    const t = bare({ mode: 'pvpve', size: 2 }); bald(t, 'A1', 'A2');
+    t.put('A1', 'map'); fresh(t, 'A1').start('A1').act(t.way('map', 'take')).end();
+    const [x, y] = xy(t, t.obj('stone').sq), far = ([[3, 0], [-3, 0], [0, 3], [0, -3]] as XY[]).find(([a, b]) => { const q = at(t, x + a, y + b); return x + a >= 0 && x + a < 36 && y + b >= 0 && y + b < 36 && G2(t.s).type[q] === 0 && !pit(t, q) && t.s.units.every((u) => u.at !== 'in' || u.sq !== q); })!;
+    stand(t, 'A1', x + far[0], y + far[1]); fresh(t, 'A1').start('A1').act('ability:core.bearer#act.place').end();
+    expect([t.obj('map').held, t.end_]).toEqual([-1, null]);
+    t.put('A1', 'stone').fell('A1');
+    expect(t.end_).toBeNull();
+  });
+});

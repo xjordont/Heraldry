@@ -6,7 +6,7 @@ import type { Ask, State } from '../../src/engine/types.ts';
 import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
 import { facts } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
-import { LESSONS, quote } from '../../src/game/lessons.ts';
+import { lessonBefore, LESSONS, quote } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
@@ -230,5 +230,9 @@ describe('the end of a Monster Phase', () => {
     const l = st.last.peek()!;
     expect(l.over).toBe(true);
     expect(hurts(l.evs, l.start)).toMatchObject([{ u: 0, text: '3 attacks, -9 HP' }]);
+  });
+  it('no lesson holds back the events that end the battle, or the report would never be free', () => {
+    const evs = [{ t: 'phase', k: 'end' }] as unknown as Ev[];
+    expect([lessonBefore(evs, [], false)?.id, lessonBefore(evs, ['end'], false)?.id, lessonBefore(evs, [], true)]).toEqual(['end', undefined, undefined]);
   });
 });

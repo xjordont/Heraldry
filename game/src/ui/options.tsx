@@ -48,7 +48,7 @@ export async function exportSave(ids: string[], m: Meta): Promise<void> {
     asking.value = { k: 'export', m, text };
   } catch (e) { said.value = (e as Error).message; }
 }
-function download(name: string, text: string): void {
+export function download(name: string, text: string): void {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove();
@@ -59,8 +59,12 @@ async function take(text: string): Promise<void> {
 }
 const when = (at: number): string => new Date(at).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) + ', ' + new Date(at).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
 
+/** Asks before a game is deleted, or for a file to add. The page that calls this shows <SaveSheets />. */
+export const askSave = (k: 'remove' | 'import', m?: Meta): void => { said.value = null; asking.value = { k, ...(m ? { m } : {}) }; };
+/** What was done with the saved games, in a sentence. */
+export const Said = () => (said.value ? <p class="panel" role="status">{said.value}</p> : null);
 export function Saves() {
-  const a = asking.value, file = useRef<HTMLInputElement>(null), name = useRef<HTMLInputElement>(null), code = useRef<HTMLTextAreaElement>(null), st = store.value, close = (): void => { asking.value = null; };
+  const st = store.value;
   useEffect(() => { void refreshSaves(); return () => { said.value = null; }; }, [st]);
   return (
     <section class="saves">
@@ -78,7 +82,15 @@ export function Saves() {
         {st && !saves.value.length && <li class="none">No games are saved here yet.</li>}
       </ul>
       <div class="row"><Btn onClick={() => { said.value = null; asking.value = { k: 'import' }; }}>Import a game</Btn>{saves.value.length > 1 && <Btn onClick={() => void exportSave(saves.value.map((m) => m.id), { ...saves.value[0], name: 'All games' })}>Export all</Btn>}</div>
-      {a?.k === 'remove' && <Sheet title="Delete this game?" onClose={close} foot={<><Btn onClick={close}>Keep it</Btn><Btn kind="main" onClick={() => { void st!.remove(a.m!.id).then(refreshSaves); close(); }}>Delete</Btn></>}><p><strong>{a.m!.name}</strong>, {a.m!.note}. This cannot be undone.</p></Sheet>}
+      <SaveSheets />
+    </section>
+  );
+}
+export function SaveSheets({ gone }: { gone?: (m: Meta) => void }) {
+  const a = asking.value, file = useRef<HTMLInputElement>(null), name = useRef<HTMLInputElement>(null), code = useRef<HTMLTextAreaElement>(null), st = store.value, close = (): void => { asking.value = null; };
+  return (
+    <>
+      {a?.k === 'remove' && <Sheet title="Delete this game?" onClose={close} foot={<><Btn onClick={close}>Keep it</Btn><Btn kind="main" onClick={() => { gone?.(a.m!); void st!.remove(a.m!.id).then(refreshSaves); close(); }}>Delete</Btn></>}><p><strong>{a.m!.name}</strong>, {a.m!.note}. This cannot be undone.</p></Sheet>}
       {a?.k === 'rename' && <Sheet title="Rename this game" onClose={close} foot={<><Btn onClick={close}>Cancel</Btn><Btn kind="main" onClick={() => { const n = name.current!.value.trim(); if (n) void st!.rename(a.m!.id, n).then(refreshSaves); close(); }}>Rename</Btn></>}><label class="input"><span>Name</span><input ref={name} data-focus defaultValue={a.m!.name} maxLength={60} /></label></Sheet>}
       {a?.k === 'export' && (
         <Sheet title={`Export ${a.m!.name}`} onClose={close} foot={<><Btn onClick={() => { const c = code.current!; c.select(); void navigator.clipboard?.writeText(a.text!).then(() => { said.value = 'Copied.'; close(); }, () => {}); }}>Copy the code</Btn><Btn kind="main" onClick={() => { download(fileName(a.m!), a.text!); said.value = 'Look in your downloads for the file.'; close(); }}>Download a file</Btn></>}>
@@ -94,6 +106,6 @@ export function Saves() {
           {said.value && <p class="panel" role="alert">{said.value}</p>}
         </Sheet>
       )}
-    </section>
+    </>
   );
 }

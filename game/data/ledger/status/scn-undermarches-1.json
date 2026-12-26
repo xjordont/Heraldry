@@ -97,7 +97,7 @@
  },
  {
   "id": "scn.undermarches-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-2 (13058)",
    "scn.undermarches-2 (13056)",
@@ -105,10 +105,14 @@
    "scn.undermarches-2 (12996)",
    "scn.undermarches-2 (13012)",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13016)",
-   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), closer: \"place\""
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), closer: \"place\"",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: a Push that ends beside th",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: put down two squares from "
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058)."
+  "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058).",
+  "auditedBy": "sweep-3 auditor f1",
+  "auditedHash": "acbb6e97f6af2298"
  },
  {
   "id": "mon.chasm-stalker",

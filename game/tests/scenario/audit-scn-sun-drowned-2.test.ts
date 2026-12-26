@@ -478,3 +478,22 @@ describe('closing audit: Swallow Whole', () => {
     expect(t.evs('injury').map((e) => (e as unknown as { n: number }).n)).toEqual([16, 12]);
   });
 });
+
+describe('sweep 3: the Terror Aura', () => {
+  it('mon.tomb-herald.terror-aura (13992), sweep 3: whoever leaves and enters again checks again, and an Aura is measured straight from centre to centre (737)', () => {
+    const t = herald(['G..A......', '..........', '..........'], { A: { ...plain, hp: 60 } });
+    t.set((s) => { s.units[t.id('A')].ap = 3; });
+    // (3, 1) lies 3.16" away, outside; (2, 2) lies 2.83" away, inside, although 3" by the count of squares.
+    t.dice([20, 20, 'Check']).start('A').move(5, 0).dice().move(3, 1);
+    expect(has(t, 'A', 'frightened')).toBe(false);
+    t.dice([20, 1, 'Check']).move(2, 2);
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+  });
+  it('mon.tomb-herald.terror-aura (13992), sweep 3: a teleport into it enters it, and the Herald and their own allies never check', () => {
+    const t = herald(['G.......A', '.X.......'], { A: plain, X: { m: 'mon.skeleton-warrior' } });
+    t.dice([20, 1, 'Check']).run((g) => g.push('place', { u: t.id('A'), sq: t.sq(2, 0), by: -1, k: 'teleport' }));
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+    t.free().start('X');
+    expect(has(t, 'X', 'frightened')).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.greenmark-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5 (10.5.7, 12325): solo, lost when Round 8 ends with nobody out",
    "scn.greenmark-5 (12319): laid out for ",
@@ -21,10 +21,16 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12379): the Reeve dead and the Emissary out: CV to the killer, no bounty",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): escort and Emissary leave together in one Move that begins away from the edge",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 11029): no declared way out from where the Emissary cannot come to the edge",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): two in a corner leave by the edge that both touch, and not by another"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): two in a corner leave by the edge that both touch, and not by another",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 11029): an Emissary who",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 12379)",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12361): the party that lost",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12381): the Satchel secured"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029)."
+  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029).",
+  "auditedBy": "sweep-3 auditor e1",
+  "auditedHash": "f725968f9f1a64aa"
  },
  {
   "id": "mon.captured-emissary",
@@ -157,7 +163,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
    "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",
@@ -175,10 +181,27 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): whoever flies over the Grove does not enter its ground",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12389): of two Protection parties that complete it, the higher Coin Value wins",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): who passes the Check has paid no additional movement and walks on, who fails has",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): from step 3 the Difficult Terrain and its Check begin at 8\""
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): from step 3 the Difficult Terrain and its Check begin at 8\"",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): a Hero who is granted",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): Difficult Terrain \"for Heroes\"",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): the Grove is natural",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): open ground beside",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410, 901): each square",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410, 1385): a Hero who is pushed",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): printed Undergrowth",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410, 12451): on the real board",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410, 901): a diagonal",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): a Hero who failed goes on",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): the pass of one Hero",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): a Hero who has passed still pays",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410, 12451): Cover, natural",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): a Monster crosses",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12441): Group 1 wakes when somebody outside"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: whoever passes the SPI Check gets the additional movement of that step back and walks on with what is left (12410). Still open: the Difficult Terrain of the Grove follows the Hero whose activation it is, so a Hero moved in the activation of somebody else pays by that one's class and Check."
+  "note": "Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is.",
+  "auditedBy": "sweep-3 auditor e3",
+  "auditedHash": "dae71c9e146052f0"
  },
  {
   "id": "mon.old-growth-treant",
@@ -253,16 +276,21 @@
  },
  {
   "id": "mon.old-growth-treant.guardians-fury",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.old-growth-treant.guardians-fury (12432): an attack brings it on, and the Treant uses normal AI",
    "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem carried into the round and lost there leaves the Fury on",
    "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): the attack of a Monster counts too, and costs nobody their Ward Steps",
    "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a quiet round ends the Fury once the ritual is complete too, and an attack keeps it",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem that lies away from the Treant keeps the Fury, however quiet"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem that lies away from the Treant keeps the Fury, however quiet",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Fireball",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): the round of",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432, 12457)"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: once the ritual was complete, the Fury never ended, although solo play goes on until the party is out (12432)."
+  "note": "Corrected by the closer: once the ritual was complete, the Fury never ended, although solo play goes on until the party is out (12432).",
+  "auditedBy": "sweep-3 auditor e1",
+  "auditedHash": "782f8f7b719fe35b"
  },
  {
   "id": "mon.old-growth-treant.siege-monster",

@@ -1,7 +1,7 @@
 // The lessons of Learn to Play on the battle screen. One idea stands where the choices stand, until the player goes on. Then the choices come.
 import { computed, signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { LESSONS, quote, type Lesson } from '../game/lessons.ts';
+import { lessonBefore, LESSONS, quote, type Lesson } from '../game/lessons.ts';
 import { db } from './book.ts';
 import { show } from './card.tsx';
 import { battle } from './games.ts';
@@ -41,7 +41,7 @@ export function useCoach(t: Table): void {
       if (!b || b.plan.from !== 'learn' || x.id !== b.id || x.off) return undefined;
       const done = LESSONS.filter((y) => !x.done.includes(y.id) && y.past?.(evs, t.s.view.peek())).map((y) => y.id);
       if (done.length) note({ done: [...x.done, ...done] });
-      const l = LESSONS.find((y) => !x.done.includes(y.id) && y.before?.(evs));
+      const l = lessonBefore(evs, x.done, !!t.s.view.peek().over);
       return l && new Promise<void>((ok) => { held.value = { l, go: () => { held.value = null; ok(); } }; });
     };
     return () => { t.before = null; held.peek()?.go(); };

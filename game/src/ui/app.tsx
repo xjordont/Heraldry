@@ -22,6 +22,8 @@ export const screen = (name: string): Screen | undefined => screens.get(name);
 /** The game on the table. openBattle() puts one there and shows it. */
 export const session = signal<Session | null>(null);
 export function openBattle(s: Session): void { session.value = s; go('battle', s.id); }
+/** Where the battle on the table leads when it is over, if it belongs to something larger: the Aftermath of a campaign. */
+export const onward = signal<{ id: string; label: string; go: () => void } | null>(null);
 /** Set by whoever can resume a save: opens the screen or the battle that it belongs to. */
 export const resume = signal<((m: Meta) => void | Promise<void>) | null>(null);
 

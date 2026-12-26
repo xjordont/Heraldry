@@ -410,3 +410,28 @@ describe('the closer: the Shadow Brand (13396, 13397)', () => {
     expect(t.no(bind(t))).toBeNull();
   });
 });
+
+describe('sweep 3', () => {
+  const brand = `${FX}.shadow-brand`, spectres = (t: Table) => t.s.units.filter((u) => u.key === 'mon.spectre' && u.at === 'in');
+  it('scn.undermarches-6.binding-the-spirit (13392), sweep 3: Party A cannot bind, a failure costs 1d6 psychic and leaves the Spirit, and a success takes them from play and gives one Brand', () => {
+    const t = flood(bound());
+    ready3(t, 'A1'); expect(t.no(bind(t))).toBeTruthy(); t.end();
+    ready3(t, 'B1'); const hp = t.u('B1').hp;
+    t.dice([20, 1], [6, 2]).act(bind(t));
+    expect([hp - t.u('B1').hp, t.evs('damage').at(-1), t.u('spirit').at, t.end_, t.left]).toMatchObject([2, { type: 'psychic' }, 'in', null, 0]);
+    if (t.s.ask?.point === 'act') t.end();
+    ready3(t, 'B1').dice([20, 20]).act(bind(t));
+    expect([t.u('spirit').at, t.end_?.winner]).toEqual(['gone', 1]);
+    expect(t.s.scen.lasting).toMatchObject([{ side: 1, u: t.id('B1'), boon: brand }]);
+  });
+  it('scn.undermarches-6.binding-the-spirit (13396), sweep 3: 18 HP, 2 AP, adjacent to the Hero, still there in Round 2, and gone at its end, although the bearer has fallen', () => {
+    const t = table({ rows: ['A....', '....B'], who: { A: hero({ rules: [brand] }) as never, B: hero({ side: 0 }) as never } } as never);
+    t.say('yes').run((g) => g.fire('battleStart', { u: -1 }));
+    while (t.ask?.point === 'square') t.answer(t.ask.options[0].id);
+    const x = spectres(t)[0];
+    expect([x.hp, x.apMax, distHalf(t.s.map.w, x.sq, 1, t.u('A').sq, 1) <= 3]).toEqual([18, 2, true]);
+    t.set((s) => { s.units[t.id('A')].hp = 0; });
+    t.free().round(); expect([t.s.round, spectres(t).length]).toEqual([2, 1]);
+    t.round(); expect(spectres(t)).toHaveLength(0);
+  });
+});

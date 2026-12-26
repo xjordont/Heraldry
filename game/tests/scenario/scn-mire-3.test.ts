@@ -1,4 +1,10 @@
 // Salttide's Reckoning (14545) and The Serpent's Sunken Hoard (14627). Expected values are worked out from the manuscript.
+import { picker } from '../../src/ai/random.ts';
+import { step } from '../../src/engine/index.ts';
+import { viewFor } from '../../src/engine/view.ts';
+import { look } from '../../src/rival/look.ts';
+import { scripted } from '../../src/rival/scripted.ts';
+import { think } from '../../src/rival/think.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { everySize, load, scene, type Scene } from './kit.ts';
 import { table, type Table } from '../kit.ts';
@@ -610,6 +616,54 @@ describe('scn.mire: the panel, the rival, and random games', () => {
     expect(goals(0).filter((g) => g.k === 'kill')).toHaveLength(4);
     expect(goals(1).filter((g) => g.k === 'guard')).toHaveLength(3);
     expect(progress(t.s)).toContainEqual({ label: 'Cursed Effigies destroyed', n: 0, of: 2 });
+  });
+  it(`scn.mire-5 (14551, 14612): the Usurpers want the Pact from Salttide once it is open to them, and to spare them before and after`, () => {
+    const t = quiet(rivals()), of = (): string[] => t.j.def.goals!(t.j, 1).filter((g) => g.u === t.u('sal').id || g.sq === t.u('sal').sq).map((g) => g.k).sort(), worth = (): number => t.j.def.goals!(t.j, 1).reduce((n, g) => n + (g.k === 'spare' || (g.k === 'use' && g.act) ? g.worth : 0), 0);
+    expect(of()).toEqual(['hold', 'spare']);
+    round(t, 3);
+    expect(of()).toEqual(['spare', 'use']);
+    const before = worth();
+    t.hurt('sal', 'B1', 1);
+    expect(of()).toEqual(['hold', 'spare']);
+    t.set((s) => { s.scen.pact = 1; });
+    expect(of()).toEqual(['spare']);
+    expect(worth()).toBeGreaterThan(before);
+    // The Cursebreakers have no Pact to make.
+    expect(t.j.def.goals!(t.j, 0).some((g) => g.k === 'spare' || g.k === 'use' && g.u !== undefined)).toBe(false);
+  });
+  it(`scn.mire-5 (14551, 14612): the rival beside Salttide makes the Pact, walks up to them for it, and strikes neither before nor after`, () => {
+    /** What the rival does with B1 from here on, up to the Pact, and the last reason that it gives. */
+    const plays = (t: Scene, level: 'captain' | null): { did: string[]; why: string } => {
+      const pact = pactAct(t, 'B1').replace(/^ability:/, ''), did: string[] = [];
+      let why = '', s = t.s;
+      for (let i = 0; i < 8 && s.ask?.point === 'act' && s.ask.u === t.id('B1'); i++) {
+        const q = s.ask, x = level ? think(viewFor(s, 1), q, { level, seed: 7 }) : null, d = x?.decision ?? scripted(s, q, picker(1)), a = d.act as unknown as { k: string; r?: string; t?: number[] | number; sel?: { u?: number[] }[] };
+        why = x?.reason ?? '';
+        did.push(a.k === 'ability' && a.r === pact ? 'pact' : [a.t ?? [], a.sel?.map((y) => y.u ?? []) ?? []].flat(2).includes(t.id('sal')) ? `${a.k} at Salttide` : a.k);
+        if (did.at(-1) === 'pact') break;
+        s = step(s, d).state;
+        for (let n = 0; n < 40 && s.ask && s.ask.point !== 'act'; n++) s = step(s, scripted(s, s.ask, picker(1))).state;
+      }
+      return { did, why };
+    };
+    for (const level of [null, 'captain'] as const) for (const far of [false, true]) {
+      const t = beside(round(quiet(rivals()), 4), 'B1');
+      // 4" away, on open ground: one Move, and the 2 AP that are left.
+      if (far) { const s = t.s, q = [...s.map.type.keys()].find((c) => t.gap(c, 'sal') === 4 && s.map.type[c] === 0 && s.map.elev[c] === s.map.elev[t.u('sal').sq] && s.units.every((u) => u.at !== 'in' || t.gap(c, u.sq) > 2))!; t.put('B1', q); }
+      const { did, why } = plays(t, level);
+      expect(did.at(-1), `${level} ${far} ${did.join()}`).toBe('pact');
+      expect(did.filter((x) => /at Salttide/.test(x))).toEqual([]);
+      if (level) expect(why).toMatch(/uses Salttide's Pact, because the scenario rewards it/);
+      // In force: no blow at Salttide, who does nothing to Party B.
+      const u = beside(round(quiet(rivals()), 4), 'B1').set((s) => { s.scen.pact = 1; });
+      expect(plays(u, level).did.filter((x) => /(attack|power) at Salttide/.test(x))).toEqual([]);
+    }
+    const t = round(quiet(rivals()), 4), l = look(t.s, 1), sal = t.u('sal');
+    expect(l.kill(sal)).toBeLessThan(0);
+    expect(l.blow(sal, [0, 1])).toBeLessThan(0);
+    // Nothing is lost by a blow that does no damage, and Party A has nothing to lose.
+    expect(l.blow(sal, [1])).toBeCloseTo(0);
+    expect(look(t.s, 0).blow(sal, [0, 1])).toBeGreaterThan(0);
   });
   it(`scn.mire-6 (14631): the goals and the panel`, () => {
     const t = quiet(scene(M6, { mode: 'pvpve' }));

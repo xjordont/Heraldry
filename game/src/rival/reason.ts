@@ -1,6 +1,7 @@
 // Why the rival did what it did, in one plain sentence. It is worked out from the same facts as the decision, when the decision has been taken.
 import { attackOdds } from '../engine/odds.ts';
 import { C } from '../engine/content.ts';
+import { actPath } from '../engine/cast.ts';
 import { distHalf } from '../engine/geom.ts';
 import { freeAp } from '../engine/unit.ts';
 import { NEGATIVE, type ActionDecl, type Ask, type CondName, type Decision, type Op, type Src, type State, type Unit } from '../engine/types.ts';
@@ -27,7 +28,7 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
   if (x.exit !== undefined) return u.carry.length ? `${u.name} leaves with the treasure while it is safe.` : `${u.name} leaves the battlefield, because there is nothing left to win by staying.`;
   const t = is?.u !== undefined ? s.units[is.u] : undefined, o = is?.o !== undefined ? s.objs[is.o] : undefined, off = o ? flood(l.g, o.cells ?? [o.sq])[to] : -1;
   // The plan knows what the step is for.
-  if (t && t.sq >= 0 && (is!.k === 'strike' || is!.k === 'close')) {
+  if (t && t.sq >= 0 && (is!.k === 'strike' || is!.k === 'close' || is!.k === 'use')) {
     const d = distHalf(l.w, to, u.sz, t.sq, t.sz), less = now < was - 1 ? ', and where less can strike back' : '';
     if (is!.k === 'strike' && l.arms(u).some((a) => a.ready && d <= (a.how === 'melee' ? a.reach * 3 : a.range))) return `${u.name} ${does} to where ${t.name} can be struck${less}.`;
     if (d < distHalf(l.w, u.sq, u.sz, t.sq, t.sz)) return `${u.name} closes in on ${t.name}, ${d <= 3 ? 'and stands beside them' : `now ${inches(d)} away`}.`;
@@ -45,7 +46,7 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
   if (best) switch (best.k) {
     case 'carry': return `${u.name} carries ${best.obj?.name ? `the ${best.obj.name}` : 'the treasure'} toward the way out.`;
     case 'extract': return `${u.name} makes for the way out.`;
-    case 'grab': { const f = flood(l.g, best.obj!.cells ?? [best.obj!.sq])[to]; return f >= 0 && f <= 3 ? `${u.name} goes to the ${best.obj!.name} to take it.` : `${u.name} heads for the ${best.obj!.name}, now ${inches(f)} away.`; }
+    case 'grab': { if (!best.obj) return `${u.name} goes to ${who!.name}, because the scenario rewards it.`; const f = flood(l.g, best.obj!.cells ?? [best.obj!.sq])[to]; return f >= 0 && f <= 3 ? `${u.name} goes to the ${best.obj!.name} to take it.` : `${u.name} heads for the ${best.obj!.name}, now ${inches(f)} away.`; }
     case 'focus': return `${u.name} closes in on ${who!.name}, ${distHalf(l.w, to, u.sz, who!.sq, who!.sz) <= 3 ? 'and stands beside them' : `now ${inches(distHalf(l.w, to, u.sz, who!.sq, who!.sz))} away`}.`;
     case 'intercept': return `${u.name} cuts off ${who!.name}, who carries treasure.`;
     case 'kite': return `${u.name} steps away from ${who!.name} to keep the distance.`;
@@ -94,7 +95,7 @@ function deed(l: Look, u: Unit, x: ActionDecl, is?: Point): string {
     case 'gear': return `${u.name} changes weapons, because others serve better here.`;
     case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); if (o?.cv && o.held < 0) return `${u.name} takes the ${o.name}, worth ${o.cv} coins to whoever brings it out.`; return `${u.name} uses an AP on the ${o?.name ?? 'thing at hand'}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
     case 'power': case 'scroll': case 'item': { const id = x.k === 'power' ? x.p : u.items[x.i]?.e ?? '', at = 'sel' in x && x.sel ? x.sel : []; return `${u.name} uses ${C.name(id)}${on}, ${aim(l, u, C.powers.get(id)?.spec.do ?? C.uses.get(id)?.spec.do ?? [], sel, at.some((y) => y.at !== undefined || y.dir !== undefined))}.`; }
-    case 'ability': { const a = C.acts.get(x.r); if (a?.spec.interact) return `${u.name} uses ${a.name}, because the scenario rewards it.`; return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, false)}.`; }
+    case 'ability': { const a = C.acts.get(actPath(x.r)); if (a?.spec.interact) return `${u.name} uses ${a.name}, because the scenario rewards it.`; return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, false)}.`; }
     default: return `${u.name} takes the best that is on offer.`;
   }
 }
@@ -110,6 +111,7 @@ export function reason(l: Look, q: Ask, d: Decision, more: { hurt?: number; ko?:
       if (x.now >= (h.hp + h.thp) * 0.5) return `${go}, because waiting could cost about ${Math.round(x.now)} HP.`;
       if (is.k === 'take' && o) return `${go}, with the ${o.name} in mind.`;
       if (is.k === 'strike' && t) return !t.acted && t.kind === 'hero' ? `${go}, to strike before ${t.name} has acted.` : `${go}, because there is somebody to strike.`;
+      if (is.k === 'use' && t) return `${go}, with ${t.name} in mind.`;
       if (is.k === 'toward' && o) return `${go}, with the ${o.name} in mind.`;
       return `${go}, because the others lose less by waiting.`;
     }

@@ -166,15 +166,20 @@
  },
  {
   "id": "sec.undermarches.deep-elf-ritual-remnants",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.deep-elf-ritual-remnants (11515)",
    "sec.undermarches.deep-elf-ritual-remnants (11516)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.deep-elf-ritual-remnants (11515): a Power that is neither necrotic nor Darkness",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.deep-elf-ritual-remnants (11515): in an Area of Effect the additional 1d4",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.deep-elf-ritual-remnants (11516): the Disadvantage waits"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them.",
-  "note": "Corrected by the closer: a Sorcery works although its Casting Check fails, and then the longer duration was lost. It now goes with that one Power, whether its Check passes or not."
+  "note": "Corrected by the closer: a Sorcery works although its Casting Check fails, and then the longer duration was lost. It now goes with that one Power, whether its Check passes or not.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "781a00c8a1f426ad"
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
@@ -204,40 +209,51 @@
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.the-lodestone-anomaly (11531)",
    "sec.undermarches.the-lodestone-anomaly (11533, 11534)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.the-lodestone-anomaly (11531): a Monster who comes beside it in its own activation",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.the-lodestone-anomaly (11531): 4\" is pulled and 4.5\" is not"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
-  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended."
+  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "912ee15df3e25852"
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
-  "status": "tested",
+  "status": "implemented",
   "tests": [
    "sec.undermarches.dormant-ember-guardians (11537)",
    "sec.undermarches.dormant-ember-guardians (11540)",
    "sec.undermarches.dormant-ember-guardians (11539)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): an Explosion whose edge lies 6\" away",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5\" away beside a Hero",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5\" away wakes them although nobody",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): both Guardians take the one who disturbed them"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them.",
-  "note": "Corrected by the closer: stone that somebody breaks within 6 inches (the World-Breaker, an unnamed change of terrain) now wakes the Guardians, and whoever did it is their Primary Target; so does an Explosion that is nobody's doing, without a target."
+  "note": "Corrected by the closer: stone that somebody breaks within 6 inches (the World-Breaker, an unnamed change of terrain) now wakes the Guardians, and whoever did it is their Primary Target; so does an Explosion that is nobody's doing, without a target. Sweep-3 auditor c1: every clause holds but one, which waits for the engine: an Explosion whose area touches nobody (a Dragon Egg, 4238, that bursts within 6 inches with nobody in its Aura) opens no Source, so `resolved` never comes and the Guardians sleep on (11540). The failing test shows it. Sweep-3 auditor c2: confirmed, still open in `damage` of src/engine/ops.ts; every other clause holds, and the Primary Target is now tested through the Monsters' own choice. Sweep-3 auditor c3: confirmed again, still open in the engine; the way in and the Interact (11537-11538) are now tested too, and hold."
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
    "sec.undermarches.flooded-section-with-hidden-current (11546)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The tunnel is 4 by 2 squares between two walls, or 4 by 1 where the board has no room for that. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard.",
-  "note": "Corrected by the closer: on some boards (scenario 5, seed 3) no tunnel fitted, and one flooded square without walls was laid. The section is now laid along the rock, from north to south, or one square broad where nothing broader fits, always 4 inches long between walls."
+  "note": "Corrected by the closer: on some boards (scenario 5, seed 3) no tunnel fitted, and one flooded square without walls was laid. The section is now laid along the rock, from north to south, or one square broad where nothing broader fits, always 4 inches long between walls.",
+  "auditedBy": "sweep-3 auditor c1",
+  "auditedHash": "e8b257b8ad1235dd"
  },
  {
   "id": "sec.undermarches.geode-of-minor-prophecy",

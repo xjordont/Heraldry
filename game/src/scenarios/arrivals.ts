@@ -5,7 +5,7 @@ import type { ECtx } from '../engine/expr.ts';
 import { actor, enlist } from '../engine/actors.ts';
 import { D } from '../engine/data.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { distHalf, nearestPlaces, canPlace } from '../engine/geom.ts';
+import { adjacent, distHalf, level, nearestPlaces, canPlace } from '../engine/geom.ts';
 import { putAt } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { group, stand } from '../engine/setup.ts';
@@ -15,11 +15,13 @@ import { moved, touch } from '../engine/query.ts';
 import type { GroupState, Hostile, Json, Op, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { T } from './data.ts';
 import { DEF } from './registry.ts';
+import { groupSpots } from './placing.ts';
 import { roleOf, swarm } from './random.ts';
+import type { SpotSpec } from './types.ts';
 
-/** Legal places for a Monster of this size within `r` inches of a point, with a little room between the members of its Group. */
-export function roomNear(s: State, at: Sq, sz: SizeCode, r: number, mates: Unit[] = []): Sq | null {
-  const l = placesWithin(s, at, sz, r);
+/** Legal places for a Monster of this size within `r` inches of a point, with a little room between the members of its Group. `ok`: only these. */
+export function roomNear(s: State, at: Sq, sz: SizeCode, r: number, mates: Unit[] = [], ok?: ReadonlySet<Sq> | null): Sq | null {
+  const l = placesWithin(s, at, sz, r).filter((q) => !ok || ok.has(q));
   if (!l.length) return null;
   const w = s.map.w, tight = (q: Sq): number => (mates.some((m) => distHalf(w, q, sz, m.sq, m.sz) <= 3) ? 3 : 0);
   return l.map((q, i) => ({ q, v: distHalf(w, q, sz, at, 1) + tight(q), i })).sort((a, b) => a.v - b.v || a.i - b.i)[0].q;
@@ -30,19 +32,26 @@ export function placesWithin(s: State, at: Sq, sz: SizeCode, r: number): Sq[] {
   for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, 1); if (d <= r * 2 && canPlace(g, o, q, sz)) out.push({ q, d }); }
   return out.sort((a, b) => a.d - b.d || a.q - b.q).map((x) => x.q);
 }
-export interface Lay { units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
+/** Adjacent places (2.6: LOS, and no more than 1" of height), nearest first. 11037: with none of them free, the nearest within 2". */
+const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 2 + of.sz), a = l.filter((q) => adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : placesWithin(s, of.sq, sz, 2); };
+export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
 const naming = (s: State, m: string, own?: string): string => { const p = D.profile(m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p.name} ${n + 1}` : p.name); };
 /** Makes a Group before the adventure starts. `wait` keeps it off the board. A big Monster with a mark of its own size stands exactly there. */
 export function layGroup(g: G, d: Lay): GroupState {
   const s = g.s, gr = group(s, d.name, d.guard ?? d.at, !!d.awake && !d.wait), mates: Unit[] = [];
   if (d.hostileToAll) gr.hostileToAll = true;
   gr.x = { ...(d.x ?? {}), ...(d.wait ? { wait: 1, wake: d.awake ? 1 : 0 } : {}) };
+  // By the size of the Monster, and before the first of them stands: a distance to 'monsters' is one to those of other Groups.
+  const may = new Map<SizeCode, Set<Sq> | null>();
+  if (d.spot && !d.wait) for (const y of d.units) { const sz = D.profile(y.m).sz; if (!may.has(sz)) may.set(sz, groupSpots(s, d.spot, d.at, sz)); }
   for (const y of d.units) {
     const p = D.profile(y.m), u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, y.m, y.name), noCv: d.noCv }));
     if (y.key) (u.x ??= {}).key = y.key;
     if (y.primary) (u.x ??= {}).primaryTarget = 1;
     if (d.wait) continue;
-    const at = y.at ?? d.at, drawn = y.at !== undefined && p.sz > 1 && Object.values(s.map.marks).some((c) => c[0] === at && c.length === p.sz * p.sz) && canPlace(G2(s), occ(s), at, p.sz, -1), q = drawn ? at : roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
+    const at = y.at ?? d.at, drawn = y.at !== undefined && p.sz > 1 && Object.values(s.map.marks).some((c) => c[0] === at && c.length === p.sz * p.sz) && canPlace(G2(s), occ(s), at, p.sz, -1), ok = y.at === undefined ? may.get(p.sz) : null;
+    // The terms of the place go before the 3" of 7600, as far as 6" away.
+    const exact = ok?.has(at) && !mates.length && canPlace(G2(s), occ(s), at, p.sz, -1), q = drawn || exact ? at : (ok ? roomNear(s, at, p.sz, 3, mates, ok) ?? roomNear(s, at, p.sz, 6, mates, ok) : null) ?? roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
     if (q === undefined) { u.at = 'gone'; continue; }
     stand(s, u, q); mates.push(u);
     g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' });
@@ -115,8 +124,10 @@ export interface Reinforce {
   cap?: number;
   /** Most of this rule in the whole adventure. */
   total?: number;
-  /** Not within 3" of the point but exactly beside it, or anywhere within so many inches. */
+  /** Not within 3" of the point but anywhere within so many inches. */
   within?: number;
+  /** Adjacent to whatever has this size and height at `sq`. */
+  beside?: { sz: SizeCode; z: number };
   /** May activate in the Monster Phase that is going on. */
   ready?: boolean;
   /** A bestiary Monster that is worth its printed CV after all. */
@@ -158,7 +169,7 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;
-    const p = D.profile(m), q = d.within !== undefined ? placesWithin(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
+    const p = D.profile(m), q = d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, p.sz)[0] : d.within !== undefined ? placesWithin(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
     if (q === undefined) { rest[m] = (rest[m] ?? 0) + 1; continue; }
     // 11039: a bestiary Monster that a rule sends is worth nothing. The scenario's own Monsters keep their printed CV.
     const u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, m), noCv: !(T.own.has(m) || d.cv) }));

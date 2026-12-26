@@ -2,7 +2,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { picker } from '../../src/ai/random.ts';
 import { legal, newGame, step } from '../../src/engine/index.ts';
+import { EXITS, speedOf } from '../../src/engine/move.ts';
 import { ability, mods } from '../../src/engine/query.ts';
+import { G2 } from '../../src/engine/space.ts';
 import type { GameOptions, State } from '../../src/engine/types.ts';
 import { profileOf, ready as dealt } from '../../tools/load.ts';
 import { ready, table } from '../kit.ts';
@@ -406,5 +408,132 @@ describe('Scenarios 5 and 6: the corrections, looked at again', () => {
     t.fire('roundEnd');
     expect(t.ev.filter((e) => e.t === 'damage').at(-1)).toMatchObject({ type: 'psychic' });
     expect(t.u('A1').wounds).toBe(2);
+  });
+});
+
+/* ---- Sweep 3: the corrections of the closer, by another auditor. ---- */
+describe('sweep 3, auditor e1', () => {
+  const seal = (t: Scene, who: string, k: string): Scene => act(t, who, k, SEAL, [20, 20]);
+  it("sweep scn.ashlands-6 (12890, 15265): a Group that Scout's Vantage has taken out of its area stays there", async () => {
+    const db = await ready('scn-ashlands-3');
+    let moved = 0;
+    for (let seed = 1; seed <= 16 && moved < 2; seed++) {
+      const parties = dealt(db, V, 1, 1, picker(seed));
+      let s: State = newGame({ seed, mode: 'pve', profile: profileOf(V), scenario: V, size: 1, weather: 'none', variants: ['sec:none'] } as GameOptions, { parties, carried: { shift: [{ side: 0, n: 4, ent: 'jny.ashlands.8' }] } } as never).state;
+      const own = s.map.features.filter((f) => ['hall', 'fc1', 'fc2', 'cham'].includes(f.id)).flatMap((f) => f.cells);
+      let to = -1;
+      for (let i = 0; i < 400 && s.ask && s.round < 1; i++) {
+        const sq = /up to 4" from here/.test(s.ask.title) ? s.ask.options.map((o) => Number(o.id.slice(3))).filter((q) => !own.includes(q)).at(-1) : undefined;
+        if (sq !== undefined) to = sq;
+        s = step(s, sq !== undefined ? { n: s.ask.n, pick: [`sq:${sq}`] } : legal.fallback(s, s.ask)!).state;
+      }
+      if (to < 0) continue;
+      moved++;
+      expect(s.units.some((u) => u.kind === 'monster' && u.at === 'in' && u.sq === to), `seed ${seed}`).toBe(true);
+    }
+    expect(moved).toBe(2);
+  });
+  it('sweep scn.ashlands-6 (12848, 12858, 12859): the Chamber is 6" by 6", the Record lies 3" beyond the door, and the Chests in the flanking corridors', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const t = six({ seed, size: 3 }), w = t.s.map.w, xs = cells(t, 'cham').map((q) => q % w), ys = cells(t, 'cham').map((q) => Math.floor(q / w));
+      expect([cells(t, 'cham').length, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]).toEqual([36, 5, 5]);
+      expect(cells(t, 'vault')).toContain(t.obj('rec').sq);
+      expect(t.gap('rec', 'door')).toBe(3);
+      for (const c of ['c1', 'c2']) expect([...cells(t, 'fc1'), ...cells(t, 'fc2')], `seed ${seed}`).toContain(t.obj(c).sq);
+    }
+  });
+  it('sweep scn.ashlands-6 (12917): all Sealed within the round ends nothing, and one Point broken before its end takes the victory away', () => {
+    const t = comp6();
+    for (const k of POINTS) seal(t, 'A1', k);
+    expect(t.end_).toBeNull();
+    force(t, 'B1', 'bp1');
+    t.end().round();
+    expect(t.end_).toBeNull();
+    act(t, 'A1', 'bp1', RESEAL, [20, 20], [20, 20]);
+    t.end().round();
+    expect(t.end_).toMatchObject({ winner: 0, coins: [80, 0] });
+  });
+  it('sweep scn.ashlands-6 (12846): solo, the Record out alone is not half of three Heroes, and two are', () => {
+    const t = six({ size: 3 }).clear();
+    breakAll(t, 'A1');
+    t.put(presence(t).name, 'c1');
+    act(t, 'A1', 'rec', '');
+    t.leave('A1');
+    expect(t.end_).toBeNull();
+    t.leave('A2');
+    expect(t.end_).toMatchObject({ winner: 0, grade: 'major' });
+  });
+  it('sweep scn.ashlands-6.the-vault-opens (12909): the first time only: broken again after a new Seal, there is no second Presence and no Check', () => {
+    const t = breakAll(comp6(), 'B1');
+    t.put(presence(t).name, 'c1');
+    act(t, 'A1', 'bp2', RESEAL, [20, 20], [20, 20]);
+    const n = t.ev.length;
+    force(t, 'B1', 'bp2');
+    expect(all(t, PRES)).toHaveLength(1);
+    expect(t.ev.slice(n).filter((e) => e.t === 'check' && e.ab === 'SPI')).toHaveLength(0);
+  });
+  it('sweep scn.ashlands-6.the-vault-opens (12909): Frightened ends with the round, the door is a way while it is open, and shut for good it is none, whatever breaks', () => {
+    const t = comp6(), door = cells(t, 'door');
+    const shut = (): boolean => door.every((q) => G2(t.s).type[q] !== 0);
+    expect(shut()).toBe(true);
+    force(t, 'B1', 'bp1'); force(t, 'B1', 'bp2');
+    go(t, 'B1', 'bp3').set((s) => { for (const u of s.units) if (u.kind === 'hero') u.luck = 0; });
+    t.set((s) => { s.units[t.id('B1')].ab![0] = 40; for (const k of ['A1', 'A2', 'B1', 'B2']) s.units[t.id(k)].ab![3] = -40; });
+    t.act(t.way('bp3', FORCE)).free();
+    const scared = (): number => ['A1', 'A2', 'B1', 'B2'].filter((k) => t.u(k).cond.some((c) => c.c === 'frightened')).length;
+    // B2 is a Believer, who is Immune to Frightened (2522).
+    expect([scared(), shut()]).toEqual([3, false]);
+    t.end().round();
+    expect(scared()).toBe(0);
+    t.set((s) => { for (const k of ['A1', 'A2']) s.units[t.id(k)].ab![3] = 3; });
+    t.put(presence(t).name, 'c1');
+    for (const k of POINTS) act(t, 'A1', k, RESEAL, [20, 20], [20, 20]);
+    expect([shut(), presence(t).at, t.coins(0)]).toEqual([true, 'gone', 0]);
+    for (const k of POINTS) force(t, 'B1', k);
+    expect([shut(), all(t, PRES).filter((u) => u.at === 'in').length]).toEqual([true, 0]);
+  });
+  it('sweep mon.vault-presence.vault-pressure (12883): a pass hurts nobody, and once the vault has opened nobody checks, also after it is shut again', () => {
+    const t = comp6();
+    t.put('A1', cells(t, 'cham')[20]);
+    const hp = t.u('A1').hp;
+    t.dice([20, 20, 'SPI']).fire('roundEnd');
+    expect([t.u('A1').hp, t.left]).toEqual([hp, 0]);
+    breakAll(t.free(), 'B1'); t.end();
+    const spi = (): number => { const n = t.ev.length; t.put('A1', cells(t, 'cham')[20]).free().fire('roundEnd'); return t.ev.slice(n).filter((e) => e.t === 'check' && e.ab === 'SPI').length; };
+    expect(spi()).toBe(0);
+    t.put(presence(t).name, 'c1');
+    for (const k of POINTS) act(t, 'A1', k, RESEAL, [20, 20], [20, 20]);
+    t.end();
+    expect(spi()).toBe(0);
+  });
+  it('sweep mon.vault-presence.vault-pressure (12883): two of three Points Broken is not open, and the doorway of the Chamber counts as the square it is', () => {
+    const t = comp6();
+    force(t, 'B1', 'bp1'); force(t, 'B1', 'bp3'); t.end();
+    for (const k of ['A1', 'A2', 'B1', 'B2']) t.put(k, 'c1');
+    t.put('A1', cells(t, 'cham')[0]);
+    const n = t.ev.length;
+    t.fire('roundEnd');
+    expect(t.ev.slice(n).filter((e) => e.t === 'check' && e.ab === 'SPI').map((e) => (e as unknown as { u: number }).u)).toEqual([t.id('A1')]);
+  });
+  it('sweep scn.ashlands-5 (12780, 12814): the Reliquary slows its carrier by 1" until it is put down, and any edge will do', () => {
+    const t = comp5(), was = speedOf(t.s, t.u('A1'), 'walk');
+    act(t, 'A1', 'altar', TAKE);
+    expect(speedOf(t.s, t.u('A1'), 'walk')).toBe(was - 2);
+    t.end().fell('A1', 'B1');
+    expect(t.j.bearer('rel')).toBeFalsy();
+    expect(EXITS.of(t.s, t.u('A1')) ?? null).toBeNull();
+    act(t, 'A2', 'rel', '');
+    const x = EXITS.of(t.s, t.u('A2'))!.cells, w = t.s.map.w;
+    expect([x.some((q) => q < w), x.some((q) => q >= w * (t.s.map.h - 1)), x.some((q) => q % w === 0), x.some((q) => q % w === w - 1)]).toEqual([true, true, true, true]);
+  });
+  it('sweep scn.ashlands-5 (12810, 12818): one Step of each party completes nothing, and each keeps its Coins', () => {
+    const t = comp5();
+    act(t, 'A1', 'altar', QUIET, [20, 20]);
+    act(t, 'B1', 'altar', QUIET, [20, 20]);
+    expect(t.end_).toBeNull();
+    expect([t.coins(0), t.coins(1)]).toEqual([20, 20]);
+    act(t, 'B2', 'altar', QUIET, [20, 20]);
+    // 3 times 2 x coin for two Steps and the Ritual, and the CV of the two Revenants who fall, 20 each.
+    expect(t.end_).toMatchObject({ winner: 1, coins: [20, 60 + 40] });
   });
 });

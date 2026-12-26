@@ -5,15 +5,13 @@ import type { Ctx } from '../engine/flow.ts';
 import { bandsFlat, dirOf, distHalf, slipSq } from '../engine/geom.ts';
 import { moverOf, prone } from '../engine/move.ts';
 import { C } from '../engine/content.ts';
-import { amount, entries, flag, mods, moved, touch } from '../engine/query.ts';
+import { amount, entries, flag, mods, touch } from '../engine/query.ts';
 import { stand } from '../engine/setup.ts';
 import { G2, objCells } from '../engine/space.ts';
 import { dropObj, takeObj } from '../engine/battle.ts';
-import type { GroupState, Json, Obj, Op, Side, Sq, State, Uid, Unit, Zone } from '../engine/types.ts';
-import { placesWithin } from './arrivals.ts';
+import type { Json, Obj, Op, Side, Sq, State, Uid, Unit, Zone } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import { addObj, removeObj } from './objects.ts';
-import { placesOf } from './placing.ts';
 import type { Setup } from './setup.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
@@ -21,24 +19,6 @@ const R = 'scn.pale-city-1', L = 'scn.pale-city-2', FX = 'fx.scn-pale-city-1', G
 const halfUp = (n: number): number => Math.ceil(n / 2);
 const footprint = (w: number, sq: Sq, sz: number): Sq[] => { const n = Math.max(1, sz); return Array.from({ length: n * n }, (_, i) => sq + (i % n) + ((i / n) | 0) * w); };
 const cellsOfUnit = (s: State, u: Unit): Sq[] => footprint(s.map.w, u.sq, u.sz);
-/**
- * 13448, 13513, 13514 speak of the whole Group, and the layer looks only at the square that its place is chosen by. So every Monster of a random Group
- * that stands where `ok` forbids it goes to the nearest place that will do. A Group whose own place breaks the terms, because nothing better was free, stays.
- */
-function settle(a: Setup, gr: GroupState, ok: (l: Sq[]) => boolean): void {
-  const s = a.s, w = s.map.w, at = s.units[gr.units[0]]?.sq ?? -1;
-  if (at < 0 || !ok([at])) return;
-  for (const id of gr.units) {
-    const u = s.units[id], was = u.sq;
-    if (u.at !== 'in' || ok(cellsOfUnit(s, u))) continue;
-    u.at = 'reserve'; u.sq = -1; touch(s); moved(s);
-    const q = placesWithin(s, at, u.sz, 6).filter((x) => ok(footprint(w, x, u.sz))).map((x) => ({ x, d: distHalf(w, x, u.sz, at, 1) })).sort((x, y) => x.d - y.d || x.x - y.x)[0]?.x ?? was;
-    stand(s, u, q);
-    if (q !== was) a.g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' });
-  }
-}
-const randoms = (s: State): GroupState[] => s.groups.filter((g) => g.x?.rnd);
-
 /** The carried bundle of a Chest: `x.chest` (13454) or `x.reagent` (13522). */
 const bundles = (j: J, fact: 'chest' | 'reagent'): Obj[] => j.s.objs.filter((o) => o.x?.[fact]);
 const unopened = (j: J, kind: string): Obj[] => j.objs(kind).filter((o) => !o.gone);
@@ -106,12 +86,8 @@ export default {
     },
     // R-263: the winner of the Setup Roll-off places the first.
     placing: [{ marks: ['c1', 'c2', 'c3', 'c4', 'c5'], first: 'winner', what: 'an Arcane Treasure Chest' }],
-    // 13448: one instruction for every Final Random Monster Group, of which 10.6.4 allows up to 6. R-263: the winner places the first.
-    random: Array.from({ length: 6 }, (_, i) => ({ ...(i < 5 ? { at: `g${i + 1}` } : {}), first: 'winner' as const, place: { min: [['primary', 6], ['zone', 8]] as [string, number][] } })),
-    ready: (a) => {
-      const w = a.s.map.w, chests = placesOf(a.s, 'primary'), zone = placesOf(a.s, 'zone'), clear = (l: Sq[], m: Sq[], n: number): boolean => l.every((x) => m.every((y) => distHalf(w, x, 1, y, 1) >= n * 2));
-      for (const g of randoms(a.s)) settle(a, g, (l) => clear(l, chests, 6) && clear(l, zone, 8));
-    },
+    // 13448: one instruction for each Final Random Monster Group, and for every Monster in it. R-263: the winner places the first.
+    random: [{ each: true, first: 'winner', place: { min: [['primary', 6], ['zone', 8]] } }],
     clock: 'clock.swarm',
     judge: {
       out: 'half',
@@ -147,14 +123,8 @@ export default {
       ];
     },
     groups: () => [{ name: 'Alchemical Golem', awake: true, guard: 'gol', units: [{ m: GOLEM, at: 'gol', key: 'golem' }] }],
-    random: [{ at: 'g1' }, { at: 'g2' }],
-    // 13513: in the streets. 13514: inside the building beside the Laboratory, and so all of them.
-    ready: (a) => {
-      const built = new Set(a.s.map.features.filter((f) => f.sem?.some((x) => x === 'building' || x === 'doorway' || x === 'upper-floor')).flatMap((f) => f.cells)), [one, two] = randoms(a.s);
-      if (one) settle(a, one, (l) => l.every((q) => !built.has(q)));
-      const at = two ? a.s.units[two.units[0]].sq : -1, house = a.s.map.features.find((f) => f.sem?.includes('building') && f.sem.includes('floor') && !f.sem.includes('laboratory') && f.cells.includes(at));
-      if (two && house) settle(a, two, (l) => l.every((q) => house.cells.includes(q)));
-    },
+    // 13513: in the streets. 13514: inside the building beside the Laboratory where its mark lies.
+    random: [{ at: 'g1', spot: { off: 'building doorway upper-floor' } }, { at: 'g2', spot: { same: 'building' } }],
     clock: 'clock.collapse',
     judge: {
       out: 'half',

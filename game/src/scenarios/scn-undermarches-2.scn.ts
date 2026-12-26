@@ -10,6 +10,7 @@ import { G2, hasLos, losToSq, occ, on, unseen } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
 import { TAG, T_BLOCKING, T_COVER, type Frame, type Side, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
 import { placements } from '../monsters/area.ts';
+import { choose, settle } from '../monsters/target.ts';
 import { generate, setupChoices, turned, type SideName } from '../setup/mapgen.ts';
 import { T } from './data.ts';
 import { setMap } from './ground.ts';
@@ -271,9 +272,9 @@ export default {
         const x = spots[spots.length > 1 ? g.rd(spots.length, 'Umbral Veil: where', spots.map((_, i) => `place ${i + 1}`)) : 0];
         return g.pop({ names: { veil: 1, spot: placeAt(x.sel.at as Sq) } });
       }
-      const l = inSight(g.s, u), d = Math.min(...l.map((x) => distHalf(g.s.map.w, u.sq, u.sz, x.sq, x.sz))), t = l.filter((x) => distHalf(g.s.map.w, u.sq, u.sz, x.sq, x.sz) === d);
-      const who = t[t.length > 1 ? g.rd(t.length, 'Umbral Veil: whom to outline', t.map((x) => x.name)) : 0];
-      return g.pop({ names: { veil: 0, them: who ? [who.id] : [] } });
+      // Of several who are equally near: the lowest current HP, then the most recent attacker, then a die (7683 to 7687).
+      const who = settle(g, choose(g.s, u, inSight(g.s, u)).tied, 'Umbral Veil: whom to outline');
+      return g.pop({ names: { veil: 0, them: who >= 0 ? [who] : [] } });
     },
   },
   fns: {

@@ -1,7 +1,7 @@
 // The audit of The Bandit's Toll (12159) and The Spider's Silk Route (12236). Expected values are worked out from the manuscript.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
-import { legal, table, type Table } from '../kit.ts';
+import { C, legal, table, type Table } from '../kit.ts';
 import { sum } from '../../src/engine/query.ts';
 import { priority } from '../../src/monsters/target.ts';
 
@@ -422,5 +422,73 @@ describe('the closer', () => {
     expect([t.obj('b1').cv! * 3, t.j.extracted('silk', 0).length, t.j.extracted('silk', 1).length]).toEqual([t.obj('b2').cv! * 2, 1, 1]);
     t.leave('A2');
     expect(t.end_!.winner).toBe(1);
+  });
+});
+
+describe('sweep 3, auditor e1', () => {
+  const av = (t: Table): number => sum(t.s, 'av', t.id('captain'));
+  const captive = (): Scene => {
+    const t = scene(S3, { size: 2 }).clear(), w = t.s.map.w, q = t.obj('w2').sq;
+    return t.put('A2', 0).set((s) => { s.map = { ...s.map, type: new Uint8Array(s.map.type.length), tags: new Uint16Array(s.map.tags.length), elev: new Int8Array(s.map.elev.length) }; s.terrKey = 'bare'; for (const o of s.objs) if (o.kind === 'barricade') o.gone = true; const c = s.units[t.id('captain')]; c.sq = q + 1; c.hp = 6; s.units[t.id('A1')].sq = q + 2 + w; });
+  };
+  it('mon.toll-captain.take-hostage (12207, 935): a Hero across a corner of two walls has no LOS, so the Captain is not Engaged with them', () => {
+    const t = captive(), w = t.s.map.w, c = t.u('captain').sq;
+    t.set((s) => { s.map = { ...s.map, type: s.map.type.slice() }; s.map.type[c + 1] = 3; s.map.type[c + w] = 3; s.terrKey = 'corner'; });
+    t.hurt('captain', 'A2', 1); expect(av(t)).toBe(0);
+    const u = captive(); u.hurt('captain', 'A2', 1); expect(av(u)).toBe(1);
+  });
+  it('mon.toll-captain.take-hostage (12207): 1" of space between them still holds the Wagon, and a push beyond that lets it go', () => {
+    const t = captive(); t.hurt('captain', 'A1', 1); expect(av(t)).toBe(1);
+    const q = t.obj('w2').sq, w = t.s.map.w;
+    t.put('A1', q + w).set((s) => { s.units[t.id('A1')].sq = q - 1; });
+    t.ops('A1', [{ op: 'push', to: '$x', d: 2 } as never], { x: t.id('captain') });
+    expect([t.gap('captain', 'w2') > 1, av(t)]).toEqual([true, 0]);
+    // Back beside the Wagon, but with no Hero there: nothing begins again.
+    t.set((s) => { s.units[t.id('captain')].sq = q + 1; s.units[t.id('A1')].sq = 40; }).hurt('captain', 'A2', 1);
+    expect(av(t)).toBe(0);
+  });
+  it('mon.toll-captain.take-hostage (12207): it stops the looting of that Wagon by either party', () => {
+    const t = scene(S3, { mode: 'pvpve', size: 1 }).clear(), q = t.obj('w2').sq;
+    t.put('captain', q + 1).set((s) => { s.units[t.id('captain')].hp = 2; s.units[t.id('captain')].hpMax = 12; }).put('A1', q + 2);
+    t.set((s) => { s.units[t.id('A1')].sq = s.units[t.id('captain')].sq + 1; }).hurt('captain', 'A1', 1);
+    expect(av(t)).toBe(1);
+    t.put('B1', 'w2').start('B1');
+    expect(t.no(t.way('w2', 'loot'))).not.toBeNull();
+  });
+
+  const lay = (rows: string[], who: Record<string, unknown> = {}): Table => field(rows, { M: { m: BROOD }, A: { ...hero, hp: 500 }, ...who });
+  it('mon.broodmother-spider.web-barrage (12276): beside its target she stands in the area herself, and still attacks and is free', () => {
+    const t = lay(['M.A......', '.........']).start('M');
+    expect(webs(t)).toHaveLength(1);
+    expect([has(t, 'A', 'immobilized'), has(t, 'M', 'immobilized')]).toEqual([true, false]);
+    expect(t.evs('attack').some((e) => (e.by ?? e.u) === t.id('M'))).toBe(true);
+  });
+  it('mon.broodmother-spider.web-barrage (12276, 1924): a target freed in their activation is free, but the section stays, and burns those in it for 1d4', () => {
+    const t = lay(['M.......A......', '...............']).start('M').end();
+    t.set((s) => { s.units[t.id('A')].cond = []; });
+    t.dice([4, 3], [4, 2]).run((g) => g.push('dmg', { u: t.id('A'), sid: -1, by: -1, r: { by: [['fire', 5]], crit: false }, plain: true } as never));
+    expect([webs(t).length, 500 - t.u('A').hp >= 8]).toEqual([0, true]);
+  });
+  it('mon.broodmother-spider.web-barrage (12276): a target immune to Immobilized is not held, and the area is webbed all the same', () => {
+    const t = lay(['M.......A......', '...............']);
+    C.addRule('fx.audit.firm', 'fx.audit.firm', { name: 'Firm', mods: [{ q: 'condImmune', v: 'immobilized' }] });
+    t.set((s) => { s.units[t.id('A')].rules.push({ r: 'fx.audit.firm', id: s.nextId++, own: t.id('A') } as never); }).start('M');
+    expect([has(t, 'A', 'immobilized'), webs(t).length]).toEqual([false, 1]);
+  });
+  it('mon.broodmother-spider.web-walker (12277): on a printed section she pays only for the floor of the Ravine under it, and nothing beyond its edge', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = quiet({ size: 2, seed }), w = t.s.map.w, rav = new Set(t.s.map.features.filter((f) => f.id === 'rav').flatMap((f) => f.cells));
+      for (const z of webs(t)) for (const c of z.cells) {
+        // Two squares side by side at one height, the second one web, for a body of one square.
+        if (c % w === 0 || !z.cells.includes(c) || t.s.map.elev[c] !== t.s.map.elev[c - 1] || t.s.objs.some((o) => !o.gone && [c, c - 1].includes(o.sq))) continue;
+        t.set((s) => { for (const u of s.units) if (u.key !== BROOD) u.at = 'gone'; const u = s.units[t.id('brood')]; u.at = 'in'; u.sq = c - 1; u.sz = 1; u.z = s.map.elev[c - 1]; });
+        const cost = legal.pathInfo(t.s, t.u('brood'), 'walk', [[c, 'w']])?.cost;
+        if (cost === undefined) continue;
+        expect(cost, `seed ${seed}, ${c}`).toBe(rav.has(c) ? 4 : 2);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
   });
 });

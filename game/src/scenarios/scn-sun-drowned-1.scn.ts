@@ -35,19 +35,20 @@ const leaving = (j: J, side: Side, worth: number): Goal[] => j.heroes(side).filt
  * 13940 says "any one d20 roll", and an Injuries Roll is one, though no Check (1781). The engine asks nothing there, so the question comes around its handler, before the die.
  * Others wrap the same handler to offer a reroll, and they roll first (11319, 15313). So whoever holds the token puts this question outside them when they fall (`sd2First`).
  */
-const BOON = `${FX}.boon`;
+/** The token of this scenario, and that of the Obsidian Prison, which says the same (14228). */
+const BOON = `${FX}.boon`, BOONS = [BOON, 'fx.scn-sun-drowned-3.boon'];
 type Handler = typeof FRAMES.injury;
 const boonFirst = (roll: Handler): Handler => (g, f) => {
-  const u = g.s.units[f.v.u as number], key = `adventure:${BOON}`;
+  const u = g.s.units[f.v.u as number], boon = BOONS.find((r) => !u.used[`adventure:${r}`] && u.rules.some((x) => x.r === r));
   if (f.v.boon === undefined) {
-    if (f.step !== 0 || f.v.bell !== undefined || u.side === 2 || u.used[key] || !u.rules.some((x) => x.r === BOON)) return roll(g, f);
+    if (f.step !== 0 || f.v.bell !== undefined || u.side === 2 || !boon) return roll(g, f);
     f.v.boon = 1;
-    return g.ask(u.side, 'pick', u.id, `${u.name}, Injuries Roll: Cinder Lord's Boon`, [{ id: 'yes', label: "Spend the Cinder Lord's Boon" }, { id: 'no', label: 'No' }], { ent: BOON });
+    return g.ask(u.side, 'pick', u.id, `${u.name}, Injuries Roll: Cinder Lord's Boon`, [{ id: 'yes', label: "Spend the Cinder Lord's Boon" }, { id: 'no', label: 'No' }], { ent: boon });
   }
   if (f.v.boon !== 1) return roll(g, f);
   f.v.boon = 0;
   if ((take(f) as string[] | undefined)?.[0] !== 'yes') return roll(g, f);
-  u.used[key] = 1;
+  u.used[`adventure:${boon}`] = 1;
   // "Treat the roll as a natural 20": a rule that has a high d20 rolled again (14594) does not take it away, as with a Check.
   const own = g.d, top = best(g.s, 'rerollHigh', u.id, 'min');
   let left = top !== null && top <= 20 ? 2 : 1;
