@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { Ev, MapData, State } from '../../src/engine/types.ts';
 import { TAG } from '../../src/engine/types.ts';
-import { Camera, density, MAX_AREA, RULE, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
+import { Camera, density, signAt, MAX_AREA, RULE, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
 import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { heaps, darkness, shapeOf } from '../../src/board/objects.ts';
@@ -172,4 +172,15 @@ describe('what a piece says about itself', () => {
   });
   test('a sheet that leaves next to no room does not shrink the board to a speck', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 360, vh: 400, inset: { top: 0, right: 0, bottom: 395, left: 0 } }); expect(c.fitPx).toBeGreaterThanOrEqual(6); });
   test('a board smaller than the view stands in its middle, when the game chooses the view', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 390, vh: 700 }); expect(c.hold([0, 20, 24, 24], 14, 52).y).toBe(12); });
+  test('the sign for the way out hides nobody who stands where it would point, and no square that may be chosen', () => {
+    const view = [20, 20, 384, 349] as const, long = [100, 24] as const, small = [26, 24] as const, over = (s: { x: number; y: number }, [w, h]: readonly [number, number] | readonly number[], r: readonly number[]): boolean => r[2] > s.x - w / 2 && r[0] < s.x + w / 2 && r[3] > s.y - h / 2 && r[1] < s.y + h / 2;
+    expect(signAt(334, 180, [[...long], [...small]], view, [], [])).toEqual({ x: 334, y: 180, i: 0 });
+    // Mara stands at the right edge, and the square beside her is chosen.
+    const mara = [300, 160, 345, 200] as const, sq = [345, 160, 384, 200] as const, a = signAt(334, 180, [[...long], [...small]], view, [mara, sq], [])!;
+    expect(a.i).toBe(0); expect([mara, sq].some((r) => over(a, long, r))).toBe(false);
+    // The squares that may be chosen fill all but a corner: only the arrow has room. When they fill everything, it still keeps off her.
+    const wish = [[0, 0, 340, 400], [340, 60, 400, 400]] as const, b = signAt(334, 100, [[...long], [...small]], view, [mara], [...wish])!; expect(b.i).toBe(1); expect(wish.some((r) => over(b, small, r))).toBe(false);
+    const c = signAt(334, 180, [[...long], [...small]], view, [mara], [[0, 0, 400, 400]])!; expect(over(c, long, mara)).toBe(false);
+    expect(signAt(334, 180, [[...long], [...small]], view, [[0, 0, 400, 400]], [])).toBeNull();
+  });
 });

@@ -20,6 +20,24 @@ export function density(w: number, h: number, dpr: number): number {
   return Math.min(Math.max(1, Math.min(dpr || 1, 2)), MAX_SIDE / Math.max(1, w), MAX_SIDE / Math.max(1, h), Math.sqrt(MAX_AREA / Math.max(1, w * h)));
 }
 
+/** Left, top, right, and bottom, in CSS pixels. */
+export type Patch = readonly [number, number, number, number];
+/** The middle of a sign at the edge of the view: as near as can be to the place where it would point best, and never over what is `kept` free. It keeps off `wish` as well while a place for that is left. The first size for which there is one is taken. */
+export function signAt(x: number, y: number, sizes: readonly Pt[], [x0, y0, x1, y1]: Patch, kept: readonly Patch[], wish: readonly Patch[]): { x: number; y: number; i: number } | null {
+  const far = Math.hypot(x1 - x0, y1 - y0) * 0.5;
+  for (const no of [[...kept, ...wish], kept]) for (let i = 0; i < sizes.length; i++) {
+    const [w, h] = sizes[i], a = x0 + w / 2, b = x1 - w / 2, c = y0 + h / 2, e = y1 - h / 2, l: Pt[] = [];
+    if (a > b || c > e) continue;
+    const X = Math.max(a, Math.min(b, x)), Y = Math.max(c, Math.min(e, y)); l.push([X, Y]);
+    for (let q = a; q <= b; q += 8) l.push([q, c], [q, e]);
+    for (let q = c; q <= e; q += 8) l.push([a, q], [b, q]);
+    let best: Pt | null = null, least = far;
+    for (const [p, q] of l) { const d = Math.hypot(p - x, q - y); if (d < least && !no.some((r) => r[2] > p - w / 2 && r[0] < p + w / 2 && r[3] > q - h / 2 && r[1] < q + h / 2)) { least = d; best = [p, q]; } }
+    if (best) return { x: best[0], y: best[1], i };
+  }
+  return null;
+}
+
 export class Camera implements Spot {
   x = 0; y = 0; px = 20;
   /** Board in squares. */

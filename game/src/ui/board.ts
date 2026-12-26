@@ -14,7 +14,7 @@ const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : h
 export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let told: (i: number) => void = () => {};
   // The player had moved the map before the question came, or before events took the camera back.
-  let given = false;
+  let given = false, size = [0, 0];
   let last = { shown: -1, sq: -1, move: false };
   const b = createBoard(el, {
     art: { entry: artFor, crop, load: art }, picture: faceOf, maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
@@ -64,6 +64,8 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       if (q.whole) { b.follow(true); b.fit(); return; }
       const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : 1) : []; }), ...(q.squares ?? [])];
       if (!all.length) return;
+      // The room for the map may have changed a moment ago, and the board hears of it only later: it would frame them for the room that it had.
+      if (size[0] !== el.clientWidth || size[1] !== el.clientHeight) { size = [el.clientWidth, el.clientHeight]; b.resize(); }
       b.setInsets(port.inset.peek());
       if (q.lost) {
         // What has just been chosen, and not the one who acts: the map does not move as long as that can be seen.

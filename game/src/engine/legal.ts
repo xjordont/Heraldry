@@ -275,6 +275,8 @@ export function needs(s: State, id: Uid, button: string, opts?: string[]): Need[
     default: { const x = specFor(s, u, p, opts); return x ? specNeeds(s, u, x.specs, x.c) : []; }
   }
 }
+/** The first need that is open. Of several targets that are named one after another, it says how many there are. */
+function counted(l: Need[], open: (n: Need) => boolean): Need | undefined { const n = l.find(open); return n && l.length > 1 && l.every((x) => x.k === 'unit') ? { ...n, of: l.length } : n; }
 /** Has this need been met by what is chosen so far? */
 const met = (n: Need, sel: Sel[], opts?: string[]): boolean => {
   const x = sel[n.i];
@@ -285,7 +287,7 @@ const met = (n: Need, sel: Sel[], opts?: string[]): boolean => {
 };
 /** Legal answers to the first need that has not been met. `part`: what is chosen of it so far, for targets that depend on each other (`together`, `chain`). */
 export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts?: string[], part?: Sel): Targets {
-  const u = s.units[id], p = parse(u, button), n = needs(s, id, button, opts).find((x) => !met(x, sel, opts));
+  const u = s.units[id], p = parse(u, button), n = counted(needs(s, id, button, opts), (x) => !met(x, sel, opts));
   const out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
   if (!n) return out;
   const each = (f: (t: Unit) => No, who: (t: Unit) => boolean = (t) => isFoe(s, u, t)): void => { for (const t of s.units) if (t.at === 'in' && who(t)) { const no = f(t); out.units.push({ u: t.id, ...(no ? { no } : {}) }); } };
@@ -317,7 +319,7 @@ export function selects(s: State, ask: Ask, sel: Sel[] = [], part?: Sel): Target
   const u = s.units[ask.u], specs = (ask.ctx.specs ?? []) as TargetSpec[], c = ask.ctx.c as Ctx, l: Need[] = [];
   // Its answer has to name the origin of a cone or a line as well, which is then the only square on offer.
   for (const n of ask.domain === 'sel' && u ? specNeeds(s, u, specs, c) : []) { if (n.k === 'dir' && !l.some((x) => x.i === n.i)) l.push({ k: 'area', i: n.i, label: specs[n.i].label ?? 'Place the area', min: 1, max: 1 }); l.push(n); }
-  const n = l.find((x) => !met(x, sel)), out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
+  const n = counted(l, (x) => !met(x, sel)), out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
   return n ? answers(s, u, specs[n.i], c, n, sel, part, out) : out;
 }
 /** The squares that the area on the table covers when it is placed there: the last one that `sel` places or turns. Only its origin while the direction is open. */

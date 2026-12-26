@@ -21,6 +21,8 @@ import { Play } from '../../src/ui/play.ts';
 import type { Session } from '../../src/ui/session.ts';
 import { hpOf, hurts } from '../../src/ui/stage.ts';
 import { Table } from '../../src/ui/table.ts';
+import { shareWords } from '../../src/ui/reckon.ts';
+import { heading } from '../../src/ui/log.ts';
 import { ready, table, type Table as Kit } from '../kit.ts';
 
 let db: Db;
@@ -434,5 +436,44 @@ describe('questions that buy nothing', () => {
   it('asks nobody who acts first once no rival is left', () => {
     const s = fakeSession('first'), v = s.view.peek(), t = new Table({ ...s, view: { ...s.view, value: v, peek: () => ({ ...v, units: v.units.map((u) => (u.side === 1 ? { ...u, at: 'escaped' as const } : u)) }) } } as never);
     const u = new Table(s); expect([u.lone.value, t.lone.value]).toEqual([false, true]); u.destroy(); t.destroy();
+  });
+});
+
+describe('a Power with several damage instances (5513)', () => {
+  const mage = (power: string) => ({ hero: 'hero.basic.graveglass', nrg: 9, rec: { powers: [power] } }), foe = { hero: 'hero.basic.ironscar', side: 1, luck: 0 };
+  const salvo = (rows: string[], who: string[]): { t: Kit; s: ReturnType<typeof real>; p: Play; id: (n: string) => number } => {
+    const t = table({ rows, who: { A: mage('pow.arcane.arcane-salvo'), ...Object.fromEntries(who.map((x) => [x, foe])) } } as never).start('A'), s = real(t), p = seat(s);
+    button(p, p.buttons.value.find((b) => /arcane-salvo/.test(b.id))!.id);
+    return { t, s, p, id: (n) => t.u(n).id };
+  };
+  it('says after each tap who has been named, and how many there have to be', () => {
+    const { p, id } = salvo(['A...B...', '....C...'], ['B', 'C']);
+    expect(p.tally.value).toEqual({ who: [], of: 3, twice: true });
+    p.unit(id('B')); expect(p.tally.value).toEqual({ who: [id('B')], of: 3, twice: true });
+    p.unit(id('B')); expect(p.tally.value!.who).toEqual([id('B'), id('B')]); expect(p.plan.value).toBeNull();
+    p.unit(id('C')); expect(p.tally.value!.who).toEqual([id('B'), id('B'), id('C')]); expect(p.plan.value?.no).toBeNull();
+  });
+  it('takes one name away with each step back, and then the Power itself', () => {
+    const { p, id } = salvo(['A...B...', '....C...'], ['B', 'C']);
+    for (const x of ['B', 'C', 'B']) p.unit(id(x));
+    for (const n of [2, 1, 0]) { expect(p.back()).toBe(true); expect(p.tally.value!.who.length).toBe(n); }
+    p.back(); expect(p.button.value).toBeNull();
+  });
+  it('counts four of them once it is Empowered', () => {
+    const { p, id } = salvo(['A...B...', '....C...'], ['B', 'C']); p.option('emp:0'); expect(p.tally.value!.of).toBe(4);
+    for (const x of ['B', 'C', 'B']) p.unit(id(x)); expect(p.plan.value).toBeNull(); p.unit(id('C')); expect(p.plan.value?.no).toBeNull();
+  });
+  it('has no count for a Power with one target', () => {
+    const t = table({ rows: ['A...B...'], who: { A: mage('pow.arcane.arcane-bolt'), B: foe } } as never).start('A'), p = seat(real(t));
+    button(p, p.buttons.value.find((b) => /arcane-bolt/.test(b.id))!.id); expect(p.tally.value).toBeNull();
+  });
+  it('shares the points out in few and short answers, and keeps every way at hand', () => {
+    const ways = (names: string[], n: number): Ask['options'] => { const l: Ask['options'] = []; for (let a = n; a >= 0; a--) for (let b = n - a; b >= 0; b--) l.push({ id: `${a},${b},${n - a - b}`, label: [a, b, n - a - b].map((k, i) => `${names[i]} +${k}`).join(', ') }); return l; };
+    const ask = (names: string[], n: number): Ask => ({ n: 1, side: 0, point: 'pick', u: 0, title: `Arcane Salvo: share out ${n}`, options: ways(names, n), ctx: {} }) as unknown as Ask;
+    const one = shareWords(ask(['Redhand', 'Redhand', 'Redhand'], 6))!; expect([one.n, one.of, one.all.length, one.l.length]).toEqual([6, 3, 28, 7]);
+    expect(one.l.map((o) => o.label)).toContain('Redhand +3, +2, +1'); expect(one.l.map((o) => o.label)).not.toContain('Redhand +1, +2, +3'); expect(one.all.map((o) => o.label)).toContain('Redhand +1, +2, +3');
+    // Three enemies: every way is another one.
+    expect(shareWords(ask(['A 1', 'B', 'C'], 2))!.l.length).toBe(6); expect(shareWords(ask(['Skeleton Warrior 4', 'Bandit', 'Skeleton Warrior 4'], 1))!.l.map((o) => o.label)).toEqual(['Skeleton Warrior 4 +1, Bandit +0, Skeleton Warrior 4 +0', 'Skeleton Warrior 4 +0, Bandit +1, Skeleton Warrior 4 +0']);
+    expect(heading(ask(['A', 'A', 'A'], 6), {} as State)).toBe('Arcane Salvo: share out 6 points'); expect(shareWords({ ...ask(['A', 'A', 'A'], 6), title: 'Another question' })).toBeNull();
   });
 });

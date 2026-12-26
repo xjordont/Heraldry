@@ -491,7 +491,7 @@ input[type=range]:disabled { opacity: .45; }
   .is-full .dock:has(.hands) { max-height: 74dvh; } .is-full .dock:has(.react-row + .react-row) { max-height: 60dvh; }
 }
 @media (max-width: 899px) and (min-height: 521px) and (max-height: 700px) {
-  .is-full .dock:has(> .prompt), .is-full .dock:has(> .choosing .warn) { max-height: max(17.5rem, calc(50dvh - 3rem)); } .is-full .dock:has(.hands) { max-height: 78dvh; } .is-full .dock:has(.react-row + .react-row) { max-height: 64dvh; }
+  .is-full .dock:has(> .prompt), .is-full .dock:has(> .choosing .warn) { max-height: max(17.5rem, calc(50dvh - 3rem)); } .is-full .dock:has(.hands) { max-height: 78dvh; } .is-full .dock:has(.react-row + .react-row), .is-full .dock:has(.own) { max-height: 64dvh; }
   /* On a short screen every line counts: what the choice does comes before the air around it. */
   .choosing .statbar { margin: 2px 0; } .choosing .statbar dd { padding: .24em .15em .2em; font-size: calc(var(--stat) * .88); } .choosing .statbar .brush, .choosing .statbar svg { display: none; } .choosing .warn li { line-height: 1.22; } .choosing .way { line-height: 1.2; margin-bottom: 0; } .choosing header { margin-bottom: 2px; } .choosing footer { margin-top: 4px; }
   .is-full .prompt header { margin-bottom: 2px; } .prompt .way { font-size: calc(10.5 * var(--pt)); line-height: 1.25; } .prompt .way b { font-size: calc(11.5 * var(--pt)); } .prompt .options.quick .option { padding-block: 3px; }

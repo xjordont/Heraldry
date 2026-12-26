@@ -59,6 +59,15 @@ export class Play {
     return b && this.acting.value >= 0 ? this.s.q.targets(this.acting.value, b.id, this.sels.value, this.opts.value) : null;
   });
   readonly need = computed<Need | null>(() => this.targets.value?.need ?? null);
+  /** Of targets that are named one after another, such as those of three damage instances: who has been named, how many there have to be, and whether one may be named twice. */
+  readonly tally = computed<{ who: Uid[]; of: number; twice: boolean } | null>(() => {
+    const n = this.need.value, t = this.targets.value, a = this.ask.value, b = this.button.value;
+    if (!n?.of || n.max !== 1 || !t || !a) return null;
+    const past = this.sels.value.flatMap((x) => x.u ?? []), one = t.units.find((x) => !x.no), sel = one && [{ u: [one.u] }];
+    // Before the first of them has been named, the engine is asked what would follow.
+    const next = past.length || !sel ? t : a.domain === 'sel' ? this.s.q.selects?.(a, sel) : b && this.s.q.targets(this.acting.value, b.id, sel, this.opts.value);
+    return { who: [...past, ...(this.part.value.u ?? [])], of: n.of, twice: !!next?.units.some((x) => !x.no && (past.length ? past.includes(x.u) : x.u === one?.u)) };
+  });
   /** Set while a path is being chosen: by the Move button, by a question for a path, or before anything is chosen. */
   readonly walk = computed<{ u: Uid; mode: MoveMap['mode'] } | null>(() => {
     const a = this.ask.value, b = this.button.value;
@@ -452,8 +461,10 @@ export class Play {
     if (this.far.value || this.to.value >= 0) { batch(() => { this.far.value = null; this.via.value = []; this.to.value = -1; this.aimed.value = null; }); return true; }
     const p = this.part.value, some = (p.u?.length ?? 0) + (p.sq?.length ?? 0) + (p.o?.length ?? 0) + (p.ids?.length ?? 0) > 0 || p.at !== undefined || p.dir !== undefined;
     const only = this.targets.value && this.targets.value.units.filter((x) => !x.no).length + this.targets.value.objects.length + this.targets.value.squares.length + this.targets.value.picks.length === 1;
-    if (some && !(only && !this.past.value.length)) { this.part.value = {}; return true; }
-    const was = this.past.value.at(-1);
+    const was = this.past.value.at(-1), row = !!was && !!this.tally.value;
+    if (some && !(only && (row || !this.past.value.length))) { this.part.value = {}; return true; }
+    // A tap names one target and goes on to the next, so one step back takes one name away.
+    if (row && !only) { batch(() => { this.sels.value = was.sels; this.opts.value = was.opts; this.part.value = {}; this.past.value = this.past.value.slice(0, -1); }); return true; }
     if (was) { batch(() => { this.sels.value = was.sels; this.opts.value = was.opts; this.part.value = was.part; this.past.value = this.past.value.slice(0, -1); }); return true; }
     if (this.button.value) { this.clear(); return true; }
     if (this.chosen.value.length) { this.chosen.value = []; return true; }

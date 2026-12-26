@@ -477,6 +477,8 @@ export class Log {
 }
 /** The heading of a question. The engine names a Reaction after what is happening: say who does it, and to whom. */
 export function heading(a: Ask, s: State): string {
+  const share = /^(.*: share out )(-?\d+)$/.exec(a.title);
+  if (share) return `${share[1]}${share[2]} ${Math.abs(Number(share[2])) === 1 ? 'point' : 'points'}`;
   if (a.point === 'luck') {
     const y = s.srcs.find((z) => z.id === a.ctx.sid), who = a.ctx.u as Uid | undefined, name = who !== undefined ? s.units[who]?.name : undefined;
     if (a.ctx.k === 'damage' && y) {

@@ -1,5 +1,5 @@
 // Pressure Clocks (10.5.7): solo and cooperative play only. They advance at the end of a round, before the scenario looks at its own ending.
-import { type G, type Handler } from '../engine/core.ts';
+import { GROUND, type G, type Handler } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { DIR_NAMES, distHalf, terrKeyOf } from '../engine/geom.ts';
 import { freeNear } from '../engine/battle.ts';
@@ -36,6 +36,28 @@ function rubble(g: G, at: Sq): void {
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
   g.emit('zone', { id: z.id, name: 'Collapse', by: -1, ent: 'clock.collapse', cells: cs, hazard: true, sq: at });
 }
+/** Every square of the Primary Objectives left on the battlefield lies in an Aura. */
+function buried(s: State): void {
+  const goals = primaries(s), cover = new Set(marks(s).flatMap((z) => z.cells));
+  if (goals.length && goals.every((o) => objCells(o).every((c) => cover.has(c)))) fail(s, 'The Collapse has buried every Primary Objective that was left.');
+}
+/**
+ * A wall shields the ground behind it only as long as it stands (706): when the ground changes, each Aura is measured again. A wall that lasts until
+ * the end of the round goes after the clock has advanced and before the scenario is judged, so what lay behind it counts as buried in that same round.
+ */
+GROUND.follow = (g) => {
+  const s = g.s; let news = false;
+  if (s.scen.clock !== 'clock.collapse') return;
+  for (const z of marks(s)) {
+    if (z.v?.at === undefined) continue;
+    const cs = under(s, z.v.at);
+    if (cs.length === z.cells.length && cs.every((c, i) => c === z.cells[i])) continue;
+    z.cells = cs; s.patches = s.patches.map((p) => (p.zone === z.id ? { ...p, cells: cs } : p)); news = true;
+  }
+  if (!news) return;
+  s.terrKey = terrKeyOf(s); moved(s); touch(s);
+  if (s.phase === 'end') buried(s);
+};
 /** Squares beside a marker where another may be placed: on the board, on ground that can hold one, and not on a marker. */
 function beside(s: State, at: Sq): { q: Sq; dir: number }[] {
   const { w, h } = s.map, x = at % w, y = (at / w) | 0, have = new Set(marks(s).map(spotOf)), g = G2(s), out: { q: Sq; dir: number }[] = [];
@@ -58,8 +80,7 @@ function collapse(g: G): void {
     if (l.length) { const z = l[g.rd(l.length, 'Collapse: next to which marker')], open = beside(s, spotOf(z)); for (;;) { const r = g.roll(8, 'Collapse: Random Direction') - 1, x = open.find((y) => y.dir === r); if (x) { rubble(g, x.q); break; } } }
   }
   g.emit('clock', { id: 'clock.collapse', n: marks(s).length });
-  const cover = new Set(marks(s).flatMap((z) => z.cells));
-  if (goals.length && goals.every((o) => objCells(o).every((c) => cover.has(c)))) fail(s, 'The Collapse has buried every Primary Objective that was left.');
+  buried(s);
 }
 
 /* ------------------------------------------------------------------- Swarm */

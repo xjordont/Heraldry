@@ -7,8 +7,8 @@ import type { ECtx } from './expr.ts';
 import { CAUSE, NEGATIVE, TAG } from './types.ts';
 import { distance, parsePlace, parseWho } from './who.ts';
 
-export interface CMod { q: QKey; path: string; name: string; if?: Fn; v: Fn | null; dice: DExpr | null; raw: string | number | undefined; type?: string; once?: Limit; /** Rule whose uses it shares when it has a limit. */ led: string; uses: Fn | null; min: Fn | null; may?: string; /** It adds to fixed damage too. */ fixed?: true; stack?: 'item' | 'slot' | 'none'; /** Its `if` speaks of a target, so it says nothing before there is one. */ aimed?: boolean }
-export interface CTrig { path: string; name: string; at: Hook; who: NonNullable<Trigger['who']>; within?: Fn; if?: Fn; once?: Limit; led: string; uses: Fn | null; may?: string; spec: Trigger; prog: string; /** It may end a movement (op `halt`). */ halts?: true; /** It speaks of the ground of an area, and not of the air above it (its `if` asks `treads`, R-327). */ ground?: true; /** It keeps somebody above 0 HP (op `survive`), which `noRise` stops. */ undying?: true }
+export interface CMod { q: QKey; path: string; name: string; if?: Fn; v: Fn | null; dice: DExpr | null; raw: string | number | undefined; type?: string; once?: Limit; /** Rule whose uses it shares when it has a limit. */ led: string; uses: Fn | null; min: Fn | null; may?: string; /** It adds to fixed damage too. */ fixed?: true; stack?: 'item' | 'slot' | 'none'; /** Its `if` speaks of a target, so it says nothing before there is one. */ aimed?: boolean; /** What the area does to whoever enters: it is a hazard to those whom one of these would answer (R-331). */ by?: CTrig[] }
+export interface CTrig { path: string; name: string; at: Hook; who: NonNullable<Trigger['who']>; within?: Fn; if?: Fn; once?: Limit; led: string; uses: Fn | null; may?: string; spec: Trigger; prog: string; /** It may end a movement (op `halt`). */ halts?: true; /** It speaks of the ground of an area, and not of the air above it (its `if` asks `treads`, R-327). */ ground?: true; /** It keeps somebody above 0 HP (op `survive`), which `noRise` stops. */ undying?: true; /** It harms or tests: would it do so now, as far as its own conditions tell? */ harm?: Fn }
 export interface CReact { path: string; name: string; on: Window[]; spec: ReactSpec; if?: Fn; prog: string | null; rule: CRule; /** It would keep damage of the Source from somebody (3111). */ guards: boolean; /** What a commitment waits for. */ commit: { at: Moment[]; who?: NonNullable<Trigger['who']>; within?: Fn; if?: Fn } | null }
 export interface CAct { path: string; name: string; spec: ActSpec; if?: Fn; prog: string; ent: string }
 export interface CAura { r: Fn; who: string; los: boolean; area: boolean; if?: Fn; rule: CRule }
@@ -100,9 +100,9 @@ export class Content {
     if (spec.mods?.some((m) => m.q === 'size') && (path === ent ? /^(sa|mon|itm|wpn|arm|shd|qual|trait|inj|wea|cav)\./.test(ent) : /#aura\.\d+$/.test(path))) throw new Error('size: only the op grant can change a Size (633)');
     for (const m of spec.mods ?? []) (r.mods[m.q] ??= []).push(this.mod(m, path, name));
     (spec.on ?? []).forEach((t, i) => r.on.push(this.trig(t, `${path}#on.${i}`, ent, name)));
-    // R-331: ground that does something to whoever enters it is a hazard to those for whom its own conditions hold (1405, 7698). `ask` puts the question before anybody treads there.
-    const tread = r.on.filter((t) => t.ground);
-    if (tread.length && !r.mods.barred) r.mods.barred = [{ q: 'barred', type: 'hazard', path, name, if: (c) => { const x = { ...c, it: c.self, e: { ...c.e, kind: 'ask', ask: 1 } }; return tread.some((t) => !!t.if!(x)); }, v: null, dice: null, raw: undefined, led: path, uses: null, min: null }];
+    // R-331: an area that does something to the ground, or that harms or tests whoever enters it, is a hazard to those whom it would answer (1405, 7698). So is the ground within that distance of an object that waits for whoever comes near. `barred` in move.ts asks.
+    const by = path.includes('#aura.') ? [] : r.on.filter((t) => t.ground || (t.at === 'enters' && t.harm));
+    if (by.length && !r.mods.barred) r.mods.barred = [{ q: 'barred', type: 'hazard', path, name, by, v: null, dice: null, raw: undefined, led: path, uses: null, min: null }];
     for (const a of spec.acts ?? []) r.acts.push(this.addAct(`${path}#act.${a.id}`, ent, a));
     for (const a of spec.reacts ?? []) r.reacts.push(this.addReact(`${path}#react.${a.id}`, ent, a, r));
     (spec.aura ?? []).forEach((a, i) => {
@@ -162,7 +162,7 @@ export class Content {
     if (t.at !== 'incoming' && holds(t.do, 'mitigate')) throw new Error('op mitigate belongs in the hook incoming');
     if (t.at !== 'aimed' && holds(t.do, 'spare')) throw new Error('op spare belongs in the hook aimed, or in a Reaction');
     if (t.after && /^(zeroBefore|incoming|checkRolled|checkFailed|aimed|attackDeclared)$/.test(t.at)) throw new Error(`after: ${t.at} is answered at once or not at all`);
-    const c: CTrig = { path, name, at: t.at, who: t.who ?? 'self', within: t.within === undefined ? undefined : distance(t.within), if: t.if ? compile(t.if) : undefined, ...(/\btreads\b/.test(t.if ?? '') ? { ground: true as const } : {}), once: t.once, led: t.once === 'next' ? nestOf(path) : path, uses: t.uses === undefined ? null : compile(t.uses), may: t.may, spec: t, prog: `${path}.do`, ...(holds(t.do, 'halt') ? { halts: true as const } : {}), ...(holds(t.do, 'survive') ? { undying: true as const } : {}) };
+    const c: CTrig = { path, name, at: t.at, who: t.who ?? 'self', within: t.within === undefined ? undefined : distance(t.within), if: t.if ? compile(t.if) : undefined, ...(/\btreads\b/.test(t.if ?? '') ? { ground: true as const } : {}), once: t.once, led: t.once === 'next' ? nestOf(path) : path, uses: t.uses === undefined ? null : compile(t.uses), may: t.may, spec: t, prog: `${path}.do`, ...(holds(t.do, 'halt') ? { halts: true as const } : {}), ...((h) => (h ? { harm: h } : {}))(t.at === 'enters' ? harmOf(t.do) : null), ...(holds(t.do, 'survive') ? { undying: true as const } : {}) };
     this.trigs.set(path, c);
     return c;
   }
@@ -388,6 +388,16 @@ function whom(o: Op, x: any): void {
 const AIM = ['t', 'n', 'upTo', 'who', 'range', 'los', 'if', 'near', 'distinct', 'together', 'chain', 'empty', 'apart', 'clear', 'path', 'air', 'shape', 'hits', 'unseen', 'attack', 'label', 'rank', 'prefer'];
 /** Is such an op among these, outside the rules that they grant? */
 const holds = (x: unknown, op: string): boolean => Array.isArray(x) ? x.some((y) => holds(y, op)) : !!x && typeof x === 'object' && ((x as { op?: string }).op === op || Object.keys(x).some((k) => k !== 'rule' && holds((x as Record<string, unknown>)[k], op)));
+/** Does this program harm or test somebody, or give them a negative condition? The answer asks its conditions, except those about what only the program itself finds out (`n(...)`). Null: never. */
+function harmOf(l: readonly Op[]): Fn | null {
+  const out: Fn[] = [];
+  const when = (e: string | undefined, f: Fn, not = false): Fn => { if (!e || /\bn\(|\$/.test(e)) return f; const g = compile(e); return (c) => !!g(c) !== not && f(c); };
+  for (const o of l) {
+    if (o.op === 'if') { const a = harmOf(o.then), b = o.else ? harmOf(o.else) : null; if (a) out.push(when(o.if, a)); if (b) out.push(when(o.if, b, true)); }
+    else if (o.op === 'damage' || o.op === 'check' || (o.op === 'cond' && NEGATIVE.has(o.c as never))) out.push(when(o.if, () => true));
+  }
+  return out.length ? (c) => out.some((f) => f(c)) : null;
+}
 /** Does the user of these ops teleport to the square of that choice? */
 const jumpsTo = (x: unknown, to: string): boolean => Array.isArray(x) ? x.some((y) => jumpsTo(y, to)) : !!x && typeof x === 'object' && (((x as { op?: string }).op === 'teleport' && (x as { who?: string }).who === 'self' && (x as { to?: string }).to === to) || Object.values(x).some((y) => jumpsTo(y, to)));
 const OPT = ['id', 'label', 'if', 'limit'], HOW = ['how', 'with'];

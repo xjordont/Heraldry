@@ -48,6 +48,7 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
         if (l === 'party' || l === 'ap') check(await seen(who), `the portraits are in sight under ${l}`);
         if (['attack', 'interact', 'shift', 'keep'].includes(l)) check(await seen(bar), `the action bar is in sight under ${l}`);
         if (l === 'end') { const w = await p.evaluate(() => __hs.now().phase); check(w === 'end', 'the end of a round is told once the Monsters have acted', w); }
+        if (l === 'ap') { const u = await p.evaluate(() => { const v = __hs.state(), a = __hs.asks(); return { sq: v.units[a.u].sq, row: Math.floor(v.units[a.u].sq / v.map.w) + 1 }; }), a = await rest(u.sq); check(await free(a), 'whoever acts is in view under the lesson about AP', { ...u, a }); }
         if (l === 'wolves') check(n.phase === 'monster', 'the Monster Phase is told when it begins', n.phase);
       }
       if (!l) last = '';
@@ -101,7 +102,11 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
         const menu = p.locator('.status .btn', { hasText: 'Menu' }); await menu.click(); await shot('menu'); await p.locator('.menu button', { hasText: 'Show the lessons' }).click(); await p.waitForTimeout(400); check((await now()).lesson === 'keep', 'the lessons go on where they stopped', (await now()).lesson ?? 'none');
       }
       if (l) { await p.locator('.coach .btn.main').click(); await p.waitForTimeout(80); continue; }
-      if (n.ask === 'setup') { await p.waitForTimeout(300); await shot(`ask-${n.ask}`); }
+      if (n.ask === 'setup') {
+        await p.waitForTimeout(300); await shot(`ask-${n.ask}`);
+        // From the south edge the lessons stand nearest to those who start.
+        if (await p.evaluate(() => { const a = __hs.asks(); return a.options.some((o: any) => o.id === 'S') && __hs.decide(JSON.stringify({ n: a.n, pick: ['S'] })) === null; })) { await p.waitForTimeout(60); continue; }
+      }
       await p.evaluate(() => __hs.auto(1)); await p.waitForTimeout(60);
     }
   } catch (e) { check(false, 'the story stops', `${(e as Error).message.slice(0, 400)} ${JSON.stringify(await now())}`); await shot('stopped'); }
@@ -109,9 +114,9 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
   // The robot may walk both Heroes off the map in Round 1. Then nothing more is taught, for the battle runs to its end in one piece.
   const left = await p.evaluate(() => { const s = __hs.state(); return !!s.over && !s.units.some((u: any) => u.side === 0 && u.at === 'in' && u.hp > 0); });
   for (const l of ['goal', 'deploy', 'party', 'ap', ...(left && !told.wolves ? [] : ['wolves']), ...(left && !told.end ? [] : ['end'])]) check(told[l] === 1, `the lesson ${l} came once`, told);
-  const o = await p.evaluate(async () => { while (!__hs.now().over && (await __hs.auto(50))); return __hs.state().over?.why; }); await p.waitForTimeout(900); check(/asked you about every Reaction/.test(await p.locator('dialog[open]').innerText().catch(() => '')), 'the report says when later battles ask about Reactions', o); await shot('report');
+  const o = await p.evaluate(async () => { while (!__hs.now().over && (await __hs.auto(50))); return __hs.state().over?.why; }); await p.waitForTimeout(900); check(/asked you about every Reaction/.test(await p.locator('dialog[open]').innerText().catch(() => '')), 'the report says when later battles ask about Reactions', o); const said = await p.locator('dialog[open]').innerText().catch(() => ''); check(/Casting Check/.test(said) && /Energy used to cast Powers/.test(said) && /Luck Point/.test(said), 'the report names what the next battle adds', said.slice(0, 600)); await p.locator('dialog[open] .arms').last().scrollIntoViewIfNeeded(); await shot('report');
   // A second game, with every Hero in the thick of it: an enemy is attacked by two taps in one place, and the lesson about Reactions comes.
-  let struck = 0, reacted = false;
+  let struck = 0, reacted = false, opened = 0;
   for (let game = 0; game < 4 && (struck < 3 || !reacted); game++) {
     await p.evaluate(() => { location.hash = ''; }); await p.reload(); await p.waitForSelector('h1'); await p.locator('main.title .toc', { hasText: 'Learn to Play' }).click(); await p.locator('.btn.main', { hasText: 'Begin' }).click(); await p.waitForSelector('canvas'); await p.waitForTimeout(500);
     for (let i = 0; i < 1500 && (struck < 3 || !reacted); i++) {
@@ -129,16 +134,42 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
       });
       if (c.hit && !c.foe) { check(false, 'the target of an attack is found', c.hit); break; }
       if (c.foe) {
+        // On a phone the group that was opened for this attack is closed again when the next choice comes, whoever makes it.
+        const lists = phone && !opened; if (lists) { await p.locator('.bar .grp', { hasText: 'Fight' }).click(); await p.waitForTimeout(250); }
         const a = await rest(c.foe.sq); if (await free(a)) {
           await press(a.x, a.y); const cover = !(await free(a)), z = await rest(c.foe.sq); if (!struck) await shot('odds');
           if (cover) { check(z.seen, 'an enemy that the panel would cover is brought into view', z); } else check(Math.hypot(z.x - a.x, z.y - a.y) < 2, 'the enemy stays under the finger', { a, z });
-          await press(z.x, z.y); await p.waitForTimeout(200); check((await now())?.n !== n.n, 'a second tap on the enemy attacks', await p.locator('.foot').innerText()); struck++; continue;
+          await press(z.x, z.y); await p.waitForTimeout(200); check((await now())?.n !== n.n, 'a second tap on the enemy attacks', await p.locator('.foot').innerText()); struck++;
+          if (lists) { opened++; for (let j = 0; j < 80; j++) { const m = await now(); if (!m || m.over || m.lesson || (m.ask && m.ask !== 'act')) break; if (m.ask === 'act' && m.n !== n.n && !m.playing) { await p.waitForTimeout(80); check(!(await p.locator('.dock.group').count()), 'no group stands open when the next choice comes'); await shot('next-choice'); break; } await p.waitForTimeout(60); } }
+          continue;
         }
       }
       const no = await p.evaluate((d) => (d ? __hs.decide(d) : __hs.auto(1, 0).then(() => null)), c.hit ?? c.go); if (no) await p.evaluate(() => __hs.auto(1)); await p.waitForTimeout(40);
     }
   }
   check(struck > 0, 'an enemy was attacked by taps', struck); check(reacted, 'the lesson about Reactions came');
+  // The next battle: a Power with three damage instances says after each tap how far it is, and the points of INT are shared out in a few words.
+  try {
+    await p.evaluate(() => __hs.start({ scenario: 'scn.basic-1', size: 3, seed: 7, variants: ['auto-setup'], parties: [{ ids: ['hero.basic.graveglass', 'hero.basic.ironscar', 'hero.basic.oathscale'] }] })); await p.waitForSelector('canvas');
+    let power = false; const spell = p.locator('.action:not(.no)', { hasText: 'Arcane Salvo' });
+    for (let i = 0; i < 400 && !power; i++) {
+      const his = await p.evaluate(async () => { const a = __hs.asks(), s = __hs.state(); if (a?.point === 'act' && a.side === 0 && s.units[a.u].name === 'Graveglass' && s.units[a.u].ap >= 2) return true; await __hs.auto(1); return false; });
+      if (his) { await p.waitForFunction(() => { const n = __hs.now(); return n.ask === 'act' && !n.playing; }); await p.waitForTimeout(200); if (phone || !(await spell.count())) await p.locator('.bar .grp', { hasText: 'Powers' }).click(); await p.waitForTimeout(150); if (await spell.count()) power = true; else await p.evaluate(() => __hs.auto(1)); }
+      if ((await now())?.over) break;
+    }
+    if (!power) check(false, 'Graveglass can cast Arcane Salvo');
+    else {
+      await spell.click(); await p.waitForTimeout(300); await shot('salvo-0');
+      const line = (): Promise<string> => p.locator('.so-far').innerText(), foes = p.locator('.choosing .target:not(.no)'), many = await foes.count(), go = p.locator('.dock .btn.main');
+      const name = async (k: number): Promise<void> => { if (many) await foes.nth(k % many).click(); else if (k < 2) await go.click(); await p.waitForTimeout(150); };
+      const l0 = await line(); await name(0); const l1 = await line(); await shot('salvo-1'); await name(1); const l2 = await line(); await shot('salvo-2'); await name(0); if (many) await p.waitForTimeout(100); const l3 = await line(); await shot('salvo-3');
+      check(/1 of 3/.test(l0) && new Set([l0, l1, l2, l3]).size === 4 && /^3 of 3: /.test(l3), 'each tap of three says how many are named, and whom', [l0, l1, l2, l3]);
+      await p.locator('.dock .btn', { hasText: 'Back' }).click(); check(/^2 of 3: /.test(await line()), 'Back takes one of them away', await line()); await name(0);
+      await go.click(); let title = '';
+      for (let j = 0; j < 400 && !title; j++) { const n = await now(); if (!n || n.over) break; title = await p.evaluate(() => (/: share out/.test(__hs.asks()?.title ?? '') ? __hs.asks().title : '')); if (title && (n.playing || !n.ask)) title = ''; if (!title) { if (n.ask && !n.playing) { if (n.ask === 'act') break; await p.evaluate(() => { const a = __hs.asks(); if (a && __hs.decide(JSON.stringify({ n: a.n, pick: ['no'] }))) void __hs.auto(1); }); } await p.waitForTimeout(50); } }
+      if (title) { await p.waitForTimeout(350); await shot('share'); const t = await p.locator('.dock').innerText(), all = await p.locator('.dock .option').count(); check(/damage instances/.test(t) && /Choose for me/.test(t) && all <= 4, 'the points are shared out in a few answers, with a word about them', { t, all }); const more = p.locator('.dock .btn', { hasText: 'more ways' }); if (await more.count()) { await more.click(); check((await p.locator('.dock .option').count()) > 4, 'every way is one tap away'); } const m = (await now()).n; await p.locator('.dock .btn', { hasText: 'Choose for me' }).click(); await p.waitForTimeout(400); check((await now()).n !== m, 'Choose for me shares them out'); } else console.log(`  ${where}: the Casting Check failed, and nothing was shared out`);
+    }
+  } catch (e) { check(false, 'the Power with three damage instances stops', (e as Error).message.slice(0, 400)); await shot('salvo-stopped'); }
   console.log(`  ${where}: ${JSON.stringify(told)}, ${struck} attacks by taps`); await p.context().close();
 }
 await b.close();

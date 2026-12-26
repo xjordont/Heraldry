@@ -96,11 +96,15 @@ export class G {
 }
 
 const LIMIT = 100_000;
+/** Set by src/scenarios/clock.ts: areas that stay for the whole adventure reach as far as the ground lets them now. Asked whenever the ground has changed. */
+export const GROUND: { follow: (g: G) => void } = { follow: () => {} };
 /** Runs until the next question or the end of the game. */
 export function run(g: G): void {
   const s = g.s;
   g.live = true;
   let i = 0;
+  GROUND.follow(g);
+  let map = s.map, key = s.terrKey;
   while (!s.ask && !s.over) {
     const f = s.stack[s.stack.length - 1];
     if (!f) throw new EngineError('The stack is empty, but the game is not over');
@@ -109,6 +113,7 @@ export function run(g: G): void {
     h(g, f);
     if (g.next.length) { const q = g.next; g.next = []; if (!s.over) for (let j = q.length - 1; j >= 0; j--) s.stack.push({ op: q[j].op, step: 0, v: q[j].v }); }
     if (g.pending.length) { const q = g.pending; g.pending = []; if (!s.over) s.stack.push({ op: 'trig', step: 0, v: { q } }); }
+    if (s.terrKey !== key || s.map !== map) { GROUND.follow(g); map = s.map; key = s.terrKey; }
     if (++i > LIMIT) throw new EngineError(`No progress: ${s.stack.slice(-6).map((x) => `${x.op}:${x.step}`).join(' > ')}`);
   }
 }

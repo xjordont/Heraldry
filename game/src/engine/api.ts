@@ -27,6 +27,8 @@ export interface Need {
   label: string;
   min: number;
   max: number;
+  /** How many needs there are in all, when a target has to be named more than once: this is number `i` of them, counted from 0. */
+  of?: number;
 }
 
 /** Legal answers to one Need. */

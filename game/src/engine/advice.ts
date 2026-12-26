@@ -264,8 +264,8 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
       if (sp?.after) notes.push('It comes after the attack, and does not prevent it.');
       // What it is worth for an attack of one's own side, before the dice are rolled (2658): the same attack with it and without it.
       if (sp?.commit && u < 0 && src.damaging && src.by >= 0 && s.units[src.by].side === ask.side && src.tg.length) {
-        const e = s.units[src.tg[0]], a = fate(s, src, e), b = fate(s, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: o.for, k: 'commit', st: 0, ap: o.ap, nrg: o.nrg, v: {} } as Src['rx'][0]] }, e), of = (f: Fate): Odds => summary(f.dist, needOf(e), 0, f.ko), out = e.kind === 'hero' ? 'to Knock them Out' : 'to reduce it to 0 HP';
-        if (a && b) { const A = of(a), B = of(b); if (B.avg - A.avg > 0.05 || B.ko - A.ko > 0.005) notes.push(`${dec(B.avg)} damage to ${e.name} on average, and ${dec(A.avg)} without it. ${pct(B.ko)} ${out}, and ${pct(A.ko)} without it.`); }
+        const e = s.units[src.tg[0]], a = fate(s, src, e), b = fate(s, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: o.for, k: 'commit', st: 0, ap: o.ap, nrg: o.nrg, v: {} } as Src['rx'][0]] }, e), of = (f: Fate): Odds => summary(f.dist, needOf(e), 0, f.ko), out = e.kind === 'hero' ? `Knock ${e.name} Out` : `reduce ${e.name} to 0 HP`;
+        if (a && b) { const A = of(a), B = of(b); if (B.avg - A.avg > 0.05 || B.ko - A.ko > 0.005) notes.push(`${dec(B.avg)} damage on average instead of ${dec(A.avg)}, and ${pct(B.ko)} instead of ${pct(A.ko)} to ${out}.`); }
       }
     }
     if (next && t === u) { const p = o.path === CORE.dodge ? 1 - (works ?? 0) : 1; left = { ko: next.ko * p, avg: next.avg * p }; }

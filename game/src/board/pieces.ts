@@ -159,7 +159,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   // Someone who is down lies flat: the piece is squashed onto its square, and the picture lies on its side.
   // With somebody right below, the word and the bar cover its lower half: it then lies a little higher, and less flat, and the face moves into what stays free.
   const cramped = !tiny && !!l.tight && p < 52 * d && (down || !!l.worst), flat = down ? (cramped ? 0.8 : 0.7) : 1;
-  if (down) { g.translate(0, tiny ? r * 0.2 : cramped ? -r * 0.32 : -r * 0.04); g.scale(1.05, flat); }
+  if (down) { g.translate(0, tiny ? (p >= 24 * d || (p >= 18 * d && !l.tight) ? -r * 0.12 : r * 0.2) : cramped ? -r * 0.32 : -r * 0.04); g.scale(1.05, flat); }
   const solid = tiny && l.form === 'yours'; let room = r, drawn = false;
   if (solid) { ring(g, r); g.fillStyle = INK; g.fill(); } else room = frame(g, l.form, r, d, l.form === 'monster' && l.resting);
   if (!tiny && l.pic) {
@@ -198,7 +198,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     if (p < 24) return;
     // A piece from 18 pixels on still has room for the word, as long as nobody stands below it.
     const roomy = p >= 24 * d || (p >= 18 * d && !l.tight), ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
-    foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 7 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
+    foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 12 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
@@ -232,7 +232,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   else if (l.acted && !l.ko) { const q = Math.max(4.8 * d, r * 0.21); tick(g, Number.isNaN(edge) ? r * (cramped ? 0.98 : 0.76) : Math.min(Math.max(r * 0.76, edge + q + 1.6 * d), p / 2 + q), wide && !full ? r * (l.over ? 0.14 : -0.16) : -r * 0.74, q, d); }
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? (l.over ? 0.72 : 0.42) : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
-  foot(rows, text, r * 0.92, rows.length > 1 && l.size === 1 ? p * 0.5 : 7 * d, p * 0.84, Math.max((cramped ? 3.8 : 4.6) * d, p * 0.095));
+  foot(rows, text, r * 0.92, rows.length > 1 && l.size === 1 ? p * 0.5 : (p < 52 * d ? 11 : 7) * d, p * 0.84, Math.max((cramped ? 3.8 : 4.6) * d, p * 0.095));
   if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
@@ -339,9 +339,9 @@ interface Sprite { el: HTMLCanvasElement; pad: number; used: number }
 export class Sprites {
   #have = new Map<string, Sprite>(); #tick = 0;
   /** `draw` gets a context whose origin is the middle of the piece. */
-  get(key: string, p: number, draw: (g: G2) => void): Sprite {
+  get(key: string, p: number, draw: (g: G2) => void, /** How far a name reaches out beyond the piece, in pixels. */ out = 0): Sprite {
     const id = `${key}@${p}`; let s = this.#have.get(id); this.#tick++;
-    if (!s) { const pad = Math.ceil(p * 0.32 + 26), { el, g } = makeCanvas(Math.min(4096, p + 2 * pad), Math.min(4096, p + 2 * pad)); g.translate(el.width / 2, el.height / 2); draw(g); s = { el, pad, used: this.#tick }; this.#have.set(id, s); this.#trim(); }
+    if (!s) { const pad = Math.ceil(Math.max(p * 0.32 + 26, out + 8)), { el, g } = makeCanvas(Math.min(4096, p + 2 * pad), Math.min(4096, p + 2 * pad)); g.translate(el.width / 2, el.height / 2); draw(g); s = { el, pad, used: this.#tick }; this.#have.set(id, s); this.#trim(); }
     s.used = this.#tick; return s;
   }
   #trim(): void { if (this.#have.size < 220) return; const old = [...this.#have].sort((a, b) => a[1].used - b[1].used).slice(0, 80); for (const [k, s] of old) { s.el.width = s.el.height = 0; this.#have.delete(k); } }

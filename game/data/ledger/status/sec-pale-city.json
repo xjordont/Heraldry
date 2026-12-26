@@ -1,20 +1,19 @@
 [
  {
   "id": "sec.pale-city.precarious-icicle-formation",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.pale-city.precarious-icicle-formation (11562): a 1",
    "sec.pale-city.precarious-icicle-formation (11563): a success halves the damage and does not Slow",
    "sec.pale-city.precarious-icicle-formation (11562): an Explosion or a tremor within 3",
    "sec.pale-city.precarious-icicle-formation (11565): in competitive play the opposing party gains 2 x the unit when a Hero is first hurt",
    "sec.pale-city.precarious-icicle-formation (11565): in solo play a Hero who is hurt brings nothing",
-   "sec.pale-city.precarious-icicle-formation (11565): in solo play a Monster that is hurt, and no Hero, pays 2 x the unit"
+   "sec.pale-city.precarious-icicle-formation (11565): in solo play a Monster that is hurt, and no Hero, pays 2 x the unit",
+   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.pale-city.precarious-icicle-formation"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The line is centred under the formation and lies east-west or north-south by a die at setup. The patch is left whenever they fall, over two squares of the line. One die for the whole line. If a fall hurts Heroes of both parties at once, Random Determination settles whose opponent is paid.",
-  "note": "Corrected by the auditor: a combatant who is pushed or teleported under the formation brings it down too.",
-  "auditedBy": "sec-pale-city closer",
-  "auditedHash": "4842959339cbe3b4"
+  "note": "Corrected by the auditor: a combatant who is pushed or teleported under the formation brings it down too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
  },
  {
   "id": "sec.pale-city.frozen-sages-locked-chest",
@@ -52,18 +51,17 @@
  },
  {
   "id": "sec.pale-city.icy-rune-hazard",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.pale-city.icy-rune-hazard (11578): 1d2 runes on open floor, and neutralizing each pays 2 x the unit, after it is spotted",
    "sec.pale-city.icy-rune-hazard (11582): the first Hero onto it takes 1d6 ice, as do all within 1",
    "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only",
-   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.icy-rune-hazard ("
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.icy-rune-hazard (",
+   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.pale-city.icy-rune-hazard"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Any movement onto a rune but flight triggers it. A spotted rune is spotted for everybody. One die for the burst.",
-  "note": "Corrected by the auditor: a push, a teleport, and the landing of a flight trigger a rune too, and what stands in the air above it does not. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
-  "auditedBy": "consistency-sb",
-  "auditedHash": "a12ff265214f0ca4"
+  "note": "Corrected by the auditor: a push, a teleport, and the landing of a flight trigger a rune too, and what stands in the air above it does not. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
  },
  {
   "id": "sec.pale-city.decipher-glacial-prophecy",
@@ -267,17 +265,16 @@
  },
  {
   "id": "sec.pale-city.glyph-of-absolute-zero",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.pale-city.glyph-of-absolute-zero (11662): spotted with an INT Check, neutralized only by a Caster or Hybrid, for 4 x the unit",
    "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3",
    "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.glyph-of-absolute-zero (",
-   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.glyph-of-absolute-zero"
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.glyph-of-absolute-zero",
+   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.pale-city.glyph-of-absolute-zero"
   ],
   "implementedBy": "sec-pale-city author",
-  "note": "Corrected by the auditor: the burst was measured from whoever set it off, also where a push had carried them past the glyph, and is measured from the glyph now (716). Before that: Corrected by the auditor: no real Hero could neutralize the glyph, because the test of the archetype looked for a rule that Heroes do not carry; a push, a teleport, and the landing of a flight trigger it too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. The act beside its object is audited; the new correction is for another auditor.",
-  "auditedBy": "consistency-c1",
-  "auditedHash": "12bc626a2fcae557"
+  "note": "Corrected by the auditor: the burst was measured from whoever set it off, also where a push had carried them past the glyph, and is measured from the glyph now (716). Before that: Corrected by the auditor: no real Hero could neutralize the glyph, because the test of the archetype looked for a rule that Heroes do not carry; a push, a teleport, and the landing of a flight trigger it too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. The act beside its object is audited; the new correction is for another auditor. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
  },
  {
   "id": "sec.pale-city.aurora-shard-cascade",

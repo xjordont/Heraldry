@@ -444,6 +444,10 @@ const specs: Record<string, RuleSpec> = {
       act('neutralize', 'Neutralize the Frost Rune', 1, "self.contests && o('spotted')", [{ op: 'check', who: 'self', ab: 'INT', about: 'trap', pass: [{ op: 'claim', per: 'object', do: [coins(2)] }, gone] }]),
     ],
   },
+  // 11564, 11582, 11665: whom the square of each marker harms. A rune waits for a Hero alone.
+  [FX('under-ice')]: { name: 'Precarious Icicle Formation', mods: [{ q: 'barred', type: 'hazard', if: "!scen('iceFell')" }] },
+  [FX('on-rune')]: { name: 'Frost Rune', mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }] },
+  [FX('on-glyph')]: { name: 'Glyph of Absolute Zero', mods: [{ q: 'barred', type: 'hazard' }] },
   [FX('chill-coming')]: {
     name: 'Numbing Cold',
     on: (['moveEnd', 'actEnd'] as const).map((at) => ({ at, do: [{ op: 'grant' as const, to: 'self', until: 'adventure' as const, rule: FX('chill') }, { op: 'revoke' as const, to: 'self', rule: FX('chill-coming') }] })),
@@ -627,6 +631,8 @@ const goals = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) =
 /** The ice around it, or the arch itself, that has to be broken first. */
 const iced = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => !o.gone && o.x?.sec === id && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: n * j.coin }));
 const spot = (more: Partial<SpotSpec> = {}, wide = 1, high = wide): SpotSpec => ({ min: [['zone', 6]], test: clear(wide, high), ...(wide > 1 ? { size: wide } : {}), ...more });
+/** The trap is a rule of the whole battle, so its marker says itself for whom its square is a hazard (1405, 7698, R-331). */
+const snare = (o: ReturnType<typeof obj>, rule: string) => ({ ...o, rule: FX(rule) });
 const obj = (id: string, kind: string, name: string, ...acts: string[]) => ({ kind, name, ...(acts.length ? { acts: acts.map((a) => `${id}#act.${a}`) } : {}) });
 const one = (id: string, key: string, what: string, o: ReturnType<typeof obj>, s: SpotSpec = spot()): SecondaryDef => ({ id, rules: [id], place: [{ key, what, spot: s, obj: o }], goals: goals(id, 1) });
 
@@ -666,7 +672,7 @@ function guarded(s: State, q: Sq): boolean {
 
 const secondaries: SecondaryDef[] = [
   {
-    id: ICICLE, rules: [ICICLE], place: [{ key: 'formation', what: 'the icicle formation', spot: spot({ by: 'wall ruin doorway' }), obj: obj(ICICLE, 'icicles', 'Precarious Icicle Formation') }],
+    id: ICICLE, rules: [ICICLE], place: [{ key: 'formation', what: 'the icicle formation', spot: spot({ by: 'wall ruin doorway' }), obj: snare(obj(ICICLE, 'icicles', 'Precarious Icicle Formation'), 'under-ice') }],
     prepare: (a, sq) => {
       const w = a.s.map.w, q = sq.formation, x = q % w, y = (q / w) | 0;
       const flat = a.rd([1, 0], 'which way the icicles lie') === 1;
@@ -689,7 +695,7 @@ const secondaries: SecondaryDef[] = [
       if (near.length) scen(a.s).statueChest = a.rd(near, 'which Treasure Chest the statue guards').id;
     },
   },
-  { id: RUNE, rules: [RUNE], place: [{ key: 'rune', n: '1d2', what: 'a Frost Rune', spot: spot({ on: 'open' }), obj: obj(RUNE, 'rune', 'Frost Rune', 'spot', 'neutralize') }], goals: goals(RUNE, 2) },
+  { id: RUNE, rules: [RUNE], place: [{ key: 'rune', n: '1d2', what: 'a Frost Rune', spot: spot({ on: 'open' }), obj: snare(obj(RUNE, 'rune', 'Frost Rune', 'spot', 'neutralize'), 'on-rune') }], goals: goals(RUNE, 2) },
   one(PROPHECY, 'etchings', 'the etched ice wall', obj(PROPHECY, 'etchings', 'Glacial Etchings', 'decipher'), spot({ by: 'wall' })),
   {
     id: CACHE, rules: [CACHE], place: [{ key: 'crate-mark', what: 'the iced-over crate', spot: spot({}, 2) }],
@@ -765,7 +771,7 @@ const secondaries: SecondaryDef[] = [
     },
     goals: iced(ARCH, 3),
   },
-  one(GLYPH, 'glyph', 'the glyph', obj(GLYPH, 'glyph', 'Glyph of Absolute Zero', 'spot', 'neutralize'), spot({ on: 'doorway bridge floor open' })),
+  one(GLYPH, 'glyph', 'the glyph', snare(obj(GLYPH, 'glyph', 'Glyph of Absolute Zero', 'spot', 'neutralize'), 'on-glyph'), spot({ on: 'doorway bridge floor open' })),
   { id: AURORA, rules: [AURORA], goals: goals(AURORA, 2) },
   {
     id: STUDY, rules: [STUDY], place: [{ key: 'study-mark', what: 'the ruined building with the Secret Door', spot: spot({ on: 'open' }, 4) }],

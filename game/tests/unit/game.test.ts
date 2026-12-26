@@ -6,7 +6,7 @@ import type { Ask, State } from '../../src/engine/types.ts';
 import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
 import { aim, briefing, facts, inShort } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
-import { lessonBefore, LESSONS, placeOf, quote } from '../../src/game/lessons.ts';
+import { lessonBefore, LESSONS, placeOf, quote, later, LATER } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
@@ -245,6 +245,12 @@ describe('a lesson among events', () => {
     const of = (id: string): string => { const l = LESSONS.find((x) => x.id === id)!; return `${quote(db, l)} ${l.tap ?? ''}`; };
     expect(of('hands')).not.toMatch(/0 AP|appendix|\*\*AD\*\*|printed/); expect(of('swap')).toContain('0 AP');
     expect(of('ap')).toContain('all Heroes refresh to **3 AP**'); expect(of('ap')).toContain('Action Points'); expect(of('react')).toContain('Standing orders');
+  });
+});
+describe('after the first game', () => {
+  it('names what comes next and was left out (16132): Powers, NRG, Casting Checks, and Luck, in the words of the glossary', () => {
+    expect(LATER).toMatch(/Powers[^]*Luck/); expect(LATER).not.toMatch(/[\u2014\u2018\u2019\u201c\u201d\u2026]/);
+    expect(later(db)).toEqual([{ name: 'NRG', text: 'Energy used to cast Powers and activate certain abilities.' }, { name: 'Casting Check', text: 'The **Check** made to resolve a Power.' }, { name: 'Luck (Luck Points)', text: 'A Hero resource. Spend **1 Luck Point** after seeing an eligible d20 **Check** or damage roll, but before applying consequences.' }]);
   });
 });
 describe('the end of a Monster Phase', () => {

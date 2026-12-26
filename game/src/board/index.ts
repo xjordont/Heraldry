@@ -2,7 +2,7 @@
 // and knows no rules: the game tells it what to show.
 import { T_BLOCKING } from '../engine/types.ts';
 import type { Ev, Obj, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { Camera, density, MARGIN, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
+import { Camera, density, signAt, MARGIN, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
 import type { Spot } from './camera.ts';
 import { ground } from './cells.ts';
 import type { Ground } from './cells.ts';
@@ -215,7 +215,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
-      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)))) });
+      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)), k * (l.far ? 0.92 : l.left || l.right ? 0.46 : 0))) });
     }
     // What lies under a body still shows, small, in the right half of its square, clear of the name above it and of the band below it, and smaller in the corner of whoever acts or is looked at: nothing may cover them.
     const front = new Set<Sq>(); for (const u of list) if (u.acting || aimed.has(u.id)) for (let i = 0; i < SIDE_OF[u.sz]; i++) for (let j = 0; j < SIDE_OF[u.sz]; j++) front.add(u.sq + i * w + j);
@@ -260,14 +260,26 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     for (const e of data.exits) for (const c of e.cells) { const [a, b] = cam.toScreen((c % cam.w) + 0.5, ((c / cam.w) | 0) + 0.5); if (a > x0 && b > y0 && a < x1 && b < y1) return; const q = Math.hypot((c % cam.w) + 0.5 - s.x, ((c / cam.w) | 0) + 0.5 - s.y); if (q < far) { far = q; best = [a, b]; } }
     if (!best) return;
     const [mx, my] = cam.toScreen(s.x, s.y), dx = best[0] - mx, dy = best[1] - my, t = 'The way out'; g.font = `700 ${11.5 * d}px ${LABEL}`;
-    const wide = g.measureText(t).width / d + 34, high = 24, pad = 20, f = Math.min(...[dx > 0 ? (x1 - 6 - wide / 2 - mx) / dx : dx < 0 ? (x0 + pad + wide / 2 - mx) / dx : Infinity, dy > 0 ? (y1 - 6 - high / 2 - my) / dy : dy < 0 ? (y0 + pad + high / 2 - my) / dy : Infinity].map((v) => Math.max(0, v)));
-    const x = mx + dx * f, y = my + dy * f, a = Math.atan2(dy, dx), X = (n: number): number => Math.round(n * d);
+    const long = g.measureText(t).width / d + 34, high = 24, pad = 20, f = Math.min(...[dx > 0 ? (x1 - 6 - long / 2 - mx) / dx : dx < 0 ? (x0 + pad + long / 2 - mx) / dx : Infinity, dy > 0 ? (y1 - 6 - high / 2 - my) / dy : dy < 0 ? (y0 + pad + high / 2 - my) / dy : Infinity].map((v) => Math.max(0, v)));
+    // It hides nobody, and no square that is chosen or may be. Where its words have no room, the arrow stands alone.
+    const { kept, wish } = busy(), box = miniBox(), at = signAt(mx + dx * f, my + dy * f, [[long, high], [26, high]], [x0 + pad, y0 + pad, x1 - 6, y1 - 6], box ? [...kept, [box.x - 8, box.y - 8, box.x + box.w + 8, box.y + box.h + 8]] : kept, wish);
+    if (!at) return;
+    const wide = at.i ? 26 : long, { x, y } = at, a = Math.atan2(best[1] - y, best[0] - x), X = (n: number): number => Math.round(n * d);
     g.fillStyle = PAPER; g.fillRect(X(x - wide / 2 - 2), X(y - high / 2 - 2), X(wide + 4), X(high + 4)); g.fillStyle = INK; g.fillRect(X(x - wide / 2), X(y - high / 2), X(wide), X(high));
-    g.fillStyle = PAPER; g.textAlign = 'left'; g.fillText(t, X(x - wide / 2 + 26), X(y + 0.5)); g.save(); g.translate(X(x - wide / 2 + 13), X(y)); g.rotate(a); g.scale(d, d); g.beginPath(); g.moveTo(7, 0); g.lineTo(-1, -6); g.lineTo(-1, -2); g.lineTo(-7, -2); g.lineTo(-7, 2); g.lineTo(-1, 2); g.lineTo(-1, 6); g.closePath(); g.fill(); g.restore();
+    g.fillStyle = PAPER; g.textAlign = 'left'; if (!at.i) g.fillText(t, X(x - wide / 2 + 26), X(y + 0.5)); g.save(); g.translate(X(x - wide / 2 + 13), X(y)); g.rotate(a); g.scale(d, d); g.beginPath(); g.moveTo(7, 0); g.lineTo(-1, -6); g.lineTo(-1, -2); g.lineTo(-7, -2); g.lineTo(-7, 2); g.lineTo(-1, 2); g.lineTo(-1, 6); g.closePath(); g.fill(); g.restore();
   }
 
   /* ------------------------------------------------------------ the small map */
 
+  /** What nothing may lie on, in CSS pixels: whoever and whatever stands there, and what is chosen. And what better stays free: the squares that may be chosen. */
+  function busy(): { kept: Patch[]; wish: Patch[] } {
+    const kept: Patch[] = [], wish: Patch[] = [], put = (l: Patch[], x: number, y: number, r: number): void => { const [a, b] = cam.toScreen(x, y), k = r * cam.px + 7; if (a + k > 0 && b + k > 0 && a - k < cam.vw && b - k < cam.vh) l.push([a - k, b - k, a + k, b + k]); }, cells = (l: Patch[], q: readonly number[] = []): void => { for (const s of q) put(l, (s % cam.w) + 0.5, ((s / cam.w) | 0) + 0.5, 0.5); };
+    for (const u of units.values()) { const s = seat(u.id); if (s) put(kept, s.x, s.y, s.r); }
+    cells(kept, data.path?.cells); cells(kept, data.area?.cells); cells(kept, objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0).map((o) => o.sq));
+    cells(wish, data.targets?.cells); cells(wish, data.deploy?.yours); cells(wish, data.deploy?.both);
+    if (data.reach) { const { cost, max } = data.reach, l: number[] = []; for (let s = 0; s < cost.length; s++) if (cost[s] > 0 && cost[s] <= max) l.push(s); cells(wish, l); }
+    return { kept, wish };
+  }
   let held = false, corner = -1;
   function miniBox(): { x: number; y: number; w: number; h: number; q: number } | null {
     if (o.overview === false || !state || cam.px < cam.fitPx * 1.3) return null; const size = Math.min(132, Math.max(64, Math.min(cam.vw, cam.vh - cam.inset.top - cam.inset.bottom) * 0.21)), q = size / Math.max(cam.w, cam.h), i = cam.inset, w = cam.w * q, h = cam.h * q, L = i.left + 10, T = i.top + 10, X = cam.vw - i.right - w - 10, Y = cam.vh - i.bottom - h - 10;
@@ -275,11 +287,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // The finger that moves it keeps it where it is.
     if (held && corner >= 0) return all[corner];
     // It covers nobody, and nothing that is chosen or may be: it takes the first free corner, or goes.
-    const boxes: [number, number, number, number][] = [], put = (x: number, y: number, r: number): void => { const [a, b] = cam.toScreen(x, y), k = r * cam.px + 7; if (a + k > 0 && b + k > 0 && a - k < cam.vw && b - k < cam.vh) boxes.push([a - k, b - k, a + k, b + k]); };
-    for (const u of units.values()) { const s = seat(u.id); if (s) put(s.x, s.y, s.r); }
-    const way = data.path?.cells ?? [], cells = [...way, ...(data.area?.cells ?? []), ...(data.targets?.cells ?? []), ...(data.deploy?.yours ?? []), ...(data.deploy?.both ?? [])]; if (data.reach) { const { cost, max } = data.reach; for (let s = 0; s < cost.length; s++) if (cost[s] > 0 && cost[s] <= max) cells.push(s); }
-    for (const s of cells) put((s % cam.w) + 0.5, ((s / cam.w) | 0) + 0.5, 0.5);
-    for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0) put((o.sq % cam.w) + 0.5, ((o.sq / cam.w) | 0) + 0.5, 0.5);
+    const { kept, wish } = busy(), boxes = [...kept, ...wish];
     const free = (m: { x: number; y: number }): boolean => !boxes.some(([a, b, c, d]) => c > m.x - 5 && d > m.y - 5 && a < m.x + w + 5 && b < m.y + h + 5), now = corner >= 0 && free(all[corner]) ? all[corner] : all.find(free);
     corner = now ? now.n : -1;
     return now ?? null;

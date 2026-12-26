@@ -111,7 +111,7 @@
  },
  {
   "id": "scn.sun-drowned-3.ancient-hazards",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a ",
    "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a 4 on the 1d4: the nearest Resting Group wakes",
@@ -126,12 +126,11 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): the Interact needs LOS, and costs 1 AP",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005, 4658): a 10-foot Pole sets it off, and spares the Hero",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): 1, 2, or 3 plates from one roll, all on the board before a Hero is",
-   "tests/scenario/consistency-1.test.ts#R-325, scn.sun-drowned-3"
+   "tests/scenario/consistency-1.test.ts#R-325, scn.sun-drowned-3",
+   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: scn.sun-drowned-3 (14005)"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\". Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
-  "auditedBy": "consistency-audit-1",
-  "auditedHash": "0d960fd2e197642f"
+  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\". Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355). Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
  },
  {
   "id": "scn.sun-drowned-3.desert-kings-trinket",

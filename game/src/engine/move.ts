@@ -3,13 +3,14 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, isFree, level, nearestPlaces, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
+import type { CMod, CTrig } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
-import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
-import { adj, cells, dist, distTo, G2, inMeleeAt, known, losToSq, moved, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, ledger, minds, mods, amount, objEntries, objOf, spend, spentTrig, sum, tidy, touch, zoneEntries, type Applied, type Entry } from './query.ts';
+import { adj, cells, dist, distTo, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -184,6 +185,18 @@ function besideRanger(s: State, u: Unit, l: ReturnType<typeof aurasWith>, all: M
   }
   return kinds.length > 1 ? { at, kinds, soft: true } : undefined;
 }
+/** Would this trigger of an area, or of an object, do something to them if they entered now (R-331)? What answers once each round, or once in all, and has answered, does nothing more. */
+function meets(s: State, en: Entry, u: Unit, t: CTrig, e: Record<string, any>): boolean {
+  if (!minds(s, t.who, en.own, u)) return false;
+  const c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: u.id, src: null, v: en.inst?.v, e: { ...e, kind: 'ask', ask: 1 }, ...(en.o === undefined ? {} : { names: { obj: en.o } }) };
+  return !(t.once && spentTrig(s, ledger(t.once, t.led, t.uses, en, u.id, c), null, t.path)) && (!t.if || !!t.if(c)) && (t.ground || !t.harm || !!t.harm(c));
+}
+/** A wall that can be touched, with the squares from which somebody touches it. */
+function touching(s: State, u: Unit, cs: Sq[]): Sq[] {
+  const { w, h } = s.map, g = G2(s), out = new Set(cs);
+  for (const c of cs) for (let y = Math.max(0, ((c / w) | 0) - 1); y <= Math.min(h - 1, ((c / w) | 0) + 1); y++) for (let x = Math.max(0, (c % w) - 1); x <= Math.min(w - 1, (c % w) + 1); x++) { const q = y * w + x; if (!out.has(q) && inMelee(g, q, 1, levelAt(s, q, u), c, 1, g.elev[c], 1)) out.add(q); }
+  return [...out];
+}
 /** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `avoid`, and what is a hazard to them to `brink`. Someone inside may move about in it. */
 function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: Sq[]): Sq[] {
   const out: Sq[] = [];
@@ -191,11 +204,22 @@ function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: S
     const z = s.zones[en.z!];
     // What has `hazard: true` is in `hotCells` already.
     if (x.type === 'hazard' && z.hazard) continue;
-    if (x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
-    const cs = zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
+    if (x.by ? !x.by.some((t) => (t.ground || !t.within) && meets(s, en, u, t, e)) : x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
+    const cs = z.rim ? touching(s, u, zoneCells(s, z)) : zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
     if (!cs.some((c) => mine.includes(c))) (x.type === 'hazard' ? brink : x.type === 'avoid' ? avoid : out).push(...cs);
   }
+  for (const en of objEntries(s)) for (const x of en.r.mods.barred ?? []) if (x.type === 'hazard') trapped(s, en, x, u, e, brink);
   return out;
+}
+/** The ground on which the marker of a trap does something to them (R-331): its own squares, or those within the distance that its trigger names. Where every step sets it off (`inside`), it is one for somebody who stands there already too. */
+function trapped(s: State, en: Entry, x: CMod, u: Unit, e: Record<string, any>, brink: Sq[]): void {
+  const at = objCells(objOf(s, en.o!)!), { w, h } = s.map, c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: -1, src: null, v: en.inst?.v, e, names: { obj: en.o } };
+  const add = (r: number, inside: boolean): void => {
+    const cs = new Set(at), k = Math.floor(r);
+    if (r > 0) for (const a of at) for (let j = Math.max(0, ((a / w) | 0) - k); j <= Math.min(h - 1, ((a / w) | 0) + k); j++) for (let i = Math.max(0, (a % w) - k); i <= Math.min(w - 1, (a % w) + k); i++) if (distHalf(w, a, 1, j * w + i, 1) <= r * 2) cs.add(j * w + i);
+    if (inside || !on(u) || !cells(s, u).some((q) => cs.has(q))) brink.push(...cs);
+  };
+  if (!x.by) { if (!x.if || x.if(c)) add(0, false); } else for (const t of x.by) if (t.within && meets(s, en, u, t, e)) add(Number(t.within(c)), !!t.spec.inside);
 }
 /** The words of `climbFree`, as the bits of Mover.free. */
 const CLIMB: Record<string, number> = { cheap: 1, sure: 2, any: 4, all: 7 };

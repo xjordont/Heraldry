@@ -1,7 +1,7 @@
 [
   {
     "id": "clock.collapse",
-    "status": "implemented",
+    "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#clock.collapse (14793):",
       "tests/scenario/layer.test.ts#clock.collapse (14783):",
@@ -13,11 +13,15 @@
       "tests/scenario/consistency-b4.test.ts#b4 clock.collapse",
       "tests/scenario/audit-consistency-c4.test.ts#c4 clock.collapse",
       "tests/scenario/consistency-d1.test.ts#d1 clock.collapse",
-      "tests/scenario/audit-consistency-e1.test.ts#e1 clock.collapse"
+      "tests/scenario/audit-consistency-e1.test.ts#e1 clock.collapse",
+      "tests/scenario/consistency-d2.test.ts#d2 clock.collapse",
+      "tests/scenario/audit-consistency-e2.test.ts#e2 clock.collapse"
     ],
     "implementedBy": "adventure-1 author",
     "ruling": "14793: the fail threshold is looked at when the clock advances, and not when an objective is picked up or dropped during a round.",
-    "note": "Corrected (consistency-b3): the Dangerous Terrain of a marker does not hurt whoever is in the air above it (905, 1325, R-327). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). A walk or a Push that begins and ends inside it hurts once, and so does a fall from a ledge inside it onto lower ground inside it (905). Found by consistency-c4, major, engine: whoever has suffered it once suffers nothing from a later teleport or a later fall into it, until a walk or a Push of theirs clears the mark mv:<id> (905, 1355, 1410). fresh() in move.ts runs for neither. Major, in under() of src/scenarios/clock.ts: the Aura passes through Blocking Terrain, unlike every other Aura (706, 739), so squares behind a wall are Dangerous, and an objective there counts as buried, which can lose the adventure. On the map of scn.pale-city-2 it happens at the first marker. Corrected (consistency-d1): the Aura of a marker stops at Blocking Terrain (706, 739, R-329), and a later teleport or a separate fall into it hurts afresh (905, 1355, R-330). Found by consistency-e1, major, src/scenarios/clock.ts rubble(): the squares of a marker are worked out once, when it is placed. A wall that stands then, such as an Arcane Barrier (5685) or a Wall of Vines (6930) that lasts until the end of that same round, or one broken or opened later, keeps the ground behind it safe for the rest of the adventure, and an objective there is never buried (706, 739, 14793, R-329). Every other clause was checked and is right."
+    "note": "Corrected (consistency-b3): the Dangerous Terrain of a marker does not hurt whoever is in the air above it (905, 1325, R-327). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). A walk or a Push that begins and ends inside it hurts once, and so does a fall from a ledge inside it onto lower ground inside it (905). Found by consistency-c4, major, engine: whoever has suffered it once suffers nothing from a later teleport or a later fall into it, until a walk or a Push of theirs clears the mark mv:<id> (905, 1355, 1410). fresh() in move.ts runs for neither. Major, in under() of src/scenarios/clock.ts: the Aura passes through Blocking Terrain, unlike every other Aura (706, 739), so squares behind a wall are Dangerous, and an objective there counts as buried, which can lose the adventure. On the map of scn.pale-city-2 it happens at the first marker. Corrected (consistency-d1): the Aura of a marker stops at Blocking Terrain (706, 739, R-329), and a later teleport or a separate fall into it hurts afresh (905, 1355, R-330). Found by consistency-e1, major, src/scenarios/clock.ts rubble(): the squares of a marker are worked out once, when it is placed. A wall that stands then, such as an Arcane Barrier (5685) or a Wall of Vines (6930) that lasts until the end of that same round, or one broken or opened later, keeps the ground behind it safe for the rest of the adventure, and an objective there is never buried (706, 739, 14793, R-329). Every other clause was checked and is right. Corrected (consistency-d2): the Aura is measured again whenever the ground changes, so a wall shields the ground behind it only as long as it stands (706, 739, R-329). When a wall ends with the round, what lay behind it is buried in that same round, because the threshold is looked at again before the scenario is judged. Audited by consistency-e2: a Wall of Vines and an Arcane Barrier, really cast beside the centre, save nothing once the round has ended, and in 12 whole battles the ground of each marker was what its Aura reached, after every answer.",
+    "auditedBy": "consistency-e2",
+    "auditedHash": "6a474e0549aac1e3"
   },
   {
     "id": "clock.pursuit",

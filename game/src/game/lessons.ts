@@ -58,6 +58,12 @@ export const LESSONS: readonly Lesson[] = [
 export const placeOf = (evs: readonly Ev[], l: Lesson): number => evs.findIndex((e) => l.before!([e]));
 /** The lesson that waits among these events. None does once the battle is over: the report stands where it would, and nobody could go on. */
 export const lessonBefore = (evs: readonly Ev[], done: readonly string[], over: boolean): Lesson | undefined => (over ? undefined : LESSONS.find((l) => !done.includes(l.id) && l.before?.(evs)));
+/** What this first game leaves out (16132) and the next one asks for, in the words of the glossary: each entry, and how many of its sentences. */
+const NEW: readonly [term: string, sentences: number][] = [['NRG', 1], ['Casting Check', 1], ['Luck (Luck Points)', 2]];
+export const LATER = 'This battle left out **Powers** and **Luck**. The other battles have both. Some Heroes cast Powers, which stand under Powers in the action bar, and each Hero may have Luck Points. Beside the portraits stand the NRG and the Luck that they have left.';
+export function later(db: Db): { name: string; text: string }[] {
+  return NEW.map(([name, n]) => { const def = db.raw.glossary.terms.find((x) => x.term === name)?.def; if (!def) throw new Error(`The glossary has no ${name}.`); return { name, text: (def.match(/.+?[.!?](?=\s|$)/g) ?? []).slice(0, n).join('').trim() }; });
+}
 /** The sentences of a lesson, exactly as they are printed, in Markdown. Throws when the book has no such sentence. */
 export function quote(db: Db, l: Lesson): string {
   return l.from.map(([src, ...starts]) => {
