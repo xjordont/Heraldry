@@ -616,13 +616,15 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
         if (subj && !subj.still && w !== undefined && !minds(s, w, en.own, subj)) continue;
         if (t.within) {
           const r = Number(t.within({ ...ectx(g, trigCtx(t, en, c)), src }));
-          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside, t.ground) : SPACE.nearObj(s, i, subj, r, false))) continue;
+          const near = (x: Unit): boolean => (t.ground && !r ? SPACE.onObj(s, i, x) : SPACE.nearObj(s, i, x, r, false));
+          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, near, t.spec.inside, t.ground) : near(subj))) continue;
         } else if (crossing) continue;
       }
     } else if (en.z !== undefined) {
+      const within = t.ground ? SPACE.onZone : SPACE.inZone;
       const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined, thing = whole && HANDLED.has(h) && c.e?.obj >= 0 ? objOf(s, c.e!.obj) : undefined;
       // What is done with an object that stands in it concerns the zone as a whole, wherever its user stands (4639).
-      if (thing && SPACE.holds(s, en.z, placeOf(s, thing))) { /* it hears that */ } else if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim || t.spec.inside, t.ground) : SPACE.inZone(s, subj, en.z))) continue;
+      if (thing && SPACE.holds(s, en.z, placeOf(s, thing))) { /* it hears that */ } else if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => within(s, x, en.z!), s.zones[en.z].rim || t.spec.inside, t.ground) : within(s, subj, en.z))) continue;
       if (subj && w !== undefined && w !== 'any' && w !== 'self' && en.own >= 0 && !relates(s, w, s.units[en.own], subj)) continue;
       if (subj && sheltered(s, subj.id, en)) continue;
       if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }

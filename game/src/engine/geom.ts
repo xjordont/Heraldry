@@ -402,6 +402,16 @@ export function bottomless(g: Grid, sq: Sq, sz: SizeCode): boolean {
   return false;
 }
 /**
+ * The squares of a footprint that hold whoever is there at the height of its surface: all of them where it stands, and otherwise only the highest ones. What lies on
+ * the ground beneath a half that is beyond an edge is not "at their elevation" (836), and the floor of a pit is not beside its rim.
+ */
+export function feet(g: Grid, sq: Sq, sz: SizeCode): Sq[] {
+  const l = cellsOf(g.w, sq, sz);
+  if (sz < 2 || g.flat || stance(g, sq, sz) === 1) return l;
+  const z = level(g, sq, sz), up = l.filter((c) => g.elev[c] >= z), rim = up.filter((c) => !(g.tags[c] & TAG.pit));
+  return rim.length ? rim : up;
+}
+/**
  * The one meaning of "down in a pit": the nearest legal space may then be on its floor (1321, R-337). It goes by the tag of the map, and not by how deep the floor is
  * drawn, as no depth is printed for some (13012): everything under the footprint is pit, or a wall that has risen in it, and the combatant is on the floor or below
  * the rim, which is at height 0. Whoever is above a pit, or partly on its rim, is not down in it. A flight at the height of the rim is the caller's to exclude.

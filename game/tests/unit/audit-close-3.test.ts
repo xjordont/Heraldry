@@ -1,4 +1,4 @@
-// The tests that fail are red on purpose: each shows a finding.
+// Its three findings are corrected: see close-fix-3.test.ts.
 // The third closing audit: whoever hovers (4289, 836, 1413 to 1419, R-339, R-342), worked out from the text before the code was read.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, ready, table, type Table } from '../kit.ts';

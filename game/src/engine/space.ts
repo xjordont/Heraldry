@@ -1,6 +1,6 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
 import { TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
+import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
 import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
@@ -103,6 +103,10 @@ export function zoneCells(s: State, z: Zone): Sq[] {
   return cut(areaCells(board(s, z.ent), { aura: z.radius ?? 0 }, { at: u.sq, self: { sq: u.sq, sz: u.sz }, z: u.z }));
 }
 export const inZone = (s: State, u: Unit, z: Zone): boolean => { if (!on(u)) return false; const cs = zoneCells(s, z); for (const d of footprint(s.map.w, u.sz)) if (cs.includes(u.sq + d)) return true; return !!z.rim && squaresBeside(s, u, cs).length > 0; };
+/** The squares that a combatant touches where they are, or would touch at `sq`, as long as they are not in the air there: without those below a half that is beyond an edge (836). */
+export const feet = (s: State, u: Unit, sq: Sq = u.sq): Sq[] => (u.x?.on ? cellsOf(s.map.w, sq, u.sz) : feetOf(grid(s), sq, u.sz));
+/** The same as `inZone` for the ground of an area. A rim reaches whoever is beside it, with any part of them. */
+const onZone = (s: State, u: Unit, z: Zone): boolean => { if (!inZone(s, u, z)) return false; if (z.rim || u.sz < 2) return true; const cs = zoneCells(s, z); return feet(s, u).some((c) => cs.includes(c)); };
 /** The squares of a zone that a combatant stands on, or is adjacent to. */
 export function squaresBeside(s: State, u: Unit, cs: readonly Sq[]): Sq[] { if (!on(u)) return []; const g = grid(s); return cs.filter((c) => inMelee(g, u.sq, u.sz, u.z, c, 1, g.elev[c], 1)); }
 export const besideZone = (s: State, u: Unit, z: Zone): boolean => inZone(s, u, z) || squaresBeside(s, u, zoneCells(s, z)).length > 0;
@@ -423,6 +427,8 @@ SPACE.nearObj = (s, i, u, r, los, area2) => {
   return false;
 };
 SPACE.inZone = (s, u, z) => inZone(s, u, s.zones[z]);
+SPACE.onZone = (s, u, z) => onZone(s, u, s.zones[z]);
+SPACE.onObj = (s, i, u) => { const o = objOf(s, i); return SPACE.nearObj(s, i, u, 0, false) && (o!.held >= 0 || feet(s, u).some((c) => objCells(o!).includes(c))); };
 SPACE.inside = (s, z) => (s.zones[z].rim ? s.units.filter((u) => inZone(s, u, s.zones[z])).map((u) => u.id) : unitsAt(s, zoneCells(s, s.zones[z])));
 SPACE.holds = (s, z, cs) => { const l = zoneCells(s, s.zones[z]); return cs.some((c) => l.includes(c)); };
 SPACE.from = (s, u, cs) => { let d = 999; if (on(u)) for (const c of cs) d = Math.min(d, distTo(s, u, c)); return d / 2; };
@@ -498,12 +504,12 @@ export function treads(c: ECtx, a: Uid, at: string): boolean {
   const s = c.s, u = s.units[a], kind = c.e?.kind;
   // Would it be a hazard to them (R-331)?
   if (c.e?.ask) return !!u;
-  if (u && at === 'enters' && kind === 'forced' && c.z !== undefined) return ((c.e!.trod ?? []) as Sq[]).some((sq) => inZone(s, { ...u, sq }, s.zones[c.z!]));
+  if (u && at === 'enters' && kind === 'forced' && c.z !== undefined) return ((c.e!.trod ?? []) as Sq[]).some((sq) => onZone(s, { ...u, sq }, s.zones[c.z!]));
   // Near an object the trigger has counted only the squares where the feet were on the ground.
   if (u && at === 'enters' && kind === 'forced' && c.names?.obj !== undefined) return true;
   if (!u || u.z > surface(s, u)) return false;
   if (at === 'enters') return kind !== 'fly' && kind !== 'fall';
-  if (at === 'fell') { const off = c.e?.off as Sq | undefined; return !(off !== undefined && off >= 0 && c.z !== undefined && inZone(s, { ...u, sq: off }, s.zones[c.z])); }
+  if (at === 'fell') { const off = c.e?.off as Sq | undefined; return !(off !== undefined && off >= 0 && c.z !== undefined && onZone(s, { ...u, sq: off }, s.zones[c.z])); }
   return at !== 'moveEnd' || (kind === 'fly' && (c.e!.trail as Sq[]).at(-1) === u.sq);
 }
 /** Is nobody of that kind closer to `a` than `b` is? */

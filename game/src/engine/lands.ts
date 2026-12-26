@@ -323,14 +323,17 @@ defOps({
       if (stance(G2(s), u.sq, u.sz) === 0) {
         // In the air is whoever is higher than the ground on which the obstacle stands. Above one that they do not touch, or above a pit: the air holds whoever hovers, and anybody else falls from there (4289, 1413). Nobody is above Blocking Terrain (848).
         const G = G2(s), under = cellsOf(s.map.w, u.sq, u.sz), air = !u.x?.on && under.every((q) => u.z > G.low[q]), hover = flag(s, 'custom', u.id, { e: { k: 'hover' } });
-        const above = under.every((q) => G.type[q] < 2 || !!(G.tags[q] & TAG.pit) || (G.type[q] === 2 && u.z >= G.top[q]));
-        if (hover && above && (air || inPit(G, u.sq, u.sz))) continue;
+        // The highest open ground under them holds them, or lifts them if it has just risen, and an obstacle under the rest of them is no matter as long as it stays below.
+        const z = Math.max(u.z, ...under.filter((q) => G.type[q] < 2).map((q) => G.elev[q]));
+        const above = under.every((q) => G.type[q] < 2 || !!(G.tags[q] & TAG.pit) || (G.type[q] === 2 && z > G.low[q] && z >= G.top[q]));
+        if (hover && above && (!u.x?.on || inPit(G, u.sq, u.sz))) { if (z > u.z) { u.z = z; moved(s); } continue; }
         if (!hover && air) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1, ...(f.v.air ? { air: 1 } : {}) }); return; }
         const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) });
         if (l.length) {
           const q = l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((x) => sqName(s.map.w, x))) : 0];
-          // A wall that rises into whoever hovers moves them aside, and not down.
-          g.push('place', { u: u.id, sq: q, by: -1, k: 'place', ...(hover && air ? { z: Math.max(u.z, level(G, q, u.sz)) } : {}) }); return;
+          // A wall that rises into whoever hovers moves them aside, and not down, also when the air holds only a part of them. On stairs, 1" is no air.
+          const step = under.some((x) => G.tags[x] & TAG.stair) ? 1 : 0, part = !u.x?.on && under.some((x) => u.z - step > G.low[x]);
+          g.push('place', { u: u.id, sq: q, by: -1, k: 'place', ...(hover && part ? { z: Math.max(u.z, level(G, q, u.sz)) } : {}) }); return;
         }
         continue;
       }

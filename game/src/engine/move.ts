@@ -10,7 +10,7 @@ import { C, MOVES } from './content.ts';
 import type { CMod, CTrig } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, ledger, minds, mods, amount, objEntries, objOf, spend, spentTrig, sum, tidy, touch, zoneEntries, type Applied, type Entry } from './query.ts';
-import { adj, cells, dist, distTo, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { adj, cells, dist, distTo, feet, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -861,18 +861,18 @@ defOps({
       if (!a.calm) pushed(u, r.dir, a.k, a.sid);
       // The squares where they are on the ground: all of a way along it. From the edge on, for whoever hovers, and for whoever was in the air before, those that reach up to
       // the height that they have there, which a stair beyond a gap changes again. Whoever is in the air passes above what is on the ground (836, R-327), and above a pit.
-      const pits = (sq: Sq, z: number): boolean => inPit(G2(s), sq, u.sz) && (z >= 0 || bottomless(G2(s), sq, u.sz));
+      const pits = (sq: Sq, z: number): boolean => feet(s, u, sq).every((c) => G2(s).tags[c] & TAG.pit) && (z >= 0 || bottomless(G2(s), sq, u.sz));
       const trod = r.path.filter((sq, i) => { if (low && (r.up === undefined || i < r.up)) return true; const z = r.zs ? r.zs[i] : low ? r.z : high; return levelAt(s, sq, u) >= z && !pits(sq, z); });
       if (r.path.length) {
         // Every square of the way counts, not only the last: water puts out Burning (1874).
-        if (hasCond(u, 'burning') && trod.some((sq) => cellsOf(s.map.w, sq, u.sz).some((c) => G2(s).tags[c] & (TAG.shallow | TAG.deep)))) endCond(g, u, 'burning', { why: 'water' });
+        if (hasCond(u, 'burning') && trod.some((sq) => feet(s, u, sq).some((c) => G2(s).tags[c] & (TAG.shallow | TAG.deep)))) endCond(g, u, 'burning', { why: 'water' });
         u.sq = r.end; u.z = Math.max(r.z, r.stop === 'drop' ? r.z : r.z); a.z = u.z;
         arrive(g, u, r.up !== undefined && u.z > surface(s, u));
       }
       g.emit('forced', { u: u.id, k: a.k, by: a.by, from: was, path: r.path, sq: u.sq, z: u.z, stop: r.stop, dir: r.dir, src: a.sid });
       a.hz = [];
       // One feature once in the whole forced movement, also when a rule could have ended it halfway (905).
-      for (const sq of trod) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
+      for (const sq of trod) for (const c of feet(s, u, sq)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
       if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k, trod, ...(low ? {} : { air: 1 }) }); if (!a.rest) ended(); wakeAlong(g, u, r.path, r.up === undefined ? high : r.z, low && r.up === undefined); }
@@ -969,7 +969,7 @@ defOps({
       f.step = 1;
       if (!on(u) || !(tagsUnder(s, u) & TAG.slippery) || ignores(s, u.id, 'slippery', { how: 'forced' })) return g.drop();
       const m = moverOf(s, u);
-      if (!cells(s, u).some((c) => slipSq(G2(s), c, m))) return g.drop();
+      if (!feet(s, u).some((c) => slipSq(G2(s), c, m))) return g.drop();
       const by = f.v.by as Uid, own = by >= 0 ? s.units[by] : null;
       g.push('forced', { u: u.id, k: 'slide', d: 2, by, sid: -1, calm: 1, ...(f.v.dir >= 0 ? { dir: f.v.dir } : own && human(own.side) ? {} : { rnd: 1, reroll: 1 }) });
       return;
@@ -1147,11 +1147,11 @@ const inches = (s: State, l: Sq[]): number => l.reduce((n, q, i) => n + (i ? (di
 /** The hazards and zones that someone enters on these squares, as a key, or as words for a button. */
 function dangers(s: State, u: Unit, path: Sq[], words = false): string {
   const g = G2(s), out = new Set<string>();
-  for (const q of path) for (const c of cellsOf(s.map.w, q, u.sz)) {
-    const k = g.feat[c], ft = k >= 0 && g.tags[c] & TAG.dangerous ? s.map.features[k] : undefined;
+  for (const q of path) { const l = feet(s, u, q); for (const c of cellsOf(s.map.w, q, u.sz)) {
+    const k = l.includes(c) ? g.feat[c] : -1, ft = k >= 0 && g.tags[c] & TAG.dangerous ? s.map.features[k] : undefined;
     if (ft?.hazard) out.add(words ? ft.hazard.name ?? ft.name : `f${k}`);
     for (const x of s.zones) if ((!words || x.hazard) && zoneCells(s, x).includes(c)) out.add(words ? x.name : `z${x.id}`);
-  }
+  } }
   return !out.size ? '' : words ? `, through ${[...out].join(' and ')}` : [...out].sort().join();
 }
 const name = (s: State, q: Sq): string => `${String.fromCharCode(65 + ((q % s.map.w) % 26))}${((q / s.map.w) | 0) + 1}`;
@@ -1186,7 +1186,7 @@ function toward(w: number, a: Sq, b: Sq): number {
 /** Dangerous features under a combatant that stands on the ground. */
 export function hazardUnder(s: State, u: Unit): number[] {
   const g = G2(s), out: number[] = [];
-  if (on(u)) for (const c of cells(s, u)) { const k = g.feat[c]; if (k >= 0 && g.tags[c] & TAG.dangerous && s.map.features[k].hazard && !out.includes(k)) out.push(k); }
+  if (on(u)) for (const c of feet(s, u)) { const k = g.feat[c]; if (k >= 0 && g.tags[c] & TAG.dangerous && s.map.features[k].hazard && !out.includes(k)) out.push(k); }
   return out;
 }
 /** Legal squares for a teleport or a placement by a rule (4.4.5). `of` is the centre of the distance, and `air` adds the empty air above a pit, for those who can fly (1355). */
