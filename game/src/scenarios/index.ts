@@ -10,7 +10,8 @@ import type { Coin } from './types.ts';
 import type { EffectFile, GameOptions, Json, MapData, Side, State, StepResult } from '../engine/types.ts';
 import type { CustomFile } from '../engine/content.ts';
 import type { Raw } from '../data/adapter.ts';
-import { generate } from '../setup/mapgen.ts';
+import type { Steps } from '../engine/steps.ts';
+import { generating } from '../setup/mapgen.ts';
 import { T, setTables } from './data.ts';
 import { finishWith } from './judge.ts';
 import { credit } from './objects.ts';
@@ -47,11 +48,11 @@ LEAVE.worth = (g, u) => {
   if (i < 0) { if (n > 0) credit(g, side, { n, why: u.name, kind: 'cv', ent: u.key, u: u.id }); } else if (n > 0) l[i].n = n; else l.splice(i, 1);
 };
 SETUP.build = (s) => { if (SCN.scenarios.has(s.opts.scenario)) s.stack.push({ op: 'battle', step: 0, v: {} }, { op: 'adventure', step: 0, v: {} }); };
-SETUP.map = (o: GameOptions, setup: BattleSetup): MapData => {
+SETUP.mapping = function* (o: GameOptions, setup: BattleSetup): Steps<MapData> {
   void setup;
   const spec = T.maps.get(o.scenario);
   if (!spec) throw new Error(`No map for "${o.scenario}"`);
-  return generate(spec as never, o.seed, { size: o.size as 1 | 2 | 3 | 4, mode: o.mode }).map;
+  return (yield* generating(spec as never, o.seed, { size: o.size as 1 | 2 | 3 | 4, mode: o.mode })).map;
 };
 /** A battle behind a view: faces that nobody has shown are dealt again from those that are left. */
 SECRETS.fill = (s, pick) => {

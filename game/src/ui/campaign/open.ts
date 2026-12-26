@@ -6,6 +6,7 @@ import { openKept, openRules, startCampaign, type Kept, type Start } from '../..
 import { onward, openBattle, refreshSaves, saves, session, store, trouble } from '../app.tsx';
 import { db } from '../book.ts';
 import { battle, newSeed, ready } from '../games.ts';
+import { breath as pause, slowly } from '../pace.ts';
 import { go } from '../route.ts';
 import { camp, to, word } from './parts.tsx';
 
@@ -14,6 +15,7 @@ const desk = newest<Meta, Kept>({ ready: () => !!store.peek(), save: (m, d) => s
 /** Resolves when everything is written. */
 export const kept = async (): Promise<void> => { await desk.done(); await refreshSaves(); };
 const breath = (): Promise<void> => new Promise((ok) => setTimeout(ok, 12));
+let setting = false;
 const rules = async (): Promise<void> => { await ready(); const bad = openRules(db.peek()!); if (bad.length) console.warn(bad.slice(0, 5).join(' ')); };
 
 export async function begin(w: Omit<Start, 'seed'> & { seed?: number }, deal: boolean): Promise<void> {
@@ -44,16 +46,22 @@ export async function load(m: Meta): Promise<boolean> {
 export async function openCampaign(m: Meta, inside: boolean): Promise<void> {
   if (!(await load(m))) return;
   const at = camp.peek()!.place.peek();
-  if (at === 'battle' || at === 'fought') fight(); else if (inside) to('go'); else go('campaign', m.id);
+  if (at === 'battle' || at === 'fought') await fight(); else if (inside) to('go'); else go('campaign', m.id);
 }
 /** The battle of this adventure, on the battle screen. */
-export function fight(auto = false): void {
+export async function fight(auto = false): Promise<void> {
   const c = camp.peek()!;
-  if (c.live && session.peek() !== c.live) c.leave();
-  if (battle() && battle() !== c.live) battle()!.close();
-  const b = c.fight(auto);
-  onward.value = { id: c.id, label: 'To the Aftermath', go: takeBack };
-  openBattle(b);
+  if (setting) return;
+  setting = true;
+  try {
+    if (c.live && session.peek() !== c.live) c.leave();
+    if (battle() && battle() !== c.live) battle()!.close();
+    const b = await slowly(c.fighting(auto));
+    await pause();
+    if (camp.peek() !== c) return;
+    onward.value = { id: c.id, label: 'To the Aftermath', go: takeBack };
+    openBattle(b);
+  } finally { setting = false; }
 }
 export function takeBack(): void {
   const no = camp.peek()?.finish();

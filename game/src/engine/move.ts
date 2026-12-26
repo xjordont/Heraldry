@@ -1030,6 +1030,7 @@ defOps({
       g.emit('note', { k: 'size', u: u.id, was, now: to, sq, z: u.z });
       if (Math.max(was, to) > 1) g.emit('place', { u: u.id, from, sq, z: u.z, by: rule?.own ?? -1, how: 'size', sz: to });
       wakeCheck(g, u);
+      g.fire('resized', { u: u.id, e: { n: to - was } });
       if (falls) g.push('fall', { u: u.id, sq, z, by: rule?.own ?? -1 });
     };
     if (f.step === 1) { const q = take(f); return go(Number(q[0])); }

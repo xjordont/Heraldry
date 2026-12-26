@@ -424,7 +424,7 @@ const HOOKS = Object.keys({
   attackDeclared: 1, attackRolled: 1, attackCrit: 1, attackMissed: 1, attackDamaged: 1, attackDone: 1, attackHit: 1, damaged: 1, dealtDamage: 1, lostHp: 1, healed: 1, defeats: 1, zeroBefore: 1, zeroAfter: 1, wounded: 1, died: 1, incoming: 1,
   checkRolled: 1, checkFailed: 1, checkPassed: 1, checkCrit: 1, castDeclared: 1, castDone: 1, castFailed: 1, critCast: 1, bloodPrice: 1, moveStart: 1, moveStep: 1, moveEnd: 1, enters: 1, leaves: 1, forcedEnd: 1, collided: 1, fell: 1, teleported: 1,
   condGained: 1, condEnded: 1, hiddenLost: 1, dodged: 1, blocked: 1, parried: 1, reactionUsed: 1, apSpent: 1, interacted: 1, pickedUp: 1, dropped: 1, claimed: 1, extracted: 1, itemUsed: 1, scrollRead: 1, woke: 1, summoned: 1, placed: 1,
-  attached: 1, removed: 1, resolved: 1, actionDone: 1, destroyed: 1, tally: 1, venomed: 1, aimed: 1, abilityUsed: 1, rung: 1, treasure: 1,
+  attached: 1, removed: 1, resolved: 1, actionDone: 1, destroyed: 1, tally: 1, venomed: 1, aimed: 1, abilityUsed: 1, rung: 1, treasure: 1, resized: 1,
 } satisfies Record<Hook, 1>);
 const MOMENTS = [...HOOKS, 'baseOne', 'force', 'check'];
 const WINDOWS = Object.keys({ redirect: 1, declare: 1, cast: 1, resolve: 1, leave: 1, shift: 1, left: 1, enter: 1, step: 1, stop: 1, check: 1, blood: 1, loss: 1, fall: 1, use: 1, actStart: 1, actEnd: 1 } satisfies Record<Window, 1>);

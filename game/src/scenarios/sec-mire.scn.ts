@@ -6,10 +6,10 @@ import { putAt } from '../engine/battle.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { grid, nearestPlaces, terrKeyOf, cellsOf } from '../engine/geom.ts';
+import { grid, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { cells, dist, distTo, objCells, occ, surface } from '../engine/space.ts';
+import { cells, dist, distTo, feet, objCells, occ, surface } from '../engine/space.ts';
 import { TAG, type Frame, type Op, type RuleSpec, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
 import { placesWithin, roomNear } from './arrivals.ts';
 import type { J } from './judge.ts';
@@ -152,7 +152,7 @@ const OPS: ScenarioFile['ops'] = {
     if (f.step === 0) { f.step = 1; f.v.i = u.z > surface(s, u) ? trail.length : 1; } else take(f);
     while (f.v.i < trail.length && u.at === 'in' && u.hp > 0) {
       const q = trail[f.v.i++];
-      if (cellsOf(s.map.w, q, u.sz).some((k) => l.includes(k)) && trodden(u, trail[f.v.i - 2], q, s.map.w) && !u.rules.some((r) => r.r === F('rooted'))) return run(g, u.id, `${MAZE}#on.1.do`);
+      if (feet(s, u, q).some((k) => l.includes(k)) && trodden(u, trail[f.v.i - 2], q, s.map.w) && !u.rules.some((r) => r.r === F('rooted'))) return run(g, u.id, `${MAZE}#on.1.do`);
     }
     g.pop();
   },

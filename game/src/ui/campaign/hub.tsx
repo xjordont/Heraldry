@@ -19,7 +19,7 @@ import { camp, CLIMATE, does, HeroLine, injuriesOf, Line, many, Memorial, Money,
 import { Record as HeroRecord } from './make.tsx';
 
 const NEXT: Record<Place, string> = { make: 'Create the Heroes', outfit: 'Make ready', road: 'On the road', brief: 'To the battle', battle: 'Back to the battle', fought: 'Back to the battle', home: 'The Aftermath', town: 'To Town', wait: 'See who is asked', over: 'How it ended' };
-export const forward = (): void => { const s = camp.peek()!, p = s.place.peek(); if (p === 'battle' || p === 'fought') fight(); else to('go'); };
+export const forward = (): void => { const s = camp.peek()!, p = s.place.peek(); if (p === 'battle' || p === 'fought') void fight(); else to('go'); };
 /** Rooms of the Stronghold: those that stand, with their pictures, and those that can still be built. */
 export function Rooms({ comps, n, all }: { comps: readonly string[]; /** The price of the next one. Left out when nothing more will be built. */ n?: number; all?: boolean }) {
   const own = [...new Set(comps)], rest = (db.value?.components.all ?? []).filter((x) => !own.includes(x.id));

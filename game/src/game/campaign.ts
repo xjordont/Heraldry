@@ -8,7 +8,8 @@ import { decode, encode, type Meta } from '../save/codec.ts';
 import { answered, asks, dueRolls, type Draft } from '../setup/create.ts';
 import { nameFor, type Style } from '../setup/party.ts';
 import { picker } from '../ai/random.ts';
-import { begin, newBattle, reopen, type Battle, type Saved } from './battle.ts';
+import { atOnce, type Steps } from '../engine/steps.ts';
+import { begin, newBattleSteps, reopenSteps, type Battle, type Saved } from './battle.ts';
 import { contractOf } from '../campaign/town.ts';
 import { openEngine } from './engine.ts';
 import { viewFor } from '../engine/view.ts';
@@ -190,11 +191,16 @@ export class CampaignSession {
   /* -------------------------------------------------------------- the battle */
 
   /** The battle that is due: set up now, or opened where it stood. `auto`: everybody is placed for the player. */
-  fight(auto = false): Battle {
+  fight(auto = false): Battle { return atOnce(this.fighting(auto)); }
+  /** The same in steps. */
+  *fighting(auto = false): Steps<Battle> {
     if (this.#live) return this.#live;
     const c = this.#raw.peek(), was = this.#battle.peek(), o = { db: this.#o.db, id: this.id, keep: (_: Meta, data: Saved): void => { if (this.#gone || !this.#mine(data)) return; this.#battle.value = data; this.#keep(); } };
     if (c.ask?.k !== 'battle') throw new Error('No battle is due.');
-    return (this.#live = was ? reopen(was, o) : newBattle(this.#plan(c, auto), o));
+    const b = was ? yield* reopenSteps(was, o) : yield* newBattleSteps(this.#plan(c, auto), o);
+    // Something else has happened between two steps: the battle that is on the table stays there, and one that is due no more never comes to it.
+    if (this.#live || this.#gone || this.#raw.peek() !== c) { b.close(); if (this.#live) return this.#live; throw new Error('No battle is due.'); }
+    return (this.#live = b);
   }
   /** The table as this battle will find it, as far as the party may see it: the map, and the Secondary Objectives. The campaign that a screen has does not know the seed. */
   board(auto: boolean): State | null { const c = this.#raw.peek(); return c.ask?.k === 'battle' ? viewFor(begin(this.#plan(c, auto)).state, 0) : null; }

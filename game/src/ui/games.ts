@@ -1,12 +1,13 @@
 // Starts battles, keeps them, and opens them again: the thread between the pages, src/game, and the store.
 import { effect } from '@preact/signals';
-import { newBattle, reopen, type Battle, type Saved } from '../game/battle.ts';
-import { openEngine } from '../game/engine.ts';
-import { makePlan, type Plan, type Wish } from '../game/plan.ts';
+import { newBattleSteps, reopenSteps, type Battle, type Saved } from '../game/battle.ts';
+import { openingEngine } from '../game/engine.ts';
+import { makePlanSteps, type Plan, type Wish } from '../game/plan.ts';
 import type { Meta } from '../save/codec.ts';
 import { openBattle, refreshSaves, resume, saves, session, store, trouble } from './app.tsx';
 import { db, loadBook } from './book.ts';
 import { MERCY } from '../game/rival.ts';
+import { breath, slowly } from './pace.ts';
 import { route } from './route.ts';
 import { set, settings } from './settings.ts';
 
@@ -31,30 +32,40 @@ function keep(meta: Meta, data: Saved): void {
 const BAD = { empty: 'there is nothing in this save.', damaged: 'both copies of this save are damaged.', newer: 'this save was made by a newer version of the game.' };
 /** Loads the book and the rules. Everything that plays waits for this. */
 export async function ready(): Promise<void> {
-  const d = await loadBook(), bad = openEngine(d);
+  const d = await loadBook(), bad = await slowly(openingEngine(d));
   if (bad.length) console.warn(`${bad.length} rules could not be read. ${bad.slice(0, 5).join(' ')}`);
 }
 /** Starts a battle from a whole plan, or from as much of one as is known. */
 export async function startGame(w: Wish | Plan): Promise<Battle> {
   await ready();
-  const plan = 'v' in w ? w : makePlan(db.peek()!, { seed: newSeed(), ...w });
+  const plan = 'v' in w ? w : await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), ...w }));
+  await breath();
   battle()?.close();
-  const b = newBattle(plan, { db: db.peek()!, id: `battle-${Date.now().toString(36)}`, keep });
+  const b = await slowly(newBattleSteps(plan, { db: db.peek()!, id: `battle-${Date.now().toString(36)}`, keep }));
+  await breath();
   openBattle(b);
   return b;
 }
 /** Who opens a save that is no single battle: the screens of the campaign put themselves here. `inside`: the address names its battle. */
 export const openers: Partial<Record<Meta['kind'], (m: Meta, inside: boolean) => Promise<void>>> = {};
+/** The save that is being opened, so that nothing is opened twice, and the last one asked for stays. */
+let opening: string | null = null;
 export async function openSave(m: Meta, inside = false): Promise<void> {
   const other = openers[m.kind];
   if (other) return other(m, inside);
   const now = battle();
   if (now?.id === m.id) { openBattle(now); return; }
-  await ready();
-  const got = await store.peek()!.load(m.id);
-  if ('bad' in got) { trouble.value = `${m.name}: ${BAD[got.bad]}`; return; }
-  now?.close();
-  try { openBattle(reopen(got.data, { db: db.peek()!, id: m.id, keep })); } catch (e) { trouble.value = `${m.name}: ${(e as Error).message}`; }
+  if (opening === m.id) return;
+  opening = m.id;
+  try {
+    await ready();
+    const got = await store.peek()!.load(m.id);
+    if ('bad' in got) { trouble.value = `${m.name}: ${BAD[got.bad]}`; return; }
+    now?.close();
+    const b = await slowly(reopenSteps(got.data, { db: db.peek()!, id: m.id, keep }));
+    await breath();
+    if (opening === m.id) openBattle(b); else b.close();
+  } catch (e) { trouble.value = `${m.name}: ${(e as Error).message}`; } finally { if (opening === m.id) opening = null; }
 }
 export function watchSaves(): void {
   effect(() => { if (store.value) resume.value = (m) => openSave(m); });

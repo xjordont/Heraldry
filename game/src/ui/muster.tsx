@@ -7,7 +7,7 @@ import { picker } from '../ai/random.ts';
 import { begin, layable } from '../game/battle.ts';
 import { aim, facts, hereOf, LEVEL, STYLE, type Fact } from '../game/brief.ts';
 import { secondAhead } from '../game/ways.ts';
-import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
+import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, makePlanSteps, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
 import { PLAYED, styled } from '../game/rival.ts';
 import { chosen, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../game/variants.ts';
 import { climates, T } from '../scenarios/index.ts';
@@ -28,7 +28,8 @@ import { parseText } from './pages.ts';
 import { Raised } from './raised.tsx';
 import { Duties } from './duties.tsx';
 import { Rich } from './rich.tsx';
-import { go } from './route.ts';
+import { breath, slowly } from './pace.ts';
+import { go, route } from './route.ts';
 import { set as setSettings, settings } from './settings.ts';
 
 /** The battle that is being prepared. */
@@ -41,8 +42,18 @@ function useReady(): boolean {
   return open.value;
 }
 const Opening = ({ title, arms }: { title: string; arms: number }) => <Page title={title} arms={arms}><p class="lede" role="status">{wrong.value ?? 'Opening the book.'}</p></Page>;
-function prepare(w: Wish): void {
-  try { plan.value = makePlan(db.peek()!, { seed: newSeed(), ...w }); wrong.value = null; go('muster'); } catch (e) { wrong.value = (e as Error).message; }
+let laying = false;
+async function prepare(w: Wish): Promise<void> {
+  if (laying) return;
+  laying = true;
+  const from = route.peek();
+  try {
+    const p = await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), ...w }));
+    await breath();
+    // Whoever has gone elsewhere in the meantime stays there.
+    if (route.peek() !== from) return;
+    plan.value = p; wrong.value = null; go('muster');
+  } catch (e) { wrong.value = (e as Error).message; } finally { laying = false; }
 }
 function change(c0: Change): void { try { const c = ownAgain(plan.peek()!, c0); plan.value = alter(db.peek()!, plan.peek()!, c); wrong.value = null; } catch (e) { wrong.value = (e as Error).message; } }
 /** The same battle with new dice, by way of the briefing. */
@@ -73,8 +84,8 @@ export function PlayNow() {
     <Page title="Play Now" arms={5} wide>
       <p class="lede">Choose whom you face. Everything else is ready, and you can change it before the first roll.</p>
       <div class={cx('gates', !wild && 'turned')}>
-        <Way name="Against the wilds" pic={wild ? pictureOf(wild) : 'ART-END-MONSTER-PHASE'} line={wild ? `${wild.name}. ${first(wild.flavour)}` : ''} note="Your party alone, against Monsters and the land." no={wild ? undefined : 'No adventure against the wilds is in this build yet.'} onClick={() => prepare({ from: 'play', scenario: wild!.id, mode: 'pve', variants: ['auto-setup'] })} />
-        <Way name="Against rivals" pic={duel ? pictureOf(duel) : undefined} line={duel ? `${duel.name}. ${first(duel.flavour || 'Leave with more coins than the other party.')}` : ''} note="A second party wants the same prize." onClick={() => prepare({ from: 'play', scenario: duel!.id, mode: 'pvpve', variants: ['auto-setup'] })} />
+        <Way name="Against the wilds" pic={wild ? pictureOf(wild) : 'ART-END-MONSTER-PHASE'} line={wild ? `${wild.name}. ${first(wild.flavour)}` : ''} note="Your party alone, against Monsters and the land." no={wild ? undefined : 'No adventure against the wilds is in this build yet.'} onClick={() => void prepare({ from: 'play', scenario: wild!.id, mode: 'pve', variants: ['auto-setup'] })} />
+        <Way name="Against rivals" pic={duel ? pictureOf(duel) : undefined} line={duel ? `${duel.name}. ${first(duel.flavour || 'Leave with more coins than the other party.')}` : ''} note="A second party wants the same prize." onClick={() => void prepare({ from: 'play', scenario: duel!.id, mode: 'pvpve', variants: ['auto-setup'] })} />
       </div>
       {wrong.value && <p class="said" role="alert">{wrong.value}</p>}
     </Page>
@@ -87,7 +98,7 @@ const against = signal<'pvpve' | 'pve'>('pvpve');
 export function Skirmish() {
   if (!useReady()) return <Opening title="Skirmish" arms={10} />;
   const l = can.value.filter((a) => a.climate !== 'learn' && a.modes.includes(against.value)), groups = [...new Set(l.map((a) => a.climate))];
-  const roll = (from: Adventure[]): void => prepare({ from: 'skirmish', scenario: from[picker(newSeed())(from.length)].id, mode: against.value });
+  const roll = (from: Adventure[]): void => void prepare({ from: 'skirmish', scenario: from[picker(newSeed())(from.length)].id, mode: against.value });
   return (
     <Page title="Skirmish" arms={10} wide>
       <Choices label="Against" value={against.value} options={[['pvpve', 'Against rivals'], ['pve', 'Against the wilds']]} onChange={(v) => { against.value = v; }} />
@@ -98,7 +109,7 @@ export function Skirmish() {
           <Band title={climateName(c)} right={own.length > 1 && c !== 'basic' ? <button type="button" class="band-btn" onClick={() => roll(own)}>Roll</button> : undefined} />
           {c !== 'basic' && <Picture id={artFor(`cli.${c}`)} cls="climate-art" alt="" />}
           <ul class="scenes">{own.map((a) => (
-            <li key={a.id}><button type="button" onClick={() => prepare({ from: 'skirmish', scenario: a.id, mode: against.value })}>
+            <li key={a.id}><button type="button" onClick={() => void prepare({ from: 'skirmish', scenario: a.id, mode: against.value })}>
               <Picture id={pictureOf(a)} alt="" />
               <span><b>{a.name}</b>{a.intro && <>{' '}<Tag line>Intro</Tag></>}<q>{a.flavour ? first(a.flavour, 2) : c === 'basic' ? '24 printed Heroes, a Strongbox, and three packs of Monsters who sleep until somebody comes too near.' : ''}</q><small>{a.rounds} rounds, {sizes(a)} Heroes in each party</small></span>
             </button></li>

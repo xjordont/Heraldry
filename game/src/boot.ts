@@ -1,4 +1,4 @@
-// The one script of the game. In a page it starts the interface, and anywhere else (a Web Worker, a worker thread of Node) it is the rival's own thread,
-// so that the engine and the content stand in the file once. The build keeps the two behind these imports: only the one that is asked for ever runs.
+// The first of the two scripts of the game: the rules, the content, and the rival. Where there is no page (a Web Worker, a worker thread of Node) it is the
+// rival's own thread. In a page it does nothing by itself: tools/build.ts lends its modules to the second script, src/ui/main.tsx, so that everything stands
+// in the file once, and so that neither script keeps the page waiting for long.
 if (typeof document === 'undefined') void import('./worker/main.ts');
-else void import('./ui/main.tsx');

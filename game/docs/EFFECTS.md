@@ -230,6 +230,7 @@ Most of these facts are read from the program of the effect: its author writes n
 | `abilityUsed` | who uses an ability, a tool, or an item, before its effect | `kind` = the path of the act, `e('ent') e('harmful')`, `e('what')` = `ability interact item step` (`step`: an AI Step) |
 | `treasure` | who found it; reaches the whole Active Party | `$items` and `$potions` (entries), and `amount` = coins |
 | `moveStart moveStep moveEnd enters leaves teleported` | who moves | `kind` = mode (`shift` too), `amount` = inches, `e('moved')` = squares, `e('act')` = 1 for the Move or Shift action. `moveEnd`: `e('done')` = 1 if nothing cut it short, inches of the longest `e('run')` and `e('jump')`, squares entered of `e('difficult')` and `e('cover')`, and `$left`, the last square that they left |
+| `resized` | who changed Size | `amount` = steps up or down. Growing may bring them beside something |
 | `forcedEnd collided fell` | who was moved | `amount` = inches, `e('how')` = `push pull slide`, `e('dir')`, `e('ent')` (`'act.push'`: the action). `passed(adj)` works in `forcedEnd`. `collided`: `tgt` = whom they struck. `fell`: `e('moved')` |
 | `condGained condEnded hiddenLost` | who | `cname`, and for `condGained` `by e('ent') e('what')`, and `e('how')` = `push pull slide` if the same Source moved them before, `fall`, or `''` |
 | `apSpent reactionUsed interacted pickedUp dropped claimed extracted` | who | `apSpent`: `amount`, and `e('kind')` as in `spentOn` |

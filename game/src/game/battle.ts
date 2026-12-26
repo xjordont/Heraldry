@@ -1,8 +1,10 @@
 // A battle from its first roll to its report: made from a plan, kept after every decision, opened again, and checked by playing it a
 // second time from the seed and the decisions.
 import { advice, bindAdvice } from '../engine/advice.ts';
-import { engine } from '../engine/index.ts';
+import { engine, newGameSteps } from '../engine/index.ts';
+import { atOnce, type Steps } from '../engine/steps.ts';
 import type { Batch, Query } from '../ui/session.ts';
+import type { BattleSetup } from '../engine/api.ts';
 import type { Ask, State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
 import { remaining } from '../scenarios/ground.ts';
@@ -12,7 +14,7 @@ import { decode, encode, type Meta } from '../save/codec.ts';
 import { learned, localSession, type LocalSession, type Move } from '../ui/local.ts';
 import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
-import { openEngine } from './engine.ts';
+import { openingEngine } from './engine.ts';
 import { plenty } from '../ui/log.ts';
 import { exits, keeps, range, risky, zones } from './ground.ts';
 import { askMoves, askPath } from '../engine/legal.ts';
@@ -36,7 +38,9 @@ export interface BattleOptions {
 }
 
 /** The start of a battle, before anybody has answered. */
-export const begin = (plan: Plan): StepResult => engine.newGame(optionsOf(plan), plan.camp?.setup ?? { parties: plan.parties.map((p, i) => ({ side: i as 0 | 1, name: p.name, heroes: p.heroes, leader: p.leader })) });
+const table = (plan: Plan): BattleSetup => plan.camp?.setup ?? { parties: plan.parties.map((p, i) => ({ side: i as 0 | 1, name: p.name, heroes: p.heroes, leader: p.leader })) };
+export const begin = (plan: Plan): StepResult => engine.newGame(optionsOf(plan), table(plan));
+const beginning = (plan: Plan): Steps<StepResult> => newGameSteps(optionsOf(plan), table(plan));
 /** What the parties lay in turn on this map when they lay the terrain by hand (11107): one line for each piece, in order. */
 export function layable(plan: Plan): string[] { const s = begin({ ...plan, mode: 'pvpve', variants: plan.variants.filter((v) => v !== HAND) }).state, def = SCN.scenarios.get(plan.scenario); return def ? remaining(s, def).map((x) => x.what) : []; }
 const turn = (s: State, m: Move): StepResult => ('give' in m ? concede(s, m.give) : engine.step(s, m));
@@ -55,18 +59,21 @@ function bound(now: () => State): Partial<Query> {
 }
 type Past = { s: State; n: number }[];
 /** Everything the player has seen so far, step by step: what the log is written from when a battle is opened again. */
-export function retold(plan: Plan, moves: readonly Move[], past: Past = []): Batch[] {
+export const retold = (plan: Plan, moves: readonly Move[], past: Past = []): Batch[] => atOnce(retelling(plan, moves, past));
+function* retelling(plan: Plan, moves: readonly Move[], past: Past): Steps<Batch[]> {
   const out: Batch[] = [];
-  let r = begin(plan);
+  let r = yield* beginning(plan);
   const see = (): void => { out.push({ evs: engine.filterEvents(r.events, 0), view: r.state }); };
   see();
-  moves.forEach((m, n) => {
+  for (const [n, m] of moves.entries()) {
+    yield;
     const s = r.state, mine = !('give' in m) && s.ask?.side === 0;
     r = turn(s, m); see();
     // As in the session itself: a decision can be taken back until something is learned, or somebody else decides.
     const own = mine && !(m as { auto?: 1 }).auto;
     if (!mine || learned(out[out.length - 1].evs)) past.length = 0; else if (own) past.push({ s, n });
-  });
+  }
+  yield;
   return out;
 }
 /** Does the seed, with the same decisions, lead to the same battle? Null when it does, otherwise what differs. */
@@ -107,13 +114,17 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   // Not a spread: the state and the ways out are read when they are asked for.
   return Object.defineProperties(x, { plan: { value: plan }, history: { value: history }, saved: { value: saved }, close: { value: () => rival.close?.() } }) as Battle;
 }
-export function newBattle(plan: Plan, o: BattleOptions): Battle {
-  openEngine(o.db);
-  return open(o, plan, begin(plan), { moves: [], deeds: [] });
+export const newBattle = (plan: Plan, o: BattleOptions): Battle => atOnce(newBattleSteps(plan, o));
+export function* newBattleSteps(plan: Plan, o: BattleOptions): Steps<Battle> {
+  yield* openingEngine(o.db);
+  const first = yield* beginning(plan);
+  yield;
+  return open(o, plan, first, { moves: [], deeds: [] });
 }
 /** Opens a kept battle where it stood. */
-export function reopen(data: unknown, o: BattleOptions): Battle {
-  openEngine(o.db);
+export const reopen = (data: unknown, o: BattleOptions): Battle => atOnce(reopenSteps(data, o));
+export function* reopenSteps(data: unknown, o: BattleOptions): Steps<Battle> {
+  yield* openingEngine(o.db);
   const x = data as Saved;
   if (x?.v !== 1 || !x.plan || !x.state) throw new Error('This save holds no battle that this version can open.');
   if (!SCN.scenarios.has(x.plan.scenario)) throw new Error('The scenario of this battle is not in this build.');
@@ -121,6 +132,7 @@ export function reopen(data: unknown, o: BattleOptions): Battle {
   const state = decode<State>(encode(x.state));
   let history: Batch[] = [], past: Past = [];
   // The log is told again from the seed. If the rules have changed since, the battle goes on, and its log starts here.
-  try { history = retold(x.plan, x.moves, past); if (encode(history[history.length - 1].view) !== encode(state)) past = []; } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
+  try { history = yield* retelling(x.plan, x.moves, past); if (encode(history[history.length - 1].view) !== encode(state)) past = []; } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
+  yield;
   return open(o, x.plan, { state, events: [], next: state.ask }, x, history, past);
 }

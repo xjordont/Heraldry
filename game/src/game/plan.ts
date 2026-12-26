@@ -1,5 +1,6 @@
 // What a battle is made from: everything that is chosen, dealt, or rolled before the engine starts. A plan is plain data, so the same plan
 // and the same decisions always give the same battle. `makePlan` fills in whatever the player leaves open.
+import { atOnce, type Steps } from '../engine/steps.ts';
 import { picker, type Pick } from '../ai/random.ts';
 import type { Db } from '../data/load.ts';
 import type { BattleSetup, HeroRecord } from '../engine/api.ts';
@@ -117,7 +118,9 @@ export function styleFor(db: Db, l: readonly HeroRecord[], pick: Pick): Style {
   return STYLES.find((x) => (r -= w[x]) < 0) ?? 'coinhounds';
 }
 /** Fills in everything that a wish leaves open. Call openEngine first. Throws, in plain words, when the wish cannot be played. */
-export function makePlan(db: Db, w: Wish = {}): Plan {
+export const makePlan = (db: Db, w: Wish = {}): Plan => atOnce(makePlanSteps(db, w));
+/** The same in steps, one for each party. */
+export function* makePlanSteps(db: Db, w: Wish = {}): Steps<Plan> {
   const seed = (w.seed ?? 1) >>> 0, pick = picker(seed ^ 0x9e3779b9), all = adventures(db), from = w.from ?? 'skirmish';
   for (let i = 0; i < 4; i++) pick(2); // The first numbers of near seeds are alike.
   const open = all.filter((a) => (!w.mode || a.modes.includes(w.mode)) && (w.size === undefined || (w.size >= a.sizes[0] && w.size <= a.sizes[1])) && a.climate !== 'learn');
@@ -129,6 +132,7 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
   const parties: PartyPlan[] = [], used: string[] = [];
   let style = w.rival?.style;
   for (const side of (mode === 'pvpve' ? [0, 1] : [0]) as Side[]) {
+    if (parties.length) yield;
     const p = w.parties?.[side];
     const wish = p ?? {}, name = wish.name ?? (profile === 'learn' ? LEARN[side].name : partyName(side as 0 | 1, pick, parties[0]?.name));
     if ('heroes' in wish) { parties.push({ ...wish, name }); used.push(...wish.heroes.map((h) => h.id)); continue; }
@@ -140,6 +144,7 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
     const made = quickParty(db, pick, { size, lvl: level, id: side ? 'rival.' : 'own.', ...(own ? { style: own } : {}), not: parties.flatMap((x) => x.heroes.map((h) => h.name)) });
     parties.push({ name, heroes: made.heroes, leader: made.leader });
   }
+  yield;
   const bad = parties.find((p) => p.heroes.length !== size);
   if (bad) throw new Error(`${bad.name}: this battle takes ${size} Heroes, and the party has ${bad.heroes.length}.`);
   return {

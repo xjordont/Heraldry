@@ -114,7 +114,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     if (dead) return; const box = own ? el : host, w = Math.max(1, Math.round(box.clientWidth)), h = Math.max(1, Math.round(box.clientHeight)); if (w < 2 || h < 2) return;
     const d = density(w, h, win.devicePixelRatio), cw = Math.max(1, Math.floor(w * d)), ch = Math.max(1, Math.floor(h * d)); checkSize(cw, ch);
     const whole = !state || (!firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02); if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; } if (!own) { el.style.width = `${w}px`; el.style.height = `${h}px`; }
-    if (cam.d !== d) { sprites.clear(); pats.clear(); plates?.clear(); tiles?.clear(); } const size = (): void => { cam.vw = w; cam.vh = h; cam.d = d; }; if (state && !whole && w === cam.vw) steady(size); else { size(); if (state) cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : cam); } if (state) rest(); draw();
+    if (cam.d !== d) { sprites.clear(); pats.clear(); plates?.clear(); tiles?.clear(); } const size = (): void => { cam.vw = w; cam.vh = h; cam.d = d; }; if (state && !whole && w === cam.vw) steady(size); else { size(); if (state) cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : cam); } if (state) rest(); if (drawn) draw(); else wake();
   }
 
   /* ------------------------------------------------------------ playing */
@@ -171,7 +171,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   /** Device pixel of the board's top left corner, negated. */
   function origin(S: number): Pt { const [mx, my] = cam.mid; return [Math.round(cam.x * S - mx * cam.d), Math.round(cam.y * S - my * cam.d)]; }
 
+  /** A canvas that shows something is drawn again at once when its size changes, or it would blink. The first picture waits for its frame. */
+  let drawn = false;
   function draw(): boolean {
+    drawn = true;
     dirty = false; const t0 = now(), d = cam.d, W = el.width, H = el.height, done = (more: boolean): boolean => { times.push(now() - t0); if (times.length > 240) times.shift(); frames++; return more; };
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (!state || !tiles || !plates) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); return done(false); }
     const S = cam.px * d; if (!run && !moving && !held && !glide && !tween) sideways(Math.max(1, Math.round(S)), d, W); if (moving && (S / k > 1.7 || S / k < 0.6)) retile(Math.max(1, Math.round(S)));

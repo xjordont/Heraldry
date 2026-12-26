@@ -1002,7 +1002,7 @@ export type Hook =
   /** Damage is about to be suffered: `amount` is what is left of it after AV, reductions, and Resistance, and is above 0. `self` is who would suffer it. The op `mitigate` answers it. */
   | 'incoming'
   | 'checkRolled' | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
-  | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
+  | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported' | 'resized'
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
   | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
   | 'attached' | 'removed'

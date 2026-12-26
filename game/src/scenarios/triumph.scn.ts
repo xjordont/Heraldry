@@ -20,7 +20,7 @@ import { SETUP } from '../engine/start.ts';
 import { TAG, type Json, type MapData, type Obj, type RuleSpec, type SizeCode, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { heal } from '../engine/unit.ts';
 import { sees } from '../monsters/sight.ts';
-import { generate } from '../setup/mapgen.ts';
+import { generating } from '../setup/mapgen.ts';
 import { flood, standMap } from '../setup/terrain.ts';
 import { layGroup, reinforce } from './arrivals.ts';
 import { T } from './data.ts';
@@ -96,12 +96,12 @@ export function ground(m: MapData, sz: SizeCode): MapData {
   for (const e of EDGES) m.zones[ZONE[e]] = strip(w, e).filter((q) => f[q]);
   return m;
 }
-const plainMap = SETUP.map;
-SETUP.map = (o, setup) => {
-  if (!o.scenario.startsWith('tobj.')) return plainMap(o, setup);
+const plainMap = SETUP.mapping;
+SETUP.mapping = function* (o, setup) {
+  if (!o.scenario.startsWith('tobj.')) return yield* plainMap(o, setup);
   const id = variant(o, 'ground'), spec = T.maps.get(id);
   if (!spec) throw new Error(`No map for "${id}"`);
-  return ground(generate(spec as never, o.seed, { size: o.size as 1 | 2 | 3 | 4, mode: o.mode }).map, D.profile(variant(o, 'boss')).sz);
+  return ground((yield* generating(spec as never, o.seed, { size: o.size as 1 | 2 | 3 | 4, mode: o.mode })).map, D.profile(variant(o, 'boss')).sz);
 };
 
 /* ------------------------------------------------------------ the Monsters */

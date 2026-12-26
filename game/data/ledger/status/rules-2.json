@@ -166,7 +166,7 @@
   },
   {
     "id": "rule.2-9",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.2-9 (830): a feature has one type and any number of tags, and each works",
       "rule.2-9 (832): in play, an assignment changes only while a rule changes it",
@@ -176,9 +176,12 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-9 (836): and so does one that is pushed into them, or teleported there",
       "tests/golden/audit-rules-2.test.ts#rule.2-9 (836): and one that falls onto them",
       "tests/golden/audit-rules-2.test.ts#rule.2-9 (836, 905, 1791): a Large Hero whom the first of two hazards Knocks Out has entered the second as well",
-      "tests/unit/close-fix-3.test.ts#close-fix-3, 836 and R-342"
+      "tests/unit/close-fix-3.test.ts#close-fix-3, 836 and R-342",
+      "tests/unit/audit-finish-2.test.ts#rule.2-9"
     ],
     "implementedBy": "engine lead",
+    "auditedBy": "finish-audit",
+    "auditedHash": "cf0fbb66433533e8",
     "ruling": "Tabletop Mode (834) is not used. The generator identifies features before play (832), and a feature covers whole squares.",
     "note": "Audit, minor: 836. Fixed: a fall resolves every hazard that it lands on. Audit, minor: 836 with 905 and 1791. Fixed by the auditor: a Large Hero whom the first of two hazards Knocks Out in one step of a Move suffers the second too (move() of move.ts). Corrected (close-fix-3): whoever hovers, Large, with one half beyond an edge touches only what is under the half that the ground holds (836)."
   },
@@ -237,7 +240,7 @@
   },
   {
     "id": "rule.2-9-4",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.2-9-4 (905): whoever enters it suffers its hazard, and AV does not stop fire",
       "rule.2-9-4 (905): one feature is resolved once in a Move, however many of its squares are crossed",
@@ -258,15 +261,18 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905): walking out of the flames sets nothing off, and a second movement inside them does",
       "tests/scenario/consistency-b3.test.ts#b3 rule.2-9-4",
       "tests/scenario/audit-consistency-c3.test.ts#c3 rule.2-9-4",
-      "tests/unit/close-fix-3.test.ts#836, 905"
+      "tests/unit/close-fix-3.test.ts#836, 905",
+      "tests/unit/audit-finish-2.test.ts#rule.2-9-4"
     ],
     "implementedBy": "engine lead",
+    "auditedBy": "finish-audit",
+    "auditedHash": "030d19d5c50c61b5",
     "ruling": "Movement that starts and ends inside one feature ends in it (905), so it is resolved again, once.",
     "note": "Corrected (consistency-b3): whoever is pushed through the air above a Dangerous feature does not suffer it (836, 905). Corrected (close-fix-3): a Large combatant carried by forced movement over a drop with one half does not suffer a hazard below that half (836, 905)."
   },
   {
     "id": "rule.2-9-5",
-    "status": "tested",
+    "status": "audited",
     "tests": ["tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)", 
       "rule.2-9-5 (913): the first time in an activation takes one DEX Check, and later squares and Moves take none",
       "rule.2-9-5 (913): the next activation takes a new one",
@@ -298,6 +304,8 @@
       "tests/unit/close-fix-3.test.ts#836, 915"
     ],
     "implementedBy": "engine lead",
+    "auditedBy": "finish-audit",
+    "auditedHash": "d1ab676d019d2537",
     "ruling": "\"Any legal Slide\" (915) is a Slide of at least one square. A Climb that fails is vertical, so only steps before it in the same Move give a direction (915, 1395). A combatant who is Prone already and fails the Check stops, and does not slide (915).",
     "note": "Corrected (placed-d3): the example of a failed Jump now slides from a takeoff on ice, because a failed Jump from dry ground stops before Slippery Terrain (1405, R-331). Audit, minor: 913 and 915. Fixed: one Check in each activation, whoever's it is, and a mover knocked Prone in the middle of a Move slides the way they were going. Audit, major: 915. Fixed by the auditor: after a failed Climb there is no horizontal direction, a failed Jump slides the way of the Jump, and a fall or a hazard that Knocks somebody Out during a push slides them the way of the push (move() of move.ts, and heading() of unit.ts). Audited (placed-e3): the takeoff on ice, the way of the Slide, and wet stone were played out. Corrected (close-fix-3): ice below a half that is beyond an edge makes nobody slide who becomes Prone (836, 915)."
   },

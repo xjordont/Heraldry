@@ -89,7 +89,7 @@ export function Brief({ c }: { c: Campaign }) {
         </div></div>
         <Word />
       </Page>
-      <footer class="page-foot"><Btn onClick={() => to('roster')}>Roster</Btn><Btn kind="main" onClick={() => fight(placing.value === 'auto')}>Begin</Btn></footer>
+      <footer class="page-foot"><Btn onClick={() => to('roster')}>Roster</Btn><Btn kind="main" onClick={() => void fight(placing.value === 'auto')}>Begin</Btn></footer>
     </div>
   );
 }

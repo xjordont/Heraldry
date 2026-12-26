@@ -303,7 +303,7 @@ export class Log {
       case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `${does(named, 'is', 'are')} placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
       case 'forced': if (e.path?.length) this.#say(e, `${U} is ${({ push: 'pushed', pull: 'pulled', slide: 'moved' } as Record<string, string>)[e.k] ?? 'moved'} ${e.path.length}" to ${at(e.sq)}.`); return;
       case 'collision': this.#say(e, `${U} hits ${typeof e.with === 'number' && e.with >= 0 ? nm(e.with) : 'something solid'}: a **Collision**.`); return;
-      case 'fall': this.#say(e, `${U} falls ${e.n}".`); return;
+      case 'fall': this.#say(e, `${U} falls ${Number(e.from) - Number(e.to)}".`); return;
       case 'attack': {
         const t = uids(e.tg).map(nm), natural = !/^(wpn|itm|gear|shd)\./.test(e.ent ?? ''), what = `${natural ? '' : 'the '}**${e.name}**`;
         this.#rolls = [];

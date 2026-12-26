@@ -1,8 +1,8 @@
 // Builds dist/heraldry.html: one file, no network, no other assets.
-import { build, type BuildOptions } from 'esbuild';
+import { build, type BuildOptions, type Plugin } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
 
@@ -30,18 +30,37 @@ const common: BuildOptions = {
   define: { 'process.env.NODE_ENV': '"production"' },
 };
 
-async function bundle(entry: string): Promise<string> {
-  const r = await build({ ...common, write: false, entryPoints: [join(root, entry)] });
-  return r.outputFiles![0].text;
-}
+/** The modules of the first script that the second one uses, by their paths. */
+const lent = new Set<string>();
+/** Every file that the rival's thread needs. They stand in the first script, and the second borrows them from there. */
+const first = new Set(Object.keys((await build({ ...common, write: false, metafile: true, absWorkingDir: root, entryPoints: ['src/boot.ts'] })).metafile.inputs));
+const borrow: Plugin = {
+  name: 'borrow',
+  setup(b) {
+    b.onResolve({ filter: /^\./ }, async (a) => {
+      if (a.pluginData === borrow) return undefined;
+      const r = await b.resolve(a.path, { kind: a.kind, importer: a.importer, resolveDir: a.resolveDir, pluginData: borrow }), key = relative(root, r.path).replaceAll('\\', '/');
+      if (r.errors.length || !first.has(key)) return r;
+      lent.add(key);
+      return { path: key, namespace: 'lent' };
+    });
+    b.onLoad({ filter: /./, namespace: 'lent' }, (a) => ({ contents: `module.exports = globalThis.hsLent[${JSON.stringify(a.path)}]();`, loader: 'js' }));
+  },
+};
+const text = async (o: BuildOptions): Promise<string> => (await build({ ...common, write: false, absWorkingDir: root, ...o })).outputFiles![0].text;
 const safeScript = (s: string): string => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const read = (p: string): string => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '');
 
-// One script for the page and for the rival's worker, packed like the rules data. The small script below unpacks it and runs it as #hs-run, and
-// src/worker/client.ts starts the worker from the text of #hs-run.
-const main = await bundle('src/boot.ts');
-const code = gzipSync(safeScript(main), { level: 9 }).toString('base64');
-const START = `(async()=>{try{const b=Uint8Array.from(atob(document.getElementById('hs-code').textContent),c=>c.charCodeAt(0));const t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();const s=document.createElement('script');s.id='hs-run';s.textContent=t;document.body.append(s)}catch(e){console.error(e);document.getElementById('app').append('This browser is too old for the game. It needs Safari 17.4, or a current Chrome, Edge, or Firefox.')}})()`;
+// Two scripts, packed like the rules data in one payload. The small script below unpacks them, and runs them as #hs-run and #hs-page with a breath in between,
+// because a browser reads and starts a script in one go. src/worker/client.ts starts the rival's worker from the text of #hs-run.
+const page = await text({ entryPoints: ['src/ui/main.tsx'], plugins: [borrow] });
+const run1 = await text({ stdin: { contents: `import './src/boot.ts';\nif (typeof document !== 'undefined') globalThis.hsLent = {${[...lent].sort().map((k) => `${JSON.stringify(k)}: () => require(${JSON.stringify(`./${k}`)})`).join(', ')}};`, resolveDir: root, loader: 'js' } });
+/** What the first script gets ready before the second one runs, one after the other. */
+const WARM = ['src/engine/index.ts', 'src/gen/content.ts'];
+for (const k of WARM) if (!lent.has(k)) throw new Error(`Nothing on the page uses ${k}.`);
+const main = `${safeScript(run1)}\0${safeScript(page)}`;
+const code = gzipSync(main, { level: 9 }).toString('base64');
+const START = `(async()=>{try{const wait=()=>new Promise(f=>setTimeout(f)),a=atob(document.getElementById('hs-code').textContent),b=new Uint8Array(a.length);for(let i=0;i<b.length;i++)b[i]=a.charCodeAt(i);const t=(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()).split('\\0'),run=(id,x)=>{const s=document.createElement('script');s.id=id;s.textContent=x;document.body.append(s)};await wait();run('hs-run',t[0]);for(const k of ${JSON.stringify(WARM)}){await wait();hsLent[k]()}await wait();run('hs-page',t[1])}catch(e){console.error(e);document.getElementById('app').append('This browser is too old for the game. It needs Safari 17.4, or a current Chrome, Edge, or Firefox.')}})()`;
 const css = read('src/ui/style.css') + read('.cache/fonts.css');
 const payloads: string[] = [];
 const sizes: Record<string, number> = { code: code.length, unpacked: main.length, css: css.length };

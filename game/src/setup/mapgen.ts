@@ -1,6 +1,7 @@
 // The map generator: seeded layouts on whole squares for all 38 boards, checked against every printed distance.
 // Each layout is drawn as the book draws it, varied by the seed, turned or mirrored, and measured again in Grid Mode.
 // Own integer generator, no Math.random, no floating point in results: the same specification and seed give the same map.
+import { atOnce, type Steps } from '../engine/steps.ts';
 import { T_BLOCKING, T_COVER, T_IMPASSABLE, T_OPEN, TAG } from '../engine/types.ts';
 import type { Climate, Feature, MapData, Mode, Sq } from '../engine/types.ts';
 import type { MapSpec } from '../data/gen.ts';
@@ -1660,7 +1661,9 @@ function campPin(spec: MapSpec, camp: NonNullable<Choices['camp']>, t: Turn, r: 
 }
 
 /** A legal, varied board for a scenario. Same specification, seed, and options: same map, byte for byte. */
-export function generate(spec: MapSpec, seed: number, opts: GenOpts = {}): Generated {
+export const generate = (spec: MapSpec, seed: number, opts: GenOpts = {}): Generated => atOnce(generating(spec, seed, opts));
+/** The same in steps, one for each try. */
+export function* generating(spec: MapSpec, seed: number, opts: GenOpts = {}): Steps<Generated> {
   const def = LAYOUTS[spec.id]; const r = new Rnd(seed | 0, spec.id); const dropped: Record<string, number> = {}; const { choose } = opts;
   const report: MapReport = { id: spec.id, seed, attempts: 0, passed: 0, fallback: false, turn: 'none', checks: spec.constraints.length, failed: [], dropped, sight: 0, routes: 0, bias: 0, extra: [], tight: [] };
   const drop = (why: string): void => { dropped[why] = (dropped[why] ?? 0) + 1; };
@@ -1671,7 +1674,7 @@ export function generate(spec: MapSpec, seed: number, opts: GenOpts = {}): Gener
   // Boards that only a requested footprint cannot cross are kept in case no better one turns up. No try looks for room that a board never has.
   const extra = (opts.forFootprints ?? []).filter((n) => n > 1 && !(def?.foot ?? [2]).includes(n)); const wanted = extra.filter((n) => n < (def?.snug ?? 9));
   if (def && opts.layout !== 'printed') for (; report.attempts < (wanted.length && best ? PATIENCE : BUDGET) && (report.passed < KEEPERS || (report.passed < 2 * KEEPERS && best!.v > 30));) {
-    report.attempts++;
+    if (report.attempts++) yield;
     let got: { pieces: Piece[]; extra: string[] }; let t = fit[0];
     try { if (camp === undefined) got = lay(spec, r); else { t = fit[r.below(fit.length)]; got = lay(spec, r, undefined, { camp: campPin(spec, camp, t, r) }); } } catch (e) { if (!isFail(e)) throw e; drop(e.message); continue; }
     if (camp === undefined) t = ts[r.below(ts.length)];

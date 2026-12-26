@@ -103,7 +103,8 @@ export function secondLine(db: Db, s: State, id: string, at: Here): string {
   if (!x) return '';
   const say = (b: Block | undefined): string => { const t = b && plain(settled(b.text, s, at)).replace(/ \([^()]*\bHP \d+ \|[^()]*\)/g, ''), n = b && /\[.*\]/.exec(b.label)?.[0]; return t ? `${n ? `Interact ${n}: ` : ''}${t}` : ''; }, first = (...l: string[]): Block | undefined => { for (const k of l) { const b = x.blocks.find((y) => y.label.startsWith(k)); if (b) return b; } return undefined; };
   const act = first('Interact', 'Trigger', 'Special Rules'), pay = first('Reward', 'Success'), one = (t: string, n: number): string => { let out = ''; for (const y of t.split(/(?<=[.!?]) (?=[A-Z])/)) { if (out && out.length + y.length > n) return out; out += (out ? ' ' : '') + y; } return out; };
-  const key = KEY[id];
+  // 11378: once the Vultures have descended, less is left.
+  const key = id === 'sec.ashlands.vultures-prize' && s.scen.ashVultures ? 'The Vultures have descended: the Healing Potion is gone. The Hero who reaches the Fallen Adventurer first still finds **1 \u00d7 (2 + (4 \u00d7 APL)) Coins**.' : KEY[id];
   return [lies(s, id), ...(key ? [say({ label: '', text: key })] : [one(say(act), 85), pay === act ? '' : one(say(pay), 95)]), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.', beware(s, id)].filter(Boolean).join(' ');
 }
 /** All of it, for the terms: each step under its own name, with the Coins worked out. */

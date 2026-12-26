@@ -5,8 +5,8 @@
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { cells, dist, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
-import { canPlace, nearestPlaces, cellsOf } from '../engine/geom.ts';
+import { cells, dist, feet, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
+import { canPlace, nearestPlaces } from '../engine/geom.ts';
 import { spawn } from '../engine/summon.ts';
 import { D } from '../engine/data.ts';
 import { lasting } from '../engine/setup.ts';
@@ -130,7 +130,7 @@ const OPS: ScenarioFile['ops'] = {
     if (f.step === 0) {
       const l = new Set(z ? zoneCells(s, z) : []);
       f.step = 1;
-      f.v.n = u.z > surface(s, u) ? 0 : ((c.e?.trail ?? []) as number[]).slice(1).filter((q) => cellsOf(s.map.w, q, u.sz).some((k) => l.has(k))).length;
+      f.v.n = u.z > surface(s, u) ? 0 : ((c.e?.trail ?? []) as number[]).slice(1).filter((q) => feet(s, u, q).some((k) => l.has(k))).length;
     } else take(f);
     if (!f.v.n || u.at !== 'in' || u.hp <= 0 || u.rules.some((r) => r.r === 'fx.sec-greenmark.brambled')) return g.pop();
     f.v.n--;

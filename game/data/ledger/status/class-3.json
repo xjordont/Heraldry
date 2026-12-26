@@ -226,14 +226,17 @@
   },
   {
     "id": "tal.ranger.hazard-setter",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.ranger.hazard-setter (2922): the first enemy within 1\" of the marker takes 1d10 + SPI piercing damage and is Immobilized, and the marker goes",
       "tal.ranger.hazard-setter (2922): an ally walks past it, and only one marker at a time",
-      "tal.ranger.hazard-setter (2922): an enemy moved within 1\" of the marker springs it too"
+      "tal.ranger.hazard-setter (2922): an enemy moved within 1\" of the marker springs it too",
+      "tests/unit/audit-finish-2.test.ts#tal.ranger.hazard-setter"
     ],
     "implementedBy": "class-3 author",
-    "note": "Second audit: a step from one space within reach of the marker to another counts too, as for the Caltrops of 4640."
+    "note": "Second audit: a step from one space within reach of the marker to another counts too, as for the Caltrops of 4640.",
+    "auditedBy": "finish-audit",
+    "auditedHash": "2470ce556ccc22e6"
   },
   {
     "id": "tal.ranger.twin-hunt",

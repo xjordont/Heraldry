@@ -161,7 +161,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
         when = Math.max(t, land) + (ev.t === 'forced' ? 60 : 0); if (!me) break;
         if (ev.t === 'collision') { say(u, 'Collision', when, true); sound('hit', when); high = Math.max(high, when + 200); break; }
         const path = ev.t === 'fall' ? [ev.sq ?? me.sq] : list(ev.path).length ? list(ev.path).filter((s) => s !== me.sq) : ev.sq !== undefined && ev.sq !== me.sq ? [ev.sq as Sq] : [], z1 = ev.t === 'fall' ? Number(ev.to ?? 0) : ev.z ?? me.z, end = when + (calm ? 60 : ev.t === 'fall' ? 260 : Math.min(420, 70 * path.length));
-        if (ev.t === 'fall') { say(u, `Falls ${ev.n ?? Math.abs(me.z - z1)}"`, when, true); sound('hit', end); }
+        if (ev.t === 'fall') { say(u, `Falls ${Math.abs(Number(ev.from ?? me.z) - z1)}"`, when, true); sound('hit', end); }
         if (path.length) { if (!calm) add({ k: 'move', u, way: [mid(me.sq, me.n), ...path.map((s) => mid(s, me.n))], z: [me.z, z1], how: ev.t === 'fall' ? 'fall' : 'slide', t0: when, t1: end }); place(u, path[path.length - 1], z1, end); sound('slide', when); } busy.set(u, end); t = Math.max(t, end); land = Math.max(land, end); high = Math.max(high, end); break;
       }
       case 'teleport': case 'place': {

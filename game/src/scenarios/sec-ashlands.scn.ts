@@ -7,12 +7,12 @@ import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import '../engine/hp.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { cellsOf, distHalf, level } from '../engine/geom.ts';
+import { distHalf, level } from '../engine/geom.ts';
 import { mayContest } from '../engine/object.ts';
 import { human } from '../engine/unit.ts';
 import { moved, sum, touch } from '../engine/query.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
-import { besideObj, cells, G2, objCells, surface } from '../engine/space.ts';
+import { besideObj, cells, feet, G2, objCells, surface } from '../engine/space.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { lasting } from '../engine/setup.ts';
 import type { Frame, Obj, Op, RuleSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
@@ -107,7 +107,7 @@ const OPS: ScenarioFile['ops'] = {
   /** 11337: the plate under whoever has moved, or one that forced movement has carried them across (1359, R-327). One use. Its square is $at. */
   'ash.plate'(g, f) {
     const s = g.s, u = me(g, f), e = c_(f).e, way = e?.kind === 'forced' && Array.isArray(e.trail) ? (e.trail as Sq[]).slice(1) : [u.sq];
-    const under = way.flatMap((q) => cellsOf(s.map.w, q, u.sz));
+    const under = way.flatMap((q) => feet(s, u, q));
     // Whoever is in the air touches nothing.
     const o = u.z > surface(s, u) ? undefined : s.objs.find((x) => x.kind === 'plate' && !x.gone && under.includes(x.sq));
     if (!o) return g.pop({ names: { at: -1 } });

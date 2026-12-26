@@ -26,17 +26,21 @@ import './summon.ts';
 import './words.ts';
 import '../monsters/index.ts';
 import { SETUP, begin } from './start.ts';
+import { atOnce, type Steps } from './steps.ts';
 import { loadScenarios } from '../scenarios/index.ts';
 import type { Decision, EffectFile, Ev, GameOptions, State, StepResult } from './types.ts';
 
 export interface Batches { effects?: [string, unknown][]; customs?: [string, unknown][]; scenarios?: [string, unknown][] }
 export let DATA: Adapted;
 /** Loads the data and every batch of effects. Returns what could not be read: an empty list in a finished game. */
-export function init(raw: Raw, b: Batches = {}): string[] {
+export const init = (raw: Raw, b: Batches = {}): string[] => atOnce(opening(raw, b));
+/** The same in steps. Nothing may ask the engine before the last of them. */
+export function* opening(raw: Raw, b: Batches = {}): Steps<string[]> {
   DATA = adapt(raw);
   // A Hireling or companion reloads its own weapon only if its profile lists Reload (1291).
   for (const f of ['hirelings', 'companions']) for (const h of (raw[f] ?? []) as { id: string; abilities?: { name: string }[] }[]) if (h.abilities?.some((a) => a.name === 'Reload')) { const n = DATA.attacks.get(`${h.id}.attack`); if (n?.range) n.reload = true; }
   setDb(DATA.db);
+  yield;
   const c = new Content();
   setContent(c);
   c.names = DATA.names;
@@ -44,6 +48,7 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   WORDS['.tag'] = [new Set(['living', 'object', ...[...DATA.actors.values()].flatMap((p) => p.tags)])];
   const scn = loadScenarios(raw, b.scenarios ?? []);
   c.problems.push(...scn.problems);
+  yield;
   const customs = [...(b.customs ?? []), ...scn.customs].map(([f, x]) => [f, x as CustomFile] as const);
   // Every batch shares one list of names, and the last of two would silently speak for both.
   const said = new Set<string>();
@@ -57,7 +62,8 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   for (const p in CORE_PROGS) c.addProg(p, 'rule.8-2', CORE_PROGS[p]);
   c.load(CORE);
   c.load(DATA.params);
-  for (const [, x] of [...(b.effects ?? []), ...scn.effects]) c.load(x as EffectFile);
+  for (const [, x] of [...(b.effects ?? []), ...scn.effects]) { yield; c.load(x as EffectFile); }
+  yield;
   // Every poison is applied in the same way: 1 AP, and one weapon in the hands (7.14.1).
   for (const id of c.names.keys()) if (id.startsWith('psn.') && c.rules.has(id) && !c.uses.has(id)) c.uses.set(id, c.addAct(`${id}#use`, id, { id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'item', if: "n('held') == 1", label: 'Choose the weapon to coat' }], do: [{ op: 'custom', fn: 'coat' }] }));
   // Bandages, as far as Bleeding (1862) needs them (4648). The batch with the gear may define its own.
@@ -89,6 +95,12 @@ export function newGame(opts: GameOptions, setup: BattleSetup): StepResult {
   parties(s, setup);
   SETUP.build(s, setup);
   return begin(s);
+}
+/** The same in steps: the search for a map that keeps every promise of its scenario is the longest part. */
+export function* newGameSteps(opts: GameOptions, setup: BattleSetup): Steps<StepResult> {
+  const map = setup.map ?? (yield* SETUP.mapping(opts, setup));
+  yield;
+  return newGame(opts, { ...setup, map });
 }
 
 export const engine: EngineApi = {
