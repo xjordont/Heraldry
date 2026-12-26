@@ -90,7 +90,7 @@ export interface Mover extends Ease {
    * What the ground is to this combatant depends on where a step begins, when an Aura that changes it covers a part of the board (5084, 10337, 10482):
    * `at` gives the place in `kinds` for each placement. `stand` puts that into the Mover before every step.
    */
-  lands?: { at: Uint8Array; kinds: Land[] };
+  lands?: { at: Uint8Array; kinds: Land[]; /** Nothing differs but the allowances, so without Difficult Terrain near nothing does. */ soft?: boolean };
   /** Squares that a rule bars this combatant from entering (4603, 4965, 5114). */
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
@@ -103,8 +103,8 @@ export interface Mover extends Ease {
 }
 
 /** The part of a Mover that an Aura may change from one place to another. */
-export type Land = Pick<Mover, 'noDifficult' | 'noNatural' | 'iceGlide' | 'water' | 'wade' | 'easy' | 'grip' | 'rough' | 'noSlip'>;
-export const landOf = (m: Mover): Land => ({ noDifficult: m.noDifficult, noNatural: m.noNatural, iceGlide: m.iceGlide, water: m.water, wade: m.wade, easy: m.easy, grip: m.grip, rough: m.rough, noSlip: m.noSlip });
+export type Land = Pick<Mover, 'noDifficult' | 'noNatural' | 'iceGlide' | 'water' | 'wade' | 'easy' | 'grip' | 'rough' | 'noSlip' | 'waive' | 'waiveAny'>;
+export const landOf = (m: Mover): Land => ({ noDifficult: m.noDifficult, noNatural: m.noNatural, iceGlide: m.iceGlide, water: m.water, wade: m.wade, easy: m.easy, grip: m.grip, rough: m.rough, noSlip: m.noSlip, waive: m.waive, waiveAny: m.waiveAny });
 /** The Mover as it is at `sq`. */
 function stand(m: Mover, sq: Sq): void { if (m.lands) Object.assign(m, m.lands.kinds[m.lands.at[sq]]); }
 
@@ -282,7 +282,7 @@ export type How = PathStep[1];
 const R = { cost: 0, z: 0, risk: 0, check: 0, n: 0, spare: 0, soft: false };
 /** What the two allowances of the mover waive of the step that `step` has just judged, the first one natural and weather-made terrain only (2474, 2920). `a` and `b` are what is left of them. "The first 1"" is the same inch for both, so they do not add up. */
 const W = { a: 0, b: 0 };
-function waiver(a: Half, b: Half): Half { W.a = R.soft ? Math.min(R.spare, a) : 0; W.b = Math.min(R.spare, b); return Math.max(W.a, W.b); }
+function waiver(a: Half, b: Half): Half { W.a = R.soft ? Math.min(R.spare, Math.max(0, a)) : 0; W.b = Math.min(R.spare, Math.max(0, b)); return Math.max(W.a, W.b); }
 /** Moves up and down through the ground itself, at 1" per 1". */
 const vertical = (m: Mover): boolean => m.phase === 'all' || m.mode === 'burrow';
 /** Whether a footprint may walk from a position with `lvl`, `ramp`, and `pit` to `to`, corners aside. Leaves `to` in P. */
@@ -678,7 +678,7 @@ function roughNear(g: Grid, m: Mover, max: Half): boolean {
  */
 export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq: Sq) => boolean): Reach {
   // What a step costs depends on where it begins: the tables know only where it ends.
-  if (m.mode !== 'fly' && (m.lands || ((m.waive > 0 || m.waiveAny > 0) && roughNear(g, m, max)))) return reachSlow(g, o, m, max);
+  if (m.mode !== 'fly' && ((m.lands && !m.lands.soft) || ((m.lands || m.waive > 0 || m.waiveAny > 0) && roughNear(g, m, max)))) return reachSlow(g, o, m, max);
   if (m.mode === 'fly') return flight(g, o, m, max, stop);
   const { w, h, n } = g; const F = field(g, m); const { lvl, top, hop: clear, risk, is, nb, xb } = F; const start = m.sq;
   ready(n); const tiers = stamp(g, o, m, top);
@@ -831,7 +831,8 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
 export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
   const { w, h, n } = g; const fly = m.mode === 'fly'; const z0 = feet(g, m);
   let hi = z0; if (fly) for (let i = 0; i < n; i++) if (g.low[i] > hi) hi = g.low[i];
-  const A = m.waive + 1; const L = fly ? hi - z0 + 1 : A * (m.waiveAny + 1); const N = n * L;
+  const most = (k: 'waive' | 'waiveAny'): Half => Math.max(m[k], ...(m.lands?.kinds.map((x) => x[k]) ?? []));
+  const A = most('waive') + 1; const L = fly ? hi - z0 + 1 : A * (most('waiveAny') + 1); const N = n * L;
   const label = new Int32Array(N).fill(-1); const lr = new Int32Array(N); const turn = new Int32Array(N); const dir = new Int8Array(N).fill(-1); const prev = new Int32Array(N); const hows = new Uint8Array(N);
   const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const last = new Int32Array(n); const ends = new Int32Array(n); const rise = fly && m.hover ? new Uint8Array(n) : null;
   const buckets: number[][] = [[m.sq]]; label[m.sq] = 0;

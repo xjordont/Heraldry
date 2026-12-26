@@ -231,7 +231,7 @@ function closed(s: State, src: Src, u: Unit, kinds: string[]): boolean {
 export const unspent = (by: string | undefined): boolean => { const a = by === undefined ? undefined : C.acts.get(by)?.spec; return !!a?.power && !a.cost.nrg && !a.power.empower; };
 export const CAST: { blocked: (g: G, u: Unit, id: string, item?: number, by?: string) => string | null; cost: (s: State, u: Unit, p: PowerProfile, by?: string, emp?: number) => { ap: number; nrg: number }; pool: (s: State, u: Unit, a: CAct) => string[]; info: (id: string) => PowerProfile } = { blocked: () => 'not loaded', cost: () => ({ ap: 0, nrg: 0 }), pool: () => [], info: (id) => D.power(id) };
 /** Set by legal.ts: does this target specification have a legal choice for this user? */
-export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean; /** Whom a word names. */ who: (g: G, c: Ctx, w: string) => Uid[] } = { any: () => true, who: () => [] };
+export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean; /** Whom a word names. */ who: (g: G, c: Ctx, w: string) => Uid[]; /** What kind of effect this is: `effectOf` of target.ts. */ effect: (ent: string | undefined) => Record<string, unknown> } = { any: () => true, who: () => [], effect: () => ({}) };
 /** Set by attack.ts and cast.ts, by the frame that carries a Source: could it be aimed at `to` in the place of `from` (4.6)? */
 export const SWAP: Record<string, (g: G, v: any, from: Uid, to: Uid) => boolean> = {};
 const swapped = (g: G, src: Src, from: Uid, to: Uid): boolean => { const f = g.s.stack.find((x) => x.v.sid === src.id && SWAP[x.op]); return !f || SWAP[f.op](g, f.v, from, to); };
@@ -400,7 +400,10 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
       if (k.power && k.item === undefined && !unspent(k.by)) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
     };
     if (prot === 'none') mk(-1);
-    else if (prot === 'self') { if (aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of aff) { if (prot !== 'watch' && src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue; mk(t); }
+    else if (prot === 'self') { if (aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of aff) { if (prot !== 'watch' && src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue;
+      // Whom allies cannot choose, an ally cannot guard either (4415, 4435).
+      if (t !== u.id && !isEnemy(s, u, x) && asks(s, 'untargetable') && flag(s, 'untargetable', t, { by: u.id, tgt: u.id, e: { kind: 'ally', ...TARGETS.effect(k.power ?? r.rule.ent) } })) continue;
+      mk(t); }
   }
   return out;
 }

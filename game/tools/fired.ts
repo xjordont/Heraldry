@@ -1,5 +1,6 @@
 // Has every ability of chapters 6 to 9 fired? Joins the runs of tools/arena.ts with data/fired.json, which explains what no random battle can bring about.
-//   node tools/fired.ts [--runs a1,a2,a3,a4]     exits 1 if an entry has neither fired nor been explained, or if an explanation names no test
+//   node tools/fired.ts [--runs a1,a2,a3,a4,a5]     exits 1 if an entry has neither fired nor been explained, or if an explanation names no test
+//   node tools/fired.ts --weak     lists too what only the first listener heard. Give those to tools/arena.ts --want
 //   node tools/fired.ts --prove [id]             empties the rule of each explained entry, and expects its test to fail
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -52,10 +53,10 @@ if (import.meta.main) {
     process.exit(l.map(proves).every(Boolean) ? 0 : 1);
   }
   await loadArena();
-  const files = arg('runs', 'a1,a2,a3,a4').split(',').map((n) => join(root, '.cache/sim', `${n}.jsonl`)), here = files.filter(existsSync);
+  const files = arg('runs', 'a1,a2,a3,a4,a5').split(',').map((n) => join(root, '.cache/sim', `${n}.jsonl`)), here = files.filter(existsSync);
   const v = judge(here.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Out)), expected(), explained());
   console.log(JSON.stringify({ ...v, weak: v.weak.length, never: v.never.length, wrong: v.wrong.length }));
-  if (!here.length) console.log('There are no runs. Play one: node tools/arena.ts --name a4 --from 1 --to 400 --workers 1 --minutes 20');
+  if (!here.length) console.log('There are no runs. Play one: node tools/arena.ts --name a4 --from 1 --to 700 --workers 1 --minutes 20');
   for (const x of v.wrong) console.log(`WRONG ${x}`);
   for (const x of v.never) console.log(`NEVER ${x}`);
   if (process.argv.includes('--weak')) for (const x of v.weak) console.log(`weak ${x}`);

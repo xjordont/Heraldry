@@ -9,7 +9,7 @@ import { held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mo
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
-import { cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, occBut, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { adj, cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, occBut, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -105,7 +105,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (shut.length) m.shut = shut;
   if (hot.length) m.hot = hot;
   const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
-  if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain'))) { const l = landsOf(s, u, mode, o); if (l) all.lands = l; }
+  if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain') || anyHas(s, 'waive'))) { const l = landsOf(s, u, mode, o); if (l) all.lands = l; }
   return all;
 }
 /** Would the mover have LOS to somebody from this square, on the ground there or at the height at which it flies (1884)? */
@@ -120,19 +120,25 @@ export const shiftOf = (s: State, u: Unit): Half => { let n = 1; for (const x of
 
 /**
  * The ground as it is to this combatant from place to place, when the Aura of somebody else changes it and covers only a part of the board:
- * all terrain is Difficult Terrain near one (10337, 10482), and natural terrain is easy near another (5084).
+ * all terrain is Difficult Terrain near one (10337, 10482), natural terrain is easy near another (5084), and the first 1" of it costs nothing more beside a Trailblazer (2920).
  */
 function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts): Mover['lands'] {
-  const l = [...aurasWith(s, 'allDifficult'), ...aurasWith(s, 'ignoreTerrain')].filter((a) => a.en.u !== u.id);
+  const l = [...aurasWith(s, 'allDifficult'), ...aurasWith(s, 'ignoreTerrain'), ...aurasWith(s, 'waive')].filter((a) => a.en.u !== u.id);
   if (!l.length || !on(u)) return undefined;
   const { w, h } = s.map, at = new Uint8Array(w * h), side = Math.max(1, u.sz), mask = new Map<number, number>();
-  const seen = l.slice(0, 16).map((a) => {
+  const seen = l.slice(0, 15).map((a) => {
     // Only the places near the source are asked about.
     const r = Number(a.a.r({ s, self: u.id, tgt: u.id, by: a.en.u, own: a.en.u >= 0 ? a.en.u : a.en.own, it: -1, src: null, v: a.en.inst?.v } as never)), c = a.en.u >= 0 ? s.units[a.en.u].sq : s.objs.find((x) => x.id === a.en.o)?.sq ?? -1;
     return Number.isFinite(r) && c >= 0 ? { a, x: c % w, y: (c / w) | 0, r: Math.ceil(r) + 5 } : { a, x: 0, y: 0, r: w + h };
   });
   const bits = new Int32Array(w * h);
-  seen.forEach((q, i) => { for (let y = Math.max(0, q.y - q.r); y <= Math.min(h - side, q.y + q.r); y++) for (let x = Math.max(0, q.x - q.r); x <= Math.min(w - side, q.x + q.r); x++) { const sq = y * w + x; if (auraHas(s, { aura: q.a.a, en: q.a.en }, { ...u, sq, z: levelAt(s, sq, u) })) bits[sq] |= 1 << i; } });
+  seen.forEach((q, i) => { for (let y = Math.max(0, q.y - q.r); y <= Math.min(h - side, q.y + q.r); y++) for (let x = Math.max(0, q.x - q.r); x <= Math.min(w - side, q.x + q.r); x++) {
+    const sq = y * w + x, v = { ...u, sq, z: levelAt(s, sq, u) };
+    if (!auraHas(s, { aura: q.a.a, en: q.a.en }, v)) continue;
+    // An Aura may ask for more than to be in it: that of a Trailblazer is for whoever is adjacent (2920). So the two places are told apart.
+    bits[sq] |= 1 << i;
+    if (q.a.en.u >= 0 && adj(s, v, s.units[q.a.en.u])) bits[sq] |= 1 << (i + 15);
+  } });
   for (let q = 0; q < bits.length; q++) if (!mask.has(bits[q])) mask.set(bits[q], q);
   if (mask.size < 2) return undefined;
   const kinds: Land[] = [], place = new Map<number, number>();
@@ -144,7 +150,8 @@ function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts): Mover['lands'] {
   }
   if (kinds.length < 2) return undefined;
   for (let q = 0; q < bits.length; q++) at[q] = place.get(bits[q])!;
-  return { at, kinds };
+  const hard = (k: Land): string => JSON.stringify({ ...k, waive: 0, waiveAny: 0 });
+  return { at, kinds, ...(kinds.every((k) => hard(k) === hard(kinds[0])) ? { soft: true } : {}) };
 }
 /** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `hot`. Someone inside may move about in it. */
 function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {

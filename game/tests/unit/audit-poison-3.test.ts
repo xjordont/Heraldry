@@ -404,13 +404,15 @@ describe('the closing audit', () => {
     turn(t, 'C');
     expect(t.no('item:0', 'B')).toBe(null);
   });
-  // The engine does not ask `untargetable` about whom a Reaction protects (flow.ts, `mk`). When it does, this test fails, and `.fails` goes.
-  it.fails('psn.t4.hollow-moon-toxin (4415): an ally may not guard them with a Reaction Power', () => {
+  it('psn.t4.hollow-moon-toxin (4415), psn.t5.eclipse-extract (4435): an ally may not guard them with a Reaction Power', () => {
     const GUARD = 'pow.divine.divine-guard';
     const c = { ...caster('cls.cleric', 5, GUARD), rec: { cls: 'cls.cleric', lvl: 5, powers: [GUARD] } } as Who;
     const go = (id: string) => { const t = later(id, { B: foe([], { hp: 200 }), C: c }, ROWC); strike(t); const n = t.asked.length; t.act('attack:0', 'B'); return JSON.stringify(t.asked.slice(n)).includes('divine-guard'); };
-    if (!go('t4.emperor-scorpion-venom')) return; // Divine Guard has to be offered at all, or this test would prove nothing.
+    // Divine Guard has to be offered at all, or this test would prove nothing.
+    expect(go('t4.emperor-scorpion-venom')).toBe(true);
     expect(go('t4.hollow-moon-toxin')).toBe(false);
+    // Eclipse Extract says the same of every allied ability (4435).
+    expect(go('t5.eclipse-extract')).toBe(false);
   });
   it('psn.t4.hellmantis-toxin (4420): a Monster makes no Reflex Attack, and the attack of a Polymorph is a weapon attack (4273)', () => {
     const t = strike(later('t4.hellmantis-toxin', { B: beast('mon.dire-wolf') }, ROW));

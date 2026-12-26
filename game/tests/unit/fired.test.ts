@@ -39,6 +39,10 @@ describe('the arena', () => {
       for (const x of [...(e.items ?? []), ...(e.talents ?? []), ...(e.powers ?? [])]) expect(has, `${name} ${i}`).toContain(x);
     });
   });
+  it('a battle made to order has the entries that were asked for', () => {
+    const d = deal(db, 3, '', 'pow.psychic.mind-control,tal.druid.wild-shape.stag,mon.hydra.many-headed'), h = d.heroes.flat();
+    expect([h.some((x) => x.powers.includes('pow.psychic.mind-control')), h.some((x) => x.talents.includes('tal.druid.wild-shape')), d.foes.flat().includes('mon.hydra')]).toEqual([true, true, true]);
+  });
   it('one seed is one battle, and it ends sound', () => {
     const [a, b] = [battle(db, 22, false), battle(db, 22, false)];
     expect([a.ok, a.bad]).toEqual([true, undefined]);

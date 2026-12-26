@@ -295,6 +295,19 @@ describe('The closer: Trailblazer and Blessed Weapon', () => {
     t.end().round().start('C');
     expect(cost(t, 'C', 3, 1)).toBe(1);
   });
+  it('tal.ranger.trailblazer (2920): the inch is waived only for a step that begins beside the Ranger, and an offered path is priced so', () => {
+    const away = put(['A.......', '.C..nn.B'], { A: pc([T]), C: ally(), B: foe() }).start('C');
+    expect([cost(away, 'C', 3, 1), cost(away, 'C', 4, 1)]).toEqual([2, 4]);
+    const past = put(['..A....', 'C..nn.B'], { A: pc([T]), C: ally(), B: foe() }).start('C');
+    expect([cost(past, 'C', 3, 1), cost(past, 'C', 4, 1)]).toEqual([3, 5]);
+    // What is offered is what the Move then costs, by way of a square too, and it arrives.
+    for (const [t, x, n] of [[away, 4, 4], [past, 4, 5]] as const) {
+      const via = legal.path(t.s, t.id('C'), 'walk', t.sq(x, 1), [t.sq(x - 1, 1)])!;
+      expect(via.cost / 2).toBe(n);
+      t.move(x, 1);
+      expect(t.u('C').sq).toBe(t.sq(x, 1));
+    }
+  });
   it('tal.ranger.trailblazer (2920): closer: two Rangers waive the same inch, and made ground is not waived', () => {
     const two = put(['A.......', '.Cnnn..B', 'D.......'], { A: pc([T]), D: pc([T]), C: ally(), B: foe() }).start('C');
     expect([cost(two, 'C', 2, 1), cost(two, 'C', 3, 1)]).toEqual([1, 3]);

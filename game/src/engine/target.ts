@@ -301,6 +301,7 @@ export function selAny(s: State, u: Unit, specs: TargetSpec[], c: Ctx, sels: Sel
 }
 TARGETS.any = (g, u, specs, c) => selAny(g.s, u, specs as TargetSpec[], c);
 TARGETS.who = resolveWho;
+TARGETS.effect = effectOf;
 
 /* ------------------------------------------------------------------- who */
 

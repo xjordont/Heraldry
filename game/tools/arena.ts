@@ -1,6 +1,7 @@
 // Random battles with everything in chapters 6 to 9: Heroes of every class and Level with random talents, items, and Powers against random Monsters, on the maps of the book.
 //   node tools/arena.ts --name a4 --from 1 --to 600 --workers 1 --minutes 20      plays the games that are missing, for so many minutes of the processor in each worker
 //   node tools/arena.ts --name a1 --report                                         what was dealt, what fired, and what never did
+//   node tools/arena.ts --name a5 --from 1 --to 90 --workers 1 --want tal.x,pow.y  battles around these entries, to hear them for certain
 //   node tools/arena.ts --name t --from 1 --to 24 --theme gear                      one theme alone, to look for something
 // Each seed gives the same battle. The decks go round, so that a few dozen games deal every entry once. A finished game is one line of .cache/sim/<name>.jsonl, with the rules that spoke in it.
 import { fork } from 'node:child_process';
@@ -209,10 +210,26 @@ export const THEMES: Record<string, Theme> = {
 };
 /** Who stands beside a Monster: their own kind, or one of the same family, two times in three. */
 const KIN = ['orc', 'goblin', 'bandit', 'ratkin', 'white-court', 'lizardfolk', 'vrymk', 'vaultfang', 'forsaken', 'troglodyte', 'spider', 'undead', 'construct', 'fiend', 'beast'];
-export function deal(db: Db, seed: number, only = arg('theme')): Deal {
+/** A theme made to order: Heroes who have these entries, against the Monsters among them. The rest of a battle is dealt as always. */
+export function wanted(db: Db, ids: string[], seed: number): Theme {
+  const classes = db.classes.all.map((c) => c.id), by = new Map<string, string[]>(), pick = picker(seed * 97), foes = shuffled([...new Set(ids.filter((x) => x.startsWith('mon.')).map((x) => x.split('.').slice(0, 2).join('.')))], seed).slice(0, 3);
+  const put = (c: string, id: string): void => { by.set(c, [...(by.get(c) ?? []), id]); };
+  for (const id of ids) {
+    const [kind, of] = id.split('.');
+    if (kind === 'pow') { const l = classes.filter((c) => db.classes.get(c).powers?.trad === of); if (l.length) put(l[pick(l.length)], id); } else if (kind === 'tal') { const f = id.split('.').slice(0, 3).join('.'); put(`cls.${of}`, f); } else if (/^(itm|gear|pot|psn|scr|trinket|shd|arm)$/.test(kind)) put('', id);
+  }
+  const heaps = [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)), each = [0, 1, 2].map((j): Theme['each'][number] => {
+    if (!heaps.length) return {};
+    const [c, l] = heaps[(seed + j) % heaps.length], some = shuffled(l, seed * 5 + j).slice(0, 5), out: Theme['each'][number] = c ? { cls: c } : {};
+    for (const x of some) (x.startsWith('pow.') ? (out.powers ??= []) : x.startsWith('tal.') ? (out.talents ??= []) : (out.items ??= [])).push(x);
+    return out;
+  });
+  return { lvl: 10, ...(foes.length ? { foes } : {}), start: seed % 2 ? ['scars'] : [], each };
+}
+export function deal(db: Db, seed: number, only = arg('theme'), want = arg('want')): Deal {
   const pick: Pick = picker(seed * 7), k = seed - 1, size = 3, classes = db.classes.all.map((c) => c.id);
   // One battle in two has a theme.
-  const names = Object.keys(THEMES), theme: Theme | null = only ? THEMES[only] : k % 2 ? THEMES[names[(k >> 1) % names.length]] : null, lvl = theme?.lvl ?? 1 + (k * 3) % 10, mode = !theme && k % 3 === 2 ? 'pve' as const : 'pvpve' as const;
+  const names = Object.keys(THEMES), theme: Theme | null = want ? wanted(db, want.split(','), seed) : only ? THEMES[only] : k % 2 ? THEMES[names[(k >> 1) % names.length]] : null, lvl = theme?.lvl ?? 1 + (k * 3) % 10, mode = !theme && k % 3 === 2 ? 'pve' as const : 'pvpve' as const;
   const heroes = Array.from({ length: mode === 'pve' ? 1 : 2 }, (_, side) => Array.from({ length: size }, (_, i): HeroRecord => {
     const at = k * 6 + side * size + i, own1 = theme?.each[i % theme.each.length], cls = own1?.cls ?? classes[at % classes.length], turn = Math.floor(at / classes.length);
     let h = randomHero(db, pick, { id: `h${side}${i}`, name: `${side ? 'Rival' : 'Hero'} ${i + 1}`, roll: (['anc', 'bg', 'pkg'] as const).filter((x) => x === 'pkg' || !own1?.[x]), set: { cls, ...(own1?.anc ? { anc: own1.anc } : {}), ...(own1?.bg ? { bg: own1.bg } : {}) } }).hero;
