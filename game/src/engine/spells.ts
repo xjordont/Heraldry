@@ -11,7 +11,7 @@ import { burden, touch } from './query.ts';
 import { dist, distTo, inZone, losToSq, view, zoneCells } from './space.ts';
 import { AUTO, lookCtx, resolveWho, selAny, unitNo } from './target.ts';
 import type { Choice, Expiry, Half, Op, Sel, State, Uid, Unit } from './types.ts';
-import { detach, endCond, endZone, freeAp, freeNrg, human, isEnemy, OBJECTS, shifted } from './unit.ts';
+import { detach, endCond, endZone, freeAp, freeNrg, human, isEnemy, OBJECTS, shifted, coatsOn, stacked } from './unit.ts';
 import { split } from './who.ts';
 
 type As<K extends Op['op']> = Extract<Op, { op: K }>;
@@ -166,7 +166,7 @@ export function effects(x: ECtx, o: Which, to: readonly Uid[] | null, within: Ha
     if (y.at !== 'in' || (to && !to.includes(y.id)) || (within !== null && y !== me && (dist(s, me, y) > within || (o.los && !view(s, me, y, 999, false, null, x.ent).ok)))) continue;
     for (const i of y.rules) { const r = rule(i.r); if (r && timed(i.until) && fits(r.ent, r)) add({ id: `rule|${y.id}|${r.ent}|${i.fx ?? 0}|${i.own}`, ent: r.ent, name: r.name, u: y.id, by: i.own, boon: boon(s, r, y.id, i.own) }); }
     // A coating on a weapon in hand. The poison there is no effect on whoever holds it.
-    y.weapons.forEach((w, n) => { const r = rule(w.coat?.r); if (r && !r.ent.startsWith('psn.') && fits(r.ent, r)) add({ id: `coat|${y.id}|${n}`, ent: r.ent, name: r.name, u: y.id, by: w.coat!.by, boon: true }); });
+    y.weapons.forEach((w, n) => { for (const c of coatsOn(w.coat)) { const r = rule(c.r); if (r && !r.ent.startsWith('psn.') && fits(r.ent, r)) add({ id: `coat|${y.id}|${n}|${c.r}`, ent: r.ent, name: r.name, u: y.id, by: c.by, boon: true }); } });
     for (const c of y.cond) if (words.has(c.c) || (words.has('marks') && c.c !== 'knockedOut' && !!c.ent && words.has(madeBy(c.ent))) || (words.has('poison') && (c.c === 'poisoned' || c.ent?.startsWith('psn.')))) add({ id: `cond|${y.id}|${c.c}`, ent: `cond.${c.c}`, name: C.name(`cond.${c.c}`), u: y.id, by: c.by, boon: c.c === 'hidden' || c.c === 'invisible' });
     if (words.has('marks') && y.thp > 0 && y.x?.thpOf && words.has(madeBy(String(y.x.thpOf)))) add({ id: `thp|${y.id}`, ent: String(y.x.thpOf), name: `Temporary HP of ${C.name(String(y.x.thpOf))}`, u: y.id, by: -1, boon: true });
   }
@@ -184,7 +184,7 @@ function endEffect(g: G, id: string, by: Uid, why: string): void {
   const s = g.s, [k, a, b, fx, own] = id.split('|'), n = Number(a);
   switch (k) {
     case 'rule': detach(g, s.units[n], (r) => timed(r.until) && C.rules.get(r.r)?.ent === b && (r.fx ?? 0) === Number(fx) && r.own === Number(own), why); return;
-    case 'coat': s.units[n].weapons[Number(b)].coat = null; touch(s); return;
+    case 'coat': { const w = s.units[n].weapons[Number(b)]; w.coat = stacked(coatsOn(w.coat).filter((c) => c.r !== fx)); touch(s); return; }
     case 'cond': endCond(g, s.units[n], b as never, { why, by, explicit: true }); return;
     case 'thp': { const u = s.units[n]; g.emit('thp', { u: n, was: u.thp, now: 0, why }); u.thp = 0; return; }
     case 'summon': g.emit('note', { k: 'dispelled', u: n }); leave(g, s.units[n], 'gone', by); return;

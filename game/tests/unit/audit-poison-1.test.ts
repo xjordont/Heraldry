@@ -29,9 +29,9 @@ describe('audit of poison-1', () => {
   });
   it('psn.t1.bitterroot-sap (4331): their own Healing Potion restores nothing until the round ends', () => {
     const t = hit(open(['bitterroot-sap'], foe(['pot.t1.healing-potion', 'pot.t1.healing-potion'])), 4, 1).end().start('B');
-    if (t.no('item:0') === null) t.act('item:0');
+    if (t.no('item:0', 'B') === null) t.act('item:0', 'B');
     expect(lost(t)).toBe(9);
-    t.end().round().start('B').dice([6, 5]).act('item:1');
+    t.end().round().start('B').dice([6, 5]).act('item:1', 'B');
     expect(lost(t)).toBe(4);
   });
   it('psn.t1.nerve-oil (4332): neither Parry nor Reflex Attack is offered, and the next round brings them back', () => {

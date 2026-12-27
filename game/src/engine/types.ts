@@ -201,7 +201,7 @@ export interface WeaponInst {
   pair?: boolean;
 }
 /** What is on a weapon. Replaced, never edited. `uses` is how many attacks it still lasts, when it counts them. */
-export interface Coat { r: string; by: Uid; until: Expiry; uses?: number }
+export interface Coat { r: string; by: Uid; until: Expiry; uses?: number; /** The other coatings on the weapon, which wait: one attack uses one of them (4318, R-90). */ more?: Coat[] }
 
 /** The tables of 7.6 without their tier. */
 export type LootTable = 'potions' | 'poisons' | 'scrolls' | 'arcane-scrolls' | 'divine-scrolls' | 'special-items' | 'special-weapons' | 'special-armour-and-shields' | 'enhanced-weapon-table' | 'enhanced-armour-table' | 'enhanced-shield-table';
@@ -220,6 +220,8 @@ export interface ItemInst {
   coat?: Coat | null;
   /** That of the second weapon of a pair. */
   coat2?: Coat | null;
+  /** Found in this adventure and not yet secured (R-54): how many of them the find still counts, and the object of loot that holds them, if one does. */
+  loot?: { q: number; o?: number };
   /** It is a Light Source with this Aura for a time, wherever it goes (4196). Replaced, never edited. */
   lit?: { n: number; until: Expiry };
   out?: number;
@@ -1296,7 +1298,7 @@ export interface EffectFile {
 export type Op =
   | { op: 'damage'; /** The amount is known, and no damage roll of the Power: only what speaks of its damage in general (`fixed` on a mod) adds to it. */ fixed?: true; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
   /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
-  | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; /** 'exploded': the type of the die that a Critical Hit has added (2322). */ type?: DmgType | 'exploded'; if?: Expr }
+  | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; /** The text calls it a base damage die: it explodes (R-36). */ base?: boolean; /** 'exploded': the type of the die that a Critical Hit has added (2322). */ type?: DmgType | 'exploded'; if?: Expr }
   /** `sure`: the text says that the loss cannot be prevented, or with 'reduce' only that it cannot be reduced. */
   | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string; sure?: boolean | 'reduce'; /** The printed entry that causes it, where the rule that says so is only a part of that entry and has an id of its own. */ ent?: string }
   /** Hook incoming: so much of the damage that `self` is about to suffer is not suffered. */

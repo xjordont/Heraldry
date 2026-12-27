@@ -19,6 +19,7 @@ export function gist(s: State, u: Unit, b: Pick<ActionButton, 'id' | 'ent'>): st
   const [k, mode] = b.id.split(':'), far = (m: 'walk' | 'fly' | 'swim' | 'shift'): string => `${speedOf(s, u, m) / 2}"`;
   switch (k) {
     case 'move': return `Up to ${far(mode === 'fly' || mode === 'swim' ? mode : 'walk')}. An enemy whose melee distance ${u.name} leaves may answer with a Reflex Attack.`;
+    case 'cling': return `Up the wall beside ${u.name}, to hang there. ${u.name} falls when the effect that lets them cling ends.`;
     case 'shift': return `Only ${far('shift')}, but no enemy can answer it with a Reflex Attack. The safe way out of a melee.`;
     case 'wait': return `Do nothing for 1 AP. That is the least a Hero has to spend, and the AP that are left stay ready for Reactions.`;
     case 'gear': return 'Take other weapons, a shield, or a Torch in hand, or put them away.';

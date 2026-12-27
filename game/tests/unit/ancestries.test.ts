@@ -556,8 +556,9 @@ describe('Human Trinkets (6.7)', () => {
     expect(t.u('B')).toMatchObject({ at: 'in', hp: 1, wounds: 2 });
     expect([has(t, 'B', 'prone'), has(t, 'B', 'knockedOut'), at(t, 'B')]).toEqual([true, false, [1, 0]]);
     expect([t.u('A').ap, count(t, 'A', 'trinket.1')]).toEqual([1, 0]);
-    // On their feet again, they act, and another fall is a third Wound.
-    t.end().start('B').act('stand').end();
+    // No AP before the next refresh (4481, D-416, owner). With some they act, and another fall is a third Wound.
+    expect(t.u('B').ap).toBe(0);
+    t.end().set((s) => { s.units[t.id('B')].ap = 3; }).start('B').act('stand').end();
     expect(cause(t, 'D', DIE, 'B').u('B').at).toBe('dead');
   });
   it('trinket.1 (2178): not from 2" away, not for the living, the Knocked Out, or an enemy, and beside whoever stands there now', () => {

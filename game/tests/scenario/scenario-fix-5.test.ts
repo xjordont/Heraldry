@@ -64,6 +64,8 @@ describe('no scenario object is the enemy of a Monster (7612, 15883, R-341)', ()
     t.put('A1', 0).ops('', [{ op: 'arrive', units: [{ m: mon }], at: `obj:${key}`, key: 'foe' }] as unknown as Op[]);
     const m = t.s.units.find((u) => u.mon?.m === mon && on(u))!;
     if (!m) throw new Error(JSON.stringify([t.s.units.filter((u) => u.kind === 'monster' && u.at !== 'gone').map((u) => [u.name, u.at, u.mon?.m]), t.ev.slice(-6)]));
+    // R-224 (13331): no Monster sees a Hero without a light in the Deep Darkness, whatever its Darkvision, so that is lifted here.
+    t.set((s) => { s.zones = s.zones.filter((z) => z.name !== 'Deep Darkness'); });
     if (hero) {
       // The nearest square from 3.5" to 5.5" away, in sight, with the object nearer to the Monster than the Hero.
       const spot = Array.from({ length: w * t.s.map.h }, (_, q) => q).filter((q) => { const d = distHalf(w, q, 1, m.sq, m.sz); return d >= 7 && d <= 11 && distHalf(w, near, 1, m.sq, m.sz) < d; });

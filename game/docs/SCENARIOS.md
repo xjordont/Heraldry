@@ -107,7 +107,7 @@ Later in play, the op `object` places, changes, moves, reveals, and removes them
 
 Later Monsters: the op `arrive` (EFFECTS.md, section 8). It keeps every limit, joins the Group with the same `key`, tries again when there is no room, and asks a party that may ignore reinforcements (15452).
 
-`SpotSpec`, wherever a place is chosen: `min` and `max` as `[what, inches]` with `'edge' 'primary' 'zone' 'centre' 'monsters' 'markers' 'objects'`, a mark, or a word of the terrain; `on: 'tree ruin'` (any of these kinds of ground); `off: 'building'` (none of these); for a Group also `same: 'building'` (the piece of terrain where its mark lies); `by: 'wall'` (beside); `size`; `test: (s, q) => boolean`. When nothing fits, terms are given up one by one, the farthest first.
+`SpotSpec`, wherever a place is chosen: `min` and `max` as `[what, inches]` with `'edge' 'primary' 'zone' 'centre' 'monsters' 'markers' 'objects'`, a mark, or a word of the terrain; `on: 'tree ruin'` (any of these kinds of ground); `off: 'building'` (none of these); for a Group also `same: 'building'` (the piece of terrain where its mark lies); `by: 'wall'` (beside); `size`; `test: (s, q) => boolean`; `of: (s) => squares` in place of all these: the party designates something that is already on the board (read it again with `named(s, key)`). When nothing fits, terms are given up one by one, the farthest first.
 
 ## 5. A Secondary Objective: `SecondaryDef`
 

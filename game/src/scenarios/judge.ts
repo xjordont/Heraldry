@@ -6,7 +6,7 @@ import { EXITS } from '../engine/move.ts';
 import { controls, tallied } from '../engine/object.ts';
 import { cells, on } from '../engine/space.ts';
 import type { Json, Obj, Outcome, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { credit, obj, objs, whereIs } from './objects.ts';
+import { credit, obj, objs, tallyLoot, whereIs } from './objects.ts';
 import { DEF, SCN } from './registry.ts';
 import { priceOf } from './treasure.ts';
 import type { Coin, ScenarioDef } from './types.ts';
@@ -123,6 +123,7 @@ export type How = 'objective' | 'count' | 'tie';
 export function finishWith(g: G, winner: Side | -1, grade: string, why: string, how: { by?: How; count?: number[] } = {}): void {
   const s = g.s;
   if (s.scen.$over) return;
+  tallyLoot(s);
   const pve = s.opts.mode === 'pve';
   const acc = SIDES.map((x) => {
     if (!party(s, x)) return null;
@@ -144,6 +145,7 @@ function evacuate(g: G): void {
 export function verdict(g: G, atEnd: boolean): void {
   const s = g.s, def = DEF.of(s);
   if (!def || s.scen.$over || s.phase === 'setup' || !s.parties[0]) return;
+  tallyLoot(s);
   const j = new J(s, def, atEnd, g), fail = s.scen.$fail as string | undefined;
   if (j.pve) {
     if (fail) return finishWith(g, -1, 'catastrophe', fail);

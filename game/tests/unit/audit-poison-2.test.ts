@@ -31,9 +31,9 @@ describe('audit of Tier 2', () => {
   for (const [id, line, n, d] of [['t2.serpents-bite', 4355, 2, 4], ['t2.moonadder-venom', 4366, 1, 6], ['t3.sorrow-sap', 4388, 1, 6]] as const) {
     it(`psn.${id} (${line}): their own potion heals nothing this round, and the next one does`, () => {
       const t = hit(open([id], foe(['pot.t1.healing-potion', 'pot.t1.healing-potion'])), x(n, d)).end().start('B'), was = lost(t);
-      if (t.no('item:0') === null) t.act('item:0');
+      if (t.no('item:0', 'B') === null) t.act('item:0', 'B');
       expect(lost(t)).toBe(was);
-      t.end().round().start('B').dice([6, 3]).act('item:1');
+      t.end().round().start('B').dice([6, 3]).act('item:1', 'B');
       expect(lost(t)).toBe(was - 3);
     });
   }
@@ -349,7 +349,7 @@ describe('audit of Tier 3', () => {
     const heal = (): void => { for (let i = 0; i < 8; i++) { t.set((s) => { const u = s.units[t.id('C')]; u.ap = 9; u.nrg = 9; }); if (t.no('power:pow.divine.healing-touch', 'B') === null) t.act('power:pow.divine.healing-touch', 'B'); } };
     heal();
     expect(lost(t)).toBe(14);
-    t.end().start('B').dice([6, 4]).act('item:0').free();
+    t.end().start('B').dice([6, 4]).act('item:0', 'B').free();
     expect(lost(t)).toBe(10);
     t.end().round().start('C');
     heal();

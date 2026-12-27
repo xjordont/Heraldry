@@ -84,7 +84,8 @@ export default {
       [{ op: 'teleport', who: 'self', d: 18, los: false, where: "nearTerrain($sq, 'cover', 'adj')" }],
       undefined, { if: "nearTerrain(self, 'cover', 'adj')" },
     ),
-    'pot.t3.potion-of-spider-climb': self('Potion of Spider Climb', [{ q: 'climbFree', v: 'all' }]),
+    // R-98: they may end a movement on a wall (`cling`), and fall from it when the potion ends.
+    'pot.t3.potion-of-spider-climb': self('Potion of Spider Climb', [{ q: 'climbFree', v: 'all' }, { q: 'custom', if: "e('k') == 'cling'" }]),
     'pot.t3.potion-of-superior-healing': use([heal('3d6')], [PATIENT], { harmful: false }),
 
     'pot.t4.draught-of-fine-fettle': use(

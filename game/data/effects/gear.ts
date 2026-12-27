@@ -18,9 +18,8 @@ const lamp = (r: number, out: string, on: string, off: string): RuleSpec => ({
   ],
 });
 
-/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. Each Rope is in one place at a time, however it was anchored. */
+/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. A Rope that hangs is expended (R-37). */
 const rope = (name: string): Op[] => [
-  { op: 'custom', fn: 'gearCoil' },
   { op: 'zone', at: 't0', name, until: 'adventure', terrain: { tags: ['climbable'] } },
   { op: 'zone', at: 't0', shape: { aura: 1 }, name, until: 'adventure', rule: { name, mods: [{ q: 'climbFree', v: 'all' }] } },
 ];
@@ -134,7 +133,7 @@ export default {
       acts: [{
         id: 'anchor', name: 'Anchor a Rope with a spike', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "item(self, 'gear.rope') > 0",
         target: [{ t: 'point', range: 3, if: 'dist(self, $sq) <= 3', label: 'Anchor the Rope along' }],
-        do: rope('Rope'),
+        do: [...rope('Rope'), { op: 'item', to: 'self', e: 'gear.rope', take: true }],
       }, {
         id: 'door', name: 'Secure the door', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
         do: [secure(THERE)],
@@ -165,7 +164,8 @@ export default {
     }),
     'gear.grappling-hook': interact({
       harmful: false, target: [{ t: 'point', range: 'self.STR + 8', if: `item(self, 'gear.rope') > 0 && ${FACE}`, label: 'Hook the Rope onto' }],
-      do: rope('Hooked Rope'),
+      // R-37: the hook is thrown and the Rope hung, so both are expended.
+      do: [...rope('Hooked Rope'), { op: 'item', to: 'self', e: 'gear.rope', take: true }],
     }),
     'gear.rope': interact({ harmful: false, target: [{ t: 'point', range: 3, if: `dist(self, $sq) <= 3 && ${FACE}`, label: 'Anchor the Rope along' }], do: rope('Rope') }),
     'gear.hammer': interact({

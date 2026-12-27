@@ -1,4 +1,4 @@
-// What a trigger or a mod cannot say about an object: what stands on a square, which squares are one piece, whether it has been opened, and how many Ropes hang.
+// What a trigger or a mod cannot say about an object: what stands on a square, which squares are one piece, and whether it has been opened.
 import type { Ctx, CustomFile, G } from '../../src/engine/custom.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { placeAt, sqOf } from '../../src/engine/place.ts';
@@ -17,14 +17,6 @@ export default {
     gearUnhang(g: G, f) {
       const at = (f.v.c as Ctx).v?.at;
       for (const z of [...g.s.zones]) if (z.name === 'Bell' && z.v?.at === at) endZone(g, z, 'the bell has rung');
-      g.pop();
-    },
-    /** One Rope is in one place: of the Ropes that this user has anchored, by hand or by the hook, the oldest come down until one that they carry is free. */
-    gearCoil(g: G, f) {
-      const u = g.s.units[(f.v.c as Ctx).self], mine = g.s.zones.filter((z) => z.own === u.id && (z.name === 'Rope' || z.name === 'Hooked Rope'));
-      const n = u.items.reduce((k, x) => k + (x.e === 'gear.rope' ? x.q : 0), 0);
-      // Each has two zones, laid one after the other.
-      for (const z of mine.slice(0, Math.max(0, mine.length - 2 * Math.max(0, n - 1)))) endZone(g, z, 'the Rope is taken down');
       g.pop();
     },
   },

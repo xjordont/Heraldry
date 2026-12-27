@@ -1,10 +1,10 @@
 // What the vocabulary cannot say: every bonus on the target, also from an Aura or an area, and nothing that is none (4421, 4433), what else Oblivion Sap can end (4447),
-// and an Injuries Roll that gives HP back although nothing may this round (4434, R-106), and Heroes who died of it (4434, 4440).
+// and Heroes who died of it and cannot be returned to play this round (4434, 4440, R-106).
 import { C, addCond, attach, detach, endCond, touch, type Ctx, type CustomFile, type ECtx, type G, type Uid } from '../../src/engine/custom.ts';
 import { auraHas, burden, allied, type Entry } from '../../src/engine/query.ts';
 import { inZone } from '../../src/engine/space.ts';
 import { effects, madeBy } from '../../src/engine/spells.ts';
-import { endZone } from '../../src/engine/unit.ts';
+import { coatsOn, endZone, stacked } from '../../src/engine/unit.ts';
 import type { CMod, CRule } from '../../src/engine/content.ts';
 import type { Expiry, RuleInst, State, Unit } from '../../src/engine/types.ts';
 
@@ -33,7 +33,7 @@ export default {
         all(r).some((m) => gives(m) && (!m.if || m.aimed || waits(r, m) || !!m.if({ s, self: t.id, tgt: t.id, by: holder, own, it: -1, src: null, v })));
       detach(g, t, (i) => ongoing(i.until) && KINDS.has(madeBy(C.rules.get(i.r)?.ent)) && !t.form?.also.includes(i.id) && boon(s, t, i), why);
       // An oil, or a Power on a weapon in hand. A poison is no effect on whoever holds it.
-      for (const w of t.weapons) if (w.coat && KINDS.has(madeBy(C.rules.get(w.coat.r)?.ent))) { w.coat = null; touch(s); }
+      for (const w of t.weapons) { const l = coatsOn(w.coat), kept = l.filter((c) => !KINDS.has(madeBy(C.rules.get(c.r)?.ent))); if (kept.length < l.length) { w.coat = stacked(kept); touch(s); } }
       // A form is one effect with all of its traits: it ends as a whole when one of them is a bonus (3196, 4273), and never in part.
       const form = t.form;
       if (form && t.rules.some((i) => form.also.includes(i.id) && boon(s, t, i))) detach(g, t, (i) => i.id === form.id, why);

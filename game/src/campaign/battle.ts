@@ -94,7 +94,8 @@ function clean(it: Gear, out: boolean): Gear | null {
   const { coat: _1, coat2: _2, out: _3, spent: _4, from, was, ...x } = it as Gear & Record<string, unknown>;
   // 15171: recovered gear is secured only if whoever recovered it extracts.
   // The personal issue of a dead recruit is gone in any case (15237).
-  if (x.q <= 0 || (from && (!out || x.issue))) return null;
+  // What was found in this adventure comes home with the find, if it is banked (R-54).
+  if (x.q <= 0 || x.loot || (from && (!out || x.issue))) return null;
   if (was) { delete x.qual; delete x.plus; }
   // Plain JSON: a key without a value would be gone after the next save.
   return { ...x, ...(was?.qual ? { qual: was.qual } : {}), ...(was?.plus !== undefined ? { plus: was.plus } : {}) } as Gear;

@@ -31,7 +31,7 @@ export default {
       ] }],
     },
     'mon.orc.shield-wall': { mods: [{ q: 'av', v: 1, if: "count('allies', self, adj, it.tag('orc')) > 0" }] },
-    'mon.orc.savage-critical': { on: [{ at: 'attackRolled', if: 'atk.attack && atk.melee && atk.crit', do: [{ op: 'extra', to: 'tgt', roll: 'baseDie' }] }] },
+    'mon.orc.savage-critical': { on: [{ at: 'attackRolled', if: 'atk.attack && atk.melee && atk.crit', do: [{ op: 'extra', to: 'tgt', roll: 'baseDie', base: true }] }] },
     'mon.bugbear.lurk': { acts: [{ id: 'step', cost: {}, if: '!self.hidden && canHide(self)', do: [{ op: 'hide', who: 'self' }] }] },
     'mon.bugbear.ambusher': {
       acts: [{ id: 'step', cost: {}, if: 'self.hidden', target: [{ t: 'unit', who: 'enemy' }], do: [

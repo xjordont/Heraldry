@@ -449,7 +449,7 @@ export class Turn {
     let top = worth({}), pick: { two?: boolean; opts?: string[] } = {};
     for (const o of b.opts ?? []) {
       if (o.no || o.id === 'sweep') continue;
-      try { const v = o.id === 'two' ? worth({ two: true }) : worth({}, [o.id]) + (o.id.startsWith('type:') ? 0 : 0.4); if (v > top + 0.05) { top = v; pick = o.id === 'two' ? { two: true } : { opts: [o.id] }; } } catch { /* An option that needs more to be known first. */ }
+      try { const v = o.id === 'two' ? worth({ two: true }) : worth({}, [o.id]) + (/^(type|coat):/.test(o.id) ? 0 : 0.4); if (v > top + 0.05) { top = v; pick = o.id === 'two' ? { two: true } : { opts: [o.id] }; } } catch { /* An option that needs more to be known first. */ }
     }
     const dodge = t.kind !== 'monster' && freeAp(t) > 0 && canReact(s, t) ? 0.88 : 1, first = this.gain(x.i, t, x.see === 2)[1];
     add(x.v + top * dodge - first, `${a.id} at ${t.name}`, () => ({ k: 'attack', ...base, ...pick }));

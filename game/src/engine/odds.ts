@@ -12,7 +12,7 @@ import { bothHands } from './actors.ts';
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, facts, gear, hasTrait, heldAs, profile } from './unit.ts';
+import { abilityMod, facts, gear, hasTrait, heldAs, profile, coatedAs, touchUsed } from './unit.ts';
 import { keepsTgt, lookCtx, resolveWho } from './target.ts';
 import { near } from './who.ts';
 import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -358,7 +358,8 @@ function answers(s: State, u: Unit, src: Src, t: Unit, targets: Uid[], die: { d:
     if (c) follow(s, y, ref.t.prog, c, (o, z, p) => {
       if (o.op !== 'extra' || !whom(s, y, z, o.to, o.if).includes(t.id) || (o.roll === 'baseDie' && !die)) return;
       const x: ECtx = { ...lookCtx(s, z), src: y, tgt: keepsTgt(o.to) ? z.tgt : t.id }, base = o.roll === 'baseDie', e = dice(base ? `1d${die!.d}` : o.roll), r = rolled(e, x, 0, e.dice.length ? best(s, 'rerollLow', u.id, 'max', { src: y, tgt: t.id }) ?? 0 : 0), m: [number, number][] = [];
-      r.forEach((q, n) => { if (q) m.push([n, q * p]); });
+      // R-36: one more base die explodes like the others.
+      r.forEach((q, n) => { if (q && o.base && base && n === die!.d && n > 1) for (const [k, w] of explosion(n, 1)) m.push([n + k, q * p * w]); else if (q) m.push([n, q * p]); });
       if (p < 1) m.push([0, 1 - p]);
       add.push({ type: o.type === 'exploded' ? die?.type ?? y.types[0] : o.type ?? (base ? die!.type : y.types[0]), l: m });
     });
@@ -672,6 +673,11 @@ export function grazed(s: State, u: Unit, src: Src | null, by: Uid): Toll {
 export const announced = (s: State, u: Unit, a: AtkDecl & { opts?: string[]; via?: 1 }): ReturnType<typeof declared> => declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
 /** Exact chances of an attack against one of its targets, if nobody reacts. Without `src` it has not been declared, and what answers the declaration comes first. */
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
+  // The coating that it would use (4318, R-90) is foremost on a copy.
+  if (a.opts?.some((x) => x.startsWith('coat:'))) {
+    const z: State = { ...s, units: s.units.map((x) => (x.id === u.id ? { ...x, weapons: coatedAs(x, a.opts!) } : x)) };
+    return attackOdds(z, z.units[u.id], { ...a, opts: a.opts.filter((x) => !x.startsWith('coat:')) }, z.units[t.id], o);
+  }
   if (!o.src && hooks(s, 'attackDeclared').length) {
     const z = announced(s, u, a);
     if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) withEntry(y, a); }

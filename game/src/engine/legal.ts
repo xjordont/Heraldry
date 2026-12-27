@@ -19,7 +19,7 @@ import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { harms, HIDE } from './ops.ts';
 import { shareIx, SPOTS, asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selCells, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
-import { abilityMod, attacksOf, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
+import { abilityMod, attacksOf, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof, coatOpts, condBlocked } from './unit.ts';
 import { rangeOf } from './attack.ts';
 import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, State, TargetSpec, Uid, Unit } from './types.ts';
 
@@ -27,7 +27,7 @@ import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, S
 export { probe };
 type No = string | null;
 /** The kind of action that a button spends its AP on (spendAp). */
-const spentAs = (k: string): string => { const [a, b] = k.split(':'); return a === 'wake' || a === 'bandage' || a === 'gear' ? 'interact' : a === 'leave' ? (b === 'shift' ? 'shift' : 'move') : a; };
+const spentAs = (k: string): string => { const [a, b] = k.split(':'); return a === 'wake' || a === 'bandage' || a === 'gear' ? 'interact' : a === 'leave' ? (b === 'shift' ? 'shift' : 'move') : a === 'cling' ? 'move' : a; };
 const lack = (u: Unit, kind: string, ap: number, nrg = 0): No => (freeAp(u, kind) < ap ? `Needs ${ap} AP.` : freeNrg(u) < nrg ? `Needs ${nrg} NRG.` : null);
 
 /* --------------------------------------------------------- who may do what */
@@ -169,6 +169,14 @@ export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[]
   }
   return steps.length ? pathInfo(s, u, mode, steps) : null;
 }
+/** R-98, R-168: up the wall beside them, and to hang there. */
+const upWall = (u: Unit, n: number): PathStep[] => Array.from({ length: n }, (): PathStep => [u.sq, 'c']);
+function clingMax(s: State, u: Unit): number {
+  if (!flag(s, 'custom', u.id, { e: { k: 'cling', how: 'walk' } }) || moveNo(s, u, 'walk')) return 0;
+  let n = 0;
+  while (n < speedOf(s, u, 'walk') / 2 && pathInfo(s, u, 'walk', upWall(u, n + 1))) n++;
+  return n;
+}
 export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode), granted?: MoveOpts): PathInfo | null {
   const m = moverOf(s, u, mode, { ...(granted ?? { act: 1 }), speed: max }), v = verifyPath(known(s, u), occFor(s, u), m, steps, max);
   if (!v.ok) return null;
@@ -231,13 +239,13 @@ const unitNeed = (label: string): Need[] => [{ k: 'unit', i: 0, label, min: 1, m
 /** What a button stands for. */
 type Parsed =
   | { k: 'move'; mode: 'walk' | 'fly' | 'swim' } | { k: 'shift' } | { k: 'leave'; mode: 'walk' | 'fly' | 'swim' | 'shift' } | { k: 'attack'; d: Omit<AtkDecl, 't'> } | { k: 'push' } | { k: 'trip'; w: number }
-  | { k: 'power'; p: string; by?: string } | { k: 'scroll' | 'item'; i: number } | { k: 'ability'; r: string } | { k: 'interact'; o: number; how: string } | { k: 'gear' } | { k: 'drop' } | { k: 'reload'; w: number }
+  | { k: 'power'; p: string; by?: string } | { k: 'scroll' | 'item'; i: number } | { k: 'ability'; r: string } | { k: 'interact'; o: number; how: string } | { k: 'gear' } | { k: 'cling' } | { k: 'drop' } | { k: 'reload'; w: number }
   | { k: 'stand' | 'hide' | 'wait' | 'end' | 'douse' | 'spot' | 'wake' | 'bandage' };
 export function parse(u: Unit, id: string): Parsed {
   const at = id.indexOf(':'), k = at < 0 ? id : id.slice(0, at), rest = at < 0 ? '' : id.slice(at + 1);
   switch (k) {
     case 'move': case 'leave': return { k, mode: (rest || 'walk') as 'walk' };
-    case 'shift': case 'push': case 'gear': case 'drop': case 'stand': case 'hide': case 'wait': case 'end': case 'douse': case 'spot': case 'wake': case 'bandage': return { k };
+    case 'shift': case 'push': case 'gear': case 'drop': case 'stand': case 'hide': case 'wait': case 'end': case 'douse': case 'spot': case 'wake': case 'bandage': case 'cling': return { k };
     case 'attack': { const [w, how] = rest.split(':'), [a, b] = w.split('+').map(Number); const x = u.weapons[a] && D.weapon(u.items[u.weapons[a].i]); return { k, d: { w: a, ...(b !== undefined ? { w2: b } : {}), how: (how ?? (x && x.traits.includes('ranged') ? 'ranged' : 'melee')) as 'melee' } }; }
     case 'nat': { const j = rest.lastIndexOf('/'); return { k: 'attack', d: { w: -1, nat: j < 0 ? rest : rest.slice(0, j), how: (j < 0 ? 'melee' : rest.slice(j + 1)) as 'melee' } }; }
     case 'trip': case 'reload': return { k, w: Number(rest) };
@@ -271,6 +279,7 @@ export function needs(s: State, id: Uid, button: string, opts?: string[]): Need[
     case 'trip': return unitNeed('Choose whom to trip');
     case 'spot': return unitNeed('Choose a Hidden enemy');
     case 'wake': case 'bandage': return unitNeed('Choose an ally');
+    case 'cling': return [{ k: 'pick', i: 0, label: 'Choose how far to climb', min: 1, max: 1 }];
     case 'gear': case 'drop': return [{ k: 'pick', i: 0, label: p.k === 'gear' ? 'Choose what to hold' : 'Choose what to drop', min: 1, max: 1 }];
     default: { const x = specFor(s, u, p, opts); return x ? specNeeds(s, u, x.specs, x.c) : []; }
   }
@@ -300,6 +309,7 @@ export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts
     case 'spot': each((t) => spotNo(s, u, t), (t) => isEnemy(s, u, t) && hasCond(t, 'hidden')); return out;
     case 'wake': each((t) => wakeNo(s, u, t), (t) => isAlly(s, u, t) && hasCond(t, 'sleeping')); return out;
     case 'bandage': each((t) => bandageNo(s, u, t, bandages(u)), (t) => bandaging(u, t, bandages(u))); return out;
+    case 'cling': for (let k = 1, top = clingMax(s, u); k <= top; k++) out.picks.push({ id: String(k), label: `Climb ${k}"` }); return out;
     case 'gear': out.picks = grips(s, u).map((x) => ({ id: x.id, label: x.label })); return out;
     case 'drop': out.picks = heldItems(u).map(({ i, it }) => ({ id: String(i), label: it.name ?? C.name(it.e) })); return out;
     default: { const x = specFor(s, u, p, opts)!; return answers(s, u, x.specs[n.i], x.c, n, sel, part, out); }
@@ -340,6 +350,7 @@ export function declare(s: State, id: Uid, button: string, sel: Sel[] = [], opts
   const u = s.units[id], p = parse(u, button), t = sel[0]?.u?.[0] ?? -1, o = plain(opts);
   const full = (): Sel[] => { const x = specFor(s, u, p, opts)!; return x.specs.map((y, i) => { const z = { ...(sel[i] ?? {}) }, sh = y.t === 'area' ? shapeOf(s, y, x.c) : null; if (sh && !('aura' in sh) && z.at === undefined && selfOrigin(y, sh)) z.at = u.sq; return z; }); };
   switch (p.k) {
+    case 'cling': return { k: 'move', mode: 'walk', path: upWall(u, Number(o?.[0] ?? 0)) };
     case 'move': return { k: 'move', mode: p.mode, path: (sel[0] as { path?: PathStep[] } | undefined)?.path ?? path(s, id, p.mode, sel[0]?.sq?.[0] ?? -1, sel[0]?.sq?.slice(1))?.path ?? [] };
     case 'shift': return { k: 'shift', path: (sel[0] as { path?: PathStep[] } | undefined)?.path ?? path(s, id, 'shift', sel[0]?.sq?.[0] ?? -1)?.path ?? [] };
     case 'leave': { const to = sel[0]?.sq?.[0] ?? -1, steps = path(s, id, p.mode, to, sel[0]?.sq?.slice(1))?.path ?? [], exit = EXITS.of(s, u)?.kind ?? ''; return p.mode === 'shift' ? { k: 'shift', path: steps, exit } : { k: 'move', mode: p.mode, path: steps, exit }; }
@@ -374,7 +385,7 @@ function attackButtons(s: State, u: Unit): ActionButton[] {
   const extra = (d: Omit<AtkDecl, 't'>): NonNullable<ActionButton['opts']> => {
     const l = new Map<string, AtkOpt>();
     if (offers) for (const t of [[], ...foes.filter((x) => !targetNo(s, u, x, { ...d, t: [x.id] })).map((x) => [x.id])]) for (const o of atkOpts(s, u, { ...d, t })) l.set(o.id, o);
-    return [...l.values()].map((o) => ({ id: o.id, label: o.label }));
+    return [...[...l.values()].map((o) => ({ id: o.id, label: o.label })), ...coatOpts(u, d).map(({ id, label }) => ({ id, label }))];
   };
   const add = (id: string, d: Omit<AtkDecl, 't'>, label: string, ent: string, opts: NonNullable<ActionButton['opts']>): void => {
     const some = (): boolean => foes.some((t) => !targetNo(s, u, t, { ...d, t: [t.id] }));
@@ -435,6 +446,7 @@ export function actions(s: State, id: Uid): ActionButton[] {
   const go: Need[] = [{ k: 'path', i: 0, label: 'Choose where to go', min: 1, max: 1 }];
   if (hasCond(u, 'prone')) add('stand', 'move', 'Stand', b);
   add('move', 'move', 'Move', b ?? canGo(s, u, 'walk'), { need: go });
+  if (u.kind !== 'monster' && !b && clingMax(s, u)) add('cling', 'move', 'Climb the wall beside you', null, { need: [{ k: 'pick', i: 0, label: 'Choose how far to climb', min: 1, max: 1 }], ent: 'act.move' });
   for (const m of ['fly', 'swim'] as const) if (!moveNo(s, u, m)) add(`move:${m}`, 'move', m === 'fly' ? 'Fly' : 'Swim', canGo(s, u, m), { need: go, ent: 'act.move' }, apFor(s, u, 'move'));
   add('shift', 'move', 'Shift', b ?? canGo(s, u, 'shift'), { need: go });
   if (!b) for (const m of ['walk', 'shift', 'fly', 'swim'] as const) if (outs(s, u, m).length) add(m === 'walk' ? 'leave' : `leave:${m}`, 'move', m === 'shift' ? 'Shift off the battlefield' : 'Leave the battlefield', null, { need: [{ ...go[0], label: 'Choose where to leave' }], ent: 'rule.10-5-9' }, apFor(s, u, m === 'shift' ? 'shift' : 'move'));
@@ -567,6 +579,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
       const no = pay('attack', a.t[0]) ?? attackNo(s, u, a);
       if (no || !a.opts?.length) return no;
       const can = atkOpts(s, u, a).map((o) => o.id), types = profile(s, u, a.w, a.nat, a.how).choice?.map((t) => `type:${t}`) ?? [];
+      types.push(...coatOpts(u, a).map((o) => o.id));
       return a.opts.some((o) => !can.includes(o) && !types.includes(o)) ? 'That is not possible with this attack.' : null;
     }
     case 'push': return pay('push', a.t) ?? (T(a.t) ? pushNo(s, u, T(a.t)!) : 'Nobody there.');

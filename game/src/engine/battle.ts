@@ -53,7 +53,7 @@ function retarget(g: G, f: { step: number; v: Record<string, any> }, u: Unit): b
 function redone(s: State, u: Unit, f: { v: Record<string, any> }, x: string[] | Sel[] | null): void {
   const a = f.v.a as ActionDecl;
   if (!x) return;
-  if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
+  if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || o.startsWith('coat:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
 }
 
 /** 1195: a universal action that a rule makes free is a 0 AP action, once in each activation. */
@@ -127,7 +127,10 @@ export function freeNear(s: State, at: Sq, but?: Obj): Sq {
   if (canPlace(g, none, at, 1) && !taken.has(at)) return at;
   return nearestPlaces(g, none, 1, { sq: at, sz: 1 }, { ok: (q) => !taken.has(q) })[0] ?? at;
 }
+/** Set by src/scenarios/objects.ts: loot that somebody has taken up or put down, and an unbanked item that is picked up from the ground again (R-54). */
+export const FOUND: { up: (g: G, u: Unit, o: Obj) => void; down: (g: G, u: Unit, o: Obj) => void } = { up: () => {}, down: () => {} };
 export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = u.kind === 'summon' || o.x?.here || o.kind === 'item' ? u.sq : freeNear(g.s, u.sq, o)): void {
+  FOUND.down(g, u, o);
   o.held = -1; o.sq = sq; o.z = u.z;
   if (u.side < 2) o.owner = u.side;
   u.carry = u.carry.filter((x) => x !== o.id);
@@ -144,6 +147,7 @@ export function takeObj(g: G, u: Unit, o: Obj): void {
   // What it was as terrain goes with it (4167).
   unlay(g, o); unbody(g.s, o);
   touch(g.s); moved(g.s);
+  FOUND.up(g, u, o);
   g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
   g.fire('pickedUp', { u: u.id, e: { obj: o.id, kind: o.kind } });
 }

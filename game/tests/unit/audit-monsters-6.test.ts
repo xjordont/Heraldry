@@ -252,13 +252,13 @@ describe('Vault Ooze', () => {
     const t = field(['AV'], { V: OOZE }, { A: { ap: 3 } }).dice([8, 4, 'Pseudopod']).start('V').end().start('A');
     const out = legal.actions(t.s, t.id('A')).find((x) => x.id.includes('escape'));
     expect(out).toBeTruthy();
-    t.dice([20, 19, ''], [3, 1, 'returns']).act(out!.id);
+    t.dice([20, 19, '']).act(out!.id);
     expect([t.u('A').at, has(t, 'A', 'prone'), t.u('A').ap]).toEqual(['in', true, 2]);
     expect(lost(t.end().round())).toBe(6);
   });
   it('audit mon.vault-ooze.engulf (8806): the death of the ooze lets them out, Prone', () => {
     const t = field(['AV..B'], { V: OOZE }).dice([8, 4, 'Pseudopod']).start('V').end();
-    t.dice([3, 1, 'returns']);
+    t.dice();
     harm(t, 'V', 40, 'arcane');
     expect([t.u('A').at, has(t, 'A', 'prone')]).toEqual(['in', true]);
   });

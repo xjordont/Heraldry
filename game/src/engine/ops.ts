@@ -237,9 +237,9 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     if (!src) return;
     for (const u of targets(r, o.to, o.if)) {
       let type = o.type === 'exploded' ? ((src.v?.burst ?? undefined) as DmgType | undefined) : o.type, roll: string = String(o.roll);
-      // Its size and its type are those of the first base damage die that the roll lists (3078, 7965).
+      // Its size and its type are those of the first base damage die that the roll lists (3078, 7965). With `base` it is a base die itself, so it explodes (R-36).
       if (o.roll === 'baseDie') { const d = src.v?.die as { d: number; type: DmgType } | undefined; if (!d) continue; roll = `1d${d.d}`; type ??= d.type; }
-      const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', low ? { low } : {});
+      const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', { ...(low ? { low } : {}), ...(o.base ? { explode: true } : {}) });
       const all = ((src.v ??= {}).extra ??= {}) as Record<number, { n: number; type: DmgType; why: string }[]>, t = (type ?? src.types[0]) as DmgType;
       if (t && !src.types.includes(t)) src.types = [...src.types, t];
       (all[u] ??= []).push({ n, type: (type ?? src.types[0]) as DmgType, why: name(r) });
@@ -629,7 +629,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const e = r.st === 1 ? (take(r.f) as string[])[0] : l[0], made = { ...(o.qual ? { qual: [...o.qual] } : {}), ...(o.plus ? { plus: o.plus } : {}) }, key = itemKey({ e, q: 1, ...made });
     if (o.carried) { const u = resolveWho(r.g, r.c, o.to)[0]; return u === undefined ? undefined : haul(r, u, { n: 0, items: [{ e, q: o.n === undefined ? 1 : num(o.n, ex(r)), ...made }] }, 2); }
     for (const u of targets(r, o.to, undefined, true)) {
-      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => (o.take ? y.e === e : itemKey(y) === key) && (!y.slot || y.slot === 'consumable'));
+      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => (o.take ? y.e === e && y.q > 0 : itemKey(y) === key && !y.loot) && (!y.slot || y.slot === 'consumable'));
       if (x.at === 'dead' || x.at === 'gone' || x.at === 'reserve') continue;
       if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e, q: n, ...made, ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}) });
       touch(r.g.s);

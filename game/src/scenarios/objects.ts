@@ -1,14 +1,16 @@
 // Things on the battlefield that are not combatants: markers, chests, carried objectives, loot, and the way out (10, 10.5.9, 7.6).
 import { take, type G, type Handler } from '../engine/core.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { dropObj, freeNear, party, takeObj } from '../engine/battle.ts';
+import { dropItem } from '../engine/actors.ts';
+import { C } from '../engine/content.ts';
+import { dropObj, FOUND, freeNear, party, takeObj } from '../engine/battle.ts';
 import { compile, type ECtx } from '../engine/expr.ts';
 import { cellsOf, distHalf } from '../engine/geom.ts';
 import { leave } from '../engine/hp.ts';
 import { EXITS, arrive, moverOf, speedOf } from '../engine/move.ts';
 import { pathTo, reach } from '../engine/path.ts';
 import { ABOUT, checkWords } from '../engine/facts.ts';
-import { fit, mayCarry, removeObj } from '../engine/object.ts';
+import { fit, mayCarry, removeObj, RETAKE } from '../engine/object.ts';
 import { flag, moved, touch } from '../engine/query.ts';
 import { G2, objCells, occ, on, treads } from '../engine/space.ts';
 import { lasting } from '../engine/setup.ts';
@@ -103,11 +105,37 @@ export function claim(g: G, side: Side, key: string): boolean {
 export function takeLoot(g: G, u: Unit, h: Haul, why: string, ent?: string, carried = false): void {
   const s = g.s, def = DEF.of(s);
   if (!h.coins && !h.items.length) return;
-  if (s.opts.mode !== 'pve' && !def?.carryLoot && !carried) return credit(g, u.side, { n: h.coins, items: h.items, why, kind: 'loot', ent });
+  if (s.opts.mode !== 'pve' && !def?.carryLoot && !carried) { credit(g, u.side, { n: h.coins, items: h.items.map((x) => ({ ...x })), why, kind: 'loot', ent }); return lend(g, u, h.items); }
   const o = addObj(g, { at: u.sq, key: `loot${s.objs.length}`, kind: 'loot', name: why, carry: true, x: { pass: true, coins: h.coins, items: h.items as unknown as Json, ...(ent ? { ent } : {}) } });
   takeObj(g, u, o);
 }
 LOOT.take = takeLoot;
+/** R-54: the finder may equip and use what the party has not banked yet. The find itself still says what is banked. */
+function lend(g: G, u: Unit, items: Haul['items'], o?: number): void {
+  if (u.kind !== 'hero') return;
+  for (const { e, q, qual, plus } of items) if (q > 0) u.items.push({ e, q, ...(qual ? { qual: [...qual] } : {}), ...(plus !== undefined ? { plus } : {}), ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}), loot: { q, ...(o === undefined ? {} : { o }) } });
+  if (items.length) touch(g.s);
+}
+/** An unbanked item that was used up or lost is not banked (R-54). */
+export function tallyLoot(s: State): void {
+  for (const u of s.units) for (const it of u.items) {
+    let n = it.loot ? it.loot.q - Math.max(0, it.q) : 0;
+    if (!it.loot || n <= 0) continue;
+    const same = (x: Haul['items'][number]): boolean => x.e === it.e && (x.plus ?? 0) === (it.plus ?? 0) && [...(x.qual ?? [])].sort().join() === [...(it.qual ?? [])].sort().join();
+    const strike = (l: Haul['items']): Haul['items'] => l.map((x) => { const k = same(x) ? Math.min(n, x.q) : 0; n -= k; return k ? { ...x, q: x.q - k } : x; }).filter((x) => x.q > 0);
+    const o = it.loot.o === undefined ? undefined : s.objs.find((x) => x.id === it.loot!.o);
+    if (o && !o.gone && o.x) o.x.items = strike((o.x.items ?? []) as unknown as Haul['items']) as unknown as Json;
+    else if (u.side < 2) for (const c of (party(s, u.side)?.coins ?? []) as Coin[]) if (n > 0 && !c.banked && c.items?.length) { c.items = strike(c.items); c.worth = c.items.reduce((k, x) => k + priceOf(x) * x.q, 0); }
+    it.loot = { ...it.loot, q: Math.max(0, it.q) };
+  }
+}
+FOUND.up = (g, u, o) => { if (o.kind === 'loot') lend(g, u, (o.x?.items ?? []) as unknown as Haul['items'], o.id); };
+FOUND.down = (g, u, o) => {
+  if (o.kind !== 'loot') return;
+  tallyLoot(g.s);
+  u.items.forEach((it, i) => { if (it.loot?.o !== o.id || it.q <= 0) return; it.q = 0; it.loot = { ...it.loot, q: 0 }; dropItem(g.s, u, i); });
+};
+RETAKE.loot = (g, u, it) => takeLoot(g, u, { coins: 0, items: [{ e: it.e, q: Math.max(1, it.q), ...(it.qual ? { qual: it.qual } : {}), ...(it.plus !== undefined ? { plus: it.plus } : {}) }] }, C.name(it.e), undefined, it.loot?.o !== undefined);
 /** List price of what a bundle of loot holds. */
 export const lootWorth = (o: Obj): number => Number(o.x?.coins ?? 0) + ((o.x?.items ?? []) as unknown as Haul['items']).reduce((n, it) => n + priceOf(it) * it.q, 0);
 
@@ -143,6 +171,7 @@ EXITS.of = (s, u) => {
   return null;
 };
 EXITS.go = (g, u, kind) => {
+  tallyLoot(g.s);
   const s = g.s, side = u.side;
   for (const id of [...u.carry]) {
     const o = s.objs[id];

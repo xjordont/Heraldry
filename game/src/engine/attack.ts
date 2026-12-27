@@ -10,7 +10,7 @@ import { compile, type ECtx } from './expr.ts';
 import { allied, amount, asks, best, entries, flag, hasCond, ignores, inPlay, ledger, lurking, mark, mods, span, spend, spentTrig, sum, tidy, touch, type Led } from './query.ts';
 import { buildRoll, pool, rollNumber, terms, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, addCond, attach, attacksOf, cut, detach, endCond, facts, firedNat, FLEW, granted, hasTrait, helpless, human, isEnemy, isFoe, isOffhand, profile, reachOf, ready, swimming, heldAs, touchUsed, until, WIELDS, type Prof } from './unit.ts';
-import { cond, pastBlind, UNARMED } from './unit.ts';
+import { coatedAs, coatOpts, cond, pastBlind, UNARMED, uncoat } from './unit.ts';
 import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
 import { AUTO, WAYS } from './target.ts';
 import type { Choice, DmgType, Src, State, Uid, Unit } from './types.ts';
@@ -275,9 +275,11 @@ defOps({
         const no = attackNo(s, u, a);
         if (no) { g.emit('note', { k: 'illegal', u: u.id, why: no }); return g.pop(null); }
         const p = profile(s, u, a.w, a.nat, howOf(u, a, a.w), a.two), p2 = a.w2 === undefined ? null : profile(s, u, a.w2, undefined, howOf(u, a, a.w2));
-        const can = atkOpts(s, u, a);
+        const can = [...atkOpts(s, u, a), ...coatOpts(u, a).map((o): AtkOpt => ({ ...o, path: '' }))];
         // An attack that a rule grants has no button of its own: its choices are made here.
         if (can.length && a.opts === undefined && (a.granted || a.free || a.via) && human(u.side)) { f.step = 21; return g.ask(u.side, 'pick', u.id, `${p.name}: use anything with this attack?`, [...can.map((o): Choice => ({ id: o.id, label: o.label })), { id: 'no', label: 'Nothing' }], { max: can.length, ent: can[0].ent }); }
+        // 4318, R-90: the coating that this attack uses, if it is not the foremost one.
+        if (a.opts?.some((o: string) => o.startsWith('coat:'))) { u.weapons = coatedAs(u, a.opts); touch(s); }
         if (cut(u)) a.late = 1;
         const chained = !a.via && !a.noChain && u.acting && (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion');
         if (chained) u.chain++;
@@ -663,7 +665,7 @@ export function loseThrown(g: G, u: Unit, w: number): void {
 }
 /** An attack with the weapon has used up one of the few that its coating lasts, unless it was a Total Miss (4197, R-91). */
 function wear(s: State, u: Unit, rolls: { w: number; r: Rolled }[]): void {
-  for (const { w, r } of rolls) { if (r.tm) continue; const x = u.weapons[w], k = x?.coat; if (k?.uses !== undefined) { x.coat = k.uses > 1 ? { ...k, uses: k.uses - 1 } : null; if (!x.coat) touch(s); } }
+  for (const { w, r } of rolls) { if (r.tm) continue; const x = u.weapons[w], k = x?.coat; if (k?.uses !== undefined) { x.coat = k.uses > 1 ? { ...k, uses: k.uses - 1 } : uncoat(k); if (k.uses <= 1) touch(s); } }
 }
 /** Set by battle.ts: takes an item that is gone out of the hands. */
 export const LOST: { item: (g: G, u: Unit, i: number) => void } = { item: () => {} };

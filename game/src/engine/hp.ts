@@ -6,7 +6,7 @@ import { bothHands } from './actors.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, human, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, human, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy, uncoat } from './unit.ts';
 import { dent } from './object.ts';
 import { PHYSICAL, type Choice, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
 
@@ -215,7 +215,7 @@ function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
   // What halves the Source halves this part of it too (4230).
   for (const p of got) { const lim: Applied[] = [], m = mult(s, u, p.type, src, a.by, lim); spend(g, lim, src); p.mult = m.m; p.n = Math.floor(p.n * m.m); if (a.halved) p.n = Math.floor(p.n / 2); }
   // It has done its work, so its own rules speak up to here (4439).
-  w.coat = null; touch(s);
+  w.coat = uncoat(w.coat); touch(s);
   a.parts.push(...got);
   const n = got.reduce((x, p) => x + p.n, 0);
   a.final += n; a.rawAll += got.reduce((x, p) => x + p.raw, 0);

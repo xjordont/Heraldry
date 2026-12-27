@@ -414,7 +414,7 @@ describe('closing', () => {
     const here = (): number => g.units.filter((i) => t.s.units[i].at === 'in').length;
     expect([t.u('A1').at, here()]).toEqual(['swallowed', 0]);
     t.free().set((s) => { s.phase = 'party'; s.units[t.id('A1')].ap = 3; }).start('A1');
-    t.dice([20, 20], [12, 1, 'returns']).say('STR').act('ability:core.swallowed#act.escape');
+    t.dice([20, 20]).say('STR').act('ability:core.swallowed#act.escape');
     expect(t.u('A1').at).toBe('in');
     expect(here()).toBeGreaterThan(0);
   });
@@ -437,7 +437,7 @@ describe('closing', () => {
   });
   it('mon.mire-titan-mire-3.sticky-tongue (14439, 7766): after the escape from inside, the tongue still holds, and 1 AP and a DEX Check end it', () => {
     const t = field(TITAN, 'M..A......B', { A: { ...plain, hp: 5, ap: 3 }, B: plain }).dice([12, 8, 'Bite'], [20, 10, 'Injuries']).start('M').end().round().start('A');
-    t.dice([20, 20], [6, 1, 'returns']).say('STR').act('ability:core.swallowed#act.escape');
+    t.dice([20, 20]).say('STR').act('ability:core.swallowed#act.escape');
     const ap = t.u('A').ap;
     expect(t.no(tongue)).toBeNull();
     t.dice([20, 19], [20, 18]).say('DEX').act(tongue);

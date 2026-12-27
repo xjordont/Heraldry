@@ -290,11 +290,11 @@ describe('audit: adventuring gear', () => {
     const t = put(['A...B'], { A: hero(['gear.crowbar']), B: foe() }).start('A');
     expect([total(t, { ab: 'DEX', about: 'force door' }), total(t, { about: 'force lever' }), total(t, { about: 'force lock' })]).toEqual([10, 10, 12]);
   });
-  it('audit gear.grappling-hook (4645): not where LOS is blocked, and the Rope is not used up', () => {
+  it('audit gear.grappling-hook (4645): not where LOS is blocked, and the hook and the Rope are used up (R-37)', () => {
     const t = put(['A.#.w'], { A: hero(['gear.grappling-hook', 'gear.rope'], {}, [2, 0, 0, 0]) }).start('A');
     expect(t.no('item:0', [4, 0])).toBeTruthy();
     const u = put(['A...w'], { A: hero(['gear.grappling-hook', 'gear.rope']) }).start('A').act('item:0', [4, 0]);
-    expect([qty(u, 'A', 'gear.rope'), qty(u, 'A', 'gear.grappling-hook')]).toEqual([1, 1]);
+    expect([qty(u, 'A', 'gear.rope'), qty(u, 'A', 'gear.grappling-hook')]).toEqual([0, 0]);
   });
   it('audit gear.hammer (4646): 11 fails and 12 breaks, and a reach weapon in hand does not lengthen the arm', () => {
     const t = put(['A#.B'], { A: hero(['gear.hammer']), B: foe() });
@@ -587,12 +587,12 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     // From 5 to 4 is 1", and the climb of 2" costs 2", with the step onto the ledge 1" more.
     expect([go(9, [3, 0], true), go(9, [3, 0], false), go(9, [7, 0], true)]).toEqual([true, false, false]);
   });
-  it('closing gear.rope (4659), gear.grappling-hook (4645): one Rope is in one place, by hand or by the hook, and two Ropes in two', () => {
+  it('closing gear.rope (4659), gear.grappling-hook (4645): a Rope that hangs stays there and is expended (R-37), and two Ropes hang in two places', () => {
     const ropes = (t: Table): number => t.s.zones.filter((z) => /Rope/.test(z.name)).length / 2;
-    const t = put(['.wA..w.B'], { A: hero(['gear.rope', 'gear.grappling-hook'], { ap: 9 }), B: foe() }).start('A').act('item:0', [1, 0]).act('item:1', [5, 0]);
-    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(1, 0)))]).toEqual([1, false]);
-    t.act('item:0', [1, 0]);
-    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(5, 0)))]).toEqual([1, false]);
+    const t = put(['.wA..w.B'], { A: hero(['gear.rope', 'gear.grappling-hook'], { ap: 9 }), B: foe() }).start('A').act('item:0', [1, 0]);
+    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(1, 0)))]).toEqual([1, true]);
+    // The hook needs a Rope, and none is left.
+    expect(t.no('item:1', [5, 0])).toBeTruthy();
     const u = put(['.wA..w.B'], { A: { plain: [0, 0, 0, 0], ap: 9, rec: { items: [{ e: 'gear.rope', q: 2 }, { e: 'gear.grappling-hook', q: 1 }] } }, B: foe() }).start('A').act('item:0', [1, 0]).act('item:1', [5, 0]);
     expect(ropes(u)).toBe(2);
   });
@@ -683,7 +683,7 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     expect(at(['gear.rope', 'gear.spikes-iron']).no('item:0', [1, 0])).toBeTruthy();
     const t = at(['gear.rope', 'gear.spikes-iron']).act('ability:gear.spikes-iron#act.anchor', [1, 0]).dice().move(1, 0);
     // 4662: "Spikes, Iron (10)": one of the ten is used, and the bag stays.
-    expect([xy(t, 'A'), t.u('A').items.find((x) => x.e === 'gear.spikes-iron')?.charges, qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 9, 1]);
+    expect([xy(t, 'A'), t.u('A').items.find((x) => x.e === 'gear.spikes-iron')?.charges, qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 9, 0]);
   });
   it('closing gear.arctic-gear (4665): fire of a climate, 2 ice, and the wearer\'s companions are not covered', () => {
     const lost = (type: string, roll: string, tag: string): number[] => {
@@ -768,7 +768,7 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     expect([t.u('A').items[1].charges, qty(t, 'A', 'gear.spikes-iron')]).toEqual([9, 1]);
     t.act('ability:gear.spikes-iron#act.door', { o: [t.s.objs.length - 1] });
     expect([t.u('A').items[1].charges, t.u('A').ap]).toEqual([8, 7]);
-    t.set((s) => { s.units[t.id('A')].items[1].charges = 1; }).act('ability:gear.spikes-iron#act.anchor', [1, 0]);
+    t.set((s) => { s.units[t.id('A')].items[1].charges = 1; s.units[t.id('A')].items[0].q = 1; }).act('ability:gear.spikes-iron#act.anchor', [1, 0]);
     expect(qty(t, 'A', 'gear.spikes-iron')).toBe(0);
   });
 });

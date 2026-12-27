@@ -184,7 +184,7 @@ describe('ways off the board (scenarios.38)', () => {
     t.free().start('A');
     const l = buttons(t);
     expect(l.filter((x) => x !== 'wait' && x !== 'end')).toHaveLength(1);
-    t.dice([20, 15], [4, 1, 'returns']).act(l.find((x) => x.endsWith('escape'))!);
+    t.dice([20, 15]).act(l.find((x) => x.endsWith('escape'))!);
     expect([t.u('A').at, has(t, 'A', 'prone'), says(t, 'adj(self, tgt)', 'A', { tgt: t.id('W') })]).toEqual(['in', true, true]);
     expect(t.u('A').rules).toEqual([]);
     t.free().end().round();
