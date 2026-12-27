@@ -331,7 +331,7 @@ export class Look {
       let reach = 3; for (const a of this.arms(u)) if (a.ready) reach = Math.max(reach, a.how === 'melee' ? a.reach * 3 : a.range);
       for (const j of jobs) {
         if (j.goal.k === 'exit' || j.goal.k === 'spare' || !j.to || j.worth <= 0 || j.to[u.sq] < 0) continue;
-        const fight = j.goal.k === 'kill' || j.goal.k === 'deny', off = fight ? reach : j.goal.k === 'hold' || j.goal.k === 'guard' ? 2 : 3;
+        const fight = j.goal.k === 'kill' || j.goal.k === 'deny', off = fight ? reach : j.goal.enter ? 0 : j.goal.k === 'hold' || j.goal.k === 'guard' ? 2 : 3;
         if (Math.ceil(Math.max(0, j.to[u.sq] - off) / spd) + (j.goal.k === 'carry' ? Math.ceil(Math.max(0, j.outFrom) / this.laden(u, j.obj)) : 0) > time) continue;
         out.push({ to: j.to, off, v: DRAW.most * (0.4 + (0.6 * j.worth) / top), ...(j.obj ? { o: j.obj.id } : j.goal.u !== undefined ? { u: j.goal.u } : {}) });
       }
@@ -670,7 +670,7 @@ export class Look {
         // Nothing is left to be done with it, whatever the scenario still says of its worth: nobody walks there for that.
         const open = u.sq < 0 ? o?.acts ?? [] : (o?.acts ?? []).filter((h) => this.may(u, o!, h));
         if (g.k === 'use' && o?.acts?.length && !open.length) continue;
-        const cells = o?.cells ?? [at], to = flood(this.g, cells);
+        const cells = g.enter?.length ? g.enter : o?.cells ?? [at], to = flood(this.g, cells);
         // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
         const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
         // A way out may open only for whoever has the thing in their arms.

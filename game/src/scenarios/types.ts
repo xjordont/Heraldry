@@ -142,6 +142,8 @@ export interface Goal {
   worth: number;
   /** For whom only. */
   who?: Uid;
+  /** Nothing is done from beside it: a Hero has to step onto one of these squares. */
+  enter?: Sq[];
 }
 
 /** One instruction to place terrain: pieces of the map by their ids, whose size and usual place come from there. */

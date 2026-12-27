@@ -158,6 +158,8 @@ export function frame(g: G2, form: Form, r: number, d: number, quiet = false): n
 export interface Portraits { get(pic: string, px: number): HTMLCanvasElement | null }
 
 /** Below this many device pixels a piece is a shape and a letter: 28 CSS pixels a square, or 26 for a large one. Above it, its picture. */
+/** From this many CSS pixels a square on, a small piece with a face has room for signs beside it. Below, they would hide the face: a paler one has acted or rests, and the lists have the rest. */
+const SIGNS = 26;
 export const small = (p: number, d: number, size = 1): boolean => p < (size > 1 ? 26 : 28) * d;
 /** Text on a piece in device pixels: the book's 9 points from 46 CSS pixels a square, and never under 10 CSS pixels. */
 const words = (p: number, d: number): number => (p >= 46 * d ? Math.max(12 * d, Math.min(p * 0.17, 14 * d)) : 10 * d);
@@ -178,7 +180,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   if (l.acting) rays(g, r, d, l.form);
   g.save();
   // Only the rim is broken up: the face, or the letter, stays.
-  if (l.hidden) g.globalAlpha = tiny ? 0.75 : 0.92;
+  if (l.hidden) g.globalAlpha = 0.92;
   // Someone who is down lies flat: the piece is squashed onto its square, and the picture lies on its side.
   // With somebody right below, the word and the bar cover its lower half: it then lies a little higher, and less flat, and the face moves into what stays free.
   const cramped = !tiny && !!l.tight && p < 52 * d && (down || !!l.worst), flat = down ? (cramped ? 0.8 : 0.7) : 1;
@@ -239,12 +241,12 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     // With somebody right below, the word and the bar stand on the piece itself, and cover its letter: it goes to the upper edge then, or nobody would know who it is.
     const named = !!l.tight && !!l.label && (l.form === 'monster' ? !!ail && roomy : !!ail || (hurt && !roomy)), side = named ? 1.2 : 0.8;
     // Several of one kind have the same face: their number tells them apart.
-    const nth = pictured && !named ? /\d+$/.exec(l.label)?.[0] : undefined; if (nth && p >= 13 * d) plate(g, nth, -r * 0.78, l.worst && !l.ko && !roomy ? r * 0.3 : -r * 0.62, Math.max(7.5 * d, Math.min(p * 0.34, 9 * d)), d);
+    const nth = pictured && !named ? /\d+$/.exec(l.label)?.[0] : undefined; if (nth && p >= SIGNS * d) plate(g, nth, -r * 0.78, l.worst && !l.ko && !roomy ? r * 0.3 : -r * 0.62, Math.max(7.5 * d, Math.min(p * 0.34, 9 * d)), d);
     if (named) { if (l.form === 'monster') plate(g, l.label, 0, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, 0, -p / 2 + (roomy ? 3.2 : 1.6) * d, (roomy ? 8.5 : 7.5) * d, d, l.form === 'yours'); }
-    if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
-    if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
+    if (l.acted && !l.ko && l.form !== 'monster' && (!pictured || p >= SIGNS * d)) tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
+    if (l.resting && (!pictured || p >= SIGNS * d)) sign(g, 'z', r * 0.8, named ? r * 0.2 : -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
-    if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.worst && !l.ko && (!roomy || (l.second && !two)) && (!pictured || p >= SIGNS * d)) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) { const s = Math.max(10 * d, p * 0.4); goods(g, l.carry, l.next ? inside(p, s, d) : -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, s, d); }
     if (l.z && p >= 24 * d) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;

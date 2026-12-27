@@ -577,7 +577,8 @@ const secondaries: SecondaryDef[] = [
       a.npc('mon.wounded-poacher', at % w > 0 ? at - 1 : at + big, { key: 'poacher', prey: true, sec: POACH });
     },
     goals: (j) => j.s.units.filter((u) => u.at === 'in' && memberOf(j.s, u, POACH)).map((u) => ({ k: 'kill' as const, u: u.id, worth: 3 * j.coin })) },
-  { id: FEY, rules: [FEY], place: marker(FEY, 'ring', 'the Mushroom Ring', { on: 'open', ...middle }, []), goals: goals(FEY, 1) },
+  { id: FEY, rules: [FEY], place: marker(FEY, 'ring', 'the Mushroom Ring', { on: 'open', ...middle }, []),
+    goals: (j, side) => (j.s.scen.ringSprung ? [] : goals(FEY, 1)(j).map((x) => ({ ...x, enter: j.s.zones.find((z) => z.name === 'Mushroom Ring')?.cells ?? [] }))) },
   { id: ALPHA, rules: [ALPHA], place: [{ key: 'alpha', what: 'the Alpha Predator', spot: { min: [['zone', 8]] }, group: { name: 'Alpha Predator', awake: true, units: BEASTS('apl <= 2', 'apl >= 3 && apl <= 4', 'apl >= 5') } }],
     goals: (j) => j.s.units.filter((u) => u.at === 'in' && memberOf(j.s, u, ALPHA)).map((u) => ({ k: 'kill' as const, u: u.id, worth: 4 * j.coin })) },
   { id: TREE, place: marker(TREE, 'tree', 'the Ancient Tree', { on: 'tree' }, ['commune']), goals: goals(TREE, 1) },

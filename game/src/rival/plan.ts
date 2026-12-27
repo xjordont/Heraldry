@@ -149,7 +149,8 @@ export class Turn {
     }
     // The rest of the work has to fit into the same rounds.
     if (!l.contest && k !== 'hold' && j.goal.worth >= 1.5 * l.judge!.coin) time -= Math.max(0, QUEST.owed * l.backlog - 4 / Math.max(1, l.mine.length));
-    const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
+    const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - (j.goal.enter ? 0 : 3)) / spd);
+    if (j.goal.enter && !d) return j.worth;
     if (k === 'carry') {
       const need = legs + j.guard + (j.ap ?? 1) + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
       // Alone, distance weighs so much that the way out has to count before the thing is taken as well, or to take it would look like a loss.
