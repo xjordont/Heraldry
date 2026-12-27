@@ -11,7 +11,7 @@ import type { Ctx } from '../engine/flow.ts';
 import { areaCells, canPlace, cellsOf, distHalf, nearestPlaces, stepHalf } from '../engine/geom.ts';
 import { leave } from '../engine/hp.ts';
 import { moverOf, speedOf } from '../engine/move.ts';
-import { objsOf } from '../engine/object.ts';
+import { did, objsOf } from '../engine/object.ts';
 import { clipPath, pathTo, reach } from '../engine/path.ts';
 import { moved, touch } from '../engine/query.ts';
 import { group, stand } from '../engine/setup.ts';
@@ -68,6 +68,8 @@ const centre = (w: number): Sq => (w / 2 - 1) * w + w / 2 - 1;
 
 /* -------------------------------------------------------------- the ground */
 
+/** Squares that a whole party with its Hirelings can start in. */
+const ROOM = 12;
 const DEEP = 3, WALK = { climb: true, jump: 2, doors: true };
 const strip = (w: number, e: Edge): Sq[] => Array.from({ length: w * w }, (_, q) => q).filter((q) => { const x = q % w, y = (q / w) | 0; return (e === 'N' ? y : e === 'S' ? w - 1 - y : e === 'W' ? x : w - 1 - x) < DEEP; });
 /** Opens these squares: nothing stands there any more. */
@@ -79,21 +81,28 @@ function clear(m: MapData, l: Sq[]): void {
 const block = (w: number, x: number, y: number, n: number, k: number): Sq[] => { const out: Sq[] = []; for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) if (x + i >= 0 && x + i < w && y + j >= 0 && y + j < w) out.push((y + j) * w + x + i); return out; };
 /**
  * 15832 to 15834: the terrain of the chosen Core Scenario on a battlefield of 36" by 36", without its marks and zones. Any edge may become the South
- * edge, so each has to have room, and a way to the centre: where solid rock leaves none, a passage is opened.
+ * edge, so each has to be a way out: a passage is opened only where solid rock leaves none. Where terrain leaves too little room within 3" of an edge, the party
+ * deploys in the nearest legal spaces (D-1090, owner).
  */
 export function ground(m: MapData, sz: SizeCode): MapData {
   const w = m.w, mid = centre(w), n = Math.max(1, sz), at = (st: Uint8Array, k: number, far: number): Sq => { let best = -1, d = far + 1; st.forEach((ok, q) => { const x = distHalf(w, q, k as SizeCode, mid, 2); if (ok && x < d) { d = x; best = q; } }); return best; };
   m.marks = {}; m.zones = {};
   if (at(standMap(m, n, WALK), n, 12) < 0) clear(m, block(w, w / 2 - 3, w / 2 - 3, 6, 6));
   const open = (): Uint8Array => flood(m, [at(standMap(m, 1, WALK), 1, 999)], 1, WALK);
+  const rim = (e: Edge): Sq[] => strip(w, e).filter((q) => (e === 'N' ? q < w : e === 'S' ? q >= w * (w - 1) : e === 'W' ? q % w === 0 : q % w === w - 1));
   let f = open();
   for (const e of EDGES) {
-    if (strip(w, e).filter((q) => f[q]).length >= 12) continue;
+    if (rim(e).some((q) => f[q])) continue;
     const a = w / 2 - 6, b = w / 2 - 1, h = w / 2 + 1;
     clear(m, [...(e === 'N' ? [...block(w, a, 0, 12, DEEP), ...block(w, b, 0, 3, h)] : e === 'S' ? [...block(w, a, w - DEEP, 12, DEEP), ...block(w, b, b, 3, h)] : e === 'W' ? [...block(w, 0, a, DEEP, 12), ...block(w, 0, b, h, 3)] : [...block(w, w - DEEP, a, DEEP, 12), ...block(w, b, b, h, 3)])]);
     f = open();
   }
-  for (const e of EDGES) m.zones[ZONE[e]] = strip(w, e).filter((q) => f[q]);
+  for (const e of EDGES) {
+    const l = strip(w, e), off = (q: Sq): number => Math.min(...l.map((z) => distHalf(w, q, 1, z, 1)));
+    let zone = l.filter((q) => f[q]);
+    if (zone.length < ROOM) { const by = new Map<number, Sq[]>(); for (let q = 0; q < w * w; q++) if (f[q] && !zone.includes(q)) { const d = off(q); by.set(d, [...(by.get(d) ?? []), q]); } for (const d of [...by.keys()].sort((a, b) => a - b)) { if (zone.length >= ROOM) break; zone = [...zone, ...by.get(d)!]; } }
+    m.zones[ZONE[e]] = zone.sort((a, b) => a - b);
+  }
   return m;
 }
 const plainMap = SETUP.mapping;
@@ -386,6 +395,13 @@ const ops: Record<string, Handler> = {
     if (here) addObj(g, { at: sq, key: 'artifact', kind: 'artifact', name: 'Artifact', carry: true, primary: true }); else g.emit('note', { k: 'text', text: `${o.name} is empty.` });
   }),
   /** Whoever takes the Artifact out by the North edge wins, a Hireling who may carry it too. */
+  /** D-1092 (owner): an attack against a required objective is a required scenario action, whatever its result. At a Gate it stands beside the Interact, so that the latest of both counts. */
+  triStrike(g, f) {
+    const s = g.s, c = f.v.c as Ctx, x = s.units[c.tgt];
+    g.drop();
+    const o = x?.kind === 'thing' ? s.objs[Number(x.x?.obj ?? -1)] : undefined;
+    if (o && ['pillar', 'gate', 'altar'].includes(o.kind)) did(s, o.kind === 'gate' ? 'disrupt' : 'strike', c.it);
+  },
   triOut: once((g) => { const o = obj(g.s, 'artifact'); if (o?.x?.out && o.owner === 0) finishWith(g, 0, 'major', 'The Artifact has been extracted.'); }),
   /** 15970: the last Elite has fallen. */
   triArise: once((g) => {
@@ -463,7 +479,7 @@ const ops: Record<string, Handler> = {
 };
 const fns: Record<string, (c: ECtx, ...a: any[]) => any> = {
   /** 15865: a Hero with a required objective in hand, or the last one this round to resolve a required action. Who is asked about is in LOS already. */
-  triPressed: (c) => { const s = c.s, t = s.units[c.tgt], did = s.scen.$did as unknown as Record<string, [Uid, number][]> | undefined; return t?.kind === 'hero' && (t.carry.some((i) => s.objs[i]?.key === 'artifact') || ['unseal', 'disrupt', 'light'].some((k) => { const x = did?.[k]?.at(-1); return x && x[0] === t.id && x[1] === s.round; })) ? 1 : 0; },
+  triPressed: (c) => { const s = c.s, t = s.units[c.tgt], did = s.scen.$did as unknown as Record<string, [Uid, number][]> | undefined; return t?.kind === 'hero' && (t.carry.some((i) => s.objs[i]?.key === 'artifact') || ['unseal', 'disrupt', 'light', 'strike'].some((k) => { const x = did?.[k]?.at(-1); return x && x[0] === t.id && x[1] === s.round; })) ? 1 : 0; },
   triVexed: (c) => (Number(c.s.units[c.self]?.x?.vex ?? -1) === c.tgt ? 1 : 0),
   triDark: (c) => (dark(c.s) ? 1 : 0),
   /** Is any Hero a legal target for this Boss? */
@@ -479,7 +495,7 @@ const fns: Record<string, (c: ECtx, ...a: any[]) => any> = {
 };
 const every = (at: string, fn: string, x: Record<string, unknown> = {}): unknown => ({ at, who: 'any', ...x, do: [{ op: 'custom', fn }] });
 const specs = {
-  [`${ID}.triumph-setup`]: { name: 'Triumph Finale', mods: [{ q: 'custom', if: "e('k') == 'initSkip' && round <= 1" }] },
+  [`${ID}.triumph-setup`]: { name: 'Triumph Finale', mods: [{ q: 'custom', if: "e('k') == 'initSkip' && round <= 1" }], on: [every('attackDone', 'triStrike', { if: 'it.hero' }), every('castDone', 'triStrike', { if: "it.hero && e('harmful')" })] },
   [BOSS]: {
     name: 'Triumph Boss',
     mods: [{ q: 'priority', v: 90, if: "fn('triPressed')" }, { q: 'plainTie', if: "fn('triPressed')" }, { q: 'priority', v: 80, if: "fn('triVexed')" }],

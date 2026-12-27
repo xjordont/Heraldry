@@ -578,7 +578,14 @@ const secondaries: SecondaryDef[] = [
   { id: OASIS, place: [one('oasis', 'the Oasis', { size: 2, max: [['centre', 3]], test: openRect(2, 2) }, 'water', 'Shimmering Oasis', acts(OASIS, 'drink'))],
     prepare: (a) => { const o = find(a.s, 'oasis'); if (o) spread(a.g, o, 2, 2, undefined, TAG.shallow | TAG.natural); }, goals: goals(OASIS, 1) },
   { id: NEST, place: [{ key: 'nest', what: 'a Nest and a Giant Scorpion', spot: {}, obj: { kind: 'marker', name: 'Nest', ...acts(NEST, 'search') }, group: { name: 'Giant Scorpion', awake: true, units: [{ m: 'mon.giant-scorpion', n: 1 }] } }], goals: goals(NEST, 4) },
-  { id: PLATE, place: [one('plate', 'the Pressure Plate', { test: archway }, 'trap', 'Pressure Plate', { rule: PLATE })], goals: goals(PLATE, 3) },
+  { id: PLATE, place: [one('plate', 'the Pressure Plate', { test: archway }, 'trap', 'Pressure Plate', { rule: PLATE })],
+    prepare: (a) => {
+      // A board without one gets a Tomb Entrance of 2" x 2", with the plate inside its archway (D-820, D-809, owner). It is Open Terrain, as any archway (857).
+      const o = find(a.s, 'plate'), w = a.s.map.w;
+      if (!o || archway(a.s, o.sq)) return;
+      const cells = [o.sq, o.sq - 1, o.sq - w, o.sq - w - 1].map((q) => rect(a.s, q, 2, 2)).find((l) => l?.includes(o.sq) && l.every((c) => isOpen(a.s, c)));
+      if (cells) lay(a.g, cells, 'Tomb Entrance', 0, TAG.natural);
+    }, goals: goals(PLATE, 3) },
   { id: STONE, place: [one('monolith', 'the Sunstone Monolith', {}, 'stone', 'Sunstone Monolith', { x: { pass: 0 }, ...acts(STONE, 'touch') })], goals: goals(STONE, 1) },
   { id: CARAVAN, place: [one('caravan', 'the Wrecked Caravan', { size: 2, test: openRect(2, 2) }, 'marker', 'Wrecked Caravan', acts(CARAVAN, 'pick', 'force'))],
     prepare: (a) => { const o = find(a.s, 'caravan'); if (o) spread(a.g, o, 2, 2, 1, TAG.difficult); }, goals: goals(CARAVAN, 6) },

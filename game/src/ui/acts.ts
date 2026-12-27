@@ -31,10 +31,10 @@ export function gist(s: State, u: Unit, b: Pick<ActionButton, 'id' | 'ent'>): st
 }
 /** Where something comes to lie that a Hero puts down: in their own square, unless something lies there already. */
 const spot = (s: State, u: Unit): string => { const q = `${squareName(s.map.w, u.sq)}, where ${u.name} stands`; return s.objs.some((o) => !o.gone && o.held < 0 && o.sq === u.sq) ? `the nearest free square to ${q}` : q; };
-/** What the Check of a Sorcery decides: not whether it works, but what it costs (5241, 5300). */
-export function bloodSays(u: Unit, x: { n: number; p: number; back: number }): string {
+/** What the Check of a Sorcery decides: not whether it works, but its Blood Price, a Critical Cast, and Sorcerous Backlash (5309, D-1133). */
+export function bloodSays(u: Unit, x: NonNullable<Preview['blood']>): string {
   const price = x.n > 0 ? `${x.p >= 1 ? 'Its' : `**${pct(x.p)}** that ${u.name} pays the`} **Blood Price**${x.p >= 1 ? ` costs ${u.name} ${x.n} HP` : `, and loses ${x.n} HP`}${x.n >= u.hp + u.thp ? ', which would Knock them Out' : u.thp > 0 ? ', which comes off Temporary HP first' : ''}.` : '';
-  return `${price} **${pct(x.back)}** that a natural 1 brings **Sorcerous Backlash** too.`.trim();
+  return `${price} **${pct(x.back)}** that a natural 1 brings **Sorcerous Backlash**${price ? ' too' : ''}, and **${pct(x.crit)}** for a **Critical Cast**.`.trim();
 }
 /** The same in the list of Powers, before anything is chosen. */
 export function bloodNote(s: State, u: Unit, id: string | undefined): string | null {

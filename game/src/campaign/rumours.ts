@@ -1,5 +1,5 @@
 // What people at the Grand Hall say about the other party of a rival campaign: only the lines of the ledger that a campaign tells in public (`pub`), in the order in which they
-// happened, and how far the other Stronghold has come. Nobody there knows what is in a Treasury, in Storage, or in anybody's plans.
+// happened, and how far the other Stronghold has come. Roster, Components, and Legendary Veterans are open, and Treasury, Storage, and pending commissions are not (D-4).
 import type { Side } from '../engine/types.ts';
 import { DB } from './core.ts';
 import type { Campaign, Entry } from './types.ts';
@@ -26,9 +26,11 @@ function tell(e: Entry, party: string, n: number): string | null {
 export function rumours(c: Campaign, me: Side): Rumour[] {
   const foe = c.parties[1 - me];
   if (c.mode !== 'rival' || !foe) return [];
-  const all = c.log.filter((e) => e.side === foe.side && e.pub), out: Rumour[] = [];
-  // Party 1 resolves its Town Phase after party 0, which therefore hears of it one adventure later.
-  const fresh = (e: Entry): boolean => e.adv > 0 && (e.adv === c.n || (e.adv === c.n - 1 && e.ph === 'town' && foe.side > me));
+  // D-4 (owner): what either party does in a Town Phase is revealed when that phase ends, to both at once.
+  const told = (e: Entry): boolean => c.phase !== 'town' || e.adv < c.n || e.ph !== 'town';
+  const all = c.log.filter((e) => e.side === foe.side && e.pub && told(e)), out: Rumour[] = [];
+  const fresh = (e: Entry): boolean => e.adv > 0 && (e.adv === c.n || (e.adv === c.n - 1 && e.ph === 'town'));
+  const known = new Set(all.filter((e) => e.k === 'join' || e.k === 'raise').map((e) => e.hero)), names = foe.heroes.filter((m) => known.has(m.hero.id)).map((m) => `${m.hero.name} (Level ${m.hero.lvl})`);
   let n = 0;
   for (const e of all) {
     if (e.k === 'comp') n++;
@@ -37,7 +39,7 @@ export function rumours(c: Campaign, me: Side): Rumour[] {
   }
   if (!out.length) out.push({ text: `Nobody has heard anything new about ${foe.name}.`, k: 'standing' });
   const heroes = all.reduce((x, e) => x + (e.k === 'join' || e.k === 'raise' ? 1 : e.k === 'death' || e.k === 'retire' ? -1 : 0), 0), next = DB.campaignTables.componentCost.find((x) => x.done === n || (x.orMore && n >= x.done))!.cost;
-  out.push({ text: `${count(heroes, 'Hero').replace(/Heros$/, 'Heroes')} on the Roster of ${foe.name}, by all accounts.`, k: 'standing' });
+  out.push({ text: `${count(heroes, 'Hero').replace(/Heros$/, 'Heroes')} on the Roster of ${foe.name}${names.length ? `: ${names.join(', ')}` : ''}.`, k: 'standing' });
   out.push({ text: n > 4 ? `The Stronghold of ${foe.name} is complete.` : `${count(n, 'Component')} of the 5 in the Stronghold of ${foe.name}. The next would cost them ${next}c.`, k: 'standing' });
   return out;
 }

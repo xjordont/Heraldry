@@ -59,7 +59,7 @@ const PER: Record<string, number> = {
 const FLAG: Record<string, number> = {
   speedHalve: -1.5, speedMax: -1, fly: 1.2, swim: 0.3, climb: 0.3, checkAdv: 1.5, checkDis: -1.5, checkAuto: 2, castAdv: 1.5, castDis: -1.5, critCast: 2, dmgAdv: 2, dmgDis: -2.2, noAdv: -0.8, noDis: 0.8, noCrit: -1, rerollOnes: 1, ignoreCover: 0.7, ignoreResist: 0.5,
   noChain: 1.6, defAdv: -2.2, defDis: 2.6, defCrit: -1, defNoCrit: 0.8, resist: 1.4, immune: 2, vulnerable: -2.5, untargetable: 3, cover: 1.6, noCover: -0.8, maxAd: 1.4, adAdv: 0.8, shieldAdv: 0.5, condImmune: 0.8, noAct: -8, noReact: -1.6, noMove: -2.5, noShift: -0.7, noHeal: -1.6, noPower: -2.5, noAttack: -5,
-  noHide: -0.4, noForced: 0.4, noProne: 0.4, noReflex: 0.8, noProvoke: 0.8, canParry: 0.6, moveThrough: 0.5, ignoreTerrain: 0.4, ignoreHazard: 0.4, seeInvisible: 0.3, seeHidden: 0.4, stayHidden: 1.5, hideAnywhere: 1.2, condWard: 1.5, noAiSteps: -1.5, noUse: -0.6, noGain: -0.4, light: 0.3, noRise: -1, noLose: 0.6, noRemove: 0.5, defNoRider: 0.4, noExplode: -0.8, rerollLow: 0.8, ignoreImmune: 0.3, gearOff: -2,
+  noHide: -0.4, noForced: 0.4, noProne: 0.4, noReflex: 0.8, noProvoke: 0.8, canParry: 0.6, moveThrough: 0.5, ignoreTerrain: 0.4, ignoreHazard: 0.4, seeInvisible: 0.3, seeHidden: 0.4, stayHidden: 1.5, hideAnywhere: 1.2, condWard: 1.5, condSkip: 0.8, noAiSteps: -1.5, noUse: -0.6, noGain: -0.4, light: 0.3, noRise: -1, noLose: 0.6, noRemove: 0.5, defNoRider: 0.4, noExplode: -0.8, rerollLow: 0.8, ignoreImmune: 0.3, gearOff: -2,
 };
 /** A rule that somebody gets, seen as a gain for its holder, for about one round. */
 export function gift(l: Look, t: Unit, r: CRule, e: ECtx, depth = 0): number {

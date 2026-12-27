@@ -944,7 +944,7 @@ export type QKey =
   /** The holder does not count for objectives: contesting, claiming, and holding (10.5). */
   | 'noContest'
   /** An enemy effect gives the holder none of its conditions. With `once`, spent on the first effect that would give one. */
-  | 'condWard'
+  | 'condWard' | 'condSkip'
   /** The d20 of a Check counts as this natural number. */
   | 'checkNat'
   // the coating on a weapon (7.14): damage that joins the attack after mitigation

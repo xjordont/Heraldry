@@ -531,6 +531,9 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
     return false;
   }
   if (c === 'burning' && inWater(s, u)) return false;
+  // "The first time they would become ..., ignore that condition" (15316, 15413): it is never gained, so nothing hears of it, and no immunity follows (D-1052, owner).
+  const skip = mods(s, 'condSkip', u.id, { src: o.src, by, e: { c } }).slice(0, 1);
+  if (skip.length) { spend(g, skip, o.src); g.emit('note', { u: u.id, c, why: skip[0].en.r.name, k: 'immune', src: o.src?.id }); return false; }
   const inst: CondInst = { c, by };
   if (o.d !== undefined) inst.d = o.d;
   if (exp) inst.until = exp;

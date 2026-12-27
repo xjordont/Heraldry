@@ -10,6 +10,8 @@ const ownWall = (s: State, u: Unit, q: Sq): boolean => u.kind === 'thing' && (!!
 /** Plain facts of numbers and places. An empty list means that all is well. */
 export function invariants(s: State): string[] {
   const out: string[] = [], seen = new Map<Sq, Uid>(), moving = s.stack.some((f) => f.op === 'move' || f.op === 'forced' || f.op === 'fall');
+  // Whoever is being put down has no place yet: the question which of the nearest spaces it is may still be open, and others may wait their turn (`sd3Wakes`).
+  const between = new Set<Uid>(s.stack.flatMap((f): Uid[] => (f.op === 'settle' ? [f.v.u as Uid] : Array.isArray(f.v?.riders) ? (f.v.riders as { id: Uid }[]).map((r) => r.id) : [])));
   for (const u of s.units) {
     if (u.hp < 0 || u.hp > Math.max(u.hpMax, 999)) out.push(`${u.name}: ${u.hp} HP`);
     if (u.ap < 0 || u.nrg < 0 || u.luck < 0 || u.thp < 0) out.push(`${u.name}: AP ${u.ap}, NRG ${u.nrg}, Luck ${u.luck}, THP ${u.thp}`);
@@ -20,7 +22,7 @@ export function invariants(s: State): string[] {
       for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
         const q = u.sq + dy * w + dx, v = seen.get(q);
         if ((u.sq % w) + dx >= w || q >= w * s.map.h) out.push(`${u.name} is over the edge`);
-        if (v !== undefined && !moving && u.hp > 0 && !yields(s, u) && s.units[v].hp > 0 && !flag(s, 'noSpace', u.id) && !flag(s, 'noSpace', v)) out.push(`${u.name} and ${s.units[v].name} share a square`);
+        if (v !== undefined && !moving && !between.has(u.id) && !between.has(v) && u.hp > 0 && !yields(s, u) && s.units[v].hp > 0 && !flag(s, 'noSpace', u.id) && !flag(s, 'noSpace', v)) out.push(`${u.name} and ${s.units[v].name} share a square`);
         if (u.hp > 0 && !yields(s, u)) seen.set(q, u.id);
       }
     }

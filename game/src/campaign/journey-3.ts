@@ -111,15 +111,15 @@ const ford = (c: { s: State; self: number }): number => {
   return 0;
 };
 /** The first of these conditions in the adventure does not take hold. */
-const ignores = (...c: string[]): RuleSpec['on'] => [{ at: 'condGained', once: 'adventure', if: c.map((x) => `cname == '${x}'`).join(' || '), do: [{ op: 'custom', fn: 'camp.ignore' }] }];
+const ignores = (...c: string[]): RuleSpec['mods'] => [{ q: 'condSkip', once: 'adventure', if: c.map((x) => `e('c') == '${x}'`).join(' || ') }];
 export const FNS_3 = { 'camp.ford': ford };
 export const RULES_3: EffectFile = {
   batch: 'camp-journey-3', source: '15405-15453',
   rules: {
-    'jny.sun-drowned.5': { name: 'Hidden Oasis', on: ignores('poisoned', 'burning') },
+    'jny.sun-drowned.5': { name: 'Hidden Oasis', mods: ignores('poisoned', 'burning') },
     'jny.sun-drowned.12': { name: 'Mirage Route', mods: [{ q: 'custom', if: "e('k') == 'initTwice' && round == 1" }] },
-    'jny.sun-drowned.18': { name: 'Desert Pilgrims', on: ignores('frightened') },
-    'jny.mire.3': { name: 'Leechwater Pool', on: ignores('poisoned', 'bleeding') },
+    'jny.sun-drowned.18': { name: 'Desert Pilgrims', mods: ignores('frightened') },
+    'jny.mire.3': { name: 'Leechwater Pool', mods: ignores('poisoned', 'bleeding') },
     'jny.mire.4': { name: 'Salttide Tribute Coins', mods: [{ q: 'checkAdv', once: 'adventure', if: "(e('ab') == 'DEX' || e('ab') == 'STR') && (((e('kind') == 'terrain' || e('kind') == 'slip') && terrain(self, 'water')) || (e('kind') == 'jump' && fn('camp.ford') > 0))" }] },
     'jny.mire.12': { name: 'Fen Lanterns', mods: [{ q: 'checkAdv', once: 'adventure', if: "e('ab') == 'INT' || e('ab') == 'SPI'" }] },
     'jny.mire.17': { name: 'Fen Charm', mods: [{ q: 'custom', if: "e('k') == 'init' && round == 1", v: 1 }] },

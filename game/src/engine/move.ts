@@ -699,8 +699,8 @@ defOps({
         const inside = fly && u.z < roof(G, u.sq, u.sz), ok = hover ? !inside && clear(u.sq) && !overlaps(G, u.sq, u.sz, u.z) : canPlace(G, o, u.sq, u.sz, u.id, !fly);
         if (short && !ok && !a.back && (!fly || inside || !clear(u.sq)) && flag(s, 'custom', u.id, { e: { k: 'nearest' } })) {
           // 4263: not back along the way, but to the nearest legal space, on whichever side of the wall it is.
-          // The floor of a pit counts for those who are down in it. Nobody is put down there from above, as a flight is over the rim (4263, R-337).
-          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: !fly && sunk(G, u.sq, u.sz, u.z) });
+          // The floor of a pit counts for anyone (R-337, owner), and a chasm without a floor for nobody.
+          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: true, ok: (q) => !bottomless(G, q, u.sz) });
           if (l.length) {
             f.step = 14;
             if (l.length > 1 && human(u.side)) return g.ask(u.side, 'pick', u.id, `${u.name}: the nearest legal space`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: a.mode === 'shift' ? 'act.shift' : 'act.move', ctx: { u: u.id } });
@@ -921,7 +921,7 @@ defOps({
     switch (f.step) {
       case 0: {
         if (!on(u)) return g.pop(null);
-        const p = fallPlaces(G2(s), occFor(s, u), a.sq, u.sz, a.z, u.id, !!a.air);
+        const p = fallPlaces(G2(s), occFor(s, u), a.sq, u.sz, a.z, u.id);
         if (!p.places.length) {
           // Nothing below can hold it: the nearest legal place there is.
           const near = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), a.sq, u.sz, a.z) });

@@ -167,7 +167,7 @@ export const HIDE: { no: (s: State, u: Unit) => string | null; now: (g: G, u: Un
 
 /**
  * R-333: what a scenario, a Secondary Objective, or a Pressure Clock puts on the board asks for a Terrain Check (529), so a rule of theirs does, unless its Check says
- * `terrain: false`: a rule of the adventure that no placed thing causes. The Check of an act is no such thing, so what goes wrong inside one says `terrain: true`, and neither are the rules of a Boss, which have ids of their own.
+ * `terrain: false`: a rule of the adventure that no placed thing causes. The Check of an act is no such thing, so what goes wrong inside one says `terrain: true`, or `terrain: false` where a combatant forces it (D-1126, owner: only the Check that the action calls for is an Interact Check), and neither are the rules of a Boss, which have ids of their own.
  */
 export const PLACED = /^(fx\.)?(sec|scn|clock)[.-]/;
 /** Who makes the Check that a program asks for, against whom, and every fact about it. The roll and the preview use the same one. */
@@ -176,7 +176,7 @@ export function checkOf(g: G, c: Ctx, path: string, o: Extract<Op, { op: 'check'
   // It is made against whoever asks for it, and the user's own against the one enemy that the source is aimed at (969, 1884). A Casting Check is made against 12.
   const at = src && !cast && src.by === u && src.tg.length === 1 ? src.tg[0] : -1, vs = by >= 0 && by !== u ? by : at >= 0 && isEnemy(s, s.units[u], s.units[at]) ? at : -1;
   const ab = cast ? (src?.trad === 'arcane' || src?.trad === 'psychic' ? 'INT' : 'SPI') : o.ab === 'best' ? ['STR' as const, 'DEX' as const, 'INT' as const, 'SPI' as const] : o.ab as Ability | Ability[];
-  const n = c.names, act = C.acts.get(path.replace(/\.do(\.[^#]*)?$/, '')), ground = o.terrain ?? (!cast && !act && PLACED.test(path)), handled = !cast && !ground && !c.ev && ((n?.obj !== undefined && !n.aimed) || !!act?.spec.interact);
+  const n = c.names, act = C.acts.get(path.replace(/\.do(\.[^#]*)?$/, '')), ground = o.terrain ?? (!cast && !act && PLACED.test(path)), handled = !cast && !ground && o.terrain !== false && !c.ev && ((n?.obj !== undefined && !n.aimed) || !!act?.spec.interact);
   const obj = n?.obj === undefined ? undefined : s.objs.find((y) => y.id === n.obj);
   const about = [...(o.about?.split(' ') ?? []), ...(handled || (obj && (c.ev || n!.aimed)) ? aboutObj(obj) : [])];
   // An Interact Check is no resistance to what goes wrong when it fails, unless the entry says so.

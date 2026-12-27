@@ -2,7 +2,7 @@
 import { C } from '../engine/content.ts';
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { sum, touch } from '../engine/query.ts';
+import { sum } from '../engine/query.ts';
 import type { EffectFile, Side, Unit } from '../engine/types.ts';
 import { HOOKS, later } from './outcomes.ts';
 import type { NextIn, Out } from './types.ts';
@@ -18,7 +18,7 @@ export const JOURNEYS_1: Record<string, Out[]> = {
   'jny.greenmark.1': [{ o: 'coins', n: -3 }],
   'jny.greenmark.2': [RANDOM, next({ k: 'hp', n: '1d8 + half' })],
   'jny.greenmark.3': [BANDAGES],
-  'jny.greenmark.4': [one("Hunter's Path: who may deploy 2\" farther forward?"), next({ k: 'fact', key: 'forward', n: 2 })],
+  'jny.greenmark.4': [one("Hunter's Path: who may deploy up to 2\" outside the zone?"), next({ k: 'fact', key: 'forward', n: 2 })],
   'jny.greenmark.5': [one('Antlered Path Shrine: who finds the struck stones?'), next({ k: 'rule', r: 'jny.greenmark.5', v: { luck: 1 } })],
   'jny.greenmark.6': [{ o: 'choice', title: 'Broken Cart Track: the party loses time.', of: [{ label: 'Pay 3c', cost: 3 }, { label: 'The next Town Phase grants 3 TAP', do: [{ o: 'town', m: { k: 'tap', n: 3 } }] }] }],
   // "One purchase": goods that are bought, and not the advance of a recruit.
@@ -69,7 +69,7 @@ export const RULES_1: EffectFile = {
   rules: {
     // The point is lent for the one Check that it is good for, so that all the rules about Luck hold (2.10), and is taken back if nobody spends it.
     [SHRINE]: { on: [{ at: 'checkRolled', if: "ab == 'SPI'", do: [{ op: 'custom', fn: 'jny.lend' }] }, { at: 'checkPassed', do: [{ op: 'custom', fn: 'jny.back' }] }, { at: 'checkFailed', do: [{ op: 'custom', fn: 'jny.back' }] }] },
-    'jny.greenmark.8': { on: [{ at: 'condGained', once: 'adventure', if: "cname == 'bleeding' || cname == 'burning' || cname == 'poisoned'", do: [{ op: 'custom', fn: 'jny.stream' }] }] },
+    'jny.greenmark.8': { name: 'Quiet Stream', mods: [{ q: 'condSkip', once: 'adventure', if: "e('c') == 'bleeding' || e('c') == 'burning' || e('c') == 'poisoned'" }] },
     'jny.greenmark.13': { mods: [{ q: 'checkAdv', type: 'SPI', once: 'adventure' }] },
     'jny.greenmark.17': { mods: [{ q: 'custom', if: "e('k') == 'init' && round == 1", v: 1 }] },
     'jny.ashlands.3': { mods: [{ q: 'checkAdv', type: 'INT', once: 'party', if: "kind == 'interact' && (about('lock') || about('door'))" }] },
@@ -95,16 +95,6 @@ export const OPS_1: Record<string, Op> = {
     if (n === undefined) return;
     delete u.x!.lent;
     if (u.luck >= Number(n)) luck(g, u, -1);
-  },
-  /** Ignored, and not ended: nobody becomes immune because of it. */
-  'x:jny.stream'(g, f) {
-    const u = who(g, f), c = (f.v.c as { e?: { c?: string } }).e?.c;
-    g.pop();
-    if (!u.cond.some((x) => x.c === c)) return;
-    u.cond = u.cond.filter((x) => x.c !== c);
-    touch(g.s);
-    g.emit('cond.end', { u: u.id, c, why: 'Quiet Stream' });
-    g.emit('note', { u: u.id, c, why: 'Quiet Stream', k: 'immune' });
   },
 };
 export const FNS_1: Record<string, (c: ECtx) => number> = {

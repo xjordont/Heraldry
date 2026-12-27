@@ -127,6 +127,8 @@ export function qualityNo(db: Db, it: Pick<ItemInst, 'e' | 'qual' | 'name'>, q: 
   // A shield that is a weapon too takes the qualities of shields (3837, 4131).
   if (!x || !p || (x.of === 'weapon') !== (!!w && !sh)) return { line: 3738, text: `The ${name} cannot have that Item Quality.` };
   if (sh && x.plus) return { line: 3765, text: `A shield cannot be Enchanted, and the ${name} is.` };
+  // Owner, on 3775: the quality adds to AD rolls, and armour with a flat AV rolls none.
+  if (x.plus && g.armour(bare) && !g.armour(bare)!.ad) return { line: 3775, text: `Enchanted armour must have an AD die, and the ${name} has none.` };
   return x.metalOnly && !p.metal ? { line: x.lines[0], text: `Only metal can have the ${x.name} quality, and the ${name} is not metal.` } : null;
 }
 const WEAR: Record<string, Slot> = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' };

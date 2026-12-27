@@ -1160,23 +1160,14 @@ export interface Fall {
 }
 /**
  * A fall from height `z` above `sq` (1413 to 1423). `sq` is the position beyond the edge, or the same square when the surface gave way. The first
- * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Where part of the
- * footprint is over ground at that height already, as after a flight that ends above somebody on level ground, level ground counts too (R-336).
- * Then no pit is chosen while any such ground is left, however near the pit is. The same holds for a chasm that takes whoever falls into it, where nobody
- * ever stands (1321), at the end of a flight (`flown`) higher up, when part of the footprint is over ground at all. Otherwise the nearest point decides, and of equally near ones ground comes before a
- * pit. No point is ever higher than the origin (1419). Nearness is distance on the grid, so that height breaks no tie: whoever controls the fall chooses
- * among all points of ground that are equally near, the deeper ones too (1417).
+ * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point no higher than the origin
+ * (R-336, owner), the floor of a pit included. Nobody can stand in a chasm without a floor, so it takes only whoever is directly above it, or has no other
+ * place. Nearness is distance on the grid, and nothing else breaks a tie: whoever controls the fall chooses among all points that are equally near (1417).
  */
-export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1, flown = false): Fall {
-  const here = onBoard(g.w, g.h, sq, sz); let even = false; let ground = false;
-  if (here) for (const d of footprint(g.w, sz)) if (!(g.tags[sq + d] & TAG.pit)) { if (flown) ground = true; if (g.elev[sq + d] >= z) even = true; }
-  // A pit is below its rim, also where its floor is drawn at the same height.
-  const below = (c: Sq): boolean => { const e = level(g, c, sz); return e < z || (e === z && (even || inPit(g, c, sz))); };
+export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1): Fall {
+  const low = (c: Sq): boolean => level(g, c, sz) <= z;
   const at = (places: Sq[]): Fall => { const f = places.length ? level(g, places[0], sz) : z; return { places, z: f, dist: z - f, loss: fallLoss(z - f) }; };
-  if (here && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
-  let near = even || ground ? nearestPlaces(g, o, sz, { sq, sz }, { u, pit: !even, ok: (c) => below(c) && !bottomless(g, c, sz) }) : [];
-  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
-  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => level(g, c, sz) <= z });
-  const dry = near.filter((c) => !inPit(g, c, sz));
-  return at(dry.length ? dry : near);
+  if (onBoard(g.w, g.h, sq, sz) && low(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
+  const near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => low(c) && !bottomless(g, c, sz) });
+  return at(near.length ? near : nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: low }));
 }

@@ -210,7 +210,7 @@ export type NextIn =
   /** An automatic win of the Setup Roll-off, for them or for the other party. */
   | { k: 'rolloff'; to: 'us' | 'them' }
   /**
-   * For the setup sequence and the scenarios: see "Between campaign and battle" in docs/CAMPAIGN.md. `forward`: this Hero may deploy n inches farther forward (15312).
+   * For the setup sequence and the scenarios: see "Between campaign and battle" in docs/CAMPAIGN.md. `forward`: this Hero may deploy up to n inches outside the zone, in any direction (15312, D-1043).
    * `regroup`: the party may reroll the result of n Random Monster Groups (15319).
    */
   | { k: 'fact'; key: string; n?: number; v?: Json };

@@ -378,12 +378,12 @@ const OPS: ScenarioFile['ops'] = {
   },
   /** 11525, R-221: a secret look at one face-down marker. R-313: a shout is loud, from the Hero (7626). */
   shout(g, f) { const s = g.s, u = s.units[ctxOf(f).self]; if (f.step === 0) NOISE.heard(g, cells(s, u), u.id); peek(g, f, u, 'Which face-down marker does the echo tell you of?', WARNING); },
-  /** 11531: whoever is beside the Lodestone is held. */
+  /** 11531, D-1128 (owner): whoever becomes adjacent to the Lodestone is held. Who has wrenched free and stays beside it is not held again. */
   hold(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self];
     g.drop();
-    // Who has no AP cannot wrench free, and is not held: "an AP-using non-Monster combatant".
-    if (scen(s).lodeCore || u.kind === 'thing' || u.at !== 'in' || u.hp <= 0 || (u.kind !== 'monster' && u.apMax <= 0)) return;
+    // Who has no AP is held as well, and has no way to wrench free.
+    if (scen(s).lodeCore || u.kind === 'thing' || u.at !== 'in' || u.hp <= 0) return;
     // A web or a grip is not the field: 1 AP does not wrench them out of that. The field waits for its end.
     const other = u.cond.some((c) => c.c === 'immobilized' && c.ent !== LODE);
     if (other) (u.x ??= {}).lodeWait = 1; else delete u.x?.lodeWait;
@@ -555,10 +555,11 @@ const FNS: ScenarioFile['fns'] = {
     if (e.off !== undefined) return e.off >= 0 && e.off !== u.sq ? was(e.off, ground(e.off)) : was(u.sq, u.z + Number(e.n ?? 0));
     return t.length > 1 && t[0] >= 0 ? was(t[0], e.alt ?? (u.z > surface(s, u) ? u.z : ground(t[0]))) : 1;
   },
+  umGrows: (c: ECtx) => { const s = c.s, o = objOf(s, 'lodestone'), u = eq(c, c.self), was = u.sz - Number((c.e as Record<string, unknown>)?.n ?? 0); return o && besideObj(s, u, o) && !besideObj(s, { ...u, sz: was as typeof u.sz }, o) ? 1 : 0; },
   /** 1405, 7698, R-331: the squares where the Lodestone would hold the mover, at the height at which they stand there, or fly through. */
   umHolds: (c: ECtx, air: number) => {
     const s = c.s, o = objOf(s, 'lodestone'), u = eq(c, c.self), g = G2(s), { w, h } = s.map;
-    if (!o || scen(s).lodeCore || u.kind === 'thing' || (u.kind !== 'monster' && u.apMax <= 0) || (air && c.e?.how !== 'fly')) return [];
+    if (!o || scen(s).lodeCore || u.kind === 'thing' || (air && c.e?.how !== 'fly')) return [];
     const x0 = o.sq % w, y0 = (o.sq / w) | 0, out: Sq[] = [];
     for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y0 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x0 + 1); x++) { const sq = y * w + x, z = g.elev[sq]; if (besideObj(s, { ...u, at: 'in', sq, sz: 1, z: air ? Math.max(u.z, z) : z }, o)) out.push(sq); }
     return out;
@@ -713,7 +714,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'take', name: 'Take the Coins', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero', do: [
       gone,
       lurk('apl <= 2', W, 'lure'), lurk('apl >= 3 && apl <= 4', V, 'lure'), lurk('apl >= 5', 'mon.cryptstrangler', 'lure'),
-      { op: 'if', if: "apl >= 5 && n('arrived') > 0", then: [{ op: 'check', who: 'self', ab: 'STR', against: 'immobilized move', fail: [{ op: 'pull', to: 'self', d: '12', from: '$arrived' }, { op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('strangled') }] }] },
+      { op: 'if', if: "apl >= 5 && n('arrived') > 0", then: [{ op: 'check', who: 'self', ab: 'STR', terrain: false, against: 'immobilized move', fail: [{ op: 'pull', to: 'self', d: '12', from: '$arrived' }, { op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('strangled') }] }] },
     ] }],
   },
   [FX('strangled')]: {
@@ -779,7 +780,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Lodestone Anomaly',
     mods: [{ q: 'barred', type: 'hazard', cells: "fn('umHolds', 0)" }, { q: 'barred', type: 'hazard', air: true, cells: "fn('umHolds', 1)" }],
     on: [
-      // Run by `hold` alone: an AP-using combatant, and a Monster.
+      // Run by `hold` alone: whoever is no Monster, and a Monster.
       { at: 'battleStart', if: '0', do: [
         { op: 'if', if: '!self.monster', then: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, custom('held'), { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: FX('lodged') }] },
         { op: 'if', if: 'self.monster', then: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'nextActEnd' }, custom('held')] },
@@ -789,13 +790,16 @@ const specs: Record<string, RuleSpec> = {
   [FX('lodestone')]: {
     name: 'Lodestone',
     on: [
-      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "fn('umBeside', self)", then: [custom('hold')] }] },
+      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }] },
       { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       // A flight comes down beside it, and a fall ends there.
       { at: 'moveEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && e('kind') == 'fly' && fn('umComes')", do: [custom('hold')] },
       { at: 'fell', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      // Someone who is put there, or who grows until they are beside it.
+      { at: 'placed', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umBeside', self)", do: [custom('hold')] },
+      { at: 'resized', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umGrows')", do: [custom('hold')] },
       // Another Source held them when they came: once that is over, the field takes hold.
       { at: 'condEnded', who: 'any', within: 1.5, if: "cname == 'immobilized' && !scen('lodeCore') && fn('umWaits') && fn('umBeside', self)", do: [custom('hold')] },
     ],

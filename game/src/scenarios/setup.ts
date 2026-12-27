@@ -138,10 +138,10 @@ const noWinner = (s: State): boolean => s.opts.mode === 'pve' && factsFor(s, 'no
 /** Squares of a party's zone where this combatant may start. */
 function deployAt(s: State, def: ScenarioDef, u: Unit, k: number): Sq[] {
   const core = s.map.zones[String((s.scen.zone as string[])[u.side])] ?? [], far = u.kind === 'hero' ? factsFor(s, 'outside').reduce((n, x) => (x.side === u.side ? Math.max(n, x.n) : n), 0) : 0;
-  // 15312, 15381: farther forward, toward the middle of the battlefield. For one Hero by name, or for up to `v` of the party.
-  const w = s.map.w, mid = (s.map.h >> 1) * w + (w >> 1), gone = s.units.filter((x) => x.side === u.side && x.kind === 'hero' && x.at === 'in' && !core.includes(x.sq)).length;
+  // 15312, 15375: up to 2" outside the zone, on any side of it (D-1043, owner). For one Hero by name, or for up to `v` of the party.
+  const w = s.map.w, gone = s.units.filter((x) => x.side === u.side && x.kind === 'hero' && x.at === 'in' && !core.includes(x.sq)).length;
   const ahead = u.kind === 'hero' ? (factsFor(s, 'forward') as { side: Side; n: number; hero?: string; v?: number }[]).reduce((n, x) => (x.side === u.side && (x.hero ? `hero:${x.hero}` === u.key : gone < (x.v ?? 1)) ? Math.max(n, x.n) : n), 0) : 0;
-  const onward = (q: Sq): boolean => { let d = 1e9, m = 0; for (const z of core) { const x = distHalf(w, q, 1, z, 1); if (x < d || (x === d && distHalf(w, z, 1, mid, 1) < m)) { d = x; m = distHalf(w, z, 1, mid, 1); } } return d <= ahead * 2 && distHalf(w, q, 1, mid, 1) < m; };
+  const onward = (q: Sq): boolean => core.some((z) => distHalf(w, q, 1, z, 1) <= ahead * 2);
   const wide = far ? s.map.type.reduce<Sq[]>((l, _, q) => (core.some((z) => distHalf(s.map.w, q, 1, z, 1) <= far * 2) ? [...l, q] : l), []) : core, zone = ahead ? [...wide, ...s.map.type.reduce<Sq[]>((l, _, q) => (!wide.includes(q) && onward(q) ? [...l, q] : l), [])] : wide, own = u.kind === 'hero' ? def.deploy.slot?.(s, u.side, k) ?? null : null;
   const g = G2(s), o = occ(s), foes = def.deploy.gap ? s.units.filter((x) => x.at === 'in' && x.kind === 'hero' && x.side !== u.side) : [];
   const set = new Set(zone), ok = (q: Sq, z: Set<Sq>): boolean => z.has(q) && canPlace(g, o, q, u.sz) && !foes.some((x) => distHalf(s.map.w, q, u.sz, x.sq, x.sz) < def.deploy.gap! * 2);

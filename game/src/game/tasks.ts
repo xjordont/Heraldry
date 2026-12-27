@@ -225,7 +225,7 @@ export const LAST: Record<'won' | 'lost', string> = { won: 'The **Triumph Finale
 /** What it means that this Hero leaves now, where it ends the adventure. */
 export function lastOut(s: State, u: number): string | null {
   const t = leavingEnds(s, u);
-  if (t && /Withdrawal/.test(t) && isFinale(s.opts.scenario)) return '**This loses the Triumph Finale, and the campaign with it**, for nobody else is left. In the Finale there is no Withdrawal, and nothing is kept.';
+  if (t && /concedes|Withdrawal/.test(t) && isFinale(s.opts.scenario)) return '**This loses the Triumph Finale, and the campaign with it**, for nobody else is left. In the Finale there is no Withdrawal, and nothing is kept.';
   return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal**, for nobody else is left. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
 }
 

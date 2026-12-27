@@ -502,7 +502,7 @@ function count(s: State, l: Led): number {
   return u ? u.used[l.k] ?? 0 : holderOf(s, l)?.v?.[tick(s, l)] ?? 0;
 }
 /** What it changes about one attack or Power holds until that has ended. Everything else is used up at its first answer. */
-const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
+const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'condSkip', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
 const marks = (src: Src | null | undefined, l: Led): string[] | undefined => (src?.v?.used as Record<string, string[]> | undefined)?.[`${l.w}|${l.k}`];
 /** Is nothing left of this limit? One attack or Power is one use: what else the rule says about it still holds. */
 function shut(s: State, l: Led, src: Src | null | undefined, what: string): boolean {

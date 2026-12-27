@@ -120,7 +120,7 @@ export const RULES_2: EffectFile = {
     'jny.pale-city.4': { name: 'Chapel of Saint Cael', mods: [{ q: 'check', type: 'SPI', v: 1, once: 'adventure', if: "resists('frightened')" }] },
     'jny.pale-city.7': { name: 'Seal-Skin Cloak', mods: [{ q: 'resist', v: 'ice', if: 'round <= 1' }] },
     'jny.pale-city.11': { name: 'Bell Tower View', on: [{ at: 'battleStart', who: 'any', do: [{ op: 'custom', fn: 'j2.hazard' }] }] },
-    'jny.pale-city.12': { name: 'Pilgrim Fire', on: [{ at: 'condGained', once: 'adventure', if: "cname == 'burning' || cname == 'poisoned' || cname == 'frightened'", do: [{ op: 'custom', fn: 'j2.ignore' }] }] },
+    'jny.pale-city.12': { name: 'Pilgrim Fire', mods: [{ q: 'condSkip', once: 'adventure', if: "e('c') == 'burning' || e('c') == 'poisoned' || e('c') == 'frightened'" }] },
     'jny.pale-city.13': { name: 'Frostbitten Fingers', mods: [{ q: 'dmg', v: -1, once: 'adventure', if: 'atk.attack' }] },
     'jny.pale-city.15': { name: 'Snowed-In Patrol', on: [{ at: 'woke', who: 'any', do: [{ op: 'custom', fn: 'j2.patrol', a: { woke: 1 } }] }, { at: 'actStart', who: 'any', do: [{ op: 'custom', fn: 'j2.patrol' }] }, { at: 'attackDeclared', who: 'any', do: [{ op: 'custom', fn: 'j2.patrol' }] }] },
     'fx.camp-journey-2.patrol': { name: 'Snowed-In Patrol', mods: [{ q: 'finalDmg', v: -1, once: 'adventure', if: 'atk.attack' }] },
@@ -140,16 +140,6 @@ export const OPS_2: Record<string, BattleStep> = {
       const l = g.s.objs.filter((o) => lies(o) && o.known && o.secret !== undefined && isHazard(o));
       if (l.length) reveal(g, l[g.rd(l.length, 'Bell Tower View', l.map((o) => o.name))]);
     }
-  },
-  /** 15395: as if it had never come, so it leaves no immunity behind (`endCond` would). */
-  'x:j2.ignore'(g, f) {
-    const c = f.v.c as { it: Uid; e?: { c?: string } }, u = g.s.units[c.it], i = u.cond.findIndex((x) => x.c === c.e?.c), why = 'Pilgrim Fire';
-    g.pop();
-    if (i < 0) return;
-    const [x] = u.cond.splice(i, 1);
-    touch(g.s);
-    g.emit('cond.end', { u: u.id, c: x.c, why });
-    g.emit('note', { u: u.id, c: x.c, why, k: 'immune' });
   },
   /** 15398: the first Group that wakes, and of that Group the Monster who first acts. */
   'x:j2.patrol'(g, f) {
