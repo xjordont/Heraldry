@@ -120,7 +120,7 @@ async function battle(r: Robot, o: { reload?: boolean; skip?: boolean; undo?: bo
     }
     if (!reloaded && undone && asked >= 8) {
       const f = (): Promise<string> => p.evaluate(() => { const s = __hs.state(); return JSON.stringify([s.turnNo, s.round, s.units.map((u: any) => [u.name, u.hp, u.sq, u.ap]), __hs.now()!.n]); }), was = await f();
-      await p.waitForTimeout(400); const times = await p.evaluate(() => (window as any).__watch); Object.assign(r, { times }); await p.reload(); await p.waitForSelector('.map canvas, h1'); await p.waitForFunction(() => !!__hs.now()?.ask, null, { timeout: 20_000 }).catch(() => {}); check((await f()) === was, 'the battle is the same after a reload', { was: was.slice(0, 160), is: (await f()).slice(0, 160) }); await watch(p); await r.shot('after-reload'); reloaded = true; continue;
+      await p.waitForTimeout(400); const times = await p.evaluate(() => (window as any).__watch); Object.assign(r, { times }); await p.reload(); await p.waitForSelector('.map canvas, h1'); await p.waitForFunction(() => !!(window as any).__hs?.now()?.ask, null, { timeout: 20_000 }).catch(() => {}); check((await f()) === was, 'the battle is the same after a reload', { was: was.slice(0, 160), is: (await f()).slice(0, 160) }); await watch(p); await r.shot('after-reload'); reloaded = true; continue;
     }
     await answer(r, point, 0);
     if (r.taps > 4000) throw new Error('No end in sight.');

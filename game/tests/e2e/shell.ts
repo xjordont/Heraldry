@@ -33,7 +33,7 @@ const asks = (p: Page): Promise<any> => p.evaluate(() => (window as any).__hs.as
 const state = (p: Page): Promise<any> => p.evaluate(() => { const s = (window as any).__hs.state(); return s && { active: s.active, units: s.units.map((u: any) => ({ name: u.name, ap: u.ap, hp: u.hp, sq: u.sq })) }; });
 const text = (p: Page): Promise<string> => p.evaluate(() => (window as any).__hs.text());
 /** Everything has been shown, and the game waits for the player. A phone has no dock while nothing is chosen. */
-const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => (window as any).__hs.asks() && ![...document.querySelectorAll('.dock button')].some((x) => x.textContent === 'Skip'), null, { timeout: 15000 });
+const settle = (p: Page): Promise<unknown> => p.waitForFunction(() => (window as any).__hs?.asks() && ![...document.querySelectorAll('.dock button')].some((x) => x.textContent === 'Skip'), null, { timeout: 15000 });
 
 async function screens(c: BrowserContext, w: number, h: number): Promise<void> {
   const p = await open(c);
@@ -210,6 +210,8 @@ async function picking(c: BrowserContext, w: number): Promise<void> {
   const there = async (p: Page): Promise<void> => { await p.waitForFunction(() => document.querySelector('.codex-text article') && !document.querySelector('.codex-text article[aria-busy]')); await p.waitForTimeout(700); };
   const top = (p: Page): Promise<number> => p.evaluate(() => Math.round(document.querySelector('.codex-text')!.scrollTop)), at = (p: Page): Promise<string> => p.evaluate(() => location.hash);
   const p = await open(c, '#codex'), from = '#/codex/greenmark-bestiary', phone = w < 900;
+  // Firefox lays an address that comes before the page has loaded over the one before it.
+  await p.waitForLoadState('load'); await p.waitForTimeout(500);
   await p.evaluate((h) => { location.hash = h; }, from);
   await there(p);
   await p.evaluate(() => { const b = document.querySelector('.codex-text')!; b.dispatchEvent(new WheelEvent('wheel')); b.scrollTop = 4000; });
