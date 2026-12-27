@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## 2026-12-27: digital edition 1.0.0 released
+
+- The video game in `game/` is finished: all gates pass, and `heraldry.html` is the GitHub release `game-v1.0.0`, which is not marked latest, so the rulebook keeps that place. It plays by RC529 and the owner's settled rulings (`game/docs/OWNER_RULINGS.md`). The manuscript is unchanged: those rulings still wait for an approved patch. Results and open points are in `game/docs/PROGRESS.md`.
+
 ## 2026-12-26: digital edition, gates 3, 4, and 5 passed
 
 - Gates 3 (first table), 4 (all Monsters, talents, items, and Powers), and 5 (all 36 Core Scenarios) of `game/` pass, and all 3,764 entries of the rules ledger are audited. Gates 6 to 10 are in progress: the rival's levels, the campaigns' and reports' last corrections, then the long runs. Details are in `game/docs/PROGRESS.md`.
