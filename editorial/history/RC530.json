@@ -3860,6 +3860,478 @@
    "find": "toward the nearest enemy, avoiding hazards.",
    "replace": "toward the nearest enemy above **0 HP**, avoiding hazards.",
    "expected_count": 1
+  },
+  {
+   "id": "ODD-a-01",
+   "status": "approved",
+   "where": "2.7.3, Grid area table (game build follow-up, 2026-12-27)",
+   "find": "| Square or rectangle |",
+   "replace": "| **Square or rectangle** |",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-02",
+   "status": "approved",
+   "where": "2.7.3, Grid area table (game build follow-up, 2026-12-27)",
+   "find": "| Other placed area |",
+   "replace": "| **Other placed area** |",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-03",
+   "status": "approved",
+   "where": "7.13.1, Potion Use Rules (game build follow-up, 2026-12-27)",
+   "find": "as stated in **7.14 Poisons**.\n- Each rarity table",
+   "replace": "as stated in **7.14 Poisons**.\n- Each Tier table",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-04",
+   "status": "approved",
+   "where": "7.14, Poisons (game build follow-up, 2026-12-27)",
+   "find": "Damage of other types resolves normally.\n- Each rarity table",
+   "replace": "Damage of other types resolves normally.\n- Each Tier table",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-05",
+   "status": "approved",
+   "where": "7.15, Scroll rules (game build follow-up, 2026-12-27)",
+   "find": "**Tier 3 = high-tier Powers**.",
+   "replace": "**Tier 3 = high-tier Powers**. A scroll's tier and tradition are those of its table, even where a Power of the same name differs.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-06",
+   "status": "approved",
+   "where": "7.17.2, Permanent Special Item Rules (game build follow-up, 2026-12-27)",
+   "find": "- When a Treasure result grants a roll on **Tier 2–4 Special Weapons**, **Tier 5 Legendary Artifact Weapons**, or **Tier 5 Legendary Artifacts**, add each **7.17.3** entry labelled with that tier and category to that table's entries, then use **Random Determination** among all of them. A **Tier 5 Legendary Weapon** in **7.17.3** joins **Tier 5 Legendary Artifact Weapons**.",
+   "replace": "- When a Treasure result grants a roll on **Tier 2–4 Special Weapons**, **Tier 5 Legendary Artifact Weapons**, **Tier 5 Legendary Artifact Armour and Shields**, or **Tier 5 Legendary Artifacts**, add each **7.17.3** entry labelled with that tier and category to that table's entries, then use **Random Determination** among all of them. A **Tier 5 Legendary Weapon** in **7.17.3** joins **Tier 5 Legendary Artifact Weapons**, and the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-07",
+   "status": "approved",
+   "where": "7.17.3, Saint Cael's Burning Seal (game build follow-up, 2026-12-27)",
+   "find": "within **2\"** of a scenario-marked threshold",
+   "replace": "within **2\"** of a threshold",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-08",
+   "status": "approved",
+   "where": "7.17.3, Old Wode's Iron-Shod Staff (game build follow-up, 2026-12-27)",
+   "find": "adjacent to a standing stone, ancient tree, or natural terrain landmark",
+   "replace": "adjacent to a standing stone or a terrain feature with the **Natural** tag",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-09",
+   "status": "approved",
+   "where": "8, Angelic Bulwark (game build follow-up, 2026-12-27)",
+   "find": "gains **+3 AV** and **Temporary HP** = 8 until the end of the round.",
+   "replace": "gains **+3 AV** and **Temporary HP** = 8.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-10",
+   "status": "approved",
+   "where": "8, Blood Flicker (game build follow-up, 2026-12-27)",
+   "find": "Teleport up to **2\"** to a legal space in **LOS**",
+   "replace": "Teleport up to **2\"** to a legal unoccupied space in **LOS**",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-11",
+   "status": "approved",
+   "where": "9.6, intro (game build follow-up, 2026-12-27)",
+   "find": "If a stat block reminder and this section differ, this section is authoritative.",
+   "replace": "If a stat block reminder and this section differ, this section is authoritative. An **AI Step** is never such a reminder: it uses its printed text.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-12",
+   "status": "approved",
+   "where": "9.8, The Broodmother Prime (game build follow-up, 2026-12-27)",
+   "find": "- **Web Tyrant:** Allied spiders within",
+   "replace": "- **Web Tyrant:** Allied **Giant Black Widows** within",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-13",
+   "status": "approved",
+   "where": "10, Great Forest Boar (game build follow-up, 2026-12-27)",
+   "find": "**Special Abilities**\n\n- **Ferocious Charge:** If the Boar",
+   "replace": "**Special Abilities**\n\n- **Beast.**\n- **Ferocious Charge:** If the Boar",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-14",
+   "status": "approved",
+   "where": "10, Broodmother Spider (game build follow-up, 2026-12-27)",
+   "find": "- **Potent Poison:** A target damaged by **Venomous Fangs**",
+   "replace": "- **Beast.**\n- **Potent Poison:** A target damaged by **Venomous Fangs**",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-15",
+   "status": "approved",
+   "where": "10, Old Growth Treant (game build follow-up, 2026-12-27)",
+   "find": "- **Performing Ritual:** While **Guardian's Fury**",
+   "replace": "- **Plant.**\n- **Performing Ritual:** While **Guardian's Fury**",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-16",
+   "status": "approved",
+   "where": "10, Great Swamp Serpent (game build follow-up, 2026-12-27)",
+   "find": "- **Amphibious.**\n- **Tail Lash:**",
+   "replace": "- **Beast.**\n- **Amphibious.**\n- **Tail Lash:**",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-17",
+   "status": "approved",
+   "where": "10, Giant Leech Swarm (game build follow-up, 2026-12-27)",
+   "find": "**Special Abilities:** **Amphibious**; **Resistant:** blunt, piercing, and slashing.",
+   "replace": "**Special Abilities:** **Beast**; **Amphibious**; **Resistant:** blunt, piercing, and slashing.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-18",
+   "status": "approved",
+   "where": "10.2, Interaction Template (game build follow-up, 2026-12-27)",
+   "find": "**Success**, **Failure**, **Reward**, and **Special Rules** appear in bold wherever applicable.",
+   "replace": "**Success**, **Failure**, **Critical Failure** (a natural 1, applied with **Failure**), **Reward**, and **Special Rules** appear in bold wherever applicable.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-19",
+   "status": "approved",
+   "where": "10, Lizardfolk Offering Pole (game build follow-up, 2026-12-27)",
+   "find": "pays **1 × (2 + (4 × APL)) Coins**, to a minimum of **1c**,",
+   "replace": "pays **1 × (2 + (4 × APL)) Coins**,",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-20",
+   "status": "approved",
+   "where": "10, The Whispering Grove, Group 1 (game build follow-up, 2026-12-27)",
+   "find": "within **3\"** of one outer Standing Stone",
+   "replace": "within **3\"** of one Standing Stone",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-21",
+   "status": "approved",
+   "where": "10, The Bandit's Toll, battlefield (game build follow-up, 2026-12-27)",
+   "find": "\"Makeshift Barricade\" (2–3\" long,",
+   "replace": "\"Makeshift Barricade\" (as long as the Trail is wide,",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-22",
+   "status": "approved",
+   "where": "10, The Bandit's Toll, Monster Deployment (game build follow-up, 2026-12-27)",
+   "find": "behind the central Barricade, within **1\"** of Wagon 2",
+   "replace": "on Wagon 2's side of the central Barricade, within **1\"** of Wagon 2",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-23",
+   "status": "approved",
+   "where": "10, The Fallen Observatory, battlefield (game build follow-up, 2026-12-27)",
+   "find": "Mark 3 **Unstable Floor** sections on",
+   "replace": "Mark 3 **Unstable Floor** sections (2\"×2\") on",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-24",
+   "status": "approved",
+   "where": "10, The Guardian's Test, Pedestals (game build follow-up, 2026-12-27)",
+   "find": "**Interact [2 AP]**: Make an **INT Check**. **Success:** Gain 1 Trial",
+   "replace": "**Interact [2 AP]:** Make an **INT Check**. **Success:** Gain 1 Trial",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-25",
+   "status": "approved",
+   "where": "10, The Guardian's Test, Pedestals (game build follow-up, 2026-12-27)",
+   "find": "**Interact [2 AP]**: Make a **STR Check**. **Success:** Gain 1 Trial",
+   "replace": "**Interact [2 AP]:** Make a **STR Check**. **Success:** Gain 1 Trial",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-a-26",
+   "status": "approved",
+   "where": "10, The Guardian's Test, Pedestals (game build follow-up, 2026-12-27)",
+   "find": "**Interact [2 AP]**: Make a **SPI Check**. **Success:** Gain 1 Trial",
+   "replace": "**Interact [2 AP]:** Make a **SPI Check**. **Success:** Gain 1 Trial",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-01",
+   "status": "approved",
+   "where": "Undermarches 2, The Chasm Crossing (game build follow-up, 2026-12-27)",
+   "find": "The rest of the battlefield is **Open Terrain**.",
+   "replace": "Apart from rock alcoves for the Chests, the rest of the battlefield is **Open Terrain**.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-02",
+   "status": "approved",
+   "where": "Undermarches 3, The Quake (game build follow-up, 2026-12-27)",
+   "find": "are **Collapsed Tunnel** edges and are **Blocking Terrain** unless later opened by an aftershock.",
+   "replace": "are **Collapsed Tunnel** edges, each a 1\" strip of **Blocking Terrain** until opened. No other edge is an Exit.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-03",
+   "status": "approved",
+   "where": "Undermarches 3, Rock Elemental Guardian (game build follow-up, 2026-12-27)",
+   "find": "4\"; Burrow (3\")",
+   "replace": "4\" (Burrow 3\")",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-04",
+   "status": "approved",
+   "where": "Undermarches 4, Outpost Commander (game build follow-up, 2026-12-27)",
+   "find": "Allied Deep Elf and Spider Monsters within 6\"",
+   "replace": "Allied Deep Elf, Giant Black Widow, and Giant Tarantula Monsters within 6\"",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-05",
+   "status": "approved",
+   "where": "Undermarches 5, Under Passage deployment (game build follow-up, 2026-12-27)",
+   "find": " (the end of the Under Passage farther from the Heart)",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-06",
+   "status": "approved",
+   "where": "Pale City 2, Frozen Laboratory (game build follow-up, 2026-12-27)",
+   "find": "building footprints, one of which is the Laboratory (about 6\"×8\").",
+   "replace": "buildings with **Blocking Terrain** walls, open doorways, and **Open Terrain** floors, one of which is the Laboratory (about 6\"×8\").",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-07",
+   "status": "approved",
+   "where": "Pale City 4, Clockwork Guardians (game build follow-up, 2026-12-27)",
+   "find": "| APL (min 2, max 5) | None | M |",
+   "replace": "| APL (min 2, max 5) | 0c | M |",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-08",
+   "status": "approved",
+   "where": "Pale City 5, Ice Wyrm (game build follow-up, 2026-12-27)",
+   "find": "An enemy that starts an activation within the Aura makes a **SPI Check** or becomes **Frightened**.",
+   "replace": "An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-09",
+   "status": "approved",
+   "where": "Sun-Drowned 3, Tomb Herald (game build follow-up, 2026-12-27)",
+   "find": "An enemy entering or starting an activation in the Aura makes a **SPI Check** or becomes **Frightened**.",
+   "replace": "An enemy non-Monster combatant that starts their activation within **3\"** of this Monster must pass a **SPI Check** or become **Frightened**.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-10",
+   "status": "approved",
+   "where": "Sun-Drowned 6, Obsidian Dais (game build follow-up, 2026-12-27)",
+   "find": "Place a central Obsidian Dais with",
+   "replace": "Place a central Obsidian Dais (6\"×6\", 2\" high) with",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-11",
+   "status": "approved",
+   "where": "The Mire 1, Group 2 (game build follow-up, 2026-12-27)",
+   "find": "Place patrolling murky water. **Resting**. They become **Awake** if a Hero enters that water area.",
+   "replace": "Place in an area of **Shallow Water** outside the mound. **Resting**. They become **Awake** if a Hero enters that area.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-12",
+   "status": "approved",
+   "where": "The Mire 3, Role Assignment (game build follow-up, 2026-12-27)",
+   "find": "both parties secretly choose **The Hunt** or **The Heist**, then reveal.",
+   "replace": "both parties secretly choose **The Hunt** or **The Heist**, then reveal. If both choose the same role, both pursue it.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-13",
+   "status": "approved",
+   "where": "Animal Companion Roster, Pack Mule (game build follow-up, 2026-12-27)",
+   "find": "| **Burden Bearer:** May use **Interact** to pick up, carry, transfer, drop, and extract one treasure chest, relic, or other bulky objective as though they were a **Hero**. This permission does not allow them to control or score any other objective. **Sure-Footed:** Ignore **Difficult Terrain** while carrying an objective. Cannot take the **Hide** action. |",
+   "replace": "| Cannot take the **Hide** action. **Burden Bearer:** May use **Interact** to pick up, carry, transfer, drop, and extract one treasure chest, relic, or other bulky objective as though they were a **Hero**. This permission does not allow them to control or score any other objective. **Sure-Footed:** Ignore **Difficult Terrain** while carrying an objective. |",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-14",
+   "status": "approved",
+   "where": "A.3 Learn-to-Play Parties (game build follow-up, 2026-12-27)",
+   "find": "the **2 Hands** limit still applies.",
+   "replace": "the **2 Hands** limit still applies, and a Shortbow needs both hands.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-15",
+   "status": "approved",
+   "where": "B.4 Basic Mode profiles, Basic Venom (game build follow-up, 2026-12-27)",
+   "find": "**2 Basic Venom** **[1 AP]:**",
+   "replace": "**2 Basic Venom [1 AP]:**",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-b-16",
+   "status": "approved",
+   "where": "B.6 Courier's Strongbox, Hidden Strongbox (game build follow-up, 2026-12-27)",
+   "find": "along the battlefield midline, each",
+   "replace": "along the line halfway between the deployment edges, each",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-01",
+   "status": "approved",
+   "where": "2.6, Grid Mode markers (game build follow-up, 2026-12-27)",
+   "find": "A marker blocks its square unless its rule says otherwise.",
+   "replace": "A marker blocks its square unless its rule says otherwise. Markers that trigger when a combatant enters or nears them, placed lights, and dropped items do not.",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-02",
+   "status": "approved",
+   "where": "4.5, end (moves within) (game build follow-up, 2026-12-27)",
+   "find": "A combatant **moves within** a distance when their own **Move** or **Shift** enters or continues within it.",
+   "replace": "A combatant **moves within** a distance when their own **Move** or **Shift** enters or continues within it. Moving adjacent to something works the same way.",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-03",
+   "status": "approved",
+   "where": "8.2, Arcane Mishaps, result 6 (game build follow-up, 2026-12-27)",
+   "find": "If its unempowered effect could legally target the caster, resolve that effect against the caster.",
+   "replace": "If the Power is harmful and chooses combatant targets, resolve its unempowered effect against the caster as its only target, ignoring its target restrictions.",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-04",
+   "status": "approved",
+   "where": "9.1, Monster Stat Profile, CV (game build follow-up, 2026-12-27)",
+   "find": "When a party-controlled combatant, Power, item, or effect reduces a **Monster** to **0 HP**",
+   "replace": "When a party-controlled Hero or Hireling, Power, item, or effect reduces a **Monster** to **0 HP**",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-05",
+   "status": "approved",
+   "where": "5.4.4, Immune (game build follow-up, 2026-12-27)",
+   "find": "- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it.",
+   "replace": "- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it. A rule that says only that a combatant cannot become a condition does not end it.",
+   "expected_count": 1
+  },
+  {
+   "id": "GA-06",
+   "status": "approved",
+   "where": "The Chasm Crossing, catching yourself (game build follow-up, 2026-12-27)",
+   "find": "is placed **Prone** in the nearest legal space on a Ledge, and their activation ends.",
+   "replace": "is placed **Prone** in the nearest legal space on a Ledge, and their activation ends. If no Ledge can hold someone who catches themselves, use the nearest legal space beside the Chasm.",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-01",
+   "status": "approved",
+   "where": "11.2.1 Expedition Event 8 (game build follow-up, 2026-12-27)",
+   "find": "**Scout's Vantage:** Reposition one random Monster Group up to",
+   "replace": "**Scout's Vantage:** Reposition one randomly determined Monster Group up to",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-02",
+   "status": "approved",
+   "where": "11.2.3 Step 3 Journey Home (game build follow-up, 2026-12-27)",
+   "find": "use only living Heroes from the Active Party that completed the adventure. If it does not specify random selection",
+   "replace": "use only living Heroes from the Active Party that completed the adventure. A Hero may spend **Luck Points** left from the adventure on a Journey **Check**. If it does not specify random selection",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-03",
+   "status": "approved",
+   "where": "11.1.5 Retire (game build follow-up, 2026-12-27)",
+   "find": "During the Town Phase, you may choose one Hero in your Roster to **Retire**.",
+   "replace": "During the Town Phase, you may choose one Hero in your Roster to **Retire** for **0 TAP**.",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-04",
+   "status": "approved",
+   "where": "9.7 The Bestiary (game build follow-up, 2026-12-27)",
+   "find": "A **White Court Monster** is a Monster whose name begins with **White Court**.",
+   "replace": "A **White Court Monster** is a Monster whose name begins with **White Court**. Any other Monster name means that profile only: a **Bandit Captain** is not a **Bandit**.",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-05",
+   "status": "approved",
+   "where": "9.3 Monster Placement (game build follow-up, 2026-12-27)",
+   "find": "- and each Monster in the group begins within **3\"** of their group's starting point.\n",
+   "replace": "- and each Monster in the group begins within **3\"** of their group's starting point.\n\nA placement distance given for a Group applies to each of its Monsters.\n",
+   "expected_count": 1
+  },
+  {
+   "id": "GB-06",
+   "status": "approved",
+   "where": "10.6.3 Scenario APL (game build follow-up, 2026-12-27)",
+   "find": "This Scenario APL is used for **Monster** tier selection, **Elite** scaling, treasure bands, hazards, and level-sensitive scenario rules.",
+   "replace": "This Scenario APL is used for **Monster** tier selection, **Elite** scaling, treasure bands, hazards, scenario Coin rewards, and level-sensitive scenario rules.",
+   "expected_count": 1
+  },
+  {
+   "id": "GC-01",
+   "status": "approved",
+   "where": "3.3.1 Activating a Combatant (game build follow-up, 2026-12-27)",
+   "find": "A combatant cannot activate again during the same round after their activation ends.",
+   "replace": "A combatant cannot activate again during the same round after their activation ends. A rule that ends an activation early does not skip step 4; only a Hero's fall to **0 HP** does (**5.8**).",
+   "expected_count": 1
+  },
+  {
+   "id": "GC-02",
+   "status": "approved",
+   "where": "5.1 Combat Basics, flat damage bonus (game build follow-up, 2026-12-27)",
+   "find": "A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes.",
+   "replace": "A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes. A bonus to damage also adds to fixed damage, such as damage equal to an amount reduced; a bonus to damage rolls does not.",
+   "expected_count": 1
+  },
+  {
+   "id": "GC-03",
+   "status": "approved",
+   "where": "7.x rules interactions, illegal spaces (game build follow-up, 2026-12-27)",
+   "find": "- If an effect places a combatant in an illegal space, place that combatant in the nearest legal space instead.",
+   "replace": "- If an effect places a combatant in an illegal space, or makes the space they occupy illegal, place that combatant in the nearest legal space instead.",
+   "expected_count": 1
+  },
+  {
+   "id": "GC-04",
+   "status": "approved",
+   "where": "8.2 Power entry defaults, Targets (game build follow-up, 2026-12-27)",
+   "find": "If a single healing expression affects multiple combatants, roll it once unless the Power says otherwise, then apply the result separately to each combatant.",
+   "replace": "If a single healing or damage-reduction expression affects multiple combatants, roll it once unless the Power says otherwise, then apply the result separately to each combatant.",
+   "expected_count": 1
+  },
+  {
+   "id": "ODD-c-01",
+   "status": "approved",
+   "where": "Triumph Finale, Chest Hunt setup (game build follow-up, 2026-12-27)",
+   "find": "**Setup:** Place sealed Chests along the battlefield midline.",
+   "replace": "**Setup:** Place sealed Chests along the line halfway between the deployment edges.",
+   "expected_count": 1
   }
  ],
  "status": "approved"

@@ -605,7 +605,7 @@ Heraldry Skirmish is played on a **36"×36"** battlefield unless a scenario says
 
 **Tabletop Mode:** Measure distances in inches between the closest points of the source and target spaces. If a rule measures from or to an origin point, target point, or other point, use that point.
 
-**Grid Mode:** Use a **36"×36"** battle map marked in **1"** squares. A combatant occupies the squares listed by their **Sz** footprint. A marker, token, hazard, or terrain feature occupies every square whose centre lies under it, rounded outward at ties. A marker blocks its square unless its rule says otherwise.
+**Grid Mode:** Use a **36"×36"** battle map marked in **1"** squares. A combatant occupies the squares listed by their **Sz** footprint. A marker, token, hazard, or terrain feature occupies every square whose centre lies under it, rounded outward at ties. A marker blocks its square unless its rule says otherwise. Markers that trigger when a combatant enters or nears them, placed lights, and dropped items do not.
 
 Each orthogonal square of movement or distance counts as **1"**, and each diagonal square counts as **1.5"**, unless a rule says otherwise. For range and other non-movement distances, count the shortest grid distance without counting the source square. Obstacles do not change this distance unless a rule says otherwise; check **LOS**, **Cover**, and terrain separately. A rule that says **within 1"** includes every adjacent square.
 
@@ -745,8 +745,8 @@ In **Grid Mode**, Areas of Effect use geometric square-centre measurements rathe
 | **Cone** | Every square whose centre lies within the cone, rounded outward at ties. |
 | **Line** | Every square whose centre lies within its width, rounded outward at ties. Include the origin square if its centre lies within the line unless the rule says otherwise. |
 | **Aura** | Every square whose centre lies within the listed straight-line distance of the centre of at least one source square, rounded outward at ties. Include every source square. |
-| Square or rectangle | Exactly the listed number of squares along each dimension. The origin must be one of the central squares; the player resolving the effect chooses among tied central squares. |
-| Other placed area | Every square whose centre lies within its boundary, rounded outward at ties. |
+| **Square or rectangle** | Exactly the listed number of squares along each dimension. The origin must be one of the central squares; the player resolving the effect chooses among tied central squares. |
+| **Other placed area** | Every square whose centre lies within its boundary, rounded outward at ties. |
 
 In **Grid Mode**, an Area of Effect cannot affect a square if the sight line from the centre of the origin square to the centre of that square is blocked by **Blocking Terrain** or a solid floor, roof, or platform under **2.7.2**, unless the rule says otherwise. An Aura with more than one source square affects a square only if at least one source square is within the distance and has an unblocked sight line to it.
 
@@ -1099,7 +1099,7 @@ A combatant's activation ends when:
 - their controller ends the activation after the combatant has spent at least **1 AP**,
 - or a Hero is reduced to **0 HP** during their own activation (**5.8**).
 
-A combatant cannot activate again during the same round after their activation ends.
+A combatant cannot activate again during the same round after their activation ends. A rule that ends an activation early does not skip step 4; only a Hero's fall to **0 HP** does (**5.8**).
 
 #### 3.3.2 Unspent AP and Reactions
 
@@ -1504,7 +1504,7 @@ A Reaction resolves immediately when declared unless its own rule or a resolutio
 
 An ongoing effect created by a Reaction to an earlier source is not a Reaction to a later source. Its ongoing modifiers apply normally without using the one-Reaction limit against that later source.
 
-A combatant **moves within** a distance when their own **Move** or **Shift** enters or continues within it. Forced movement and **Teleportation** do not count.
+A combatant **moves within** a distance when their own **Move** or **Shift** enters or continues within it. Moving adjacent to something works the same way. Forced movement and **Teleportation** do not count.
 
 ### 4.6 Illegal Actions
 
@@ -1556,7 +1556,7 @@ Some class features and weapon traits cause an attack to roll more than one **ba
 
 Different applicable sources of additional damage are cumulative. Unless a rule says otherwise, add all applicable additional base damage dice, bonus damage dice, flat damage modifiers, and conditional damage modifiers to the attack. Same-named ongoing effects still follow **2.1.2 Same-Named Effects**.
 
-A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes.
+A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes. A bonus to damage also adds to fixed damage, such as damage equal to an amount reduced; a bonus to damage rolls does not.
 
 #### 5.1.1 Mitigation Order
 
@@ -1688,7 +1688,7 @@ However it is generated, all **AV** is treated identically. A rule that reduces,
 #### 5.4.4 Immune, Resistant, and Vulnerable
 
 - **Immune** means the target takes **0 damage** from that source or damage type.
-- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it.
+- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it. A rule that says only that a combatant cannot become a condition does not end it.
 - **Resistant** means the target takes half damage, rounded down as normal. This can reduce damage to **0**.
 - **Resistance** means the **Resistant** rule. A rule that ignores **Resistance**, or that **Resistance** cannot reduce, ignores **Resistant**.
 - **Vulnerable** means the target takes double damage.
@@ -3493,7 +3493,7 @@ When an item entry includes rules text beyond its table fields, that information
 - **AV** bonuses from equipped locations add together into one item bonus. A consumable's **AV** bonus replaces that total if it is higher.
 - If a combatant is both **Hidden** and **Invisible**, follow **2.8.5**.
 - If a rule says a combatant **cannot be chosen as the target** of attacks, Powers, or Special Abilities, that restriction overrides **Hidden**, **Invisible**, **LOS**, adjacency, and rules that ignore targeting restrictions unless another rule explicitly says they can affect untargetable targets.
-- If an effect places a combatant in an illegal space, place that combatant in the nearest legal space instead. When several legal spaces are equally near, the combatant's controller chooses among them; for a **Monster**, use **Random Determination**. Forced movement follows **4.4.6**.
+- If an effect places a combatant in an illegal space, or makes the space they occupy illegal, place that combatant in the nearest legal space instead. When several legal spaces are equally near, the combatant's controller chooses among them; for a **Monster**, use **Random Determination**. Forced movement follows **4.4.6**.
 - If an item duplicates a **Reaction** such as **Block** or **Parry**, follow the item text exactly. If an item does not change the normal **Reaction** timing or cost, use the core rule.
 
 ### 7.5 Item Availability
@@ -4251,7 +4251,7 @@ Potion effects expire at the end of the round unless an item says otherwise.
 - **Thrown potions:** Choose an origin point within the listed range and **LOS**, then centre the listed area on that point.
 - **Untargeted Auras:** If a potion that is not thrown creates an **Aura** without a centre, centre that Aura on a point in your space when you use it. The Aura does not move.
 - An oil, venom, or toxin applied to a weapon is a weapon-applied consumable: a weapon attack can benefit from no more than one such consumable, as stated in **7.14 Poisons**.
-- Each rarity table contains **20 entries**, numbered **1–20**, for direct selection or d20 generation.
+- Each Tier table contains **20 entries**, numbered **1–20**, for direct selection or d20 generation.
 
 #### Tier 1 Potions
 
@@ -4392,7 +4392,7 @@ Poison effects resolve as part of the attack that delivers them unless a rule sa
 - If an attack can affect multiple targets, choose one target before rolling damage. The poison affects only that target unless the poison says otherwise.
 - A poison never affects the user unless an item or ability explicitly says so.
 - A combatant that is **Immune** to **poison** ignores poison damage and any non-damage effects delivered by that poison. Damage of other types resolves normally.
-- Each rarity table contains **20 entries**, numbered **1–20**, for direct selection or d20 generation.
+- Each Tier table contains **20 entries**, numbered **1–20**, for direct selection or d20 generation.
 
 *Example, Poison Delivery:* *A Rogue attacks with a Shortsword coated in Spidermilk Venom. After the target's predeclared defence and AV, **2 slashing damage** remains. The poison triggers and rolls **3 poison damage**. A Dwarf's **Dwarven Resilience** reduces that poison damage to **2**, for **4 damage** applied to HP once; then apply the venom's Speed reduction. If Dodge had instead prevented all of the attack's non-poison damage, the poison would remain on the weapon.*
 
@@ -4547,7 +4547,7 @@ Poison effects resolve as part of the attack that delivers them unless a rule sa
 - **Scroll targets and geometry:** If a scroll gives a Range and refers to "the target" without stating a target count, choose **1** legal target within that Range and **LOS**. If a scroll gives a Range followed by an area, place the centre of that area within the stated Range and **LOS**. If it gives a line or cone without an origin, it originates at the scroll's user. If it gives an Aura without a centre, centre that Aura on the user. If it gives a square or another placed area without a Range, place the centre of that area within **6"** and **LOS** of the user. An area affects only the categories of combatant or object named by its entry.
 - **Scroll durations:** If a scroll creates an ongoing effect and gives no duration, that effect ends at the end of the current round. This default does not replace the normal expiry of a named condition. Instantaneous effects and explicitly permanent changes are unaffected.
 - Each scroll table contains **20 entries**, numbered **1–20**, for direct selection or d20 generation.
-- Scroll tier maps directly to Power tier: **Tier 1 = low-tier Powers**, **Tier 2 = mid-tier Powers**, and **Tier 3 = high-tier Powers**.
+- Scroll tier maps directly to Power tier: **Tier 1 = low-tier Powers**, **Tier 2 = mid-tier Powers**, and **Tier 3 = high-tier Powers**. A scroll's tier and tradition are those of its table, even where a Power of the same name differs.
 - Reading a scroll is not casting a Power, and a rule that changes Powers you cast does not apply to it. A rule about the damage or effect of a Power does apply to a scroll's effect. A rule that changes your Powers never applies to backlash or to damage a Power deals to you.
 - In a scroll entry, **Hero** means you or an allied Hero.
 
@@ -4754,7 +4754,7 @@ Permanent special items use the APL tier bands in **7.6.2 Treasure Generation Ru
 - If a permanent special item duplicates a core **Reaction** or **Action**, the item states exactly how that interaction works.
 - In the **Special Armour and Shields** tables, **Chest** entries list an **AD** value. Shield entries list their full **AD/AV** profile exactly as written.
 - **Tier 1 Special Items** use their own table. When a Treasure result grants a roll on a **Special Items** group for **Tiers 2–4**, use every entry of that tier and category in **7.17.3** and use **Random Determination** among the matching entries.
-- When a Treasure result grants a roll on **Tier 2–4 Special Weapons**, **Tier 5 Legendary Artifact Weapons**, or **Tier 5 Legendary Artifacts**, add each **7.17.3** entry labelled with that tier and category to that table's entries, then use **Random Determination** among all of them. A **Tier 5 Legendary Weapon** in **7.17.3** joins **Tier 5 Legendary Artifact Weapons**.
+- When a Treasure result grants a roll on **Tier 2–4 Special Weapons**, **Tier 5 Legendary Artifact Weapons**, **Tier 5 Legendary Artifact Armour and Shields**, or **Tier 5 Legendary Artifacts**, add each **7.17.3** entry labelled with that tier and category to that table's entries, then use **Random Determination** among all of them. A **Tier 5 Legendary Weapon** in **7.17.3** joins **Tier 5 Legendary Artifact Weapons**, and the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**.
 - **Tier 5 Legendary Artifacts** are never part of mundane market stock, mundane commissions, or mundane crafting. They may enter play only through treasure, a major campaign reward, a scenario rule, or another rule that explicitly grants one.
 
 When a named **Special Shield** includes a mundane shield type in its name or in parentheses, it uses that mundane shield's non-magical rules in addition to the magical rule printed below unless a specific entry says otherwise. Named armour uses only its printed rules.
@@ -5025,7 +5025,7 @@ In the following **Special Weapon** tables, the mundane weapon identified by the
 
 *A sword whose blade runs hot when drawn near the dead. The inscription along the fuller reads, in Old Tongue: "I stood here. This is where I stood." The bridge it was named for is ash. The blade remains.*
 
-**Effect:** This weapon deals **holy** damage. While wielding Saint Cael's Burning Seal, once per adventure when you are within **2"** of a scenario-marked threshold, bridge, ford, gate, or archway and you apply **AV** or use **Parry** against an **Undead** or **Fiend**, you may treat each **AD** die or retained **Parry** base die as its maximum natural result instead of rolling it. Roll any exploding **Parry** bonus dice and resolve **Riposte** normally. **Undead** and **Fiends** that attack you while you are within **2"** of such a threshold also suffer **1d6 holy damage** after their attack resolves. While wielding Saint Cael's Burning Seal you may spend **[1 AP]** to end **Cursed** on yourself or one ally within **2"**.
+**Effect:** This weapon deals **holy** damage. While wielding Saint Cael's Burning Seal, once per adventure when you are within **2"** of a threshold, bridge, ford, gate, or archway and you apply **AV** or use **Parry** against an **Undead** or **Fiend**, you may treat each **AD** die or retained **Parry** base die as its maximum natural result instead of rolling it. Roll any exploding **Parry** bonus dice and resolve **Riposte** normally. **Undead** and **Fiends** that attack you while you are within **2"** of such a threshold also suffer **1d6 holy damage** after their attack resolves. While wielding Saint Cael's Burning Seal you may spend **[1 AP]** to end **Cursed** on yourself or one ally within **2"**.
 
 ---
 
@@ -5150,7 +5150,7 @@ Once per adventure, when you cast an **Arcane Spell** that requires a **Casting 
 
 *An iron-shod walking staff that has been struck three times against standing stones. The strikes are still there: three dents in the iron cap, each one slightly warmer than the rest of the metal.*
 
-**Effect:** Once per adventure, when you are adjacent to a standing stone, ancient tree, or natural terrain landmark, you may strike it three times as part of your activation (spend **[2 AP]**). Make a **SPI Check** against **12**. **Success:** All allied combatants within **6"** of you heal **1d6 HP** and gain **+1** to their next **SPI Check** this adventure. **Failure:** No effect. The strikes were not answered.
+**Effect:** Once per adventure, when you are adjacent to a standing stone or a terrain feature with the **Natural** tag, you may strike it three times as part of your activation (spend **[2 AP]**). Make a **SPI Check** against **12**. **Success:** All allied combatants within **6"** of you heal **1d6 HP** and gain **+1** to their next **SPI Check** this adventure. **Failure:** No effect. The strikes were not answered.
 
 ---
 
@@ -5354,7 +5354,7 @@ These restrictions apply to every method of casting a Power and to using a scrol
 Each Power entry lists the information needed to resolve that Power. When present, entry fields appear in this order: **Trigger**, **Range**, **Target** or **Area**, declaration restrictions, **Effect**, non-default duration, Power-specific **Critical Cast**, then **Empower**. Omitted fields use the following defaults:
 
 - **Range and LOS:** Unless the entry has **Range: Self**, has **Range: Global**, or explicitly ignores **LOS**, each target, area origin, or point chosen for the Power must be within its listed range and in the caster's **LOS**. A placed area may extend beyond that range after its origin is placed. An Area of Effect cannot penetrate **Blocking Terrain** or a solid floor, roof, or platform, as described in **2.7**. A **ranged Power** is one with a **Range** other than **Self**, including an **Area of Effect** placed within that Range.
-- **Targets:** Resolve a listed target Check separately for each target. If a single damage expression affects multiple combatants, roll it once unless the Power says otherwise. Resolve any such shared damage roll using the shared-roll procedure in **2.7.3**, even if the Power is not an Area of Effect. If a single healing expression affects multiple combatants, roll it once unless the Power says otherwise, then apply the result separately to each combatant.
+- **Targets:** Resolve a listed target Check separately for each target. If a single damage expression affects multiple combatants, roll it once unless the Power says otherwise. Resolve any such shared damage roll using the shared-roll procedure in **2.7.3**, even if the Power is not an Area of Effect. If a single healing or damage-reduction expression affects multiple combatants, roll it once unless the Power says otherwise, then apply the result separately to each combatant.
 - **Trigger:** A Power with a **Trigger** is a Reaction and follows **4.5 Reactions** unless its entry says otherwise. Unless a Power says it resolves after the triggering Power, a Reaction triggered by a Power being declared or cast resolves after the caster pays all costs and confirms legality, but before the **Casting Check**. Reactions to damage must be declared before damage dice under **4.5**, including those whose trigger is confirmed later; a later trigger delays resolution, not declaration.
 - **Duration:** Apply **Power Durations** below when an ongoing effect gives no duration.
 
@@ -5483,7 +5483,7 @@ On a natural **1** while casting an Arcane Spell or using an Arcane scroll, roll
 3. **Wild Spark:** The Power fails and a harmless magical display erupts in an **Aura 3"**.
 4. **Mental Scramble:** The caster becomes **Stunned**.
 5. **Spell Collapse:** AP is spent, NRG is spent, and the Power fails with no further effect.
-6. **Arcane Rebound:** The Power fails. If its unempowered effect could legally target the caster, resolve that effect against the caster. Otherwise, it has no further effect.
+6. **Arcane Rebound:** The Power fails. If the Power is harmful and chooses combatant targets, resolve its unempowered effect against the caster as its only target, ignoring its target restrictions. Otherwise, it has no further effect.
 
 #### Divine Rebuke (Divine Prayers and Divine Scroll Use)
 
@@ -6386,7 +6386,7 @@ Divine Core Rules:
 
 - **Range:** 12"
 - **Target:** Up to 2 allies
-- **Effect:** Until the end of the round, each target gains **+3 AV** and **Temporary HP** = 8 until the end of the round.
+- **Effect:** Until the end of the round, each target gains **+3 AV** and **Temporary HP** = 8.
 
 19. Chains of Mercy **[3 AP, 4 NRG]**
 
@@ -6421,7 +6421,7 @@ Sorcery Core Rules:
 
 - **Range:** Self
 - **Target:** Self
-- **Effect:** Teleport up to **2"** to a legal space in **LOS**. Movement made by this Power does not trigger **Reflex Attack**.
+- **Effect:** Teleport up to **2"** to a legal unoccupied space in **LOS**. Movement made by this Power does not trigger **Reflex Attack**.
 
 3. Hex Glare **[1 AP, 0 NRG, Blood: 1]**
 
@@ -7636,7 +7636,7 @@ Each Monster entry uses a compact stat profile for fast reference.
 - **AV:** The **Monster's** fixed Armour Value against **blunt**, **piercing**, and **slashing** damage from any source.
 - **SPD:** The **Monster's** Speed in inches. Special movement types are written as **Fly (X")**, **Climb (X")**, **Swim (X")**, or **Burrow (X")**.
 - **LVL:** The **Monster's** threat rating. A Monster Group's total **LVL** is used when building encounters.
-- **CV:** The number of coins awarded if the **Monster** is slain or otherwise defeated, unless a rule says otherwise. When a party-controlled combatant, Power, item, or effect reduces a **Monster** to **0 HP** or otherwise defeats them, that party collects the **Monster's** CV. If a scenario assigns that Monster's CV to a particular party, that assignment replaces normal defeat credit; award the CV only once. If no party-controlled source defeats the Monster, no party collects that CV unless a rule says otherwise. Collected Monster CV counts toward that party's final Coin Value. In competitive play, it is secured when the adventure ends unless a scenario says otherwise. In solo or cooperative play, it remains unbanked until the reward-banking rules in **10.5.11** secure it.
+- **CV:** The number of coins awarded if the **Monster** is slain or otherwise defeated, unless a rule says otherwise. When a party-controlled Hero or Hireling, Power, item, or effect reduces a **Monster** to **0 HP** or otherwise defeats them, that party collects the **Monster's** CV. If a scenario assigns that Monster's CV to a particular party, that assignment replaces normal defeat credit; award the CV only once. If no party-controlled source defeats the Monster, no party collects that CV unless a rule says otherwise. Collected Monster CV counts toward that party's final Coin Value. In competitive play, it is secured when the adventure ends unless a scenario says otherwise. In solo or cooperative play, it remains unbanked until the reward-banking rules in **10.5.11** secure it.
 - **Sz:** The **Monster's Size**: **S, M, L,** or **H**, determining their footprint under **Size and Footprints** in **2.6**. A Monster with **Sz S** also has the **Small** Special Ability.
 - **AI Steps:** Numbered AI priorities, triggers, and special activation instructions. This field is omitted when the Monster has none; the Monster then uses the **Standard Monster AI Script** without an AI Step.
 - **Attacks:** The **Monster's** listed attack or attacks. Monsters do not use ability scores and do not add **STR**, **DEX**, **INT**, or **SPI** to damage.
@@ -7677,6 +7677,8 @@ Unless a scenario says otherwise:
 - a Monster Group begins **Resting**,
 - each Monster Group begins with a **Guard Point**,
 - and each Monster in the group begins within **3"** of their group's starting point.
+
+A placement distance given for a Group applies to each of its Monsters.
 
 A scenario normally assigns a Guard Point to each group. If it does not, use the following default, measuring from the group's starting position:
 
@@ -7805,7 +7807,7 @@ A stat block, Boss rule, or Special Ability may override part of this script. Sc
 
 ### 9.6 Universal Special Abilities (SA) List
 
-This section is the authoritative text for every Special Ability listed here. A **Monster** stat block may list an ability by name or restate it in shortened form as a reminder. If a stat block reminder and this section differ, this section is authoritative.
+This section is the authoritative text for every Special Ability listed here. A **Monster** stat block may list an ability by name or restate it in shortened form as a reminder. If a stat block reminder and this section differ, this section is authoritative. An **AI Step** is never such a reminder: it uses its printed text.
 
 - **Acid Blood (dX):** When this **Monster** suffers HP damage from a melee weapon attack, the attacker suffers **dX acid damage** after the triggering attack resolves.
 - **Acid Spit (XdY, Range X"):** Deal the listed acid damage. If Acid Spit is printed as an attack, it follows the normal ranged-attack Reaction rules. If it is printed as a Special Ability, **Dodge** follows **5.5.2**.
@@ -7885,7 +7887,7 @@ Use the following rules whenever a **Monster** Special Ability does not restate 
 
 ### 9.7 The Bestiary
 
-This section lists every Monster a party may face, organized by Climate, followed by the Bosses of solo and cooperative play. Each entry gives a description, a stat line, and the Monster's attacks and abilities. A **White Court Monster** is a Monster whose name begins with **White Court**.
+This section lists every Monster a party may face, organized by Climate, followed by the Bosses of solo and cooperative play. Each entry gives a description, a stat line, and the Monster's attacks and abilities. A **White Court Monster** is a Monster whose name begins with **White Court**. Any other Monster name means that profile only: a **Bandit Captain** is not a **Bandit**.
 
 #### Reading a Stat Line
 
@@ -10381,7 +10383,7 @@ Start-of-**Monster Phase** abilities still resolve at their normal timing. A con
 - **Climb (7").**
 - **Lethal Venom:** When **Massive Bite** damages a target, that target must pass a **STR Check** or become **Poisoned [d8]**.
 - **Entombing Web:** At the start of this Monster's activation, roll **1d6**. On a **6**, place an **Aura 3"** area with its origin on a visible point within **10"**, using the normal Monster area-placement priorities. Each affected combatant becomes **Immobilized**.
-- **Web Tyrant:** Allied spiders within **8"** roll their base damage dice with **Advantage**.
+- **Web Tyrant:** Allied **Giant Black Widows** within **8"** roll their base damage dice with **Advantage**.
 - **Terror Aura (8"):** An enemy non-Monster combatant that starts their activation within **8"** of this Monster must pass a **SPI Check** or become **Frightened**.
 
 ##### Captain Veyr of the Forsaken [Boss]
@@ -11281,7 +11283,7 @@ After the Core Scenario is determined, each party generates one Secondary Object
 
 Two Secondary Objectives are normally active in a competitive adventure; one is active in solo or cooperative play. In competitive play, both parties may attempt to complete or interact with either objective unless the objective's description specifies it is exclusive or competitive.
 
-**Interaction Template.** Secondary Objectives and Core Scenarios use the same template throughout this section. **Setup**, **Trigger**, **Interact [X AP]**, **Success**, **Failure**, **Reward**, and **Special Rules** appear in bold wherever applicable. If an entry omits a field, that field has no effect for that entry.
+**Interaction Template.** Secondary Objectives and Core Scenarios use the same template throughout this section. **Setup**, **Trigger**, **Interact [X AP]**, **Success**, **Failure**, **Critical Failure** (a natural 1, applied with **Failure**), **Reward**, and **Special Rules** appear in bold wherever applicable. If an entry omits a field, that field has no effect for that entry.
 
 **Secondary Objective Reward Bands.** Secondary Objective coin rewards use fixed bands. An easy Secondary Objective is worth **1 × (2 + (4 × APL)) Coins**. A routine Secondary Objective is worth **2 × (2 + (4 × APL)) Coins**. A risky Secondary Objective is worth **3 × (2 + (4 × APL)) Coins**. A hard Secondary Objective is worth **4 × (2 + (4 × APL)) Coins**. A severe Secondary Objective is worth **5 × (2 + (4 × APL)) Coins**. An exceptional Secondary Objective is worth **6 × (2 + (4 × APL)) Coins**. Use these values for the coin portion of a Secondary Objective reward unless that entry grants a specific non-coin item, token, Power effect, or scenario exception.
 
@@ -11957,7 +11959,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 
 **10. Lizardfolk Offering Pole.**
 **Setup:** A crude pole (1").
-**Interact [1 AP]:** Choose one option: take the Offering or leave an Offering. If the Hero takes the Offering, that party gains **1 × (2 + (4 × APL)) Coins**, and the Hero suffers **Disadvantage** on their next **SPI Check** against an effect that causes **Frightened**. If the Hero leaves an Offering, that party pays **1 × (2 + (4 × APL)) Coins**, to a minimum of **1c**, and the Hero gains **1 Luck Point**.
+**Interact [1 AP]:** Choose one option: take the Offering or leave an Offering. If the Hero takes the Offering, that party gains **1 × (2 + (4 × APL)) Coins**, and the Hero suffers **Disadvantage** on their next **SPI Check** against an effect that causes **Frightened**. If the Hero leaves an Offering, that party pays **1 × (2 + (4 × APL)) Coins**, and the Hero gains **1 Luck Point**.
 **Special Rules:** Each party may resolve this objective once.
 
 **11. Bloated Corpse Discovery.**
@@ -12156,6 +12158,7 @@ If a scenario's printed Tiebreaker is also tied, the adventure is a draw: neithe
 
 **Special Abilities**
 
+- **Beast.**
 - **Ferocious Charge:** If the Boar moves at least 4" in a straight line before making a Gore attack in the same activation, that Gore deals an additional **1d6 damage of that attack's primary damage type**.
 - **Trample:** At the start of their activation, if the Boar is not **Engaged** and has a **Primary Target**, they move up to their full Speed in a straight line toward that target, stopping at the last legal position. The Boar may move through enemy spaces during this movement but cannot end overlapping a combatant. Every enemy whose space the Boar passes through suffers **1d8 + APL/2 blunt damage**. Each combatant that takes damage also falls **Prone**.
 - **Enraged Bellow:** When the Boar is first reduced to 25% or less of their Max HP, at the start of their next activation they Bellow. All **Resting** Monster Groups on the battlefield immediately become **Awake**. During that activation, the Boar makes their Trample as normal, except the straight line's direction is determined by a **1d8** random-direction roll instead of the Boar's normal AI, and their Gore attack rolls its base damage dice with **Advantage**.
@@ -12235,7 +12238,7 @@ Rewards from Treasure Chests and any Monster CV are added to each party's final 
 
 **Random Monster Setup:**
 
-- **Group 1:** Roll once on the Greenmark Random Monster Table. Place within **3"** of one outer Standing Stone. **Resting**.
+- **Group 1:** Roll once on the Greenmark Random Monster Table. Place within **3"** of one Standing Stone. **Resting**.
 - **Group 2:** Roll once on the Greenmark Random Monster Table. Place inside the Central Clearing, **4"** from its edge. **Resting**.
 - **Group 3:** Roll once on the Greenmark Random Monster Table. Place within **3"** of one Treasure Chest. **Resting**.
 
@@ -12275,7 +12278,7 @@ Rewards from Treasure Chests and any Monster CV are added to each party's final 
 
 **Pressure Clock:** Use **Pursuit** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** A "Trail" (clear path, about 3–4" wide) runs the full length of the battlefield from one short edge to the other. Place 6–8 Tree area terrain pieces and 3–4 Undergrowth area terrain pieces on either side of the Trail. Place one "Makeshift Barricade" (2–3" long, HP 15, AV 2 per 1" section) across the Trail at the battlefield's midpoint.
+**Battlefield and Terrain (36"×36"):** A "Trail" (clear path, about 3–4" wide) runs the full length of the battlefield from one short edge to the other. Place 6–8 Tree area terrain pieces and 3–4 Undergrowth area terrain pieces on either side of the Trail. Place one "Makeshift Barricade" (as long as the Trail is wide, HP 15, AV 2 per 1" section) across the Trail at the battlefield's midpoint.
 
 **Objective Placement:** Determine the number of Stolen Wagons after scaling; the printed number is **3**. Each Wagon is a Treasure Chest marker yielding **1 Treasure roll**.
 
@@ -12305,7 +12308,7 @@ Place each included Wagon as follows:
 - **Parry:** This defence is a Special Ability, not a Reaction, and costs nothing. Each time a melee attack targets the Captain, the Captain parries with their Scimitar. Roll **1d8 + APL/2** as the Captain's parry roll and compare it to the attack as described in the core **Parry** rules. The Captain does not Riposte.
 - **Take Hostage:** When the Captain is at 25% or less of their Max HP and is **Engaged** with a Hero while also within 1" of a Stolen Wagon, they seize the wagon. The Wagon cannot be looted while the Captain remains adjacent to it and this ability is active. The Captain gains **+1 AV** while this ability is active. This ability ends if the Captain moves more than 1" from that Wagon or rises above 25% of their Max HP.
 
-**Monster Deployment:** Starts **Awake**, behind the central Barricade, within **1"** of Wagon 2.
+**Monster Deployment:** Starts **Awake**, on Wagon 2's side of the central Barricade, within **1"** of Wagon 2.
 
 **Random Monster Setup:**
 
@@ -12371,6 +12374,7 @@ Place each included Wagon as follows:
 
 **Special Abilities**
 
+- **Beast.**
 - **Potent Poison:** A target damaged by **Venomous Fangs** must make a **STR Check**. **Failure:** The target becomes **Poisoned [d6]**.
 - **Web Barrage:** At the start of their activation, if their **Primary Target** is within 8" and is not **Immobilized**, the Broodmother targets an **Aura 2"** area centred on that target. Each other combatant in the area becomes **Immobilized**. The area becomes a Webbed Section until cleared under **Flammable Webs**.
 - **Web Walker:** The Broodmother ignores all movement penalties and **Immobilized** effects from Webbed Sections.
@@ -12525,6 +12529,7 @@ Place each included Wagon as follows:
 
 **Special Abilities**
 
+- **Plant.**
 - **Performing Ritual:** While **Guardian's Fury** is not active, the Treant does not move or attack. They activate but take no offensive action, and their activation ends immediately.
 - **Multi-Attack:** Makes two **Branch Slam** attacks during their attack step.
 - **Root Snare:** At the start of their activation while **Guardian's Fury** is active, if one or more enemies within **8"** are not **Immobilized**, the Treant forgoes one **Branch Slam** attack and targets the nearest such enemy. That target becomes **Immobilized**.
@@ -12590,7 +12595,7 @@ When the ritual reaches step 3, the Sacred Grove expands to **Aura 8"**, and all
 
 **Pressure Clock:** Use **Collapse** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** Place one large **Collapsed Dome** ruin (6"×6") at the battlefield's centre, with 4–6 broken wall sections and 3–4 rubble fields surrounding it. Place 2 raised "Observation Platforms" (2"×2", 2" high) near opposite corners of the central ruin, at least 10" from each other. Mark 3 **Unstable Floor** sections on the floor inside the dome, each at least 2" apart.
+**Battlefield and Terrain (36"×36"):** Place one large **Collapsed Dome** ruin (6"×6") at the battlefield's centre, with 4–6 broken wall sections and 3–4 rubble fields surrounding it. Place 2 raised "Observation Platforms" (2"×2", 2" high) near opposite corners of the central ruin, at least 10" from each other. Mark 3 **Unstable Floor** sections (2"×2") on the floor inside the dome, each at least 2" apart.
 
 **Objective Placement:**
 
@@ -12696,11 +12701,11 @@ When the ritual reaches step 3, the Sacred Grove expands to **Aura 8"**, and all
 **The Trials:** Each Pedestal may be Interacted with by Heroes from both parties but grants a Trial Point only once per party per Pedestal. A party that has already gained a Trial Point from a given Pedestal cannot gain another from it.
 
 - **Pedestal of Insight:**
-**Interact [2 AP]**: Make an **INT Check**. **Success:** Gain 1 Trial Point.
+**Interact [2 AP]:** Make an **INT Check**. **Success:** Gain 1 Trial Point.
 - **Pedestal of Might:**
-**Interact [2 AP]**: Make a **STR Check**. **Success:** Gain 1 Trial Point.
+**Interact [2 AP]:** Make a **STR Check**. **Success:** Gain 1 Trial Point.
 - **Pedestal of Will:**
-**Interact [2 AP]**: Make a **SPI Check**. **Success:** Gain 1 Trial Point.
+**Interact [2 AP]:** Make a **SPI Check**. **Success:** Gain 1 Trial Point.
 
 A party needs 2 Trial Points to be eligible to open the Gateway.
 
@@ -13108,7 +13113,7 @@ If no Chest has appeared before the Round 4 shift, the Round 4 result is treated
 
 **Pressure Clock:** Use **Collapse** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** A large "Chasm" (8" wide) bisects the battlefield from one long edge to the other. Create a "Path of Ledges" using 3–4 narrow (1" wide) platform markers bridging the Chasm, with 1–2" gaps between consecutive ledges that require **Jump**. Mark 1–2 of these ledges as "Crumbling": a Hero ending their activation on a Crumbling ledge must make a **DEX Check**, and on a failure they fall. The rest of the battlefield is **Open Terrain**.
+**Battlefield and Terrain (36"×36"):** A large "Chasm" (8" wide) bisects the battlefield from one long edge to the other. Create a "Path of Ledges" using 3–4 narrow (1" wide) platform markers bridging the Chasm, with 1–2" gaps between consecutive ledges that require **Jump**. Mark 1–2 of these ledges as "Crumbling": a Hero ending their activation on a Crumbling ledge must make a **DEX Check**, and on a failure they fall. Apart from rock alcoves for the Chests, the rest of the battlefield is **Open Terrain**.
 
 In Grid Mode, each Ledge is a 1-square-wide path, and each gap is 1–2 empty squares. A combatant occupies a Ledge only while their space is fully supported by its squares.
 
@@ -13150,7 +13155,7 @@ In Grid Mode, each Ledge is a 1-square-wide path, and each gap is 1–2 empty sq
 
 **Chasm Fall:** A combatant that forced movement carries into the Chasm, or that fails a Crumbling Ledge **Check** and falls, is immediately removed from play. A Hero resolves being reduced to **0 HP** under **5.8**, including their Wound and **Injuries Roll**, then is removed as **Defeated** even if the roll restores HP. A **Knocked Out** Hero instead marks 1 Wound, with no **Injuries Roll**, and is removed as **Defeated**. A non-Hero is resolved as though reduced to **0 HP**. This replaces the normal **Falling** rule. Carried objectives, including the Survey Map, scenario rewards, and unbanked rewards that combatant holds fall into the Chasm and are lost. Equipment is not lost.
 
-A Hero or Hireling with a **Fly** or **Climb** Speed that would fall may immediately spend **1 unspent AP**, including AP reserved for Reactions, to catch themselves. Place them **Prone** in the nearest legal space on a Ledge, and end their current movement. If they cannot spend the AP, resolve the Chasm Fall normally. A Monster with a **Fly** or **Climb** Speed that would fall is placed **Prone** in the nearest legal space on a Ledge, and their activation ends.
+A Hero or Hireling with a **Fly** or **Climb** Speed that would fall may immediately spend **1 unspent AP**, including AP reserved for Reactions, to catch themselves. Place them **Prone** in the nearest legal space on a Ledge, and end their current movement. If they cannot spend the AP, resolve the Chasm Fall normally. A Monster with a **Fly** or **Climb** Speed that would fall is placed **Prone** in the nearest legal space on a Ledge, and their activation ends. If no Ledge can hold someone who catches themselves, use the nearest legal space beside the Chasm.
 
 **Escape Conditions:** None. The objective is reached by delivering the Map, not by escaping the battlefield.
 
@@ -13178,7 +13183,7 @@ A Hero or Hireling with a **Fly** or **Climb** Speed that would fall may immedia
 
 **Pressure Clock:** Use **Collapse** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** Build a network of mining tunnels with 2–3 Cavern Pockets (4–5" across). Place 3–4 Unstable Support Beam markers (**Impassable Terrain**) and 4–6 Loose Rubble patches. The party that won the Setup Roll-off designates one battlefield edge as the **Main Exit**. The two battlefield edges perpendicular to the Main Exit are **Collapsed Tunnel** edges and are **Blocking Terrain** unless later opened by an aftershock.
+**Battlefield and Terrain (36"×36"):** Build a network of mining tunnels with 2–3 Cavern Pockets (4–5" across). Place 3–4 Unstable Support Beam markers (**Impassable Terrain**) and 4–6 Loose Rubble patches. The party that won the Setup Roll-off designates one battlefield edge as the **Main Exit**. The two battlefield edges perpendicular to the Main Exit are **Collapsed Tunnel** edges, each a 1" strip of **Blocking Terrain** until opened. No other edge is an Exit.
 
 **Objective Placement:** Place 3 Gemstone Vein markers (1") in separate Cavern Pockets or at dead ends of side tunnels. Place 1 Treasure Chest (lost strongbox, **1 Treasure roll**) near a Loose Rubble patch.
 
@@ -13186,7 +13191,7 @@ A Hero or Hireling with a **Fly** or **Climb** Speed that would fall may immedia
 
 | HP | AV | SPD | LVL | CV | Sz |
 |---|---|---|---|---|---|
-| (5 × Party Size × (5 + (1 × APL))) / 2 | 3 + (APL/2, rounded down) | 4"; Burrow (3") | APL + 2 (min 4, max 8) | 3 × (2 + (4 × APL)) Coins | L |
+| (5 × Party Size × (5 + (1 × APL))) / 2 | 3 + (APL/2, rounded down) | 4" (Burrow 3") | APL + 2 (min 4, max 8) | 3 × (2 + (4 × APL)) Coins | L |
 
 **Attacks**
   - **Stone Fist:** 1d8 + APL/2 blunt damage; if both **Stone Fist** attacks are **Critical Hits** against the same target during the same activation, that target becomes **Stunned**.
@@ -13270,7 +13275,7 @@ Before setup, randomly determine the Outpost faction. Roll **1d2**: **1:** use t
 - **Superior Darkvision (9").**
 - **Light Aversion.**
 - **Fey Ancestry:** **Immune** to **Sleeping**.
-- **Command Underlings:** Allied Deep Elf and Spider Monsters within 6" deal an additional **1 damage of that attack's primary damage type**.
+- **Command Underlings:** Allied Deep Elf, Giant Black Widow, and Giant Tarantula Monsters within 6" deal an additional **1 damage of that attack's primary damage type**.
 - **Umbral Veil (once per adventure):** At the start of their activation, if this ability has not been used and a legal **Aura 3"** area within **10"** can include two or more enemies, place magical **Darkness** there to include as many enemies as possible, using the Area of Effect priorities in **9.5**. The area lasts until the end of the round. Otherwise, if this ability has not been used and a visible enemy is within **10"**, outline the nearest such enemy in pale witchlight until the end of the round; that enemy cannot be **Hidden** and gains no **Cover** from **Darkness** or another area that provides **Cover**. When either effect resolves, mark this ability as used and end the Commander's activation.
 
 **Outpost Commander: Dwarf Commander Profile**
@@ -13381,7 +13386,7 @@ Before setup, randomly determine the Outpost faction. Roll **1d2**: **1:** use t
 - **Group 1:** Roll once on the Undermarches Random Monster Table. Place in a Deep Shadow section of the Under Passage. **Resting**.
 - **Group 2:** Roll once on the Undermarches Random Monster Table. Place within 2" of one Font of Light marker. **Resting**.
 
-**Party Deployment:** Party A deploys within **6"** of one short battlefield edge (the end of the Under Passage farther from the Heart). Party B deploys within **6"** of the opposite short battlefield edge.
+**Party Deployment:** Party A deploys within **6"** of one short battlefield edge. Party B deploys within **6"** of the opposite short battlefield edge.
 
 **Special Rules:**
 
@@ -13580,7 +13585,7 @@ The Hero that successfully binds the Spirit gains the **Shadow Brand** campaign 
 
 **Pressure Clock:** Use **Collapse** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** Represent a frozen city block with 6–7 ruined, ice-covered building footprints, one of which is the Laboratory (about 6"×8"). Scatter 4–6 Ice Barricades (**Impassable Terrain**) and Frozen Debris markers (**Cover Terrain** tagged **Difficult Terrain**) in any combination. The exposed ground is **Slippery Terrain**.
+**Battlefield and Terrain (36"×36"):** Represent a frozen city block with 6–7 ruined, ice-covered buildings with **Blocking Terrain** walls, open doorways, and **Open Terrain** floors, one of which is the Laboratory (about 6"×8"). Scatter 4–6 Ice Barricades (**Impassable Terrain**) and Frozen Debris markers (**Cover Terrain** tagged **Difficult Terrain**) in any combination. The exposed ground is **Slippery Terrain**.
 
 **Objective Placement:** Place 3 Alchemical Reagent Chests inside the Laboratory, each in a different room or on a different level. Each yields **1 Treasure roll** plus one unique Rare Reagent token. A Rare Reagent is worth an additional **2 × (2 + (4 × APL)) Coins** if its party also escapes with at least one other Rare Reagent. Place 1 Treasure Chest (**1 Treasure roll with Disadvantage**) in a nearby ruined structure outside the Laboratory.
 
@@ -13727,7 +13732,7 @@ The Hero that successfully binds the Spirit gains the **Shadow Brand** campaign 
 
 | HP | AV | SPD | LVL | CV | Sz |
 |---|---|---|---|---|---|
-| (5 × Party Size × (1 + (1 × APL))) / 2 | 2 + (APL/2, rounded down) | 5" | APL (min 2, max 5) | None | M |
+| (5 × Party Size × (1 + (1 × APL))) / 2 | 2 + (APL/2, rounded down) | 5" | APL (min 2, max 5) | 0c | M |
 
 **Attacks**
   - **Guardian 1, Metal Claw:** 1d8 + APL/2 slashing damage. On a **Critical Hit**, the target becomes **Immobilized**.
@@ -13803,7 +13808,7 @@ The Hero that successfully binds the Spirit gains the **Shadow Brand** campaign 
 - **Vulnerable:** fire.
 - **Multi-Attack:** Makes one **Bite** attack and two **Claws** attacks during their attack step.
 - **Tail Sweep:** At the start of their activation, if one or more enemies other than the Ice Wyrm's **Primary Target** are within **2"** of the Ice Wyrm, each such enemy suffers **1d8 + APL/2 blunt damage** and **APL/2 ice damage**, minimum **1**, then becomes **Prone**.
-- **Terror Aura (6"):** An enemy that starts an activation within the Aura makes a **SPI Check** or becomes **Frightened**.
+- **Terror Aura (6"):** An enemy non-Monster combatant that starts their activation within **6"** of this Monster must pass a **SPI Check** or become **Frightened**.
 - **Ice Glide.**
 
 **Monster Deployment:** Starts **Awake** in the centre of the lair.
@@ -14088,7 +14093,7 @@ The Hero that successfully binds the Spirit gains the **Shadow Brand** campaign 
 
 - **Undead.**
 - **Vulnerable:** fire.
-- **Terror Aura (3"):** An enemy entering or starting an activation in the Aura makes a **SPI Check** or becomes **Frightened**.
+- **Terror Aura (3"):** An enemy non-Monster combatant that starts their activation within **3"** of this Monster must pass a **SPI Check** or become **Frightened**.
 
 **Monster Deployment:** Starts **Awake** guarding the Royal Sarcophagus nearest the battlefield centre.
 
@@ -14277,7 +14282,7 @@ On animation, replace the terrain footprint with the Colossus's **Sz H** footpri
 
 **Pressure Clock:** Use **Ritual** from **10.5.7**.
 
-**Battlefield and Terrain (36"×36"):** Place a central Obsidian Dais with an **Impassable Terrain** body, climbable sides, and an **Open Terrain** upper surface with 3 Glyphic Stones (**Impassable Terrain**) arranged evenly around it. Surround the dais with scorched flagstones, broken columns, and zones of heated ground (**Difficult Terrain**).
+**Battlefield and Terrain (36"×36"):** Place a central Obsidian Dais (6"×6", 2" high) with an **Impassable Terrain** body, climbable sides, and an **Open Terrain** upper surface with 3 Glyphic Stones (**Impassable Terrain**) arranged evenly around it. Surround the dais with scorched flagstones, broken columns, and zones of heated ground (**Difficult Terrain**).
 
 **Objective Placement:** The Glyphic Stones placed after scaling are the primary objectives. Place 2 Treasure Chests (**1 Treasure roll** each) near the battlefield edges.
 
@@ -14391,12 +14396,12 @@ On animation, replace the terrain footprint with the Colossus's **Sz H** footpri
 
 **Additional Combatants:** Roll 1d2 for Giant Leech Swarms. Place one such swarm **Awake** in the Barrow water at setup. If the result is 2, place the second swarm **Resting** in adjacent floodwater outside the Sanctum.
 
-- *Giant Leech Swarm [Minion]:* HP 10 | AV 0 | SPD 3" (Swim 5") | Sz M | LVL 2 | CV 2c. **Attacks:** Draining Bite, 1d4 piercing damage; if this attack damages a target, that target becomes **Bleeding**. **Special Abilities:** **Amphibious**; **Resistant:** blunt, piercing, and slashing.
+- *Giant Leech Swarm [Minion]:* HP 10 | AV 0 | SPD 3" (Swim 5") | Sz M | LVL 2 | CV 2c. **Attacks:** Draining Bite, 1d4 piercing damage; if this attack damages a target, that target becomes **Bleeding**. **Special Abilities:** **Beast**; **Amphibious**; **Resistant:** blunt, piercing, and slashing.
 
 **Random Monster Setup:**
 
 - **Group 1:** Roll once on The Mire Random Monster Table. Place on a Bog Island near one Chest. **Resting**.
-- **Group 2:** Roll once on The Mire Random Monster Table. Place patrolling murky water. **Resting**. They become **Awake** if a Hero enters that water area.
+- **Group 2:** Roll once on The Mire Random Monster Table. Place in an area of **Shallow Water** outside the mound. **Resting**. They become **Awake** if a Hero enters that area.
 
 **Party Deployment:** Parties deploy on opposite short battlefield edges on the driest banks, within **6"** of their edge.
 
@@ -14491,7 +14496,7 @@ On animation, replace the terrain footprint with the Colossus's **Sz H** footpri
 
 *A Mire Titan has claimed the bubbling fen, and glimmering geodes lie scattered through their territory like bait, because that is more or less what they are. Hunters arrive with hooks, ropes, and prayers. Thieves arrive lighter and usually leave that way. Reedmarch wants the geodes and does not much care which trade brings them in, so long as the fen stays quiet about the rest.*
 
-**Role Assignment:** Before deployment, both parties secretly choose **The Hunt** or **The Heist**, then reveal.
+**Role Assignment:** Before deployment, both parties secretly choose **The Hunt** or **The Heist**, then reveal. If both choose the same role, both pursue it.
 
 **Primary Objective:**
 
@@ -14764,6 +14769,7 @@ On animation, replace the terrain footprint with the Colossus's **Sz H** footpri
 
 **Special Abilities**
 
+- **Beast.**
 - **Amphibious.**
 - **Tail Lash:** At the start of their activation, if one or more enemies other than the Serpent's **Primary Target** are within **3"** of the Serpent, each such enemy suffers **1d8 + APL/2 blunt damage** and is **Pushed 2"** directly away from the Serpent.
 - **Lurker in the Deep:** Do not place them during setup. Place them in **Deep Water** in the Sinkhole Pool, in a legal space chosen by the party that lost the **Setup Roll-off**, when a Hero enters or uses **Interact** within **6"** of the Sinkhole Pool. If they are not **Engaged** and are in **Deep Water** at the start of their activation, they become **Hidden** and do not lose **Hidden** for lacking **Cover** while they remain in **Deep Water**.
@@ -15019,7 +15025,7 @@ After determining both Party APLs, determine the scenario's APL as follows:
 
 **Scenario APL = average of the two parties' APLs, rounded down as normal**
 
-This Scenario APL is used for **Monster** tier selection, **Elite** scaling, treasure bands, hazards, and level-sensitive scenario rules.
+This Scenario APL is used for **Monster** tier selection, **Elite** scaling, treasure bands, hazards, scenario Coin rewards, and level-sensitive scenario rules.
 
 #### 10.6.4 Final Random Monster Groups
 
@@ -15276,7 +15282,7 @@ During the next Town Phase, the party may use **Recruit Hero [1 TAP]** if its Ro
 
 ##### Retire
 
-During the Town Phase, you may choose one Hero in your Roster to **Retire**. A retired Hero is removed from the Roster permanently and cannot be fielded again.
+During the Town Phase, you may choose one Hero in your Roster to **Retire** for **0 TAP**. A retired Hero is removed from the Roster permanently and cannot be fielded again.
 
 When a Hero retires, return their equipped and unequipped items to **Storage** unless a rule says otherwise. Items lost during an adventure remain lost. Add coins to the Treasury equal to that Hero's Retirement Payout.
 
@@ -15364,7 +15370,7 @@ After selecting the Active Party but before generating the battlefield, each par
 | 5 | **Uneventful Journey:** No effect. |
 | 6 | **Wandering Peddler:** You may immediately purchase one **Tier 1** or **Tier 2** consumable item at **50%** of its normal cost and assign it to an eligible Hero in the Active Party. An item purchased this way cannot be sold. |
 | 7 | **A Moment of Rest:** Choose one Hero in your Active Party. That Hero begins the adventure with **+1 Luck Point**. This may raise that Hero **1 above** their normal maximum for that adventure. |
-| 8 | **Scout's Vantage:** Reposition one random Monster Group up to **4"** before Hero deployment begins. |
+| 8 | **Scout's Vantage:** Reposition one randomly determined Monster Group up to **4"** before Hero deployment begins. |
 | 9 | **Omen of Blood:** The first time your party reduces an enemy Hero or an Elite Monster to **0 HP** this adventure, add **1c** to the party's unbanked adventure rewards. |
 | 10 | **Shortcut:** Your Heroes may deploy up to **2"** outside their normal deployment zone for this adventure. |
 
@@ -15398,7 +15404,7 @@ After resolving the adventure but before entering Town, the party must make the 
 
 If a Journey result grants a discount, free service, or similar benefit during Town, that benefit applies during the very next **Town Phase** only.
 
-When a Journey result affects one or more Heroes, use only living Heroes from the Active Party that completed the adventure. If it does not specify random selection, the party chooses among those Heroes. If a Journey result requires an eligible Hero, item, hazard, or other element and none exists, ignore that part unless the result states another outcome. A Hero cannot begin the next adventure below **1 HP** because of a Journey result that says they begin having already lost HP. Any item or carried objective secured during Step 1 still counts as carried by the Hero who extracted it until Journey Home is resolved. Coin loss cannot reduce the Treasury below **0c**.
+When a Journey result affects one or more Heroes, use only living Heroes from the Active Party that completed the adventure. A Hero may spend **Luck Points** left from the adventure on a Journey **Check**. If it does not specify random selection, the party chooses among those Heroes. If a Journey result requires an eligible Hero, item, hazard, or other element and none exists, ignore that part unless the result states another outcome. A Hero cannot begin the next adventure below **1 HP** because of a Journey result that says they begin having already lost HP. Any item or carried objective secured during Step 1 still counts as carried by the Hero who extracted it until Journey Home is resolved. Coin loss cannot reduce the Treasury below **0c**.
 
 At the start of the next adventure, refresh each Hero's normal resources first, then apply Journey results, then apply Expedition Events. If a Journey result makes a Hero begin **Frightened** without naming a source, after deployment use the nearest enemy as the source; resolve ties by **Random Determination**. If no enemy is on the battlefield, do not apply that condition.
 
@@ -15724,7 +15730,7 @@ All Animal Companions in this roster have **0 CV**. The listed **Cost** is the a
 
 | Animal Companion | Min SPI | Cost | SPD | Sz | HP | AV | Attack | Special Abilities |
 | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
-| **Pack Mule** | 2 | 16c | 6" | M | 10 | 0 | **Hooves:** **1d4 blunt damage** | **Burden Bearer:** May use **Interact** to pick up, carry, transfer, drop, and extract one treasure chest, relic, or other bulky objective as though they were a **Hero**. This permission does not allow them to control or score any other objective. **Sure-Footed:** Ignore **Difficult Terrain** while carrying an objective. Cannot take the **Hide** action. |
+| **Pack Mule** | 2 | 16c | 6" | M | 10 | 0 | **Hooves:** **1d4 blunt damage** | Cannot take the **Hide** action. **Burden Bearer:** May use **Interact** to pick up, carry, transfer, drop, and extract one treasure chest, relic, or other bulky objective as though they were a **Hero**. This permission does not allow them to control or score any other objective. **Sure-Footed:** Ignore **Difficult Terrain** while carrying an objective. |
 | **War Hound** | 3 | 32c | 8" | M | 9 | 1 | **Bite:** **1d6 + 1 piercing damage** | **Pack Hunter:** Roll the base damage die with **Advantage** if an allied combatant is adjacent to the target. **Scout:** May make a free **3" Move** before **Round 1** begins. |
 | **Hawk** | 4 | 32c | 10" | S | 5 | 0 | **Talons:** **1d4 + 1 slashing damage** | **Small.** **Fly (10").** **Keen Eyes:** This companion may use **Spot** and gains **Advantage** on **Spot** **Checks** made against **Hidden** enemies within **8"**. |
 | **Wild Boar** | 5 | 52c | 7" | M | 13 | 2 | **Tusks:** **1d8 + 1 blunt damage** | **Charge:** If the Boar has moved at least **4"** in a straight line this activation, its next attack deals an additional **3 damage of that attack's primary damage type**. **Stubborn:** This companion cannot be moved by an effect that would push them **1"** or less. |
@@ -16031,7 +16037,7 @@ Each Pillar has **40 HP** and **AV 2**.
 
 **Reinforcement Limit:** This objective creates no reinforcements.
 
-**Setup:** Place sealed Chests along the battlefield midline.
+**Setup:** Place sealed Chests along the line halfway between the deployment edges.
 
 - **1 Hero:** 2 Chests
 - **2 Heroes:** 3 Chests
@@ -16272,7 +16278,7 @@ Place terrain as follows:
 
 Use these fixed Heroes as written. Do not buy equipment, choose backgrounds, or alter these profiles for this teaching game. Edric is the Road Wardens' **Party Leader**, and Varek is the Black Briar Raiders' **Party Leader**.
 
-For this teaching game, ignore equipment requirements, **DEX Pen**, and **Max Speed**. Use only the damage, **AD**, and traits printed here. Choose active Hands equipment before deployment. For this appendix only, changing active Hands equipment costs **0 AP** and may be done immediately before an action or Reaction; the **2 Hands** limit still applies. In the full game, use **Interact [1 AP]** under **7.2**.
+For this teaching game, ignore equipment requirements, **DEX Pen**, and **Max Speed**. Use only the damage, **AD**, and traits printed here. Choose active Hands equipment before deployment. For this appendix only, changing active Hands equipment costs **0 AP** and may be done immediately before an action or Reaction; the **2 Hands** limit still applies, and a Shortbow needs both hands. In the full game, use **Interact [1 AP]** under **7.2**.
 
 #### Party A: Road Wardens
 
@@ -17588,7 +17594,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Elven Rapier:** Melee weapon, **1d8 + DEX piercing damage**, **Elven**, **Agile**, **Finesse**, **Parrying**. This weapon does not count as metal for the restrictions in **8.2**.
 - **Elven Dagger:** Melee weapon, **1d4 + DEX piercing damage**, **Elven**, **Light**, **Finesse**, **Agile**. This weapon does not count as metal for the restrictions in **8.2**.
 - **Leather Coat:** Chest **AD d2**, **DEX Pen 0**, **Max Speed 7"**.
-- **2 Basic Venom** **[1 AP]:** Coat one weapon. The poison takes effect the first time an attack made with that weapon damages a target, or it expires at the end of the round, whichever comes first. The weapon attack deals an additional **1d4 poison damage**. Each use is consumed when it takes effect or expires.
+- **2 Basic Venom [1 AP]:** Coat one weapon. The poison takes effect the first time an attack made with that weapon damages a target, or it expires at the end of the round, whichever comes first. The weapon attack deals an additional **1d4 poison damage**. Each use is consumed when it takes effect or expires.
 - **Smokestick [1 AP]:** Create an **Aura 3"** area of smoke centred on a point in your space. The area provides **Cover** until the end of the round. One use.
 - **Lockpicks:** **Interact** **Checks** made to inspect a treasure marker for a trap in the **Traps** variant are rolled with **Advantage**.
 
@@ -17774,7 +17780,7 @@ After the first game, use one or more of the following variants to increase repl
 - **Interact [1 AP], Remove Trap:** A Hero or Hireling adjacent to a treasure marker and not **Engaged** may make a **DEX Check**. On a success, remove that treasure marker's token without revealing it. On a failure, reveal and resolve the token.
 - **Trigger:** When a combatant uses **Interact [1 AP]** to pick up a treasure marker that still has a face-down token, reveal the token before the treasure is picked up. If the token is blank, remove the token and complete the **Interact**. If the token is **"Trap"**, the combatant becomes **Prone** and **Poisoned [d8]**, the **Interact** fails, and the token is removed.
 
-**Hidden Strongbox:** Place **3 Strongbox** markers along the battlefield midline, each within **6"** of at least one other Strongbox marker. Only one is real.
+**Hidden Strongbox:** Place **3 Strongbox** markers along the line halfway between the deployment edges, each within **6"** of at least one other Strongbox marker. Only one is real.
 
 - **Interact [1 AP], Identify:** A combatant adjacent to an unidentified Strongbox marker and not **Engaged** makes an **INT Check**. On a success, that marker is the real **Strongbox** and may be picked up by the same **Interact**. On a failure, remove that marker as a fake. After **2** fakes are removed, the remaining marker is real and needs no Check.
 - When the real Strongbox is identified, remove all other Strongbox markers. Remove each fake's trap token, if any, without revealing it.

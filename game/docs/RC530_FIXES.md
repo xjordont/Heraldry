@@ -4,7 +4,7 @@ Written 26 December 2026 for the game build in game/, to start once tonight's re
 
 ## 1. Take in RC530
 
-RC530 applies 430 exact patches to RC529 (`editorial/history/RC530.json`; the reasons are in `editorial/proposals/rc530-rules-clarifications.md`). After the game release, follow game/README.md, "When the manuscript changes": npm run extract, npm run pack-data, npm run coverage, then correct each entry whose text changed, with its test and a second auditor's signature. Update docs/RULINGS.md, READINGS.md, and OWNER_QUESTIONS.md so that each settled entry cites the RC530 wording, and close owner questions 1 to 30.
+RC530 applies 489 exact patches to RC529 (`editorial/history/RC530.json`; the reasons are in `editorial/proposals/rc530-rules-clarifications.md`). After the game release, follow game/README.md, "When the manuscript changes": npm run extract, npm run pack-data, npm run coverage, then correct each entry whose text changed, with its test and a second auditor's signature. Update docs/RULINGS.md, READINGS.md, and OWNER_QUESTIONS.md so that each settled entry cites the RC530 wording, and close owner questions 1 to 30.
 
 ## 2. Rulings the book already answers, but the game reads otherwise
 
@@ -58,3 +58,18 @@ These need no rulebook change. The game should follow the text.
 - **Q10 Reach Monsters (9.5 C, step 3):** RC530 now lets a Reach Monster attack a standing Primary Target that is already within its melee distance when no legal route makes it Engaged this activation. The frozen game does not attack there.
 - **Rampage (Gnoll):** RC530 Shifts toward the nearest enemy above 0 HP. The frozen game finds the downed Hero nearest and does not Shift.
 - **Scrolls and Range (R-198):** a scroll applies the rules about its Power's effect, so a scroll that teleports another combatant keeps the destination within the scroll's printed Range and the user's LOS. The frozen game applies the limit to Powers only.
+
+### Found in the finished build (27 December)
+
+The game's readings below differ from RC530. RC530 holds unless the owner decides otherwise.
+
+- **Sealed Gateway (The Guardian's Test):** the archway is Blocking Terrain until the Gateway opens; the game treats it as Open Terrain.
+- **Activation options (R-06):** a Monster uses the option whenever it is legal; the game chooses randomly between it and the normal attack.
+- **Relentless Assault inside Command the Moment (D-85):** the Boss acts before the outer activation resumes; the game waits until it ends.
+- **Free attacks (D-373):** only attacks the text calls free; the game also treats "for 0 AP" attacks as free.
+- **A party that is down (R-44):** every Hero Defeated; the game keeps a party in while something could still heal it.
+- **Searing Blood when the caster falls:** the outer Sorcery stops (5.8); the game resolves it.
+- **Boss restrictions from zones and Auras (D-718):** 9.7 gives the Boss its penalty whenever an enemy effect would restrict it; the game spares it the penalty for zones and Auras. Owner's call.
+- **The Bandit's Toll Barricade:** it now spans the Trail; the game leaves the rest of the Trail open beside it.
+- **Creature types:** the Great Forest Boar, Broodmother Spider, Great Swamp Serpent, and Giant Leech Swarm are Beasts, and the Old Growth Treant is a Plant (so it is immune to Poisoned and Bleeding).
+- **The other follow-ups** (ids ODD-, GA-, GB-, GC- in `editorial/history/RC530.json`) mostly write down what the game already does. Check each changed ledger entry after the re-parse.

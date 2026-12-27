@@ -1,6 +1,6 @@
 # RC530 rules clarifications: the decision record
 
-**Status:** applied as **RC530** (430 exact patches in `editorial/history/RC530.json`, from the batch `rc530-rules-clarifications.json` beside this file). Owner approval: Claude project thread, 2026-12-26 ("Answer all outstanding rules questions in the draft wording doc...", then "Ok fix all that", "Both", and "Keep working on this").
+**Status:** applied as **RC530** (489 exact patches in `editorial/history/RC530.json`, from the batch `rc530-rules-clarifications.json` beside this file). Owner approval: Claude project thread, 2026-12-26 ("Answer all outstanding rules questions in the draft wording doc...", then "Ok fix all that", "Both", and "Keep working on this").
 
 This is the owner-approved record of each decision, exported from the Claude Doc "Heraldry RC529: draft wording for the open rulings" at revision 19. It explains why each RC530 change was made. Line numbers cite RC529. Later sections override earlier ones where they revisit an item. Sections 8, the built-otherwise readings in 10, and the built-otherwise entries in 11 and 12 need no rulebook change; they are game fixes, listed in `game/docs/RC530_FIXES.md`.
 
@@ -707,3 +707,67 @@ The build added two owner questions (29 and 30) and R-343, and revised five read
 
 - **Question 29, Cursed and full cures (1878).** The Potion of Vitality and the Scroll of Heal both restore HP and then end negative conditions, and the build handles them in opposite orders. Use the printed order for both, so a **Cursed** target regains no HP from either but is freed. Add to 1878: "An effect that restores **HP** and ends conditions restores the **HP** first, so a **Cursed** target regains none."
 - **D-690, Dominate (8977).** Read literally, a Knocked Out Hero is never Engaged, so Dominate would pick one beside the Monster, though that Hero takes no activation to replace. Skip them, so the step reaches a Hero it can affect. Replace "that is not **Engaged** with this Monster" with "that is neither **Knocked Out** nor **Engaged** with this Monster". The build's revision does the opposite.
+
+## Follow-ups from the finished game build (27 December)
+
+The game build finished version 1.0.0 on 27 December. Its extractor's list of printed oddities (`game/data/generated/oddities.json`, 95 items) and its design notes (`game/docs/`) were checked against RC530. Most were already settled. These 59 patches close the rest, each in the fewest words that settle it:
+
+- **ODD-a-01** (2.7.3, Grid area table): Row label not bold like the others.
+- **ODD-a-02** (2.7.3, Grid area table): Row label not bold like the others.
+- **ODD-a-03** (7.13.1, Potion Use Rules): The tables are headed by Tier, not rarity.
+- **ODD-a-04** (7.14, Poisons): The tables are headed by Tier, not rarity.
+- **ODD-a-05** (7.15, Scroll rules): Four scrolls share a Power's name but not its tier or tradition; the game kept the table's.
+- **ODD-a-06** (7.17.2, Permanent Special Item Rules): No Treasure result reaches Tier 5 Legendary Shields now that the Tier 5 Enhanced Shield Table drops The Aegis and Wall of the World.
+- **ODD-a-07** (7.17.3, Saint Cael's Burning Seal): No scenario marks thresholds; The Burning Bridge already reads without the qualifier.
+- **ODD-a-08** (7.17.3, Old Wode's Iron-Shod Staff): Ancient tree and natural landmark are undefined; use the Natural tag, as the Tithe-Bundle does.
+- **ODD-a-09** (8, Angelic Bulwark): The duration is printed twice in one sentence.
+- **ODD-a-10** (8, Blood Flicker): Match every other teleport.
+- **ODD-a-11** (9.6, intro): Giant Black Widow's Web step shares a universal name; as written, 9.6 would override its printed text.
+- **ODD-a-12** (9.8, The Broodmother Prime): No rule says who is a spider; the Broodmother's brood are Giant Black Widows.
+- **ODD-a-13** (10, Great Forest Boar): A plain animal with no type escapes Beast rules.
+- **ODD-a-14** (10, Broodmother Spider): A plain animal with no type escapes Beast rules.
+- **ODD-a-15** (10, Old Growth Treant): A tree with no type escapes Plant rules.
+- **ODD-a-16** (10, Great Swamp Serpent): A plain animal with no type escapes Beast rules.
+- **ODD-a-17** (10, Giant Leech Swarm): A plain animal with no type escapes Beast rules.
+- **ODD-a-18** (10.2, Interaction Template): Two entries print a Critical Failure field the template does not list; a natural 1 also applies Failure (D-847).
+- **ODD-a-19** (10, Lizardfolk Offering Pole): The minimum can never apply.
+- **ODD-a-20** (10, The Whispering Grove, Group 1): The three Stones form a triangle, so none is outer.
+- **ODD-a-21** (10, The Bandit's Toll, battlefield): A 2 to 3" Barricade cannot lie across a 3 to 4" Trail.
+- **ODD-a-22** (10, The Bandit's Toll, Monster Deployment): Behind is not defined; the game used Wagon 2's side.
+- **ODD-a-23** (10, The Fallen Observatory, battlefield): Unstable Floor sections have no printed size.
+- **ODD-a-24** (10, The Guardian's Test, Pedestals): Colon outside the bold label.
+- **ODD-a-25** (10, The Guardian's Test, Pedestals): Colon outside the bold label.
+- **ODD-a-26** (10, The Guardian's Test, Pedestals): Colon outside the bold label.
+- **ODD-b-01** (Undermarches 2, The Chasm Crossing): The alcoves the Chests need contradict an all-Open board.
+- **ODD-b-02** (Undermarches 3, The Quake): An edge has no area, and Emergency Clearance also opens these edges.
+- **ODD-b-03** (Undermarches 3, Rock Elemental Guardian): Match the Speed notation of every other stat row.
+- **ODD-b-04** (Undermarches 4, Outpost Commander): No tag or type defines Spider; name the Monsters.
+- **ODD-b-05** (Undermarches 5, Under Passage deployment): Zones are set in step 7 before the Heart is placed, so the edge cannot depend on it.
+- **ODD-b-06** (Pale City 2, Frozen Laboratory): Heroes, Monsters, and Chests go inside these buildings.
+- **ODD-b-07** (Pale City 4, Clockwork Guardians): Every other stat row prints 0c for no Coins.
+- **ODD-b-08** (Pale City 5, Ice Wyrm): Align the reminder with 9.6, which governs.
+- **ODD-b-09** (Sun-Drowned 3, Tomb Herald): Align the reminder with 9.6, which governs.
+- **ODD-b-10** (Sun-Drowned 6, Obsidian Dais): Height decides climbing and higher elevation; the game used 6" by 6" and 2".
+- **ODD-b-11** (The Mire 1, Group 2): Murky Water is only inside the mound, and the sentence lacks a place.
+- **ODD-b-12** (The Mire 3, Role Assignment): Say what a shared role does, as the other secret-choice scenarios do.
+- **ODD-b-13** (Animal Companion Roster, Pack Mule): The Hide ban always holds, so it leads the cell as Porter's limit does.
+- **ODD-b-14** (A.3 Learn-to-Play Parties): A.3 says use only printed traits, and the profiles do not say the bow takes two hands.
+- **ODD-b-15** (B.4 Basic Mode profiles, Basic Venom): Match every other profile item label.
+- **ODD-b-16** (B.6 Courier's Strongbox, Hidden Strongbox): A.11 uses centre line for the other axis, so say which line.
+- **GA-01** (2.6, Grid Mode markers): A blanket block would stop anyone stepping onto a Pressure Plate or into an ambush marker's area.
+- **GA-02** (4.5, end (moves within)): The two "move adjacent" objectives otherwise leave forced movement and teleports open to argument.
+- **GA-03** (8.2, Arcane Mishaps, result 6): As printed, a "1 combatant" Power can never target its caster, so the mishap only replays helpful self Powers.
+- **GA-04** (9.1, Monster Stat Profile, CV): "Party-controlled combatant" includes Summons, which 2.5.1 says cannot contribute Coin Value.
+- **GA-05** (5.4.4, Immune): Read against the Immune definition, "cannot become" might be taken to strip a condition already held.
+- **GA-06** (The Chasm Crossing, catching yourself): A Ledge is 1" wide, so a Large flyer or climber has no legal Ledge space to be placed in.
+- **GB-01** (11.2.1 Expedition Event 8): "One random Monster Group" could mean a chosen Random Monster Group or a randomly determined one.
+- **GB-02** (11.2.3 Step 3 Journey Home): Players cannot tell whether Luck left after the battle may reroll a Journey Check.
+- **GB-03** (11.1.5 Retire): The book gives no TAP cost for retiring, unlike every other Town choice.
+- **GB-04** (9.7 The Bestiary): Rules such as Press the Advantage name a Monster, and players may count similar names.
+- **GB-05** (9.3 Monster Placement): A distance limit on a Group could be read from its starting point only.
+- **GB-06** (10.6.3 Scenario APL): Secondary Objective and Weather Coin rewards do not say which party APL they use in competitive play.
+- **GC-01** (3.3.1 Activating a Combatant): Time Fracture, Binding, and other rules end activations; the book only says what a fall to 0 HP skips, so tables guess whether Bleeding and other end effects still trigger.
+- **GC-02** (5.1 Combat Basics, flat damage bonus): The game added '+X damage' bonuses to fixed damage such as damage equal to an amount reduced, but not '+X to damage rolls'; the book never says which bonuses reach fixed damage.
+- **GC-03** (7.x rules interactions, illegal spaces): Scenario collapses and terrain changes can turn an occupied space into Blocking Terrain, and the book only covers an effect that places someone in an illegal space.
+- **GC-04** (8.2 Power entry defaults, Targets): 8.2 says one roll for shared damage and healing, but not for a reduction such as Storm Shelter's 2d8 + SPI against each ally.
+- **ODD-c-01** (Triumph Finale, Chest Hunt setup): Say which line.
