@@ -223,7 +223,7 @@ const home = (u: Unit, s: State): number => (u.hp <= maxHp(s, u) * 0.5 ? 3 : 1) 
 /** Badly hurt: the next blow or two could fell them. */
 const spent = (u: Unit, s: State): boolean => u.hp <= Math.max(5, maxHp(s, u) * 0.3);
 /** And with the very thing in hand that the adventure is about, nearly nothing else is. */
-const prize = (l: Look, u: Unit, s: State): number => (u.carry.some((i) => s.objs[i] && l.decides(s.objs[i])) ? 3 : 1);
+const prize = (l: Look, u: Unit, s: State): number => (u.carry.some((i) => s.objs[i] && ((s.objs[i].x?.primary && (s.objs[i].cv ?? 0) >= 4 * (l.judge?.coin ?? 1)) || l.decides(s.objs[i]))) ? 6 : 1);
 /** Whoever stands at a way out with treasure goes, unless staying clearly wins more: treasure that is out cannot be lost again. */
 function homeward(s: State, u: Unit, l: Look, all: readonly { why: string; v: number }[]): boolean {
   if (!l.contest || !u.carry.length) return false;
@@ -232,7 +232,7 @@ function homeward(s: State, u: Unit, l: Look, all: readonly { why: string; v: nu
   // One or two blows from falling, nobody walks back in: not for anything, and at no level.
   if (spent(u, s)) return true;
   let top = -1e9; for (const y of all) if (y !== out) top = Math.max(top, y.v);
-  return l.left <= 0 || top - out.v < home(u, s);
+  return l.left <= 0 || top - out.v < home(u, s) * prize(l, u, s);
 }
 /** Squares between two squares. On heavy ground a Move is a single step, so to end near the start is only a circle for whoever comes back. */
 const far = (w: number, a: Sq, b: Sq): number => Math.max(Math.abs((a % w) - (b % w)), Math.abs(((a / w) | 0) - ((b / w) | 0)));
@@ -255,7 +255,8 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if ((!k.plans || l.left <= 0 || (u.carry.length && spent(u, s))) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
   // Whoever carries treasure goes straight on with it, unless something else is plainly better.
   const on = l.contest && u.carry.length && !k.plans ? steps.find((y) => y.why.startsWith('go for ') && y.point?.()?.k === 'exit') : undefined;
-  if (on) { on.v += home(u, s) * prize(l, u, s); steps.sort((x, y) => y.v - x.v); }
+  // With a healthy Hero, a small treasure, and rounds to spare there is no hurry, and to go home only to turn round at the door would be foolish.
+  if (on && (prize(l, u, s) > 1 || home(u, s) > HOME || l.left <= 2)) { on.v += home(u, s) * prize(l, u, s); steps.sort((x, y) => y.v - x.v); }
   // Once something has been spent, another walk has to lead somewhere: without a blow or something to take at its end, it must be plainly better than to stop.
   if (l.contest && u.spentAp && k.samples < 10) {
     const end = steps.find((y) => y.why === 'end')?.v ?? -1e9, t = (u.x?.trail ?? []) as Sq[], from = t[t.indexOf(-1) + 1] ?? -1, w = s.map.w;
@@ -295,10 +296,10 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const best = x.sift(some);
   tell(m, some);
   const out = u.carry.length ? some.find((p) => p.why === 'leave with the treasure' && p.n > 0) : undefined;
-  if (out && best[0] !== out && best[0].sum / Math.max(1, best[0].n) - out.sum / out.n < home(u, s) / 2) return out;
+  if (out && best[0] !== out && best[0].sum / Math.max(1, best[0].n) - out.sum / out.n < home(u, s) * prize(l, u, s) / 2) return out;
   const pick = atHand(l, u, best[0], some) ?? best[0];
   // The same holds on the way there: whoever carries treasure and can go straight on does, unless something else is plainly better.
-  if (l.contest && u.carry.length && errand?.n && pick !== errand && errand.point?.()?.k === 'exit' && pick.point?.()?.k !== 'exit' && !/^(take|use|leave) /.test(pick.why) && pick.sum / Math.max(1, pick.n) - errand.sum / errand.n < home(u, s) * prize(l, u, s) / 2) return errand;
+  if (l.contest && u.carry.length && errand?.n && pick !== errand && (prize(l, u, s) > 1 || home(u, s) > HOME || l.left <= 2) && errand.point?.()?.k === 'exit' && pick.point?.()?.k !== 'exit' && !/^(take|use|leave) /.test(pick.why) && pick.sum / Math.max(1, pick.n) - errand.sum / errand.n < home(u, s) * prize(l, u, s) / 2) return errand;
   return pick;
 }
 /** From this chance to be felled where they stand, a walk that lowers it by so much is worth more than what lies at hand. */

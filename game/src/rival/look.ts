@@ -579,7 +579,15 @@ export class Look {
       const j = this.judge, out: Goal[] = [];
       if (!j) return out;
       try { out.push(...(j.def.goals?.(j, this.side) ?? [])); for (const id of (this.s.scen.sec ?? []) as string[]) out.push(...(SCN.secondaries.get(id)?.goals?.(j, this.side) ?? [])); } catch { /* A scenario may ask about something that a view hides. */ }
-      return alone(this) ? plain(this, out) : out;
+      if (alone(this)) return plain(this, out);
+      // Whatever has a price has to come out to count, also where no list of goals names it: treasure from a trapped pile, or what somebody dropped.
+      const price = (o: Obj): number => (o.cv ?? 0) + (typeof o.x?.coins === 'number' ? o.x.coins : 0);
+      for (const o of this.s.objs) {
+        const n = o.gone ? 0 : price(o), u = o.held >= 0 ? this.s.units[o.held] : undefined;
+        if (!n || (u ? u.side !== this.side || out.some((g) => g.k === 'exit' && (g.who === undefined || g.who === u.id)) : o.kind !== 'loot' || out.some((g) => g.obj === o.id))) continue;
+        out.push(u ? { k: 'exit', who: u.id, worth: n } : { k: 'carry', obj: o.id, worth: n });
+      }
+      return out;
     });
   }
   goals(): Goal[] {
