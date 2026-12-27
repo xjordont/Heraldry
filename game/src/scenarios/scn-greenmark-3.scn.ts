@@ -2,7 +2,7 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { distHalf } from '../engine/geom.ts';
+import { cellsOf, distHalf } from '../engine/geom.ts';
 import { arrive, moverOf, speedOf } from '../engine/move.ts';
 import { reach, pathTo, verifyPath } from '../engine/path.ts';
 import { ignores, moved, touch } from '../engine/query.ts';
@@ -311,7 +311,8 @@ export default {
         // 12453: whoever harms the Treant forfeits the Ward Steps, and 12466: it has to live until the ritual is complete.
         ...(!theft && !j.s.scen.g6done && !isForfeit(j.s, side) && guard?.at === 'in' ? [{ k: 'spare' as const, u: guard.id, worth: 2 * worth }] : []),
         ...(!theft && j.pve && protectedBy(j, side) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth })) : []),
-        ...(theft ? carried(totem, worth) : []),
+        // While the Totem lies at the Treant, it is taken from beside the Treant.
+        ...(theft ? carried(totem, worth).map((g) => (g.k === 'carry' && guard && totemBeside(j.s) ? { ...g, by: cellsOf(j.s.map.w, guard.sq, guard.sz) } : g)) : []),
         ...carried(shard, 2 * j.coin),
         ...j.objs('chest').filter((o) => !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin / 2 })),
       ];

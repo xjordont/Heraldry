@@ -327,7 +327,7 @@
 {"id":"D-1021","n":14789,"text":"A clock checks its fail threshold only when it advances."},
 {"id":"R-21","n":14793,"text":"Primary Objective markers are the markers that the scenario's Solo/Co-op Objective requires."},
 {"id":"Q21","n":14794,"text":"If Monster Groups remain, all of them are Awake, and the allied side has not completed the primary objective by the end of Round 8, the allied side loses."},
-{"id":"R-53","n":14794,"text":"Wake one Resting Monster Group chosen by Random Determination. If none remain, the bonus goes to the Awake Monster Group nearest to an allied Hero that does not have it yet. For Collapse, compare only collapse markers that have at least 1 legal adjacent placement. If none has, that advance has no effect."},
+{"id":"R-53","n":14794,"text":"For Swarm, wake one Resting Monster Group chosen by Random Determination. If none remain, the Swarm bonus goes to the Awake Monster Group nearest to an allied Hero that does not have it yet. For Collapse, compare only collapse markers that have at least 1 legal adjacent placement. If none has, that advance has no effect."},
 {"id":"R-58","n":14820,"text":"If the Core Scenario provides no extraction route, any battlefield edge is a legal extraction edge; drop all carried Core Scenario objectives before leaving by it. A route the scenario opens during play is not missing before it opens."},
 {"id":"R-55","n":14829,"text":"End the adventure as a Withdrawal if every allied Hero has extracted or is Defeated, at least one Hero has extracted, and the allied side has not met both its primary objective and its extraction requirement."},
 {"id":"R-44","n":14833,"text":"It also ends so when every allied Hero is Defeated."},

@@ -670,7 +670,7 @@ export class Look {
         // Nothing is left to be done with it, whatever the scenario still says of its worth: nobody walks there for that.
         const open = u.sq < 0 ? o?.acts ?? [] : (o?.acts ?? []).filter((h) => this.may(u, o!, h));
         if (g.k === 'use' && o?.acts?.length && !open.length) continue;
-        const cells = g.enter?.length ? g.enter : o?.cells ?? [at], to = flood(this.g, cells);
+        const cells = g.enter?.length ? g.enter : g.by ?? o?.cells ?? [at], to = flood(this.g, cells);
         // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
         const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
         // A way out may open only for whoever has the thing in their arms.

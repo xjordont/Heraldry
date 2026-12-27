@@ -113,7 +113,7 @@ export class Turn {
         const ap = u.acted ? 0 : Math.max(0, freeAp(u)), load = l.laden(u, j.goal.k === 'carry' ? j.obj : null);
         let v = this.job(j, u.sq, u, load, ap);
         // Whoever is on the way now stays on it, and whoever stands beside a thing takes it.
-        if (u.acting) { if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = 1000 + (j.goal.k === 'use' ? j.worth : this.job(j, u.sq, u, load, ap - 1, true)); if (j.unit && ap >= (j.ap ?? 1) && gap(l.w, u.sq, u.sz, j.unit.sq, j.unit.sz) <= 1) v = 1000 + j.worth; v *= 1.25; }
+        if (u.acting) { if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && ap > 0 && this.near(u.sq, j.obj, u, j.goal.by) && !this.beside[u.sq]) v = 1000 + (j.goal.k === 'use' ? j.worth : this.job(j, u.sq, u, load, ap - 1, true)); if (j.unit && ap >= (j.ap ?? 1) && gap(l.w, u.sq, u.sz, j.unit.sq, j.unit.sz) <= 1) v = 1000 + j.worth; v *= 1.25; }
         pairs.push({ u: u.id, j: i, v: v + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) });
       });
       pairs.sort((a, b) => b.v - a.v || a.u - b.u || a.j - b.j);
@@ -341,13 +341,13 @@ export class Turn {
     for (const x of this.jobs) {
       const o = x.j.obj, k = x.j.goal.k, t = x.j.unit;
       if (t && gap(this.l.w, p.sq, this.u.sz, t.sq, t.sz) <= 1) { const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0); l.push({ o: -1, u: t.id, f: (m) => (m >= (x.j.ap ?? 1) ? x.j.worth - was : -1e9) }); continue; }
-      if (this.beside[p.sq] || !o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
+      if (this.beside[p.sq] || !o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o, this.u, x.j.goal.by)) continue;
       const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0);
       l.push({ o: o.id, f: (m) => (m >= (x.j.ap ?? 1) ? (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - (x.j.ap ?? 1), true)) - was : -1e9) });
     }
     return l.length ? (m) => { let v = -1e9, o = -1, u: Uid | undefined; for (const x of l) { const n = x.f(m); if (n > v) { v = n; o = x.o; u = x.u; } } return { v, o, ...(u === undefined ? {} : { u }) }; } : null;
   }
-  private near(sq: Sq, o: Obj, u = this.u): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, u.sz, c, 1) <= 1) return true; return false; }
+  private near(sq: Sq, o: Obj, u = this.u, by?: Sq[]): boolean { for (const c of by ?? o.cells ?? [o.sq]) if (gap(this.l.w, sq, u.sz, c, 1) <= 1) return true; return false; }
 
   /* -------------------------------------------------------------- steps */
 

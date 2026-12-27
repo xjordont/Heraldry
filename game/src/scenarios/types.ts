@@ -144,6 +144,8 @@ export interface Goal {
   who?: Uid;
   /** Nothing is done from beside it: a Hero has to step onto one of these squares. */
   enter?: Sq[];
+  /** It is done from beside these squares, and not from beside the object. */
+  by?: Sq[];
 }
 
 /** One instruction to place terrain: pieces of the map by their ids, whose size and usual place come from there. */
