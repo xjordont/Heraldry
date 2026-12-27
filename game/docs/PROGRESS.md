@@ -2,7 +2,7 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** All gates pass, and version 1.0.0 is the GitHub release `game-v1.0.0`. What is open stands in the newest entry.
+- **Finished.** All gates pass, and version 1.0.0 went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
 
 ## 2026-12-27: version 1.0.0

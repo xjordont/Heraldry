@@ -2,9 +2,9 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
-## 2026-12-27: digital edition 1.0.0 released
+## 2026-12-27: digital edition 1.0.0 finished
 
-- The video game in `game/` is finished: all gates pass, and `heraldry.html` is the GitHub release `game-v1.0.0`, which is not marked latest, so the rulebook keeps that place. It plays by RC529 and the owner's settled rulings (`game/docs/OWNER_RULINGS.md`). The manuscript is unchanged: those rulings still wait for an approved patch. Results and open points are in `game/docs/PROGRESS.md`.
+- The video game in `game/` is finished: all gates pass, and the owner has `heraldry.html` as a file and as a private artifact. The GitHub release `game-v1.0.0` is still to be made: the platform refused releases for the session that built it (HTTP 403). It must not be marked latest, so that the rulebook keeps that place. It plays by RC529 and the owner's settled rulings (`game/docs/OWNER_RULINGS.md`). The manuscript is unchanged: those rulings still wait for an approved patch. Results and open points are in `game/docs/PROGRESS.md`.
 
 ## 2026-12-26: digital edition, gates 3, 4, and 5 passed
 
