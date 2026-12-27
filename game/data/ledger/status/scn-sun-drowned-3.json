@@ -3,7 +3,7 @@
   "id": "scn.sun-drowned-5",
   "status": "audited",
   "tests": [
-   "scn.sun-drowned-5 (14147): in competitive play only the bearer of the Heartstone escapes, and in solo anybody",
+   "scn.sun-drowned-5 (14147): in competitive play as in solo anybody may leave (X1)",
    "scn.sun-drowned-5 (14095): solo, won with the Heartstone and half the party out",
    "scn.sun-drowned-5 (14095): solo with 4 goes on until half the party is out, and the Curse stops once the Heartstone has left",
    "scn.sun-drowned-5 (14149): lost in solo, and over in competitive play, when every Hero has fallen",

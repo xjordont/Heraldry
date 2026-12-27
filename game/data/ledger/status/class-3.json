@@ -189,7 +189,7 @@
     "tests": [
       "tal.ranger.trailblazer (2920): natural and weather-made Difficult Terrain cost nothing more, made ground does",
       "tal.ranger.trailblazer (2920): weather-made Difficult Terrain too, and no other made ground",
-      "tal.ranger.trailblazer (2920): Slippery Terrain still asks for its DEX Check (R-74)",
+      "tal.ranger.trailblazer (2920): Slippery Terrain of the ground asks for no DEX Check, and that of a Power does (R-74)",
       "tal.ranger.trailblazer (2920): an adjacent ally ignores the first 1\" of it, in each activation",
       "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): a Ranger who stands",
       "tests/unit/audit-trail.test.ts#tal.ranger.trailblazer (2920): on 40 battlefields a Medium ally (plain)",
