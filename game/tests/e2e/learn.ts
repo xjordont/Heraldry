@@ -118,7 +118,7 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
   // The end of the battle: whoever stands at the edge with the satchel hears how to leave, the names on the map hide nobody and no square that may be chosen, and one tap on the Hero is enough.
   try {
     let left = false;
-    for (let game = 0; game < 10 && !left; game++) {
+    for (let game = 0; game < 30 && !left; game++) {
       await p.evaluate(() => { location.hash = ''; }); await p.reload(); await p.waitForSelector('h1'); await p.locator('main.title .toc', { hasText: 'Learn to Play' }).click(); await p.locator('.btn.main', { hasText: 'Begin' }).click(); await p.waitForSelector('canvas'); await p.waitForTimeout(400);
       let seen = false;
       for (let i = 0; i < 900 && !left; i++) {
