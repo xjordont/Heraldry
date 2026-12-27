@@ -5,6 +5,12 @@
 - **Gates 0 to 5 have passed.** Every one of the 3,764 ledger entries is audited. Gates 6 to 10 are in their last runs; the newest entry below says where they stand.
 - **Usage is the scarce resource:** lean agents only, and long simulations as shell jobs.
 
+## 2026-12-27, 07:00 UTC: the rival's last changes, and the last runs
+
+- The Playtester and the Critic looked again. Critic: pass (G9). Playtester: three majors, corrected in "treasure carriers press on ..."; the recheck is running. Garbled rulings are rewritten (358 stand).
+- Done on this code or on code that differs only in the rival, one advice line, and the style sheet: browsers, iPhone and iPad (247), Town, speed, replay, and mutations (G9.json).
+- Running: `tools/sim.ts` g9full and g9light in a frozen copy of the engine with the former rival, and the whole rival study in a frozen copy of today's code. Then G6 (`--evidence`), G7 `balance`, G9 `simulation`, gates 6 to 10, `npm run accept`, the release, the artifact, and the report.
+
 ## 2026-12-27, 04:00 UTC: the code is frozen for the last runs
 
 - The owner's document of open rulings is followed in play and shown in the Codex as "Ruling" notes (`data/owner-rulings.json`, `docs/OWNER_RULINGS.md`). Two auditors went over it; their four majors are corrected (Nimble Escape is optional, objective markers block their squares, unbanked Coins are lost in the Chasm, and scrolls count as Powers for the Talents that say so).
