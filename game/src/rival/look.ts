@@ -501,7 +501,8 @@ export class Look {
         if (gap(this.w, e.u.sq, e.u.sz, x.sq, x.sz) <= 1) held = held ? Math.min(held, x.hp) : x.hp;
         if (d < far && !has(x, 'hidden') && sight(this.g, e.u.sq, x.sq) >= SIGHT.cover) far = d;
       } else for (const x of [...this.mine, ...this.foes]) if (x !== u && x !== e.u && x.side !== e.u.side) { const z = e.from[x.sq]; if (z >= 0 && z <= e.spd * 2 + 4) near += x.kind !== 'monster' ? 1 : s.groups[x.group - 1]?.awake ? 0.8 : 0.3; }
-      return { f: e, dmg: e.arms.map((a) => this.avg(a, u)), near, far, held, rest: e.rest && !this.up(e.rest).some((i) => i !== u.id) ? e.rest : 0 };
+      // A copy: the figure itself walks on when the battle is played ahead, and this is kept for where it stands now.
+      return { f: { ...e, u: { ...e.u } }, dmg: e.arms.map((a) => this.avg(a, u)), near, far, held, rest: e.rest && !this.up(e.rest).some((i) => i !== u.id) ? e.rest : 0 };
     }).filter((x) => x.dmg.some((n) => n > 0));
     const m: Dangers = { key, foes: f, at: new Array(this.g.n), shade: new Array(this.g.n) };
     g.set(u.id * 4 + this.side, m);
