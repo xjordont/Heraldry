@@ -1,0 +1,32 @@
+{
+  "gate": "G9",
+  "when": "2026-12-27",
+  "source": "source 6b95ce0af85d2852",
+  "results": {
+    "browsers": {
+      "pass": true,
+      "detail": "Chromium, Firefox, and WebKit at 360x640, 390x844, 820x1180, 1180x820, and 1440x900: play.ts (whole battles by taps), hosts.ts (from disk, over HTTP, without storage, and in a frame), shell.ts, campaign.ts solo and rival, learn.ts, and heroes.ts, 41 runs. 36 passed at once; 5 failed on a busy machine or by asking before the page had started, and passed when run alone after two waits in the tests were corrected. ios.ts: 247 of 247 checks on 13 iPhone and iPad profiles in WebKit. town.ts passes.",
+      "at": "6b95ce0af85d2852"
+    },
+    "budgets": {
+      "pass": true,
+      "detail": "heraldry.html 14,062,428 bytes (budget 14.5 MB). speed.ts, three runs: first paint 47 ms, longest task 80 ms at the start and 57 ms in a heavy battle, a frame 4.1 ms (95%: 5.4 ms), a Codex search 11 ms, the slowest decision of the rival in the measured battle 461 ms (48 asked).",
+      "at": "6b95ce0af85d2852"
+    },
+    "offline": {
+      "pass": true,
+      "detail": "hosts.ts in three browsers and at five sizes: no request leaves the page from disk, over HTTP, in a frame, or without storage. The file names no other host.",
+      "at": "6b95ce0af85d2852"
+    },
+    "second-audit": {
+      "pass": true,
+      "detail": "Second auditors checked 1,127 of 1,130 entries drawn at random (30% of the ledger) against the manuscript, mostly by reading; three (act.interact, act.move, scn.learn-1.deployment) were not fully checked. One major (the snares) and the same fault in the caltrops were corrected. Of three minors two were corrected and one (Turn Undead) stands.",
+      "at": "6b95ce0af85d2852"
+    },
+    "replay": {
+      "pass": true,
+      "detail": "tools/replay.ts: 144 games in 38 scenarios, 15,494 decisions; Chromium, Firefox, and WebKit end each in the same state as Node, to the bit.",
+      "at": "6b95ce0af85d2852"
+    }
+  }
+}
