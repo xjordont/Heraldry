@@ -313,6 +313,8 @@ export default {
         ...(!theft && j.pve && protectedBy(j, side) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth })) : []),
         // While the Totem lies at the Treant, it is taken from beside the Treant.
         ...(theft ? carried(totem, worth).map((g) => (g.k === 'carry' && guard && totemBeside(j.s) ? { ...g, by: cellsOf(j.s.map.w, guard.sq, guard.sz) } : g)) : []),
+        // 12440: an attack on the Treant keeps the ritual from advancing in that round, and 12467: whoever deals them the most damage is paid when they fall.
+        ...(theft && !j.s.scen.g6done && guard?.at === 'in' ? [{ k: 'kill' as const, u: guard.id, worth: (4 + (j.s.scen.g6hit !== j.s.round && j.s.scen.g6touched !== j.s.round && Number(j.s.scen.g6step ?? 0) + 9 - j.s.round >= 6 ? 2 : 0)) * j.coin }] : []),
         ...carried(shard, 2 * j.coin),
         ...j.objs('chest').filter((o) => !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin / 2 })),
       ];
