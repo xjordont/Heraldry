@@ -253,6 +253,11 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
   // Before any misjudgement. Whoever plays the game out compares there, except in the last round.
   if ((!k.plans || l.left <= 0 || (u.carry.length && spent(u, s))) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
+  // With a way out that this very activation can still reach, great treasure goes now, and so does any treasure in the last round or in the hands of the badly hurt.
+  if (l.contest && u.carry.length && (l.left <= 0 || prize(l, u, s) > 1 || spent(u, s))) {
+    const x = l.exits(u), d = x?.cells.length ? l.way(u, x.cells) : -1, y = x && d >= 0 && (d + x.cost) / l.pace(u) <= u.ap ? steps.find((z) => z.why.startsWith('go for ') && z.point?.()?.k === 'exit') : undefined, a = y?.make(), go = a && { n: q.n, act: a };
+    if (y && go && legal.check(s, go) === null) return { acts: [go], why: y.why, est: y.v, sum: 0, n: 0, point: y.point };
+  }
   // Whoever carries treasure goes straight on with it, unless something else is plainly better.
   const on = l.contest && u.carry.length && !k.plans ? steps.find((y) => y.why.startsWith('go for ') && y.point?.()?.k === 'exit') : undefined;
   // With a healthy Hero, a small treasure, and rounds to spare there is no hurry, and to go home only to turn round at the door would be foolish.
