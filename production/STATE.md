@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Figures: RC530 figure check - 2026-12-27
+
+Owner request (Claude project thread, 2026-12-27): check the 72 figures whose source sections RC530 changed. 17 need work before the next book build: redraws of FIG-77, FIG-28, and FIG-37 (the last is the owner's call), and label or caption fixes to FIG-09, FIG-10, FIG-11, FIG-12, FIG-13, FIG-15, FIG-18, FIG-56, FIG-57, FIG-63, FIG-65, FIG-67, FIG-68, and FIG-70. The other 55 still match. The list, reasons, and open calls are in `editorial/proposals/rc530-figure-check.md`. No figure or manuscript change was made.
+
 ## Manuscript: RC530 rules clarifications - 2026-12-26
 
 Owner request (Claude project thread, 2026-12-26): settle every open rules question the HTML5 game build recorded, then "Ok fix all that" and "Both". RC530 applies 430 approved exact patches (`editorial/proposals/rc530-rules-clarifications.json`, archived as `editorial/history/RC530.json`). They come from the owner-approved Claude Doc "Heraldry RC529: draft wording for the open rulings": rulings R-01 to R-343, owner questions 1 to 30, and readings D-1 to D-1143, plus the errata found while checking them. The decision record is `editorial/proposals/rc530-rules-clarifications.md`, and the game fixes that follow are listed in `game/docs/RC530_FIXES.md`. The FIG-56 content anchor follows the new Serpent's Sunken Hoard deployment text. The changed sections touch the source evidence of 72 figures, which need a fresh look before the next build. `dist/` and the last PDF release predate RC530. No build was requested. The game in `game/` still cites RC529 lines; its fixes follow after its release.
