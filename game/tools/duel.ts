@@ -17,7 +17,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from
 import { join } from 'node:path';
 import type { Db } from '../src/data/load.ts';
 import { distHalf } from '../src/engine/geom.ts';
-import { step } from '../src/engine/index.ts';
+import { legal, step } from '../src/engine/index.ts';
 import type { Decision, Ev, Side, State } from '../src/engine/types.ts';
 import { viewFor } from '../src/engine/view.ts';
 import { picker } from '../src/ai/random.ts';
@@ -114,7 +114,7 @@ export function duel(db: Db, set: SetName, seed: number, a: string, b: string, f
       const q = s.ask;
       if (!q) throw new Error('Nothing is asked, and the battle is not over');
       if (i >= 8000) throw new Error(`Not over after ${i} answers, in Round ${s.round}`);
-      const j = q.side ^ flip, t = cpu(), d = two[j](s, q, pick);
+      const j = q.side ^ flip, t = cpu(), said = two[j](s, q, pick), d = legal.check(s, said) === null ? said : legal.fallback(s, q); // As in the page (src/ui/local.ts): ground that a party cannot know of may refuse its answer.
       if (q.point === 'act' || q.point === 'activate') { const x = cpu() - t, k = Math.max(0, Math.ceil(Math.log2(Math.max(1, x)))); think[j] += x; asks[j]++; slow[j][k] = (slow[j][k] ?? 0) + 1; }
       const r = step(s, d);
       if (row.first < 0) for (const e of r.events) if (e.t === 'act.start' && row.first < 0) { const u = s.units[Number((e as { u?: number }).u)]; if (u?.kind === 'hero') row.first = u.side; }

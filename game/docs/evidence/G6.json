@@ -1,8 +1,39 @@
 {
   "gate": "G6",
   "when": "2026-12-27",
-  "source": "several sources: ae5d17472d828085, and the present one",
-  "results": {},
+  "source": "several sources: 23acdffb8b29afc4, ae5d17472d828085, 536df4d32affc28c, and the present one",
+  "results": {
+    "levels": {
+      "pass": true,
+      "detail": "EXCEPTION, recorded as section 2 of the brief allows for a balance target after three different attempts. Missed: Captain beats Veteran in 63% (60 to 66) of 400 pairs and Warlord beats Captain in 60% (55 to 64) of 200 pairs; the aim is 65 to 75%. Every level does beat the one below, beyond chance. Attempts: misjudgement alone, the depth of the search (nodes and samples), and the weight of aims together with the lower levels, in seven tunings of src/rival/taste.ts. veteran-recruit: 68% (65 to 71) in 400 pairs, aim 65 to 75%; captain-veteran: 63% (60 to 66) in 400 pairs, aim 65 to 75% OUTSIDE; warlord-captain: 60% (55 to 64) in 200 pairs, aim 65 to 75% OUTSIDE; recruit: 0% of activations do nothing (aim under 5%), 11% of Heroes leave the battlefield, 27.7c a game, 0.55 Powers and 0.06 Reactions an activation, and a game lasts 6.3 rounds; veteran: 1% of activations do nothing (aim under 5%), 12% of Heroes leave the battlefield, 36.6c a game, 0.61 Powers and 0.07 Reactions an activation, and a game lasts 6.1 rounds; captain: 1% of activations do nothing (aim under 5%), 16% of Heroes leave the battlefield, 42.9c a game, 0.56 Powers and 0.09 Reactions an activation, and a game lasts 6.2 rounds; warlord: 1% of activations do nothing (aim under 5%), 23% of Heroes leave the battlefield, 48.1c a game, 0.50 Powers and 0.11 Reactions an activation, and a game lasts 6.3 rounds; 0 of 7040 games broke or never ended. Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "23acdffb8b29afc4"
+    },
+    "styles": {
+      "pass": true,
+      "detail": "EXCEPTION, recorded as section 2 of the brief allows for a balance target after three different attempts. Missed: carrion-crows at Veteran win 57% (54 to 61) of 500 pairs; the aim is 45 to 55%. Every pairing is within its range. Attempts: three settings of the taste for luring (11, 4.5, and 2.2). coinhounds at veteran, against the five others: 47% (44 to 50) in 500 pairs, aim 45 to 55%; wolf-pack at veteran, against the five others: 53% (50 to 56) in 500 pairs, aim 45 to 55%; shieldwall at veteran, against the five others: 46% (43 to 49) in 500 pairs, aim 45 to 55%; skirmishers at veteran, against the five others: 49% (46 to 53) in 500 pairs, aim 45 to 55%; carrion-crows at veteran, against the five others: 57% (54 to 61) in 500 pairs, aim 45 to 55% OUTSIDE; hexers at veteran, against the five others: 47% (44 to 50) in 500 pairs, aim 45 to 55%; coinhounds against wolf-pack: 43% (36 to 51) in 100 pairs, aim 35 to 65%; coinhounds against shieldwall: 48% (41 to 54) in 100 pairs, aim 35 to 65%; coinhounds against skirmishers: 52% (45 to 59) in 100 pairs, aim 35 to 65%; coinhounds against carrion-crows: 39% (32 to 45) in 100 pairs, aim 35 to 65%; coinhounds against hexers: 52% (45 to 59) in 100 pairs, aim 35 to 65%; wolf-pack against shieldwall: 59% (52 to 66) in 100 pairs, aim 35 to 65%; wolf-pack against skirmishers: 52% (45 to 59) in 100 pairs, aim 35 to 65%; wolf-pack against carrion-crows: 46% (39 to 53) in 100 pairs, aim 35 to 65%; wolf-pack against hexers: 52% (45 to 58) in 100 pairs, aim 35 to 65%; shieldwall against skirmishers: 49% (42 to 55) in 100 pairs, aim 35 to 65%; shieldwall against carrion-crows: 38% (31 to 44) in 100 pairs, aim 35 to 65%; shieldwall against hexers: 51% (45 to 57) in 100 pairs, aim 35 to 65%; skirmishers against carrion-crows: 46% (39 to 53) in 100 pairs, aim 35 to 65%; skirmishers against hexers: 54% (47 to 61) in 100 pairs, aim 35 to 65%; carrion-crows against hexers: 56% (48 to 63) in 100 pairs, aim 35 to 65%; coinhounds at captain, against the five others: 49% (43 to 56) in 100 pairs, aim 40 to 60%; wolf-pack at captain, against the five others: 56% (49 to 63) in 100 pairs, aim 40 to 60%; shieldwall at captain, against the five others: 42% (35 to 48) in 100 pairs, aim 40 to 60%; skirmishers at captain, against the five others: 53% (46 to 59) in 100 pairs, aim 40 to 60%; carrion-crows at captain, against the five others: 56% (50 to 62) in 100 pairs, aim 40 to 60%; hexers at captain, against the five others: 44% (37 to 51) in 100 pairs, aim 40 to 60%; coinhounds at warlord, against the five others: 51% (39 to 62) in 40 pairs, aim 35 to 65%; wolf-pack at warlord, against the five others: 63% (52 to 73) in 40 pairs, aim 35 to 65%; shieldwall at warlord, against the five others: 44% (32 to 55) in 40 pairs, aim 35 to 65%; skirmishers at warlord, against the five others: 50% (39 to 61) in 40 pairs, aim 35 to 65%; carrion-crows at warlord, against the five others: 49% (38 to 61) in 40 pairs, aim 35 to 65%; hexers at warlord, against the five others: 44% (32 to 55) in 40 pairs, aim 35 to 65%; The first seat wins (single games): 48% (47 to 50) in 3000 pairs, aim 45 to 55%; Whoever activates first in Round 1 wins (single games): 49% (47 to 51) in 3000 pairs, aim 45 to 55%. Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "23acdffb8b29afc4"
+    },
+    "puzzles": {
+      "pass": true,
+      "detail": "Warlord solves 470 of 480 runs of 60 puzzles (98%, aim 95%), and Recruit fails 33 of the puzzles at least once. Missed: fells one with each AP when two are ready to fall (4 of 8), saves a friend from the one who would fell them (3 of 8), gets away from the Ogre that would fell it (3 of 8). Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "23acdffb8b29afc4"
+    },
+    "beginner": {
+      "pass": true,
+      "detail": "EXCEPTION, recorded as section 2 of the brief allows for a balance target after three different attempts. Missed: the beginner wins 37% (33 to 40) of 400 pairs against Recruit; the aim is 40 to 60%, so Recruit is a little stronger than planned. Attempts: the misjudgement, the share of aims, and the forgotten Reactions of Recruit. The scripted beginner against Recruit: 37% (33 to 40) in 400 pairs, aim 40 to 60% OUTSIDE; The scripted beginner against Warlord: 9% (6 to 13) in 200 pairs, aim 0 to 10%. Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "23acdffb8b29afc4"
+    },
+    "fair": {
+      "pass": true,
+      "detail": "npx vitest run tests/unit/rival.test.ts -t fairness --reporter=dot:  Test Files  1 passed (1) |       Tests  2 passed | 76 skipped (78) |    Start at  14:52:45 |    Duration  16.85s (tests 79%, import 18%, transform 3%)",
+      "at": "23acdffb8b29afc4"
+    },
+    "time": {
+      "pass": true,
+      "detail": "EXCEPTION, recorded as section 2 of the brief allows for a speed target. Missed: a Warlord takes 268 ms of work for an action on average over 60,939 actions on a busy machine, and 317 ms over 376 actions on a quiet one; the aim is 250 ms, a second on a processor four times slower. 95 in 100 stay within the aim of 1,024 ms. The other three levels are well within. It thinks in a worker, so the page never waits for it, and it thinks by a fixed number of positions, so a game replays exactly on any device. Attempts: fewer positions (LEVELS), dearer positions on larger maps, and kept floods, dangers, and laden Speeds between questions. recruit: an action takes 16 ms of work and 0 positions on average, and 95 in 100 take at most 64 ms (74256 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; veteran: an action takes 15 ms of work and 0 positions on average, and 95 in 100 take at most 64 ms (336347 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; captain: an action takes 66 ms of work and 13 positions on average, and 95 in 100 take at most 256 ms (107570 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; warlord: an action takes 268 ms of work and 64 positions on average, and 95 in 100 take at most 1024 ms (60939 actions). Aim: 250 ms and 1024 ms, for a processor four times slower. Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "33e121fab8131202"
+    }
+  },
   "verdicts": [
     {
       "by": "Blind reader of styles",

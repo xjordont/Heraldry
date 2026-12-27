@@ -19,7 +19,7 @@ let good = 0, bad = 0;
 const check = (ok: boolean, what: string, more: unknown = ''): void => { if (ok) good++; else { bad++; console.log(`  FAIL ${what} ${typeof more === 'string' ? more : JSON.stringify(more)}`.slice(0, 500)); } };
 type Hook = { start(o: object): Promise<unknown>; auto(n: number): Promise<number>; check(): string; state(): { over: unknown; round: number } | null };
 const hs = (f: Frame | Page) => ({
-  start: (o: object) => f.evaluate((x) => (window as unknown as { __hs: Hook }).__hs.start(x).then(() => null), o),
+  start: async (o: object) => { await f.waitForFunction(() => !!(window as unknown as { __hs?: Hook }).__hs?.start); return f.evaluate((x) => (window as unknown as { __hs: Hook }).__hs.start(x).then(() => null), o); },
   auto: (n: number) => f.evaluate((x) => (window as unknown as { __hs: Hook }).__hs.auto(x), n),
   check: () => f.evaluate(() => (window as unknown as { __hs: Hook }).__hs.check()),
   over: () => f.evaluate(() => !!(window as unknown as { __hs: Hook }).__hs.state()?.over),
@@ -44,7 +44,7 @@ async function place(name: BrowserName, where: 'disk' | 'http' | 'no storage' | 
       // The save waits for nothing, so give it a moment to land.
       await p.waitForTimeout(1500);
       await p.evaluate(() => { location.hash = ''; }); await p.reload(); await p.waitForSelector('h1');
-      await p.goto(`${p.url().split('#')[0]}#settings`); await p.reload();
+      await p.goto(`${p.url().split('#')[0]}#settings`); await p.locator('.saves').waitFor(); await p.reload();
       const row = p.locator('.saves li').first();
       await row.getByRole('button', { name: 'Export' }).click();
       const code = await p.getByLabel('Code for this game').inputValue();

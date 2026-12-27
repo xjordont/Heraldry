@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksum, choose, decode, encode, fileName, fromFile, MIGRATE, SCHEMA, seal, sound, toFile, unseal, type Meta, type Rec } from '../../src/save/codec.ts';
-import { bringOver, localBackend, makeStore, memoryBackend, type Backend } from '../../src/save/store.ts';
+import { bringOver, localBackend, makeStore, memoryBackend, within, type Backend } from '../../src/save/store.ts';
 
 const meta = (id = 'g1', at = 1000): Meta => ({ id, kind: 'battle', name: 'The Dust Company', note: 'Round 3 of 5', at });
 const game = { round: 3, map: { type: new Uint8Array([0, 0, 0, 0, 3, 3, 1]), feat: new Int16Array([-1, -1, -1, 300]), elev: new Int8Array([-2, 0]), f: new Float32Array([0.5, -0]) }, name: 'Edric "the Tall"', none: null };
@@ -44,6 +44,21 @@ describe('codec', () => {
   });
 });
 
+describe('the wait for storage at the start', () => {
+  it('a page that is busy uses none of it up, so a slow phone finds its saved games', async () => {
+    let answer!: (x: string) => void;
+    const p = within(new Promise<string>((ok) => { answer = ok; }), 5);
+    // Two seconds of work in one piece: four times the whole wait.
+    await new Promise((ok) => setTimeout(ok, 20));
+    for (const end = performance.now() + 2000; performance.now() < end;);
+    setTimeout(() => answer('here'), 20);
+    expect(await p).toBe('here');
+  });
+  it('storage that never answers is given up, and one that fails says so at once', async () => {
+    await expect(within(new Promise(() => {}), 3)).rejects.toThrow('does not answer');
+    await expect(within(Promise.reject(new Error('no')), 300)).rejects.toThrow('no');
+  });
+});
 describe('store', () => {
   it('alternates two slots and falls back when the newest is damaged', async () => {
     const m = new Map<string, unknown>(), s = makeStore(memoryBackend(m), { now: () => 5 });

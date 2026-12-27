@@ -6,6 +6,10 @@ Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10
 
 Owner request (Claude project thread, 2026-12-26): settle every open rules question the HTML5 game build recorded, then "Ok fix all that" and "Both". RC530 applies 430 approved exact patches (`editorial/proposals/rc530-rules-clarifications.json`, archived as `editorial/history/RC530.json`). They come from the owner-approved Claude Doc "Heraldry RC529: draft wording for the open rulings": rulings R-01 to R-343, owner questions 1 to 30, and readings D-1 to D-1143, plus the errata found while checking them. The decision record is `editorial/proposals/rc530-rules-clarifications.md`, and the game fixes that follow are listed in `game/docs/RC530_FIXES.md`. The FIG-56 content anchor follows the new Serpent's Sunken Hoard deployment text. The changed sections touch the source evidence of 72 figures, which need a fresh look before the next build. `dist/` and the last PDF release predate RC530. No build was requested. The game in `game/` still cites RC529 lines; its fixes follow after its release.
 
+## 2026-12-27: digital edition 1.0.0 finished
+
+- The video game in `game/` is finished: all gates pass, and the owner has `heraldry.html` as a file and as a private artifact. The GitHub release `game-v1.0.0` is still to be made: the platform refused releases for the session that built it (HTTP 403). It must not be marked latest, so that the rulebook keeps that place. It plays by RC529 and the owner's settled rulings (`game/docs/OWNER_RULINGS.md`). The manuscript is unchanged: those rulings still wait for an approved patch. Results and open points are in `game/docs/PROGRESS.md`.
+
 ## 2026-12-26: digital edition, gates 3, 4, and 5 passed
 
 - Gates 3 (first table), 4 (all Monsters, talents, items, and Powers), and 5 (all 36 Core Scenarios) of `game/` pass, and all 3,764 entries of the rules ledger are audited. Gates 6 to 10 are in progress: the rival's levels, the campaigns' and reports' last corrections, then the long runs. Details are in `game/docs/PROGRESS.md`.

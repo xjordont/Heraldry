@@ -1,37 +1,42 @@
 {
   "gate": "G9",
   "when": "2026-12-27",
-  "source": "several sources: 6b95ce0af85d2852, 710a6d7d6dd3c63d, and the present one",
+  "source": "source f1ca055311e29914",
   "results": {
     "browsers": {
       "pass": true,
-      "detail": "Chromium, Firefox, and WebKit at 360x640, 390x844, 820x1180, 1180x820, and 1440x900: play.ts (whole battles by taps), hosts.ts (from disk, over HTTP, without storage, and in a frame), shell.ts, campaign.ts solo and rival, learn.ts, and heroes.ts, 41 runs. 36 passed at once; 5 failed on a busy machine or by asking before the page had started, and passed when run alone after two waits in the tests were corrected. ios.ts: 247 of 247 checks on 13 iPhone and iPad profiles in WebKit. town.ts passes.",
-      "at": "6b95ce0af85d2852"
+      "detail": "Chromium, Firefox, and WebKit on the final file: play.ts and hosts.ts at 360x640, 390x844, 820x1180, 1180x820, and 1440x900, shell.ts, campaign.ts solo and rival, learn.ts (40 runs), and heroes.ts in each browser alone. 37 of the 40 passed at once. hosts.ts failed at two sizes in Firefox because the test reloaded before Firefox had taken the new address; the test now waits for the page, and 9 of 9 runs pass. campaign.ts solo stopped once in Firefox (and once in Chromium in the run before) at a typed address just after a reload; the cause was not found, 8 of 8 later runs pass, and so do 50 of 50 tries of that step alone. Earlier runs had uncovered two faults of the game, a rolled package that broke the Hero maker and saved games hidden after a slow start; both are corrected and tested. ios.ts on 13 iPhone and iPad profiles in WebKit and town.ts pass.",
+      "at": "f1ca055311e29914"
     },
     "budgets": {
       "pass": true,
-      "detail": "heraldry.html 14,062,428 bytes (budget 14.5 MB). speed.ts, three runs: first paint 47 ms, longest task 80 ms at the start and 57 ms in a heavy battle, a frame 4.1 ms (95%: 5.4 ms), a Codex search 11 ms, the slowest decision of the rival in the measured battle 461 ms (48 asked).",
-      "at": "6b95ce0af85d2852"
+      "detail": "heraldry.html 14,063,580 bytes (budget 14.5 MB). speed.ts, three runs: first paint 54 ms, longest task 82 ms at the start (95 ms after a reload) and 60 ms in a heavy battle, a frame 5.9 ms (95%: 8 ms), a Codex search 13 ms, the slowest decision of the rival in the measured battle 507 ms (48 asked).",
+      "at": "f1ca055311e29914"
     },
     "offline": {
       "pass": true,
       "detail": "hosts.ts in three browsers and at five sizes: no request leaves the page from disk, over HTTP, in a frame, or without storage. The file names no other host.",
-      "at": "6b95ce0af85d2852"
+      "at": "f1ca055311e29914"
     },
     "second-audit": {
       "pass": true,
       "detail": "Second auditors checked 1,127 of 1,130 entries drawn at random (30% of the ledger) against the manuscript, mostly by reading; three (act.interact, act.move, scn.learn-1.deployment) were not fully checked. One major (the snares) and the same fault in the caltrops were corrected. Of three minors two were corrected and one (Turn Undead) stands.",
-      "at": "6b95ce0af85d2852"
+      "at": "f1ca055311e29914"
     },
     "replay": {
       "pass": true,
-      "detail": "tools/replay.ts: 144 games in 38 scenarios, 15,494 decisions; Chromium, Firefox, and WebKit end each in the same state as Node, to the bit.",
-      "at": "6b95ce0af85d2852"
+      "detail": "tools/replay.ts: 144 games in 38 scenarios, 15,494 decisions; Chromium, Firefox, and WebKit end each in the same state as Node.",
+      "at": "f1ca055311e29914"
     },
     "mutations": {
       "pass": true,
       "detail": "tools/mutations.ts: ten rules broken on purpose, one at a time, and the tests noticed all ten.",
-      "at": "710a6d7d6dd3c63d"
+      "at": "f1ca055311e29914"
+    },
+    "simulation": {
+      "pass": true,
+      "detail": "tools/sim.ts: 20,198 distinct seeded battles in all 38 scenarios, solo and against rivals, party sizes 1 to 4: about 993,580 activations and 2,170,646 answers, no crash, no stall, no illegal state. 2,000 were checked at every step, the others at every 8 steps with every fourth replayed from its log. 240 whole campaigns, none bad. 7,040 battles by the real rival in the study (tools/rivalstudy.ts); four of them broke at first, their causes were corrected, and they were replayed to their end. Played on the engine as it is now: since then only the advice of the Hero maker (src/game/roster.ts) and the wait for storage at the start (src/save/store.ts) have changed, and 700 of the battles were played once more after the first of the two.",
+      "at": "f1ca055311e29914"
     }
   },
   "verdicts": [
@@ -41,30 +46,22 @@
       "open": [
         {
           "severity": "minor",
-          "text": "At the smallest zoom, the Dire Bear's \"z\" box still cuts into its name (iPad, 1440x900)"
+          "text": "The caption runs ahead of the map in the Monster Phase. At Normal pace the line under the map moves on while the map still shows the previous result, and some activations happen off screen."
         },
         {
           "severity": "minor",
-          "text": "The Dire Bear's name covers the top of its face when zoomed out (iPad, 1440x900)"
+          "text": "Rivals waste AP on Hide: Dawnwarden used Hide, then at once moved 4.5\" and lost Hidden. It is the earlier minor, still there."
         },
         {
           "severity": "minor",
-          "text": "Ruling R-53 (Codex 10.5.7) names Collapse but not Swarm, so a player must work out which clock \"the bonus\" in its first half belongs to"
+          "text": "Double punctuation in the maker: \"Apprentice: roll 3 Tier 1 scrolls. Of which tradition?.\""
         },
         {
           "severity": "minor",
-          "text": "Whole-map faces are tiny smudges, and the Hidden rival is very faint (1440x900)"
-        },
-        {
-          "severity": "minor",
-          "text": "`#/codex/cond.burning` silently shows Contents; the game's own links use `#/codex/burning`, which worked when I last opened it, on the previous build"
-        },
-        {
-          "severity": "minor",
-          "text": "The search excerpt for \"cannot become Burning\" begins mid-sentence"
+          "text": "One weapon has two names: an Elf Trickster's page in a campaign says \"Rapier\", while Equipment in Town says \"Elven Rapier\" for what looks like the same weapon. Judged from the screens and not traced in the code."
         }
       ],
-      "at": "52591ea47e7a79c1"
+      "at": "f1ca055311e29914"
     }
   ]
 }

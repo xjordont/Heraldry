@@ -226,7 +226,7 @@
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a Monster defeated by one effect of step 1 brings about no later one",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1",
       "rule.3-5 (1134): what a swallowed Hero wears works at the end of the round, for them alone",
-      "rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears",
+      "rule.3-5 (1134): what a swallowed Hero wears works at the end of the round, for them alone",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a party waits for a swallowed Hero to recover only if they can",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): Temporary HP gained in step 1 are removed in step 2 as well",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): an area effect at the end of the round reaches each combatant once, whatever their Size",

@@ -195,7 +195,7 @@
   "id": "mon.gnoll",
   "status": "audited",
   "tests": [
-   "mon.gnoll (9439): the profile, and one activation: a downed Hero, and on to the next",
+   "mon.gnoll (9439): the profile, and one activation: a downed Hero is the nearest enemy still (X2), so no Shift",
    "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
   ],
   "implementedBy": "monsters-10 author",
@@ -228,7 +228,7 @@
   "id": "mon.gnoll.rampage",
   "status": "audited",
   "tests": [
-   "mon.gnoll.rampage (9452): a Shift of no more than 3\" toward the nearest standing enemy, which provokes nothing",
+   "mon.gnoll.rampage (9452): a Shift of no more than 3\" toward the nearest visible enemy, a Knocked Out one too (X2), which provokes nothing",
    "mon.gnoll.rampage (9452): nothing when the enemy is left standing",
    "mon.gnoll.rampage (9452): the way there avoids hazards",
    "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): an attack outside their activation that drops the enemy brings it too, at once",

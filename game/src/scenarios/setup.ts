@@ -172,7 +172,8 @@ defOps({
   /** Everything between the choice of a scenario and Round 1. */
   adventure(g, f) {
     const s = g.s, v = f.v as Record<string, any>, def = DEF.of(s)!, a = new Setup(g, def), sides = ([0, 1] as Side[]).filter((x) => party(s, x)), core = s.rules.id === 'core';
-    for (;;) switch (f.step) {
+    // Whatever a step sets off, such as ground that changes under somebody, runs before the next question.
+    while (!g.next.length && !g.pending.length) switch (f.step) {
       case 0: {
         g.emit('scenario', { k: 'start', id: def.id, apl: s.apl, size: s.opts.size });
         // 10.6.3: Luck for the party with the lower APL.

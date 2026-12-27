@@ -2,8 +2,17 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Gates 0 to 5 have passed.** Every one of the 3,764 ledger entries is audited. Gates 6 to 10 are in their last runs; the newest entry below says where they stand.
-- **Usage is the scarce resource:** lean agents only, and long simulations as shell jobs.
+- **Finished.** All gates pass, and version 1.0.0 went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-27: version 1.0.0
+
+- Final file: 14,063,580 bytes, sha256 `4fc2cdbb8d888b04dc27b514237e19e9c29f7baa2975eee6619cbeac1475913d`, source hash `f1ca055311e29914`.
+- Whole suite: 18,071 tests, 0 failed. Simulation: 20,198 distinct battles and 240 campaigns, none bad. The ten-minute sample of gate 10: 7,475 more, none bad. Study of the real rival: 7,040 battles. Replay the same in Node and three browsers.
+- The last round found and corrected two faults: a rolled package that broke the Hero maker, and saved games hidden after a slow start.
+- Exceptions on record (G6): Captain over Veteran 63% and Warlord over Captain 60%, Recruit against a beginner 37% for the beginner, the Carrion Crows at Veteran 57%, and a Warlord's average of 268 to 317 ms of work for an action (aim 250).
+- Open minors: the caption can run ahead of the map in the Monster Phase; rivals sometimes Hide and then walk out of hiding; "Of which tradition?." has a full stop too many in the maker; one rapier bears two names in a campaign. `campaign.ts` solo stopped twice at a typed address just after a reload and passed in 8 of 8 later runs; the cause was not found.
+- Safari was tested only in WebKit with 13 iPhone and iPad profiles, never on a real device.
 
 ## 2026-12-27, 08:15 UTC: the code is final, and the last runs are on
 

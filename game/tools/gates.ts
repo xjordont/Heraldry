@@ -135,7 +135,7 @@ export const GATES: Record<number, Check[]> = {
     { name: 'coverage of the whole ledger', cmd: ['node', 'tools/coverage.ts', '--gate', '10'] },
     { name: 'build', cmd: ['npm', 'run', '-s', 'build'] },
     { name: 'opens from disk in the browsers of this computer', cmd: ['npm', 'run', '-s', 'smoke'] },
-    { name: 'a new ten-minute sample of games', cmd: ['node', 'tools/sim.ts', '--minutes', '10'], timeout: 1_500_000 },
+    { name: 'a new ten-minute sample of games', cmd: ['node', 'tools/sample.ts', '--minutes', '10'], timeout: 1_500_000 },
     ...['one file', 'every mode', 'ledger', 'golden tests', 'simulation', 'rival', 'look', 'no arithmetic'].map((x, i): Check => ({ name: `definition of done ${i + 1}: ${x}`, evidence: `done-${i + 1}` })),
   ],
 };

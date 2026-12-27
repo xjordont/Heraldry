@@ -221,7 +221,7 @@
   "id": "sec.undermarches.chasm-echoes-of-warning",
   "status": "audited",
   "tests": [
-   "sec.undermarches.chasm-echoes-of-warning (11525, 11527)",
+   "sec.undermarches.chasm-echoes-of-warning (11525, 11527, R-221)",
    "sec.undermarches.chasm-echoes-of-warning (11525)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],

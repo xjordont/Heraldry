@@ -158,7 +158,7 @@
     "id": "sec.pale-city.oracles-frozen-scrying-shard",
     "status": "audited",
     "tests": [
-      "sec.pale-city.oracles-frozen-scrying-shard (11618): solo, a success shows a Resting Group and pays 2 x the unit",
+      "sec.pale-city.oracles-frozen-scrying-shard (11618, R-221): solo, a success shows a face-down marker as well, and pays 2 x the unit",
       "sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage",
       "sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face",
       "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.oracles-frozen-scrying-shard ("

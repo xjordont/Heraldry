@@ -139,7 +139,7 @@
   "id": "sec.ashlands.oracle-heads-cryptic-clue",
   "status": "audited",
   "tests": [
-   "sec.ashlands.oracle-heads-cryptic-clue (11362): in solo play it names a Resting Group and its whole composition, and pays 1 x the unit",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362, R-221): without a face-down marker it shows nothing further, and pays all the same",
    "sec.ashlands.oracle-heads-cryptic-clue (11363): the Coins go to the first interacting party alone",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11193): asked again it names another Group, but the Coins are paid once",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid",

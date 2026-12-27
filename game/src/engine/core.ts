@@ -111,6 +111,8 @@ export function run(g: G): void {
     const h = OPS[f.op];
     if (!h) throw new EngineError(`No frame op "${f.op}"`);
     h(g, f);
+    // The answer goes to whoever is on top. Nothing may be laid over the one who asks.
+    if (s.ask && !s.over && (g.next.length || g.pending.length)) throw new EngineError(`${f.op}:${f.step} asks something, and also sets off ${g.next[0]?.op ?? g.pending[0].h}`);
     if (g.next.length) { const q = g.next; g.next = []; if (!s.over) for (let j = q.length - 1; j >= 0; j--) s.stack.push({ op: q[j].op, step: 0, v: q[j].v }); }
     if (g.pending.length) { const q = g.pending; g.pending = []; if (!s.over) s.stack.push({ op: 'trig', step: 0, v: { q } }); }
     if (s.terrKey !== key || s.map !== map) { GROUND.follow(g); map = s.map; key = s.terrKey; }
