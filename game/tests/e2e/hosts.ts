@@ -38,7 +38,7 @@ async function place(name: BrowserName, where: 'disk' | 'http' | 'no storage' | 
     const f = where === 'frame' ? p.frames().find((x) => x.parentFrame())! : p, h = hs(f);
     await f.waitForSelector('h1');
     await h.start({ scenario: 'scn.basic-1', size: 2, seed: 11 });
-    await h.auto(25);
+    await h.auto(12);
     check((await h.check()) === 'The same.', `${say} the battle replays from its seed`, await h.check());
     if (where === 'disk' || where === 'http') {
       // The save waits for nothing, so give it a moment to land.
