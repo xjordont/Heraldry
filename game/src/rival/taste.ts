@@ -52,8 +52,8 @@ export interface Skill {
   trust: number;
 }
 export const LEVELS: Record<Level, Skill> = {
-  recruit: { squares: 3, beam: 0, plans: 0, samples: 0, look: 0, noise: 40, team: 0, react: 0, sees: 0, aims: 0.5, forgets: 10, nodes: 0, trust: 2 },
-  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 13, team: 1, react: 1, sees: 0.3, aims: 1, forgets: 0, nodes: 0, trust: 2 },
+  recruit: { squares: 3, beam: 0, plans: 0, samples: 0, look: 0, noise: 52, team: 0, react: 0, sees: 0, aims: 0.5, forgets: 10, nodes: 0, trust: 2 },
+  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 16, team: 1, react: 1, sees: 0.3, aims: 1, forgets: 0, nodes: 0, trust: 2 },
   captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 0, noise: 5, team: 2, react: 1, sees: 0.5, aims: 1, forgets: 0, nodes: 10, trust: 2 },
   warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, aims: 1, forgets: 0, nodes: 75, trust: 6 },
 };
