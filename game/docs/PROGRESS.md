@@ -8,7 +8,7 @@
 ## 2026-12-27: version 1.0.0
 
 - Final file: 14,063,580 bytes, sha256 `4fc2cdbb8d888b04dc27b514237e19e9c29f7baa2975eee6619cbeac1475913d`, source hash `f1ca055311e29914`.
-- Whole suite: 18,071 tests, 0 failed. Simulation: 20,198 distinct battles and 240 campaigns, none bad. Study of the real rival: 7,040 battles. Replay the same in Node and three browsers.
+- Whole suite: 18,071 tests, 0 failed. Simulation: 20,198 distinct battles and 240 campaigns, none bad. The ten-minute sample of gate 10: 7,475 more, none bad. Study of the real rival: 7,040 battles. Replay the same in Node and three browsers.
 - The last round found and corrected two faults: a rolled package that broke the Hero maker, and saved games hidden after a slow start.
 - Exceptions on record (G6): Captain over Veteran 63% and Warlord over Captain 60%, Recruit against a beginner 37% for the beginner, the Carrion Crows at Veteran 57%, and a Warlord's average of 268 to 317 ms of work for an action (aim 250).
 - Open minors: the caption can run ahead of the map in the Monster Phase; rivals sometimes Hide and then walk out of hiding; "Of which tradition?." has a full stop too many in the maker; one rapier bears two names in a campaign. `campaign.ts` solo stopped twice at a typed address just after a reload and passed in 8 of 8 later runs; the cause was not found.
