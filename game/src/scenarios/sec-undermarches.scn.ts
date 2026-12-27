@@ -8,6 +8,7 @@ import { areaReaches, canPlace, cellsOf, distHalf, level, nearestPlaces, terrKey
 import { embody, removeObj } from '../engine/object.ts';
 import { besideObj, cells, G2, objCells, occ, on, surface } from '../engine/space.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
+import { isScroll } from '../engine/cast.ts';
 import { stand } from '../engine/setup.ts';
 import { mods, moved, touch } from '../engine/query.ts';
 import { D } from '../engine/data.ts';
@@ -574,7 +575,7 @@ const FNS: ScenarioFile['fns'] = {
   /** 11515: a necrotic or Darkness Power. */
   /** D-799: a Power that deals necrotic damage or creates Darkness. */
   umShadow: (c: ECtx) => {
-    const p = String(c.e?.kind ?? ''), text = p ? JSON.stringify(D.power(p) ?? '') : '';
+    const p = String(c.e?.kind ?? ''), text = p ? JSON.stringify((isScroll(p) ? D.scroll(p) : D.power(p)) ?? '') : '';
     return /necrotic damage|creates?[^.]*\*\*(magical )?darkness\*\*/i.test(text) || (c.src?.types ?? []).includes('necrotic') || mods(c.s, 'dmgType', c.self, { src: c.src }).some((m) => m.m.raw === 'necrotic') ? 1 : 0;
   },
 };
