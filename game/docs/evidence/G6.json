@@ -1,7 +1,7 @@
 {
   "gate": "G6",
-  "when": "2026-12-26",
-  "source": "source ae5d17472d828085",
+  "when": "2026-12-27",
+  "source": "several sources: ae5d17472d828085, and the present one",
   "results": {},
   "verdicts": [
     {
@@ -14,6 +14,33 @@
         }
       ],
       "at": "ae5d17472d828085"
+    },
+    {
+      "by": "Playtester",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "Circles for three rounds with nothing done (Veterans 93100021, R2-R4, Slaglintel, at full HP; 94500027, R2-R4, Ironjaw; 93100026, R6-R8, Fennelheel, at 1-2 HP; Recruit 93200006, R2-R4, Applepatch)."
+        },
+        {
+          "severity": "minor",
+          "text": "Within reach of the exit with treasure, spends two activations on preparation and walking, then dies (94500020, R3-R4, Hedgerow)."
+        },
+        {
+          "severity": "minor",
+          "text": "One Move from the exit with 10 coins, stays two rounds to shoot and never leaves; the party still wins (93100028, R5-R6, Fennelpocket)."
+        },
+        {
+          "severity": "minor",
+          "text": "At full HP with a 42-coin core and a legal exit, walks off toward the enemy; unchanged (99100035, R3, Hearthgrip)."
+        },
+        {
+          "severity": "minor",
+          "text": "Carrying the 42-coin Heirloom near the exit, wastes a round before leaving (99100006, R7, Oxjaw)."
+        }
+      ],
+      "at": "536df4d32affc28c"
     }
   ]
 }
