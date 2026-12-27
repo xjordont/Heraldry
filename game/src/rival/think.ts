@@ -220,6 +220,8 @@ function aimed(y: Step): string { let p: Point | undefined; try { p = y.point?.(
 const HOME = 5;
 /** The same for whoever could be the next to fall. */
 const home = (u: Unit, s: State): number => (u.hp <= maxHp(s, u) * 0.5 ? 3 : 1) * HOME;
+/** Badly hurt: the next blow or two could fell them. */
+const spent = (u: Unit, s: State): boolean => u.hp <= Math.max(5, maxHp(s, u) * 0.3);
 /** And with the very thing in hand that the adventure is about, nearly nothing else is. */
 const prize = (l: Look, u: Unit, s: State): number => (u.carry.some((i) => s.objs[i] && l.decides(s.objs[i])) ? 3 : 1);
 /** Whoever stands at a way out with treasure goes, unless staying clearly wins more: treasure that is out cannot be lost again. */
@@ -227,6 +229,8 @@ function homeward(s: State, u: Unit, l: Look, all: readonly { why: string; v: nu
   if (!l.contest || !u.carry.length) return false;
   const out = all.find((y) => y.why === 'leave with the treasure');
   if (!out) return false;
+  // One or two blows from falling, nobody walks back in: not for anything, and at no level.
+  if (spent(u, s)) return true;
   let top = -1e9; for (const y of all) if (y !== out) top = Math.max(top, y.v);
   return l.left <= 0 || top - out.v < home(u, s);
 }
@@ -248,7 +252,7 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   // To do nothing at all with an activation has to be clearly better, and not only safer: nobody wins from their corner.
   if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
   // Before any misjudgement. Whoever plays the game out compares there, except in the last round.
-  if ((!k.plans || l.left <= 0) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
+  if ((!k.plans || l.left <= 0 || (u.carry.length && spent(u, s))) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
   // Whoever carries treasure goes straight on with it, unless something else is plainly better.
   const on = l.contest && u.carry.length && !k.plans ? steps.find((y) => y.why.startsWith('go for ') && y.point?.()?.k === 'exit') : undefined;
   if (on) { on.v += home(u, s) * prize(l, u, s); steps.sort((x, y) => y.v - x.v); }
