@@ -227,9 +227,9 @@ describe('audit of divine Tier 3', () => {
     t.shift(4, 0);
     expect(t.u('B').ap).toBe(was - 1);
   });
-  it('pow.divine.seraphic-strike (6292): a space diagonal to the target is farther than 1", and the space of another is taken', () => {
+  it('pow.divine.seraphic-strike (6292): a space diagonal to the target is within 1" (2.6, owner), one farther off is not, and the space of another is taken', () => {
     const t = put(['A.....C.', '.......B', '........'], { A: priest('seraphic-strike'), B: foe(), C: foe() }).start('A');
-    expect([t.no(cast('seraphic-strike'), 'B', [6, 0]) !== null, t.no(cast('seraphic-strike'), 'B', [6, 2]) !== null, t.no(cast('seraphic-strike'), 'B', [6, 1])]).toEqual([true, true, null]);
+    expect([t.no(cast('seraphic-strike'), 'B', [6, 0]) !== null, t.no(cast('seraphic-strike'), 'B', [6, 2]) !== null, t.no(cast('seraphic-strike'), 'B', [5, 1]) !== null, t.no(cast('seraphic-strike'), 'B', [6, 1])]).toEqual([true, false, true, null]);
   });
   it('pow.divine.edict-of-silence (6298): a Reaction Power is silenced too, and who walks out may cast', () => {
     const go = (edict: boolean): Table => {

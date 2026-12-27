@@ -153,12 +153,14 @@ describe('the rules of gear (7.1 to 7.5)', () => {
 /* ------------------------------------------------------------ 7.11 tables */
 
 describe('the Enhanced tables (7.11)', () => {
+  // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
+  const FACES: Record<string, string> = { 'Gorgon-Faced Wall Shield': '16–17', 'Bulwark of the Ancients': '18–20', 'The Aegis': '', 'Wall of the World': '' };
   const check = (id: string, line: number): void => {
     let at = line;
     while (!MS[at].startsWith('|')) at++;
     let faces = 0;
     for (at += 2; MS[at]?.startsWith('|'); at++) {
-      const [r, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim());
+      const [printed, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim()), r = id === 'tier-5-enhanced-shield-table' ? FACES[name] ?? printed : printed; if (!r) continue;
       const [lo, hi = lo] = r.split('–').map(Number);
       for (let d = lo; d <= hi; d++, faces++) {
         const t = put(['A...B'], { A: hero(), B: foe() });

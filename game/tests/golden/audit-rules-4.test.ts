@@ -509,7 +509,9 @@ describe('4.4 Movement (1293 to 1423)', () => {
     sized(t, 'A', 2).start('A');
     // 1" pays for no diagonal square (1.5"), and (3,0) is 1.5" from the source, which is farther than 1". So is (4,1), at 2".
     t.stop = true; t.act(press('push1'), 'B');
-    expect(t.s.ask!.options.map((o) => [Number(o.sq) % 24, Math.floor(Number(o.sq) / 24)]).sort()).toEqual([[3, 0], [4, 1]]);
+    // R-108 (owner): the controller chooses the distance up to the maximum, so they may also leave B there.
+    expect(t.s.ask!.options.at(-1)!.id).toBe('stay');
+    expect(t.s.ask!.options.slice(0, -1).map((o) => [Number(o.sq) % 24, Math.floor(Number(o.sq) / 24)]).sort()).toEqual([[3, 0], [4, 1]]);
   });
   it('rule.4-4-6 (1379): a Knocked Out Hero who is pushed through fire marks one Wound, however many squares burn (1791)', () => {
     const t = hall('.ABxxx..', { A: H({ rules: [push(5)] }), B: E() }, FIRE).set((s) => { s.units[1].hp = 0; s.units[1].wounds = 1; }).start('A').dice([6, 3]).act(press('push5'), 'B');
@@ -815,16 +817,16 @@ describe('Chapter 4, the closing audit', () => {
     expect([seen(go(11)), seen(go(12))]).toEqual([[0, 3, 0, 2, 1, 0, 0], [0, 3, 4, 2, 1, 0, 0]]);
   });
   it('rule.4-4-10 (1417): a fall that nobody controls lands at random among the nearest legal points, and nobody is asked', () => {
-    // K lies in the square below, and 3 other squares of the pit touch it on a side.
+    // K lies in the square below. 3 other squares of the pit touch it on a side, and so does the edge at (3, 1), which is no higher than the origin (R-336, owner).
     const land = (n: number): [number, number] => {
       const t = T(['####oo..', '.A..oo..', '####oo..', 'K'], { A: H(), K: E() }), asked = t.asked.length;
       at(t, 'K', 4, 1);
-      t.dice([3, n]).run((g) => { g.push('fall', { u: t.id('A'), sq: t.sq(4, 1), z: 0, by: -1 }); });
+      t.dice([4, n]).run((g) => { g.push('fall', { u: t.id('A'), sq: t.sq(4, 1), z: 0, by: -1 }); });
       // The pit is 4" deep: 3 HP, and Prone (1419).
-      expect([t.left, t.asked.length - asked, t.u('A').z, hurt(t, 'A'), has(t, 'A', 'prone')]).toEqual([0, 0, -4, 3, true]);
+      expect([t.left, t.asked.length - asked, t.u('A').z, hurt(t, 'A'), has(t, 'A', 'prone')]).toEqual([0, 0, ...(xy(t, 'A')[0] < 4 ? [0, 0] : [-4, 3]), true]);
       fine(t);
       return xy(t, 'A');
     };
-    expect([1, 2, 3].map(land).sort()).toEqual([[4, 0], [4, 2], [5, 1]]);
+    expect([1, 2, 3, 4].map(land).sort()).toEqual([[3, 1], [4, 0], [4, 2], [5, 1]]);
   });
 });

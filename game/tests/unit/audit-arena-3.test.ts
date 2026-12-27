@@ -49,19 +49,19 @@ describe('a fall that begins at the height of the ground (1325, 1417), beside a 
   const rows = ['....o....', 'A.B.o....', '....o....'].map((r) => r.replace('.o', 'oo'));
   /** A flight along the rim that is stopped above somebody. `deep` is the height of the floor: the Chasm of 13012 is drawn at height 0, as no depth is printed. */
   const flight = (seed: number, deep: number): Table => {
-    const t = put(rows, { A: hero({ rules: [wings()] }), B: hero() }, { seed });
+    const t = put(rows, { A: hero({ rules: [wings()] }), B: hero() }, { seed, ...(deep ? {} : { feature: { o: { name: 'Chasm', fall: 'fx.scn-undermarches-1.chasm#act.fall.do' } } }) });
     ground(t, (m) => { for (let c = 0; c < m.elev.length; c++) if (pit(m, c)) m.elev[c] = deep; });
     return fly(lay(t, [[2, 1]]), east(0, 6, 1));
   };
   for (const deep of [-4, 0])
-    it(`a flier who is stopped above an ally on the rim comes down on the ground beside them, and not in the ${deep ? 'pit' : 'Chasm, whose depth is not printed (13012, 13052)'}`, () => {
+    it(`a flier who is stopped above an ally on the rim comes down beside them, ${deep ? 'on the floor of the pit as well as on the ground (R-336, owner)' : 'and not in the Chasm, whose depth is not printed (13012, 13052)'}`, () => {
       const bad: string[] = [];
-      for (let seed = 1; seed <= 24; seed++) { const t = flight(seed, deep), [x, y] = at(t); expect(falls(t).length).toBe(1); if (pit(t.s.map, t.u('A').sq)) bad.push(`${seed}: ${x},${y}`); }
+      for (let seed = 1; seed <= 24; seed++) { const t = flight(seed, deep), [x, y] = at(t); expect(falls(t).length).toBe(1); if (deep ? Math.abs(x - 2) > 1 || y > 2 : pit(t.s.map, t.u('A').sq)) bad.push(`${seed}: ${x},${y}`); }
       expect(bad).toEqual([]);
     });
   it('the Chasm Crossing: for every square of ground, the nearest points beside whoever stands there are ground (13012)', () => {
     const spec = (JSON.parse(readFileSync(join(import.meta.dirname, '../../data/generated/maps.json'), 'utf8')) as { id: string }[]).find((x) => x.id === 'undermarches-2')!;
-    const m = generate(spec as never, 5).map, g = gridOf(m), bad: string[] = []; let seen = 0;
+    const m = generate(spec as never, 5).map; for (const f of m.features) if (Array.from(m.feat).some((x, c) => m.features[x] === f && pit(m, c))) f.fall = 'x'; const g = gridOf(m), bad: string[] = []; let seen = 0;
     for (let c = 0; c < m.w * m.h; c++) {
       if (m.type[c] > 1) continue;
       const near = [1, -1, m.w, -m.w].map((d) => c + d).filter((q) => q >= 0 && q < m.w * m.h && far(m.w, c, q) === 1);
@@ -123,8 +123,8 @@ describe('falls by surprise (1417 to 1420)', () => {
       const fine = holds(m, l0) && free(t.s, l0, u0);
       if (z === top && (fine || mixed)) continue;
       const all = Array.from({ length: m.w * m.h }, (_, q) => q).filter((q) => { const l = foot(m, q, u0.sz); return l && holds(m, l) && free(t.s, l, u0); });
-      // Level with the ground beneath a part of them, no pit is chosen over ground, however near it is (R-336). From higher up the floor of a pit is a point like any other.
-      const flat = z === top ? all.filter((q) => m.elev[q] <= z && !foot(m, q, u0.sz)!.some((c) => pit(m, c))) : [], low = flat.length ? flat : all.filter((q) => (z === top ? m.elev[q] <= z : m.elev[q] < z)), pool = low.length ? low : all.filter((q) => !pit(m, q)), d = Math.min(...pool.map((q) => far(m.w, o, q))), want = fine && m.elev[o] < z ? [o] : pool.filter((q) => far(m.w, o, q) === d);
+      // R-336 (owner): no higher than the origin, and the floor of a pit is a point like any other.
+      const pool = all.filter((q) => m.elev[q] <= z), d = Math.min(...pool.map((q) => far(m.w, o, q))), want = fine && m.elev[o] < z ? [o] : pool.filter((q) => far(m.w, o, q) === d);
       if (!want.length) continue;
       const hp = u0.hp; t.ev = [];
       drop(t, 'A', o % m.w, (o / m.w) | 0, z);
@@ -150,7 +150,7 @@ describe('falls by surprise (1417 to 1420)', () => {
     const t = put(['22..', '22..', '22..'], { A: hero(), B: hero({ side: 1 }), D: hero() });
     seat(seat(seat(t, 'B', 1, 1, 2), 'D', 2, 1, 0), 'A', 0, 1, 2); t.stop = true;
     drop(t, 'B', 2, 1, 2, t.id('A'), { land: t.sq(2, 1) });
-    expect(t.s.ask!.options.map((o) => o.sq)).toEqual([t.sq(2, 0), t.sq(3, 1), t.sq(2, 2)]);
+    expect(t.s.ask!.options.map((o) => o.sq)).toEqual([t.sq(2, 0), t.sq(1, 1), t.sq(3, 1), t.sq(2, 2)]);
   });
   it('two who fall onto one square do not share it, whichever side they are on', () => {
     for (const side of [0, 1]) for (let seed = 1; seed <= 6; seed++) {

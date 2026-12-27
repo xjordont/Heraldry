@@ -25,16 +25,17 @@ describe('a pit beside the place where somebody comes down (1321, 1417, R-336)',
   it('if it is a chasm, takes nobody who is stopped above ground, at the height of the ground or above it, while any ground is free', () => {
     const { m, o } = crowd(true), g = gridOf(m);
     for (const z of [0, 2]) {
-      expect(xy(fallPlaces(g, o, at(5, 3), 1, z, 0, true).places)).toEqual(['5,1']);
-      expect(xy(fallPlaces(g, o, at(5, 3), 2, z, 0, true).places)).toEqual(['5,0']);
+      expect(xy(fallPlaces(g, o, at(5, 3), 1, z, 0).places)).toEqual(['5,1']);
+      expect(xy(fallPlaces(g, o, at(5, 3), 2, z, 0).places)).toEqual(['5,0']);
     }
     // Without any free ground there is only the pit, and whoever is wholly above it goes down into it.
-    o.who.fill(9, 0, 4 * W); expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0, true).places)).toEqual(['5,4']);
-    expect(fallPlaces(g, emptyOcc(W, H), at(5, 5), 2, 2, 0, true)).toEqual({ places: [at(5, 5)], z: -4, dist: 6, loss: 5 });
+    o.who.fill(9, 0, 4 * W); expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0).places)).toEqual(['5,4']);
+    expect(fallPlaces(g, emptyOcc(W, H), at(5, 5), 2, 2, 0)).toEqual({ places: [at(5, 5)], z: -4, dist: 6, loss: 5 });
   });
-  it('with a floor to stand on is a point below like any other for whoever is higher up, and never for whoever is level with the ground', () => {
-    const { m, o } = crowd(false), g = gridOf(m), to = (z: number): string[] => xy(fallPlaces(g, o, at(5, 3), 1, z, 0, true).places);
-    expect([to(0), to(2)]).toEqual([['5,1'], ['5,4']]);
+  it('with a floor to stand on is a point below like any other for whoever is higher up, and for whoever is level with the ground', () => {
+    const { m, o } = crowd(false), g = gridOf(m), to = (z: number): string[] => xy(fallPlaces(g, o, at(5, 3), 1, z, 0).places);
+    // R-336 (owner): the nearest legal point no higher than the origin, and nothing else, so the floor of the pit counts at either height.
+    expect([to(0), to(2)]).toEqual([['5,4'], ['5,4']]);
   });
   it('in a real fall as well, with the loss of HP from the height where the flight ended', () => {
     for (const z of [0, 2]) {
@@ -43,10 +44,10 @@ describe('a pit beside the place where somebody comes down (1321, 1417, R-336)',
       expect([where(t)[2], where(t)[1] < 3, prone(t), t.u('A').hp]).toEqual([0, true, true, z ? 39 : 40]);
     }
   });
-  it('is not offered to whoever is carried over an edge when ground is equally near, and takes them when it is strictly nearer', () => {
+  it('is offered to whoever is carried over an edge when ground is equally near (R-336, owner)', () => {
     const m = ground(board(), Array.from({ length: H }, (_, y) => (y < 3 ? '2' : y < 4 ? '.' : 'o').repeat(W))), g = gridOf(m), o = emptyOcc(W, H);
-    o.who[at(5, 3)] = 9; expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0).places)).toEqual(['4,3', '6,3']);
-    o.who[at(4, 3)] = o.who[at(6, 3)] = 9; expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0).places)).toEqual(['5,4']);
+    o.who[at(5, 3)] = 9; expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0).places)).toEqual(['5,2', '4,3', '6,3', '5,4']);
+    o.who[at(4, 3)] = o.who[at(6, 3)] = 9; expect(xy(fallPlaces(g, o, at(5, 3), 1, 2, 0).places)).toEqual(['5,2', '5,4']);
   });
 });
 

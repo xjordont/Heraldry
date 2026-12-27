@@ -715,7 +715,7 @@ describe('Audit of Line of Sight and areas (668 to 752)', () => {
     expect(wrong).toEqual([]);
   });
   it('rule.2-7-3 (706): an Aura covers the same squares for a rule that works in it and for an effect that is laid on it, also around a Large source beside a wall', () => {
-    // 735: within the distance of at least one source square. 739: "affects the square if this sight line is unblocked from at least one source square".
+    // 739 as the owner has it (D-24): "only if at least one source square is within the distance and has an unblocked sight line to it". The same square has to do both.
     const r = dice(5), wrong: string[] = [];
     let seen = 0;
     for (let i = 0; i < 60; i++) {
@@ -725,9 +725,9 @@ describe('Audit of Line of Sight and areas (668 to 752)', () => {
       const t = put(T(rows.map((x) => x.join('')), { A: { m: NAMES[n] }, B: wolf() }), 'A', ax, ay), s = t.s, w = s.map.w, a = t.u('A'), src = cellsOf(w, a.sq, a.sz), laid = new Set(areaCells(grid(s), { aura: 3 }, { at: a.sq, self: { sq: a.sq, sz: a.sz } } as never));
       for (let q = 0; q < w * s.map.h; q++) {
         if (src.includes(q) || s.map.type[q] === 3) continue;
-        const [x, y] = [q % w, Math.floor(q / w)], near = src.some((p) => ((p % w) - x) ** 2 + (Math.floor(p / w) - y) ** 2 <= 9);
-        if (!near) continue;
-        const open = src.some((p) => !BOOK.walled(s, p, q)), rule = auraReaches(s, a, { ...t.u('B'), sq: q, at: 'in' }, 3);
+        const [x, y] = [q % w, Math.floor(q / w)], near = src.filter((p) => ((p % w) - x) ** 2 + (Math.floor(p / w) - y) ** 2 <= 9);
+        if (!near.length) continue;
+        const open = near.some((p) => !BOOK.walled(s, p, q)), rule = auraReaches(s, a, { ...t.u('B'), sq: q, at: 'in' }, 3);
         seen++;
         if (laid.has(q) !== open || rule !== open) wrong.push(JSON.stringify({ size: n + 1, at: xy(t, 'A'), square: [x, y], open, laid: laid.has(q), rule }));
       }
@@ -843,10 +843,10 @@ describe('Closing audit of Summon limits (578 to 592)', () => {
     const go = (rules: string[]): boolean => { const t = T(['S...', 'A...'], { S: pet('dire-wolf', { rules: rules.map((r) => F + r) }), A: H() }).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: 'audit.lever', name: 'Audit Lever', sq: 1, held: -1, acts: [`${F}lever#act.pull`] } as never); }).start('S'); const b = `interact:${t.s.objs[0].id}:${F}lever#act.pull`; return legal.actions(t.s, t.id('S')).some((a) => a.id === b && !a.no); };
     expect([go([]), go(['hands'])]).toEqual([false, true]);
   });
-  it('rule.2-5-1 (578): a Summon on an exit has none, where a Hero of the same party leaves the battlefield', () => {
-    // 590: it "cannot satisfy extraction requirements".
-    const t = T(['AS..', '....'], { A: H(), S: pet('dire-wolf') }).set((s) => { s.opts.scenario = 'scn.learn-1'; s.map.zones.x = [0, 1]; }).start('A');
-    expect([EXITS.of(t.s, t.u('A')) !== null, EXITS.of(t.s, t.u('S'))]).toEqual([true, null]);
+  it('rule.2-5-1 (578): a Summon on an exit has none, where the Hero of the same party who carries the Satchel leaves the battlefield', () => {
+    // 590: it "cannot satisfy extraction requirements". D-1097 (owner): in the first lesson only the bearer of the Satchel may leave, so a Hero without it has no exit either.
+    const go = (who?: 'A' | 'S'): boolean[] => { const t = T(['AS..', '....'], { A: H(), S: pet('dire-wolf') }).set((s) => { s.opts.scenario = 'scn.learn-1'; s.map.zones.x = [0, 1]; if (who) { const u = s.units.find((x) => x.name === who)!; s.objs.push({ id: s.nextId++, kind: 'objective', key: 'sat', name: 'Dispatch Satchel', sq: -1, held: u.id } as never); u.carry = [s.objs.length - 1]; } }).start('A'); return [EXITS.of(t.s, t.u('A')) !== null, EXITS.of(t.s, t.u('S')) !== null]; };
+    expect([go(), go('A'), go('S')]).toEqual([[false, false], [true, false], [false, false]]);
   });
 });
 

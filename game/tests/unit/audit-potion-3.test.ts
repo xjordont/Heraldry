@@ -197,10 +197,10 @@ describe('Tier 5', () => {
     t.dice([10, 6]).act('attack:0', 'A');
     expect(lost(t, 'A')).toBe(4);
   });
-  it('pot.t5.potion-of-vitality (4305): a Knocked Out and Cursed ally is back, without Prone, Wounds, or the curse', () => {
+  it('pot.t5.potion-of-vitality (4305): a Knocked Out and Cursed ally loses the Wounds and the curse, but regains no HP, as the steps go in printed order (question 29, owner)', () => {
     const t = open([P('potion-of-vitality')], { C: hero([], { hp: 0, cond: { knockedOut: true, prone: true, cursed: true } }) }, ['AC..B...']);
     t.set((s) => { s.units[t.id('C')].wounds = 2; }).dice([6, 2], [6, 2], [6, 2], [6, 2]).act('item:0', 'C');
-    expect([t.u('C').hp, t.u('C').wounds, conds(t, 'C')]).toEqual([8, 0, []]);
+    expect([t.u('C').hp, t.u('C').wounds, conds(t, 'C')]).toEqual([0, 0, ['knockedOut', 'prone']]);
   });
   it('pot.t5.oil-of-supreme-sharpness (4306): beside Titanic Strength 6 more and not 12, and the other weapon has none', () => {
     const t = open([P('oil-of-supreme-sharpness'), P('potion-of-titanic-strength'), LS]);

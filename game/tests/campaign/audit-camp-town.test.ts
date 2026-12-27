@@ -73,8 +73,8 @@ describe('the Town actions', () => {
     const t = town([1, 1], (p) => { p.storage = [{ ...SWORD, q: 3 }, { ...SWORD, noSale: 1 }, { e: 'shd.buckler', q: 1 }]; }).say('town.appraise-and-fence'); expect(no(t, 'storage:1')).toMatch(/cannot be sold/); expect(check(t.c, ['storage:0', 'storage:0:2', 'storage:2'])).not.toBeNull();
     t.say(['storage:0', 'storage:0:2']); expect(purse(t, 20)).toEqual([36, 3, 0]); expect(t.p().storage).toEqual([SWORD, { ...SWORD, noSale: 1 }, { e: 'shd.buckler', q: 1 }]);
   });
-  it('audit town.recruit-hero (15485): with 9c, or without TAP, nobody comes, and a purse in the Vault does not help', () => {
-    expect(no(town([1, 1], (p) => { p.coins = 9; p.comps = ['comp.the-vault']; }), 'town.recruit-hero')).toMatch(/10c/); expect(no(town([1, 1], (p) => { p.mods = [{ k: 'tap', n: 0, ent: 'jny.greenmark.6' }]; }), 'town.recruit-hero')).toMatch(/TAP/);
+  it('audit town.recruit-hero (15485): with 9c, or without TAP, nobody comes, and the Vault Reserve pays (D-1085, owner)', () => {
+    expect(no(town([1, 1], (p) => { p.coins = 9; }), 'town.recruit-hero')).toMatch(/10c/); expect(no(town([1, 1], (p) => { p.coins = 9; p.comps = ['comp.the-vault']; }), 'town.recruit-hero')).toBeUndefined(); expect(no(town([1, 1], (p) => { p.mods = [{ k: 'tap', n: 0, ent: 'jny.greenmark.6' }]; }), 'town.recruit-hero')).toMatch(/TAP/);
   });
   it('audit town.chirurgeons-care (15491): the Level of the Hero sets the price, one Wound for each action', () => {
     const t = town([5, 1], (p) => { p.coins = 61; p.heroes[0].hero.wounds = 2; p.heroes[1].hero.wounds = 1; }).say('town.chirurgeons-care', 'h1'); expect([purse(t, 61), t.m('h1').hero.wounds, t.m('h2').hero.wounds]).toEqual([[31, 3, 0], 1, 1]);
@@ -187,13 +187,13 @@ describe('the Stronghold', () => {
 });
 
 it('audit town.accept-contract (15525, 11039): a Group that an event has sent is not defeated while more of that event wait for room, whatever waits for another event is no matter, and nobody has the Monsters that no party felled', () => {
-  const c = Camp.at('rival').to('battle').c, look = (wait: unknown[], kills: Record<number, number> = { 8: 0 }): number => {
+  const c = Camp.at('rival').to('battle').c, look = (wait: unknown[], felled: Record<number, number> = { 1: 0 }): number => {
     const s = structuredClone(new Camp(c).state()), mon = (id: number, at: string) => ({ ...s.units[0], id, key: 'mon.goblin', kind: 'monster', side: 2, group: 1, at }) as never;
     s.units = [...s.units.slice(0, 8), mon(8, 'dead'), mon(9, 'gone')];
     s.groups = [{ n: 1, name: 'Goblins', units: [8, 9], awake: true, x: { sent: 'pack' } }] as never;
-    s.scen.$late = wait as never; s.scen.$kills = kills as never;
+    s.scen.$late = wait as never; s.scen.$felled = felled as never; // D-1068 (owner): the party that fells the last Monster of a Group.
     return contractFacts(c, s)[0].groups;
   };
   const late = (key: string): unknown => ({ t: 'new', d: { key, units: [{ m: 'mon.goblin', n: 1 }], sq: 0 }, sq: 0, r: 1 });
-  expect([look([]), look([late('pack')]), look([late('other'), { t: 'object', sq: 0, r: 1 }]), look([], { 8: 0, 9: 1 }), look([], {})]).toEqual([1, 0, 1, 0, 0]);
+  expect([look([]), look([late('pack')]), look([late('other'), { t: 'object', sq: 0, r: 1 }]), look([], { 1: 1 }), look([], {})]).toEqual([1, 0, 1, 0, 0]);
 });

@@ -229,7 +229,8 @@ describe('money and Fates', () => {
     t.set((s) => { s.units[1].at = 'dead'; s.units[1].hp = 0; });
     t.start('A');
     const ap = t.u('A').ap;
-    t.act(btn, 'B');
+    // D-1037 (owner): the Hero picks which items to take.
+    t.stop = true; t.act(btn, 'B'); expect(t.s.ask!.options.map((o) => o.id)).toEqual(['0', '1']); t.decide({ n: t.s.ask!.n, pick: ['0', '1'] } as never); t.stop = false;
     expect(t.u('A').ap).toBe(ap - 1);
     expect(t.u('B').items).toEqual([]);
     expect(t.u('A').items.map((i) => [i.e, i.q, i.slot, (i as Gear).from])).toEqual([['wpn.longsword', 1, undefined, 'hero:h2'], ['pot.t1.acid', 2, undefined, 'hero:h2']]);

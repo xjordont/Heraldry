@@ -31,15 +31,16 @@ const far = (w: number, a: number, b: number): number => { const x = Math.abs(a 
 const xy = (m: MapData, q: number): string => `${q % m.w},${(q / m.w) | 0}`;
 const to = (m: MapData, q: number, sz: number, d: number): number => { const x = q % m.w + DX[d], y = ((q / m.w) | 0) + DY[d]; return x < 0 || y < 0 || x + sz > m.w || y + sz > m.h ? -1 : y * m.w + x; };
 const sorted = (l: number[]): string => String([...l].sort((a, b) => a - b));
-/** The nearest legal points below (1417), of all heights (R-336). Level ground counts only where a part of the footprint is over ground at that height, or where nothing lower is left. */
+/** Where a fall may end (1417, R-336 as the owner settled it): directly below, or else on every nearest legal point no higher than the origin, the floor of a pit included. The Chasm only when there is nothing else. */
+const deadly = (m: MapData, c: number): boolean => pit(m, c) && !!m.features[m.feat[c]]?.fall;
 const lands = (m: MapData, taken: Set<number>, sz: number, q: number, z: number): number[] => {
-  const here = foot(m, q, sz), even = !!here && here.some((c) => !pit(m, c) && m.elev[c] >= z), clear = (l: number[]): boolean => !l.some((c) => taken.has(c));
+  const here = foot(m, q, sz), clear = (l: number[]): boolean => !l.some((c) => taken.has(c));
   if (here && holds(m, here) && clear(here) && (top(m, here) <= z || here.every((c) => pit(m, c)))) return [q];
-  for (const level of even ? [true] : [false, true]) {
+  for (const dry of [true, false]) {
     let best = 1e9, out: number[] = [];
     for (let c = 0; c < m.w * m.h; c++) {
       const d = far(m.w, q, c); if (d > best) continue;
-      const l = foot(m, c, sz); if (!l || !holds(m, l) || !clear(l) || !(top(m, l) < z || l.every((x) => pit(m, x)) || (level && top(m, l) === z))) continue;
+      const l = foot(m, c, sz); if (!l || (dry && l.some((x) => deadly(m, x))) || !holds(m, l) || !clear(l) || top(m, l) > z) continue;
       if (d < best) { best = d; out = []; }
       out.push(c);
     }
@@ -84,9 +85,7 @@ describe('on the maps of the 36 scenarios', () => {
       const o = emptyOcc(m.w, m.h), full = new Set<number>(), own = [...foot(m, e.q, sz)!, ...foot(m, e.stand, sz)!], reach: number[] = []; for (let c = 0; c < m.w * m.h; c++) if (far(m.w, c, e.over) <= 4 && !own.includes(c)) reach.push(c);
       for (let i = 0; i < k * 5; i++) { const c = reach[r(reach.length)]; if (m.type[c] < 2) { o.who[c] = 9; full.add(c); } }
       const want = lands(m, full, sz, e.over, e.z), got = fallPlaces(g, o, e.over, sz as SizeCode, e.z, 0).places; tried++; if (want[0] !== e.over) taken++; if (new Set(want.map((c) => top(m, foot(m, c, sz)!))).size > 1) ties++;
-      // Where the Chasm and lower ground are equally near, either reading of R-336 lets the ground be offered, and only that is asked here.
-      const dry = want.filter((c) => !foot(m, c, sz)!.some((x) => pit(m, x)));
-      if (sorted(got) !== sorted(dry.length ? dry : want)) bad.push(`${name}: Size ${sz} from ${xy(m, e.q)}@${e.z} over ${xy(m, e.over)}: ${got.map((c) => xy(m, c)).join(' ')}, and not ${want.map((c) => xy(m, c)).join(' ')}`);
+      if (sorted(got) !== sorted(want)) bad.push(`${name}: Size ${sz} from ${xy(m, e.q)}@${e.z} over ${xy(m, e.over)}: ${got.map((c) => xy(m, c)).join(' ')}, and not ${want.map((c) => xy(m, c)).join(' ')}`);
     } }
     if (process.env.FALLS_OUT) console.log('edges', tried, taken, ties, bad.length, bad.slice(0, 12).join('\n'));
     expect(bad).toEqual([]); expect(taken).toBeGreaterThan(1000); expect(ties).toBeGreaterThan(20);
@@ -113,7 +112,7 @@ describe('on the maps of the 36 scenarios', () => {
           go(); t.stop = false; if (o.id) t.answer(o.id); t.stop = true;
           const x = t.evs('fall')[0] as unknown as { sq: number; from: number; to: number; n: number } | undefined, z = top(m, foot(m, o.q, sz)!), loss = Math.max(0, e.z - z - 1), b = t.u('B');
           if (!x || x.sq !== o.q || x.to !== z || x.from !== e.z || x.n !== loss) bad.push(`${say} to ${xy(m, o.q)}: ${JSON.stringify(x)}`);
-          if (o.label && !o.label.includes(`${e.z - z}" down`)) bad.push(`${say} to ${xy(m, o.q)}: is called ${o.label}`);
+          if (o.label && e.z > z && !o.label.includes(`${e.z - z}" down`)) bad.push(`${say} to ${xy(m, o.q)}: is called ${o.label}`);
           if (!t.evs('forced').slice(1).length && !t.evs('hazard').length && (b.sq !== o.q || b.z !== z || b.hp !== 40 - loss)) bad.push(`${say} to ${xy(m, o.q)}: is at ${xy(m, b.sq)}@${b.z} with ${b.hp} HP`);
           if (!prone(b) && !wet(t, b)) bad.push(`${say} to ${xy(m, o.q)}: not Prone`);
         }

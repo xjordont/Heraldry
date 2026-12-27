@@ -72,12 +72,12 @@ describe('audit: Chest armour (7.10)', () => {
     hurt(t, 6, 'ice'); expect(lost(t)).toBe(9 + 3);
     expect(speed(t.s, t.u('B'))).toBe(14);
   });
-  it('arm.full-plate (3733): in a Sweep the discarded die is lost for the wearer alone, and it is the highest', () => {
+  it('arm.full-plate (3733): in a Sweep the discarded die is lost for the whole shared roll (R-16, D-469), and it is the highest', () => {
     const t = sweep([one('arm.full-plate')], [], { hp: 60, rec: { hpMax: 60 } });
     const was = t.u('C').hp;
-    // 10 and 10 with Disadvantage keep 10, then 10 and 4 explode. B: 10 + 4 + 3 - 2. C: 10 + 10 + 4 + 3.
+    // 10 and 10 with Disadvantage keep 10, then 10 and 4 explode. B: 10 + 4 + 3 - 2. C, without armour: 10 + 4 + 3, as what hinders a shared roll for one target hinders it for all.
     t.dice([10, 10], [10, 10], [10, 10], [10, 4], [12, 2]).act('attack:0', 'B', { opts: ['sweep'] });
-    expect([lost(t), was - t.u('C').hp, t.left]).toEqual([15, 27, 0]);
+    expect([lost(t), was - t.u('C').hp, t.left]).toEqual([15, 17, 0]);
   });
   it('arm.full-plate (3733): a hit that is no Critical Hit loses nothing', () => {
     const t = duel([one('arm.full-plate')]);

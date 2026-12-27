@@ -288,18 +288,12 @@ describe('Legendary Artifacts in treasure (7.6.2)', () => {
     expect(ids(one([[100, r], face(WEAPONS, 'itm.void-weaver')], { t, tier: 5, side: 1 }))).toEqual(['itm.void-weaver||0']);
     expect(bench({ apl: 9 }).s.parties[0]!.x.artifact).toBeUndefined();
   });
-  it('rule.7-6-2 (3476, 4144): the Enhanced Shield Table is rolled again only when it lands on an artifact', () => {
+  it('rule.7-6-2 (3476, 4144): the Enhanced Shield Table holds no artifact, and is never rolled again (owner, on 4126 to 4145)', () => {
     const t = bench({ apl: 9 }), r = at('Tier 5 Enhanced Shield Table'), row = T.treasure.find((x) => x.tier === 5 && x.roll[0] === r)!;
     one([[100, 100], face(WEAPONS, 'itm.whisper')], { t, tier: 5 });
-    expect(one([[100, r], [20, 17]], { t, tier: 5 })).toEqual({ coins: row.coins, items: [{ e: 'itm.bulwark-of-the-ancients', q: 1 }] });
+    expect(one([[100, r], [20, 18]], { t, tier: 5 })).toEqual({ coins: row.coins, items: [{ e: 'itm.bulwark-of-the-ancients', q: 1 }] });
     expect(notes(t, 'treasureAgain')).toEqual([]);
-    // The Aegis, and then the Wall of the World: no artifact, but a Tier 4 shield.
-    expect(cells(4144)[1]).toBe('The Aegis');
-    expect(one([[100, r], [20, 18], [100, r], [20, 20], [6, 5, 'Tier 4 Special Armour and Shields']], { t, tier: 5 })).toEqual({ coins: row.coins, items: [{ e: 'itm.bulwark-of-the-ancients', q: 1 }] });
-    // And it is the first artifact of an adventure like any other.
-    const u = bench({ apl: 9 });
-    expect(one([[100, r], [20, 18]], { t: u, tier: 5 }).items).toEqual([{ e: 'itm.the-aegis', q: 1 }]);
-    expect(u.s.parties[0]!.x.artifact).toBe(1);
+    for (let d = 16; d <= 20; d++) expect(one([[100, r], [20, d]], { t, tier: 5 }).items).toEqual([{ e: d < 18 ? 'itm.gorgon-faced-wall-shield' : 'itm.bulwark-of-the-ancients', q: 1 }]);
     expect(T.tables.get(SHIELDS)!.instead).toBe('tier-4-special-armour-and-shields');
   });
   it('rule.7-6-2 (3475, 3476): seeded rolls of every Tier never give a second artifact, or one that the party controls', () => {
@@ -461,8 +455,9 @@ describe('Enhanced equipment (7.11)', () => {
   it('rule.7-11 (3782 to 4145): the 290 printed rows are the rows of the fifteen tables that treasure rolls on', () => {
     const l = enhanced();
     expect(l).toHaveLength(290);
+    // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
     expect(new Set(l.map((x) => `${x.tier} ${x.of}`)).size).toBe(15);
-    for (const x of l) {
+    for (const x of l.filter((y) => y.of !== 'shield' || y.tier !== 5 || y.roll[0] < 16)) {
       const t = T.tables.get(`tier-${x.tier}-enhanced-${x.of}-table`)!, y = t.entries.find((z: { roll: [number, number] }) => z.roll[0] === x.roll[0]);
       expect([t.die, y.roll, itemId(y.item)], `line ${x.line}`).toEqual([20, x.roll, itemId(x.item)]);
     }
@@ -470,7 +465,7 @@ describe('Enhanced equipment (7.11)', () => {
     for (const t of T.tables.values()) if (t.id.includes('-enhanced-')) expect(l.filter((x) => t.id === `tier-${x.tier}-enhanced-${x.of}-table`).reduce((n, x) => n + x.roll[1] - x.roll[0] + 1, 0), t.id).toBe(20);
   });
   it('rule.7-11 (4071 to 4074, 4130 to 4145): each face of the two short tables gives its row', () => {
-    for (const x of enhanced().filter((y) => y.of === 'shield' && y.tier > 3)) for (let d = x.roll[0]; d <= x.roll[1]; d++) expect(itemId(rolled(bench(), [[20, d, 'Enhanced Shield']], (g) => rollTable(g, `tier-${x.tier}-enhanced-shield-table`))), `line ${x.line}`).toBe(itemId(x.item));
+    for (const x of enhanced().filter((y) => y.of === 'shield' && y.tier > 3 && (y.tier < 5 || y.roll[0] < 16))) for (let d = x.roll[0]; d <= x.roll[1]; d++) expect(itemId(rolled(bench(), [[20, d, 'Enhanced Shield']], (g) => rollTable(g, `tier-${x.tier}-enhanced-shield-table`))), `line ${x.line}`).toBe(itemId(x.item));
   });
   it('rule.7-11 (3742): every one of the 290 rows has its printed value as its price, for treasure and for a shop', () => {
     for (const x of enhanced()) for (const apl of [1, 10]) expect([listPrice(x.item), priceOf(x.item), ware(x.item, apl).price], `line ${x.line}`).toEqual([x.value, x.value, x.value]);

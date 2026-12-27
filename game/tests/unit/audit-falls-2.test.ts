@@ -14,7 +14,7 @@ const ID = 'fx.audit-falls-2.';
 let n = 0;
 type One = Record<string, unknown>;
 type Land = Pick<MapData, 'w' | 'h' | 'type' | 'tags' | 'elev'>;
-const land = (s: State): Land => { const g = G2(s); return { w: s.map.w, h: s.map.h, type: g.type, tags: g.tags, elev: g.elev } as unknown as Land; };
+const land = (s: State): Land => { const g = G2(s); return { w: s.map.w, h: s.map.h, type: g.type, tags: g.tags, elev: g.elev, feat: g.feat, features: s.map.features } as unknown as Land; };
 const maps: [string, MapData][] = [];
 const rule = (name: string, spec: RuleSpec): string => { const id = `${ID}${n++}`; C.addRule(id, id, { name, ...spec }); return id; };
 const hero = (x: One = {}): One => ({ plain: [0, 0, 0, 0], ap: 0, hp: 60, ...x });
@@ -33,23 +33,20 @@ const holds = (m: Land, l: number[]): boolean => {
 const free = (s: State, l: number[], u: Unit): boolean => !s.units.some((v) => v.id !== u.id && on(v) && cells(s, v).some((c) => l.includes(c)));
 const far = (w: number, a: number, b: number): number => { const x = Math.abs(a % w - b % w), y = Math.abs(((a / w) | 0) - ((b / w) | 0)); return Math.max(x, y) + Math.min(x, y) / 2; };
 const xy = (m: Land, q: number): string => `${q % m.w},${(q / m.w) | 0}`;
-/**
- * 1417 and R-336: directly below, or else every nearest legal point below. Points level with the origin count only where a part of the footprint is over ground at that height
- * already, or where nothing lower is left, and then no pit is taken where ground is as near.
- */
+/** Where a fall may end (1417, R-336 as the owner settled it): directly below, or else on every nearest legal point no higher than the origin, the floor of a pit included. The Chasm only when there is nothing else. */
+const deadly = (m: Land, c: number): boolean => pit(m, c) && !!(m as unknown as MapData).features?.[(m as unknown as MapData).feat[c]]?.fall;
 const lands = (s: State, u: Unit, q: number, z: number): number[] => {
-  const m = land(s), here = foot(m, q, u.sz), even = !!here && here.some((c) => !pit(m, c) && m.elev[c] >= z);
+  const m = land(s), here = foot(m, q, u.sz);
   if (here && holds(m, here) && free(s, here, u) && (top(m, here) <= z || here.every((c) => pit(m, c)))) return [q];
-  for (const level of even ? [true] : [false, true]) {
+  for (const dry of [true, false]) {
     let best = 1e9, out: number[] = [];
     for (let c = 0; c < m.w * m.h; c++) {
       const l = foot(m, c, u.sz), d = far(m.w, q, c);
-      if (!l || d > best || !holds(m, l) || !(top(m, l) < z || (top(m, l) === z && (level || l.every((x) => pit(m, x))))) || !free(s, l, u)) continue;
+      if (!l || d > best || (dry && l.some((x) => deadly(m, x))) || !holds(m, l) || top(m, l) > z || !free(s, l, u)) continue;
       if (d < best) { best = d; out = []; }
       out.push(c);
     }
-    const dry = out.filter((c) => !foot(m, c, u.sz)!.some((x) => pit(m, x)));
-    if (out.length) return dry.length ? dry : out;
+    if (out.length) return out;
   }
   return [];
 };

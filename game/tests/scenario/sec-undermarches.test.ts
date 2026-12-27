@@ -415,7 +415,8 @@ describe('13-16: the Ritual, the Platform, the Warning, and the Lodestone', () =
   it(`sec.undermarches.the-lodestone-anomaly (11531): a Monster beside it is held until the end of its next activation`, () => {
     const t = scene(S, { size: 2, sec: LODE, lvl: 1 });
     const m = t.s.units.find((u) => u.kind === 'monster' && u.at === 'in')!, id = m.id as never;
-    t.put(id, 'lodestone').fire('roundStart');
+    // D-1128 (owner): by any means, being put there too.
+    t.put(id, 'lodestone').run((g) => { g.fire('placed', { u: m.id, e: { kind: 'swap' } } as never); });
     expect(conds(t, id)).toContain('immobilized');
     t.set((s) => { s.groups[m.group - 1].awake = true; }).start(id);
     if (t.s.ask?.u === m.id) t.end();

@@ -296,8 +296,8 @@ describe('height (945 to 963, 1413 to 1423)', () => {
     const b = board('33...', '33...'); const none = X.emptyOcc(5, 2, 2);
     expect(X.fallPlaces(b.g, none, 2, 1, 3)).toEqual({ places: [2], z: 0, dist: 3, loss: 2 });
     const o = people(b.g, [2, 1], [1, 1]);
-    // Someone stands below: the nearest points are (3, 0) and (2, 1), both 1" away, and nobody controls the fall.
-    expect(X.fallPlaces(b.g, o, 2, 1, 3, 1).places).toEqual([3, 7]);
+    // Someone stands below: the nearest points are (3, 0) and (2, 1), both 1" away, and so is the ledge itself, which is no higher than the origin (R-336, owner).
+    expect(X.fallPlaces(b.g, o, 2, 1, 3, 1).places).toEqual([1, 3, 7]);
     const pit = board('.oo.', '....'); expect(X.fallPlaces(pit.g, X.emptyOcc(4, 2), 1, 1, 0)).toEqual({ places: [1], z: -4, dist: 4, loss: 3 });
   });
 });

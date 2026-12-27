@@ -260,7 +260,8 @@ describe('13-16', () => {
   });
   it('sec.undermarches.the-lodestone-anomaly (11533): the end of the field frees only from the field, not from a web', () => {
     const t = go(LODE), [x, y] = xy(t, obj(t, 'lodestone')!.sq), dx = x < 18 ? 1 : -1;
-    set(t, 'A1', at(t, x + dx, y)).fire('roundStart');
+    // D-1128 (owner): it holds whoever becomes adjacent, and not those who are at the start of a round.
+    set(t, 'A1', at(t, x + 2 * dx, y)).fire('roundStart');
     t.start('A1').act('ability:fx.sec-undermarches.lodged#act.wrench').end();
     t.set((s) => { const u = s.units[t.id('A1')]; u.sq = at(t, x + 6 * dx, y); u.lock = []; });
     t.ops('A2', [{ op: 'cond', to: '$x', c: 'immobilized', until: 'adventure' }] as never, { x: t.id('A1') });
@@ -412,24 +413,25 @@ describe('the closer: the corrections tried again', () => {
     expect(t.no(t.way('echo', 'shout'))).toBeTruthy();
   });
   const beside = (t: Scene): [number, number, number] => { const [x, y] = xy(t, obj(t, 'lodestone')!.sq); return [x, y, x < 18 ? 1 : -1]; };
-  it('sec.undermarches.the-lodestone-anomaly (11531): whoever has wrenched free and steps to another square beside it is not held again for that, but is at the next start of a round', () => {
+  it('sec.undermarches.the-lodestone-anomaly (11531): whoever has wrenched free and steps to another square beside it is not held again, at the next start of a round either (D-1128, owner)', () => {
     const t = go(LODE), [x, y, dx] = beside(t);
     set(t, 'A1', at(t, x + 2 * dx, y)).start('A1').move(x + dx, y).act('ability:fx.sec-undermarches.lodged#act.wrench');
     const q = [1, -1].map((j) => at(t, x + dx, y + j)).find((c) => open(t, c))!;
     steps(t, 'A1', [t.u('A1').sq, q]);
     expect(conds(t, 'A1')).not.toContain('immobilized');
     t.end().round();
-    expect(conds(t, 'A1')).toContain('immobilized');
+    expect(conds(t, 'A1')).not.toContain('immobilized');
   });
-  it('sec.undermarches.the-lodestone-anomaly (11531): one who uses no AP is pulled, but not held', () => {
+  it('sec.undermarches.the-lodestone-anomaly (11531): one who uses no AP is pulled, and held as well (D-1128, owner)', () => {
     const t = go(LODE), [x, y, dx] = beside(t);
     t.set((s) => { const u = s.units[t.id('A1')]; u.apMax = 0; u.ap = 0; });
     set(t, 'A1', at(t, x + 2 * dx, y)).fire('roundStart');
-    expect([t.u('A1').sq, conds(t, 'A1').includes('immobilized'), has(t, 'A1', 'lodged')]).toEqual([at(t, x + dx, y), false, false]);
+    expect([t.u('A1').sq, conds(t, 'A1').includes('immobilized'), has(t, 'A1', 'lodged')]).toEqual([at(t, x + dx, y), true, true]);
   });
   it('sec.undermarches.the-lodestone-anomaly (11531): 1 AP does not wrench anybody out of a web, and the field takes hold when the web is gone', () => {
     const t = go(LODE), [x, y, dx] = beside(t);
-    set(t, 'A1', at(t, x + dx, y)).ops('', [{ op: 'cond', to: '$x', c: 'immobilized', until: 'nextRoundEnd' }] as never, { x: t.id('A1') }).fire('roundStart');
+    set(t, 'A1', at(t, x + 2 * dx, y)).ops('', [{ op: 'cond', to: '$x', c: 'immobilized', until: 'nextRoundEnd' }] as never, { x: t.id('A1') });
+    t.set((s) => { s.units[t.id('A1')].sq = at(t, x + dx, y); }).run((g) => { g.fire('placed', { u: t.id('A1'), e: { kind: 'swap' } } as never); });
     const was = t.u('A1').cond.find((c) => c.c === 'immobilized')!;
     expect([has(t, 'A1', 'lodged'), (was.until as { t: string }).t]).toEqual([false, 'roundEnd']);
     t.ops('', [{ op: 'uncond', to: '$x', c: 'immobilized' }] as never, { x: t.id('A1') });

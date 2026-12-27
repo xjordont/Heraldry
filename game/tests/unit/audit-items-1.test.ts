@@ -271,11 +271,11 @@ describe('audit: weapons', () => {
   it('itm.ember-dagger (4733): AV does not stop fire', () => {
     expect(lost(hit('itm.ember-dagger', [3, 1, 0, 0], big({ av: 5 }), [D(4, 2)]), 'B')).toBe(2 + 1 + 1);
   });
-  it('itm.guardian-mace (4734): two attacks still give +1 to one AD roll only', () => {
+  it('itm.guardian-mace (4734): two attacks give +1 to one AD roll each, one at a time (R-271), and no more', () => {
     const t = put(['AB'], { A: hero(['itm.guardian-mace', 'arm.breastplate'], { hp: 60, ap: 6 }), B: bad(['wpn.mace'], { hp: 60, ap: 6 }, [1, 0, 0, 0]) }).start('A').dice([6, 3], [6, 4], [6, 3]).act('attack:0', 'B').act('attack:0', 'B').end().start('B');
     const full: number[] = [];
     for (const d of [[D(6, 5), D(6, 3)], [D(6, 5), D(6, 4), D(6, 3)], [D(6, 5), D(6, 4), D(6, 3)]]) { t.dice(...d).act('attack:0', 'A'); full.push(av(t)); }
-    expect([full[0] - full[2], full[1] - full[2], t.left]).toEqual([1, 0, 0]);
+    expect([full[0] - full[2], full[1] - full[2], t.left]).toEqual([1, 1, 0]);
   });
   it('itm.rime-hatchet (4735): thrown, it pushes away from the thrower, and AV does not stop ice', () => {
     const t = put(['A...B...'], { A: hero(['itm.rime-hatchet']), B: big({ av: 9 }) }).start('A').dice([6, 2]).act('attack:0:thrown', 'B');

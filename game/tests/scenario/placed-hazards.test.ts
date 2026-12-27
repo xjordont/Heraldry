@@ -6,7 +6,7 @@ import { ready } from '../kit.ts';
 import { jumpFail, reach, reachSlow } from '../../src/engine/path.ts';
 import { moverOf } from '../../src/engine/move.ts';
 import { placeAt } from '../../src/engine/place.ts';
-import { distHalf, grid } from '../../src/engine/geom.ts';
+import { distHalf, grid, near2 } from '../../src/engine/geom.ts';
 import { G2, objCells, occFor } from '../../src/engine/space.ts';
 import { OPS } from '../../src/engine/core.ts';
 import { C } from '../../src/engine/index.ts';
@@ -98,7 +98,7 @@ function spot(x: Row): Spot {
     const o = typeof x.at === 'string' ? t.obj(x.at) : null; for (const y of s.objs) if (y.id !== o?.id) y.gone = true;
     if (o) { const y = s.objs[o.id]; y.sq = mid; if (y.cells) y.cells = [mid]; for (const b of y.body ?? []) Object.assign(s.units[b], { sq: mid, z: 0, at: 'in' }); if (x.at === 'formation') Object.assign(s.scen.sites as object, { formation: [mid], line: [mid - 1, mid, mid + 1], patch: [mid, mid + 1] }); }
   });
-  const all = Array.from({ length: w * h }, (_, i) => i), cells = new Set(typeof x.at === 'string' ? all.filter((c) => objCells(t.obj(x.at as string)).some((o) => distHalf(w, o, 1, c, 1) <= x.r! * 2)) : x.r ? all.filter((c) => (x.at as (s: State) => Sq[])(t.s).some((o) => distHalf(w, o, 1, c, 1) <= x.r! * 2)) : x.at(t.s));
+  const all = Array.from({ length: w * h }, (_, i) => i), cells = new Set(typeof x.at === 'string' ? all.filter((c) => objCells(t.obj(x.at as string)).some((o) => distHalf(w, o, 1, c, 1) <= near2(x.r!))) : x.r ? all.filter((c) => (x.at as (s: State) => Sq[])(t.s).some((o) => distHalf(w, o, 1, c, 1) <= near2(x.r!))) : x.at(t.s));
   const line = (q: Sq, d: number, n: number): Sq[] | null => { const l = Array.from({ length: n }, (_, i) => q + d * i); return l.every((c) => c >= 0 && c < w * h) && (Math.abs(d) !== 1 || ((l[0] / w) | 0) === ((l[n - 1] / w) | 0)) ? l : null; };
   // A Gas Seep has a body: past it in the row beside.
   for (const d of [1, -1, w, -w]) for (const c of cells) {
@@ -197,8 +197,8 @@ describe('the Checks that are left', () => {
   it('placed (529, R-333): the Checks that no placed thing requires are these alone, and any other in a rule of a scenario or a Secondary Objective is a Terrain Check', () => {
     const out = new Set<string>(), walk = (l: unknown, p: string): void => { if (Array.isArray(l)) l.forEach((y) => walk(y, p)); else if (l && typeof l === 'object') { const o = l as Record<string, unknown>; if (o.op === 'check' && o.terrain === false) out.add(p.split('#')[0]); for (const k in o) if (k !== 'rule') walk(o[k], p); } };
     for (const [p, ops] of C.progs) walk(ops, p);
-    // Rounds 3 (11434), the end of each round (12663), the opening of the vault (12909), an aftershock (13113), a Scorpion's venom (11702), Marsh Fever (11874), and the forewarning (11554).
-    expect([...out].sort()).toEqual(['fx.scn-undermarches-2.quake', 'fx.sec-ashlands.buried-check', 'fx.sec-sun-drowned.venom', 'scn.ashlands-3.temporal-instability', 'scn.ashlands-6.binding-point-states', 'sec.mire.sudden-marsh-fever-outbreak', 'sec.undermarches.rumbling-forewarning-of-collapse']);
+    // Rounds 3 (11434), the end of each round (12663), the opening of the vault (12909), an aftershock (13113), a Scorpion's venom (11702), Marsh Fever (11874), the forewarning (11554), and the Cryptstrangler (D-1126, owner).
+    expect([...out].sort()).toEqual(['fx.scn-undermarches-2.quake', 'fx.sec-ashlands.buried-check', 'fx.sec-sun-drowned.venom', 'scn.ashlands-3.temporal-instability', 'scn.ashlands-6.binding-point-states', 'sec.mire.sudden-marsh-fever-outbreak', 'sec.undermarches.predators-treasure-lure', 'sec.undermarches.rumbling-forewarning-of-collapse']);
   });
   it('placed (529, R-333): inside an act, each Check beyond the Interact Check itself is a Terrain Check where the placed thing requires it, and these alone are none', () => {
     const terrain: string[] = [], none: string[] = [];

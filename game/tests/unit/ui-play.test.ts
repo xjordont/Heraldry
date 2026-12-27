@@ -280,8 +280,11 @@ describe('whoever carries the prize', () => {
     let st = newBattle(makePlan(db, { scenario: 'scn.learn-1', seed: 4 }), { db, id: 'b' }).state;
     for (let i = 0; i < 80 && !(st.ask?.point === 'act' && st.ask.side === 0); i++) { const own = suggested(st.ask!); st = engine.step(st, own ? { n: st.ask!.n, pick: own } : engine.fallback(st, st.ask!)).state; }
     st = structuredClone(st);
-    const u = st.ask!.u, me = st.units[u], w = st.map.w, i = st.objs.findIndex((o) => o.name === 'Dispatch Satchel'), out = EXITS.of(st, me)!.cells, far = (q: number): number => Math.min(...out.map((c) => Math.max(Math.abs((c % w) - (q % w)), Math.abs(Math.floor(c / w) - Math.floor(q / w)))));
+    const u = st.ask!.u, me = st.units[u], w = st.map.w, i = st.objs.findIndex((o) => o.name === 'Dispatch Satchel');
+    // D-1097 (owner): only whoever carries the Satchel has a way out.
+    expect(EXITS.of(st, me)).toBeNull();
     st.objs[i].held = u; me.carry = [i];
+    const out = EXITS.of(st, me)!.cells, far = (q: number): number => Math.min(...out.map((c) => Math.max(Math.abs((c % w) - (q % w)), Math.abs(Math.floor(c / w) - Math.floor(q / w)))));
     me.sq = [...Array(w * st.map.h).keys()].filter((q) => !st.units.some((x) => x.at === 'in' && x.sq === q) && st.map.type[q] === 0).sort((a, b) => far(b) - far(a))[0];
     const now = { ...real({ s: st } as Kit) }, p = seat({ ...now, q: { ...now.q, exits: (id) => exits(st, id) } } as Session);
     expect(p.marks.value.exits?.[0]).toMatchObject({ label: 'The way out', cells: out });

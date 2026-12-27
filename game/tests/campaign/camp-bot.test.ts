@@ -125,6 +125,8 @@ describe('the rumours at the Grand Hall', () => {
   it('camp-bot: a death, a return, and a Component are news once, for the party that hears of them at its next visit', () => {
     const t = race([2, 2]), name = t.p(1).name, id = t.p(1).heroes[0].hero.id, who = t.p(1).heroes[0].hero.name;
     t.run((k) => { k.die(1, id, 'Died in The Whispering Grove', 'rule.11-2-3.step-2-resolve-the-fallen'); });
+    // D-4 (owner): what happens in the Town Phase is news when that phase ends, and a death in battle is news at once.
+    expect(words(t.c, 0)).not.toContain(`${who} of ${name} died`); t.set((c) => { c.log.at(-1)!.ph = 'battle' as never; });
     expect(rumours(t.c, 0)[0]).toMatchObject({ text: `${who} of ${name} died in The Whispering Grove.`, k: 'death', hero: id }); expect(words(t.c, 1)).not.toContain(who + ' of ' + name);
     // Party 1 builds in its own Town Phase, after party 0 has left: party 0 hears of it one adventure later, and only then.
     const u = race([2, 2]).set((c) => { c.parties[1].coins = 500; }).say('end'); expect(u.q.side).toBe(1); u.say('comp.the-vault'); while (u.q.at !== 'town.act') u.say(says(u).answer);

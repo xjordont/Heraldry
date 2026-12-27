@@ -271,5 +271,6 @@ export default {
     [`${A3}.shifting-terrain-and-hidden-treasure`]: 'The rounds 2 to 5, and the three results of the d6 as 1, 3, and 5.',
     [`${LIB}.target-priority`]: 'A rank.',
     [`${A3}.temporal-instability`]: 'The two effects as 1 and 2.',
+    [`${A4}.dust-hazards`]: 'The three Dust Hazards of the map, and the 3 x 3 squares within 1" of a marker, diagonal ones too (2.6).',
   },
 } satisfies ScenarioFile;

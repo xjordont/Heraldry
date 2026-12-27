@@ -139,13 +139,15 @@ describe('single targets', () => {
     act(t.dice(PASS, ...dice(5, 8, 3)), 'rift-rend', 'B');
     expect([dmg(t, 'B'), at(t, 'B'), t.u('A').nrg]).toEqual([17, [4, 0], 24]);
   });
-  it('pow.sorcery.rift-rend (6635): a Monster is also teleported up to 6", never beside an enemy of theirs', () => {
-    const t = put(['A...W.......', '............'], { A: mage(['rift-rend']), W: { m: 'mon.dire-wolf', hp: 60 } }).start('A');
+  it('pow.sorcery.rift-rend (6635): a Monster is also teleported up to 6", never beside an enemy of the caster (R-208)', () => {
+    const t = put(['A...W.......', '.......C....'], { A: mage(['rift-rend']), W: { m: 'mon.dire-wolf', hp: 60 }, C: foe() }).start('A');
     t.stop = true;
     act(t.dice(PASS, ...dice(5, 8, 3)), 'rift-rend', 'W');
     while (t.ask && !t.ask.options.some((o) => o.sq !== undefined)) t.answer('no');
     const sqs = t.ask!.options.filter((o) => o.sq !== undefined).map((o) => [o.sq! % t.s.map.w, Math.floor(o.sq! / t.s.map.w)]);
-    expect(sqs.some(([x, y]) => Math.abs(x) <= 1 && y <= 1)).toBe(false);
+    expect(sqs.some(([x, y]) => x >= 6 && x <= 8 && y <= 2)).toBe(false);
+    // Beside the caster, who is no enemy of their own.
+    expect(sqs).toContainEqual([1, 0]);
     expect(Math.max(...sqs.map(([x]) => x))).toBe(10);
   });
   it('pow.sorcery.soul-sunder (6686): 5d8 + SPI psychic, and a failed SPI Check loses 2 AP', () => {
@@ -179,9 +181,10 @@ describe('single targets', () => {
   });
   it('pow.sorcery.time-fracture (6652): a Boss rolls nothing, keeps the activation, and loses AI Steps until the next one ends', () => {
     const t = put(['A.......W'], { A: mage(['time-fracture']), W: { m: 'mon.the-ancient-void-dragon' } }).start('A');
-    act(t.dice(PASS), 'time-fracture', 'W');
+    act(t.dice(PASS, PASS), 'time-fracture', 'W');
     expect([t.u('W').acted, flag(t.s, 'noAiSteps', t.id('W')), t.left]).toEqual([false, true, 0]);
-    expect((t.evs('check')[0] as never as { dis: string[] }).dis).toEqual([]);
+    // Only because the caster is Frightened of the Boss (R-277): a Boss is asked for no Check, so its Level gives no Disadvantage.
+    expect((t.evs('check').at(-1) as never as { dis: string[] }).dis).toEqual(['Frightened']);
     t.free().end();
     expect(flag(t.s, 'noAiSteps', t.id('W'))).toBe(false);
   });
@@ -250,7 +253,9 @@ describe('single targets', () => {
 describe('Bosses and Monsters', () => {
   it('pow.sorcery.time-fracture (6652): the first attack damage roll of a Boss is made with Disadvantage, and no other', () => {
     const t = put(['A...W.......', ...open(4)], { A: mage(['time-fracture'], { hp: 500 }), W: { m: 'mon.the-ancient-void-dragon' } }).start('A');
-    act(t.dice(PASS), 'time-fracture', 'W');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS), 'time-fracture', 'W');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     const from = t.ev.length;
     // The end of the caster's activation is followed by the Boss's.
     t.free().end();

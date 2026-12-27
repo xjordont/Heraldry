@@ -19,11 +19,11 @@ const cast = (p: string, u: Uid): ActionDecl => ({ k: 'power', p, sel: [{ u: [u]
 const plain = (x: string): string => x.replace(/\*\*/g, '');
 
 describe('a Sorcery before it is cast (5241, 5300)', () => {
-  it('always takes effect, and its Check decides only the Blood Price and the backlash', () => {
+  it('always takes effect, and its Check decides only the Blood Price, the backlash, and the Critical Cast (D-1133, owner)', () => {
     const t = at(['A..B'], { A: sorcerer('pow.sorcery.ember-pulse'), B: { hero: 'hero.basic.ironscar', side: 1 } }).start('A'), p = preview(t.s, t.id('A'), cast('pow.sorcery.ember-pulse', t.id('B')));
     expect(p.blood!.n).toBe(1); expect(p.blood!.p).toBeCloseTo(1 - p.check!); expect(p.blood!.back).toBeCloseTo(0.05);
-    expect(plain(bloodSays(t.u('A'), { n: 1, p: 0.35, back: 0.05 }))).toBe('35% that Ashborn pays the Blood Price, and loses 1 HP. 5% that a natural 1 brings Sorcerous Backlash too.'.replace('Ashborn', t.u('A').name));
-    expect(bloodSays({ ...t.u('A'), hp: 1 }, { n: 1, p: 0.35, back: 0.05 })).toContain('which would Knock them Out');
+    expect(plain(bloodSays(t.u('A'), { n: 1, p: 0.35, back: 0.05, crit: 0.05 }))).toBe('35% that Ashborn pays the Blood Price, and loses 1 HP. 5% that a natural 1 brings Sorcerous Backlash too, and 5% for a Critical Cast.'.replace('Ashborn', t.u('A').name));
+    expect(bloodSays({ ...t.u('A'), hp: 1 }, { n: 1, p: 0.35, back: 0.05, crit: 0.05 })).toContain('which would Knock them Out');
     expect(bloodNote(t.s, t.u('A'), 'pow.sorcery.ember-pulse')).toBe('Always takes effect. A failed Casting Check costs 1 HP.');
   });
   it('counts what a Sorcery adds to its own Blood Price (Bloodspark)', () => {

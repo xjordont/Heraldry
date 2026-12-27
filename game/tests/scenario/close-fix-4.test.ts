@@ -1,4 +1,4 @@
-// The last small findings before the freeze: a seal beside whoever grows, the distance of a fall, and the Vultures in the panel.
+// The last small findings before the freeze: a seal beside whoever grew, the distance of a fall, and the Vultures in the panel.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { attach } from '../../src/engine/unit.ts';
 import { C } from '../kit.ts';
@@ -9,7 +9,7 @@ import { load, scene } from './kit.ts';
 
 beforeAll(async () => { await load('scn-pale-city-1', 'sec-ashlands', 'scn-ashlands-1'); C.addRule('test.grown', 'test', { name: 'Test Growth', mods: [{ q: 'size', v: 1 }] } as never); });
 describe('scn.pale-city-1.looting-treasures (13454)', () => {
-  it('the seal shows itself to a Hero who comes beside the Chest by growing', () => {
+  it('D-950: a Hero who comes beside the Chest by growing sees no seal until they declare an attempt, which costs nothing', () => {
     let seen = 0;
     for (let seed = 1; seed < 9; seed++) for (const side of [0, 1, 2, 3]) {
       const t = scene('scn.pale-city-1', { size: 4, seed }).clear(), o = t.s.objs.find((x) => x.kind === 'chest' && x.secret === 2)!, w = t.s.map.w, q = o.sq + [-2, 2, -2 * w, 2 * w][side];
@@ -20,7 +20,10 @@ describe('scn.pale-city-1.looting-treasures (13454)', () => {
       for (let i = 0; i < 3 && t.ask && t.ask.point !== 'act'; i++) t.answer(t.ask.options[0].id);
       const b = t.u('A1');
       if (b.sz < 2 || !besideObj(t.s, b, t.obj(o.key))) continue;
-      seen++; expect(t.obj(o.key).x?.shown).toBe(1);
+      seen++; expect(t.obj(o.key).x?.shown).toBeUndefined();
+      const ap = t.u('A1').ap;
+      t.act(t.way(o.key, 'loot'));
+      expect([t.obj(o.key).x?.shown, t.u('A1').ap, t.no(t.way(o.key, 'unseal'))]).toEqual([1, ap, null]);
     }
     expect(seen).toBeGreaterThan(0);
   });

@@ -80,7 +80,8 @@ const p = { scenario: GOAL, mode: 'pve', size: 2, parties: [{ name: 'Last Road',
     expect(f.text).toMatch(/the \*\*Triumph Finale\*\* is lost, and the campaign ends in defeat/);
     expect(f.text).not.toMatch(/keeps/);
     const { p, s } = finale(), l = leaving(s, p);
-    for (const t of [l.withdraw!.text, l.concede.text]) { expect(t).toContain('the campaign ends in defeat'); expect(t).not.toMatch(/keep only|costs less|Catastrophe/); }
+    // The way out opens during play, and is not missing before that (R-58, owner), so there is no early leaving until then.
+    expect(l.withdraw!.no).toBe('No way out is open yet'); for (const t of [l.concede.text]) { expect(t).toContain('the campaign ends in defeat'); expect(t).not.toMatch(/keep only|costs less|Catastrophe/); }
     // An ordinary adventure keeps its own terms.
     expect(facts(db, 'scn.ashlands-5', 'pve').find((x) => x.head === 'If the party leaves early')!.text).toMatch(/keeps only what the Heroes carried/);
   });
