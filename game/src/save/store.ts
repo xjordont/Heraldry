@@ -61,10 +61,14 @@ export async function idbBackend(idb: IDBFactory = indexedDB): Promise<Backend> 
     keys: async (p) => (await run('readonly', (s) => done(s.getAllKeys(IDBKeyRange.bound(p, `${p}\uffff`))))).map(String),
   };
 }
-const within = <T>(p: Promise<T>, ms: number): Promise<T> => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('storage does not answer')), ms))]);
+/** Waits for so many tenths of a second in which this page was free to hear an answer. A slow phone that is still busy with the page uses none of them up, so its saved games are never taken for missing. */
+export const within = <T>(p: Promise<T>, tenths: number): Promise<T> => new Promise((ok, no) => {
+  let left = tenths, t = setTimeout(function tick() { if (--left > 0) t = setTimeout(tick, 100); else no(new Error('storage does not answer')); }, 100);
+  p.then(ok, no).finally(() => clearTimeout(t));
+});
 /** The best place that works here. Some browsers hang instead of failing, so each gets a moment and no more. */
 export async function findBackend(): Promise<Backend> {
-  try { return await within(idbBackend(), 1500); } catch { /* next */ }
+  try { return await within(idbBackend(), 50); } catch { /* next */ }
   try { return localBackend(); } catch { /* next */ }
   return memoryBackend();
 }
