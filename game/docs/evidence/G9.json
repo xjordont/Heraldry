@@ -41,30 +41,18 @@
       "open": [
         {
           "severity": "minor",
-          "text": "At the smallest zoom, the Dire Bear's \"z\" box still cuts into its name (iPad, 1440x900)"
+          "text": "In WebKit at 820x1180, one screenshot of the first candidate, taken the instant a Reaction question appeared (Arcane Salvo at Thoughtwake, with Mental Shield offered), showed the upper part of the question panel blank; I could not make it happen again, about a dozen other Reaction questions drew correctly, and nothing on screen has changed since, so I take it for a passing paint fault but have not proved it."
         },
         {
           "severity": "minor",
-          "text": "The Dire Bear's name covers the top of its face when zoomed out (iPad, 1440x900)"
+          "text": "Recruit rivals sometimes spend 1 AP on Hide and then at once walk out of hiding, which wastes the AP and looks careless even for the lowest level."
         },
         {
           "severity": "minor",
-          "text": "Ruling R-53 (Codex 10.5.7) names Collapse but not Swarm, so a player must work out which clock \"the bonus\" in its first half belongs to"
-        },
-        {
-          "severity": "minor",
-          "text": "Whole-map faces are tiny smudges, and the Hidden rival is very faint (1440x900)"
-        },
-        {
-          "severity": "minor",
-          "text": "`#/codex/cond.burning` silently shows Contents; the game's own links use `#/codex/burning`, which worked when I last opened it, on the previous build"
-        },
-        {
-          "severity": "minor",
-          "text": "The search excerpt for \"cannot become Burning\" begins mid-sentence"
+          "text": "A Warlord Dawnwarden with nobody left to oppose them walked 4.5\" to J14 and straight back 3\" to G14 in one activation, which wasted an AP and looks aimless, though that rival still won 24c to 0c."
         }
       ],
-      "at": "52591ea47e7a79c1"
+      "at": "23acdffb8b29afc4"
     }
   ]
 }
