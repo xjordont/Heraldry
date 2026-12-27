@@ -157,8 +157,8 @@ export function frame(g: G2, form: Form, r: number, d: number, quiet = false): n
 
 export interface Portraits { get(pic: string, px: number): HTMLCanvasElement | null }
 
-/** Below this many device pixels a piece is a shape and a letter: 40, or 26 CSS pixels a square. Above it, its picture. */
-export const small = (p: number, d: number, size = 1): boolean => p < Math.max(40, (size > 1 ? 26 : 28) * d);
+/** Below this many device pixels a piece is a shape and a letter: 28 CSS pixels a square, or 26 for a large one. Above it, its picture. */
+export const small = (p: number, d: number, size = 1): boolean => p < (size > 1 ? 26 : 28) * d;
 /** Text on a piece in device pixels: the book's 9 points from 46 CSS pixels a square, and never under 10 CSS pixels. */
 const words = (p: number, d: number): number => (p >= 46 * d ? Math.max(12 * d, Math.min(p * 0.17, 14 * d)) : 10 * d);
 
@@ -168,7 +168,8 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   g.lineCap = 'butt'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   if (l.acting) rays(g, r, d, l.form);
   g.save();
-  if (l.hidden) g.globalAlpha = 0.55;
+  // Only the rim is broken up: the face, or the letter, stays.
+  if (l.hidden) g.globalAlpha = tiny ? 0.75 : 0.92;
   // Someone who is down lies flat: the piece is squashed onto its square, and the picture lies on its side.
   // With somebody right below, the word and the bar cover its lower half: it then lies a little higher, and less flat, and the face moves into what stays free.
   const cramped = !tiny && !!l.tight && p < 52 * d && (down || !!l.worst), flat = down ? (cramped ? 0.8 : 0.7) : 1;
@@ -279,9 +280,9 @@ function rays(g: G2, r: number, d: number, form: Form): void {
   const draw = (k: number, ink: string): void => { g.strokeStyle = ink; g.lineWidth = w + k; g.beginPath(); for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * TAU, e = a0 + (i % 2 ? 0.16 : 0.27) + 0.02 * rnd(3, i); g.moveTo(Math.cos(a) * r * a0, Math.sin(a) * r * a0); g.lineTo(Math.cos(a) * r * e, Math.sin(a) * r * e); } g.stroke(); };
   ring(g, r * (a0 + 0.29)); g.fillStyle = PAPER; g.fill(); draw(0, INK);
 }
-/** Paper stripes over a piece that few can see. */
+/** Paper stripes over the rim of a piece that few can see. */
 function veil(g: G2, r: number, d: number): void {
-  g.save(); ring(g, r * 1.08); g.clip(); g.beginPath(); const s = Math.max(4 * d, r * 0.26); for (let y = -r * 1.1; y < r * 1.1; y += s) { g.moveTo(-r * 1.1, y); g.lineTo(r * 1.1, y); } g.lineWidth = s * 0.36; g.strokeStyle = PAPER; g.stroke(); g.restore();
+  g.save(); ring(g, r * 1.08); g.moveTo(r * 0.74, 0); g.arc(0, 0, r * 0.74, 0, Math.PI * 2, true); g.clip('evenodd'); g.beginPath(); const s = Math.max(4 * d, r * 0.26); for (let y = -r * 1.1; y < r * 1.1; y += s) { g.moveTo(-r * 1.1, y); g.lineTo(r * 1.1, y); } g.lineWidth = s * 0.5; g.strokeStyle = PAPER; g.stroke(); g.restore();
 }
 function bar(g: G2, x: number, y: number, w: number, h: number, l: Look, d: number): void {
   const e = Math.max(1, Math.round(d)), X = Math.round(x - w / 2), Y = Math.round(y - h / 2), W = Math.round(w), H = Math.max(2, Math.round(h));
