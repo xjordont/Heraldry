@@ -240,10 +240,10 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   }
   // To do nothing at all with an activation has to be clearly better, and not only safer: nobody wins from their corner.
   if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
-  // Before any misjudgement, at every level.
-  if (homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
+  // Before any misjudgement. Whoever plays the game out compares there, except in the last round.
+  if ((!k.plans || l.left <= 0) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
   // Once something has been spent, another walk has to lead somewhere: without a blow or something to take at its end, it must be plainly better than to stop.
-  if (l.contest && u.spentAp) {
+  if (l.contest && u.spentAp && k.samples < 10) {
     const end = steps.find((y) => y.why === 'end')?.v ?? -1e9;
     steps = steps.filter((y) => !/^(walk|shift|fly) to \d+$/.test(y.why) || y.v >= end + ONWARD);
   }
@@ -273,7 +273,7 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const best = x.sift(some);
   tell(m, some);
   const out = u.carry.length ? some.find((p) => p.why === 'leave with the treasure' && p.n > 0) : undefined;
-  if (out && best[0] !== out && best[0].sum / Math.max(1, best[0].n) - out.sum / out.n < HOME) return out;
+  if (out && best[0] !== out && best[0].sum / Math.max(1, best[0].n) - out.sum / out.n < HOME / 2) return out;
   return atHand(l, u, best[0], some) ?? best[0];
 }
 /** From this chance to be felled where they stand, a walk that lowers it by so much is worth more than what lies at hand. */
