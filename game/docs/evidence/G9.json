@@ -1,7 +1,7 @@
 {
   "gate": "G9",
   "when": "2026-12-27",
-  "source": "several sources: 6b95ce0af85d2852, and the present one",
+  "source": "several sources: 6b95ce0af85d2852, 710a6d7d6dd3c63d, and the present one",
   "results": {
     "browsers": {
       "pass": true,
@@ -33,5 +33,38 @@
       "detail": "tools/mutations.ts: ten rules broken on purpose, one at a time, and the tests noticed all ten.",
       "at": "710a6d7d6dd3c63d"
     }
-  }
+  },
+  "verdicts": [
+    {
+      "by": "Critic",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "At the smallest zoom, the Dire Bear's \"z\" box still cuts into its name (iPad, 1440x900)"
+        },
+        {
+          "severity": "minor",
+          "text": "The Dire Bear's name covers the top of its face when zoomed out (iPad, 1440x900)"
+        },
+        {
+          "severity": "minor",
+          "text": "Ruling R-53 (Codex 10.5.7) names Collapse but not Swarm, so a player must work out which clock \"the bonus\" in its first half belongs to"
+        },
+        {
+          "severity": "minor",
+          "text": "Whole-map faces are tiny smudges, and the Hidden rival is very faint (1440x900)"
+        },
+        {
+          "severity": "minor",
+          "text": "`#/codex/cond.burning` silently shows Contents; the game's own links use `#/codex/burning`, which worked when I last opened it, on the previous build"
+        },
+        {
+          "severity": "minor",
+          "text": "The search excerpt for \"cannot become Burning\" begins mid-sentence"
+        }
+      ],
+      "at": "52591ea47e7a79c1"
+    }
+  ]
 }
