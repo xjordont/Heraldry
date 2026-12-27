@@ -10,7 +10,7 @@ import { G2, occ } from '../../src/engine/space.ts';
 
 beforeAll(async () => { await load(); });
 const bare = { A1: { items: [], talents: [] }, A2: { items: [], talents: [] } };
-const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; });
+const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; /* No objective marker blocks the way (1333). */ for (const o of s.objs) (o.x ??= {}).pass = true; });
 const sit = (t: Scene, id: number, q: number, up = 0): Scene => t.set((s) => { Object.assign(s.units[id], { sq: q, at: 'in', z: grid(s).elev[q] + up }); });
 const shove = (t: Scene, id: number, d: number, dir = 3): Scene => t.ops('', [{ op: 'slide', to: '$x', d, dir } as never], { x: id });
 const flat = (t: Scene, q: number, high: number[] = [], up = 8): Scene => t.set((s) => { const w = s.map.w, type = s.map.type.slice(), tags = s.map.tags.slice(), elev = s.map.elev.slice(); for (let i = 0; i < type.length; i++) if (Math.abs(i % w - q % w) <= 7 && Math.abs(((i / w) | 0) - ((q / w) | 0)) <= 7) { type[i] = 0; tags[i] = 0; elev[i] = high.includes(i) ? up : 0; } s.map = { ...s.map, type, tags, elev }; s.patches = []; for (const u of s.units) if (u.kind !== 'thing') u.sq = 0; s.terrKey = `c2${q}:${high.join()}`; });

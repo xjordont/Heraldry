@@ -142,7 +142,7 @@ export default {
     // 14687: none in competitive play.
     exits: (s) => (s.opts.mode === 'pve' ? s.map.zones.x : null),
     // 14649, and 10.6.9 for the Hoard Chests.
-    objects: (a) => a.scaledMarks('hc').map((at) => ({ at, kind: 'hoard', name: 'Hoard Chest', primary: true, acts: [`${HOARD}#act.haul`], x: { pass: true } })),
+    objects: (a) => a.scaledMarks('hc').map((at) => ({ at, kind: 'hoard', name: 'Hoard Chest', primary: true, acts: [`${HOARD}#act.haul`] })),
     // 14678, 14679.
     random: [{ at: 'g1' }, { at: 'g2' }],
     // 14674: the Serpent comes later, and keeps room under the limit of six Groups.

@@ -20,7 +20,7 @@ const firstAgainst = (k: string, who: (x: string) => string): NonNullable<RuleSp
   const more = (to: 'targets' | 'affected'): Op => ({ op: 'extra', to, roll: '2', if: who('tgt') });
   return [
     { at: 'attackDeclared', if: `atk.attack && ${due('tg')}`, do: [more('targets'), spent(k)] },
-    { at: 'attackRolled', if: `atk.power && atk.damaging && ${due('aff')}`, do: [more('affected'), spent(k)] },
+    { at: 'attackRolled', if: `(atk.power || atk.scroll) && atk.damaging && ${due('aff')}`, do: [more('affected'), spent(k)] },
   ];
 };
 
@@ -136,7 +136,7 @@ export default {
     // Added once the dice are rolled, when every type of damage is known, and once for each combatant (R-77), also when a zone of the Power hurts them round after round.
     'tal.cleric.wrath-of-faith': {
       on: [{
-        at: 'attackRolled', if: "(atk.weapon || atk.of('power')) && atk.hasType('holy')",
+        at: 'attackRolled', if: "(atk.weapon || atk.of('power') || atk.of('scroll')) && atk.hasType('holy')",
         do: [wrath('affected', `!has(self, '${WRATHED}') && fn('class3Wrath', tgt) > 0`), graced(`atk.attack && !has(self, '${WRATHED}')`), now(WRATHED, 'atk.attack'), { op: 'custom', fn: 'class3Wrathed' }],
       }, { at: 'castDone', if: "e('ok')", do: [{ op: 'custom', fn: 'class3WrathZones' }] }],
     },
@@ -144,7 +144,7 @@ export default {
     [GRACED]: { name: 'Wrath of Faith', stack: true },
     'tal.cleric.protective-prayer': {
       // A Dodge is not a Check made to resist (R-78).
-      aura: [{ r: 6, who: 'ally', mods: [{ q: 'av', v: 1 }, { q: 'check', v: 1, if: "resists('power')" }] }],
+      aura: [{ r: 6, who: 'ally', mods: [{ q: 'av', v: 1 }, { q: 'check', v: 1, if: "resists('power') || resists('scroll')" }] }],
     },
     'tal.cleric.turn-undead': {
       acts: [{

@@ -115,7 +115,7 @@ export default {
     // 13625: 3 Chests, and 13655: a Workbench is where a Guardian is repaired.
     objects: (a) => [
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const }, acts: [`${FX}.chest#act.open`] })),
-      ...['wb1', 'wb2', 'wb3'].filter((id) => feature(a.s, id).length).map((id) => ({ at: feature(a.s, id)[0], key: id, kind: 'marker', name: 'Workbench', acts: [`${C4}.repair-bench#act.repair`], x: { pass: true } })),
+      ...['wb1', 'wb2', 'wb3'].filter((id) => feature(a.s, id).length).map((id) => ({ at: feature(a.s, id)[0], key: id, kind: 'marker', name: 'Workbench', acts: [`${C4}.repair-bench#act.repair`] })),
     ],
     prepare: (a) => { for (const o of a.s.objs) if (o.name === 'Workbench') o.cells = [...feature(a.s, o.key)]; },
     // 13645: one Guardian adjacent to each Workbench, any other within 3" of the centre; the loser chooses the exact square.
@@ -169,7 +169,7 @@ export default {
       delete o.known;
       o.name = `Stone Sarcophagus (open, ${full ? 'Heirloom' : 'empty'})`;
       g.emit('secret', { obj: o.id, name: o.name, face: o.secret! });
-      if (full) addObj(g, { at: o.sq, key: `h${SARC.indexOf(o.key) + 1}`, kind: 'heirloom', name: 'Ancient Heirloom', carry: true, cv: '3 * coin', primary: true, x: { pass: true } });
+      if (full) addObj(g, { at: o.sq, key: `h${SARC.indexOf(o.key) + 1}`, kind: 'heirloom', name: 'Ancient Heirloom', carry: true, cv: '3 * coin', primary: true });
       touch(s);
       return g.pop();
     },

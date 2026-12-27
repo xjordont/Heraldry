@@ -80,7 +80,7 @@ export default {
       faceExit(a.s, a.choice('exit') as SideName);
       // 13084, and 10.6.9 for the Veins.
       return [
-        ...a.scaledMarks('v').map((at) => ({ at, kind: 'vein', name: 'Gemstone Vein', primary: true, acts: [`${FX}.vein#act.mine`], x: { pass: true } })),
+        ...a.scaledMarks('v').map((at) => ({ at, kind: 'vein', name: 'Gemstone Vein', primary: true, acts: [`${FX}.vein#act.mine`] })),
         { at: 'c1', kind: 'chest', name: 'Treasure Chest', rolls: { n: 1 } },
       ];
     },
@@ -135,7 +135,7 @@ export default {
       // 13157: the faction is settled before anything is placed.
       a.s.scen.faction = a.roll('1d2', 'Outpost faction: 1 Deep Elf, 2 Dwarf Commander');
       return [
-        { at: 'pl', key: 'plans', kind: 'objective', name: 'Battle Plans', carry: `${R}.retrieving-the-battle-plans#act.take`, cv: '4 * coin', primary: true, x: { pass: true } },
+        { at: 'pl', key: 'plans', kind: 'objective', name: 'Battle Plans', carry: `${R}.retrieving-the-battle-plans#act.take`, cv: '4 * coin', primary: true },
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { n: 1, mode: 'dis' as const } })),
       ];
     },
@@ -321,7 +321,7 @@ export default {
       name: 'Gemstone Vein',
       acts: [{ id: 'mine', name: 'Mine the Gemstone Vein', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('mined')", needs: [["!o('mined')", "This Vein is mined already."]], do: [
         { op: 'check', who: 'self', ab: 'STR', pass: [
-          { op: 'object', how: 'set', of: 'obj', x: { mined: 1, primary: 0 } },
+          { op: 'object', how: 'set', of: 'obj', pass: true, x: { mined: 1, primary: 0 } },
           { op: 'object', how: 'place', at: 'sq:self', kind: 'gem', name: 'Gemstone Cluster', carry: true, cv: '5 * coin', pass: true, x: { primary: 1 }, as: 'gem' },
           { op: 'object', how: 'take', of: '$gem', to: 'self' },
         ] },

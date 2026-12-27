@@ -2,7 +2,7 @@
 import { wound } from '../engine/hp.ts';
 import { startNear } from './placing.ts';
 import { levelAt } from '../engine/move.ts';
-import { wayOf } from './objects.ts';
+import { tallyLoot, wayOf } from './objects.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
@@ -67,7 +67,7 @@ export default {
       const order = ['n0', first, first === 'n1' ? 'n2' : 'n1', 'n3', 'n4'].slice(0, n);
       startNear(a.s, 'g1', order.slice(1).map((m) => a.mark(m)), 3);
       return [
-        ...order.map((at) => ({ at, kind: 'node', name: 'Crystal Node', primary: true, acts: [`${H}.harvesting-crystals#act.harvest`], x: { pass: true } })),
+        ...order.map((at) => ({ at, kind: 'node', name: 'Crystal Node', primary: true, acts: [`${H}.harvesting-crystals#act.harvest`] })),
         // 12946.
         ...a.marks('fu').map((at) => ({ at, kind: 'light', name: 'Glowing Fungi Patch', light: 2, x: { pass: true } })),
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { n: 1, mode: 'dis' as const } })),
@@ -134,8 +134,8 @@ export default {
       // 13052: whoever falls into the Chasm is dealt with by the rule of the scenario.
       a.s.map = { ...a.s.map, features: a.s.map.features.map((f) => (f.id === 'chasm' ? { ...f, fall: `${FX}.chasm#act.fall.do` } : f)) };
       return [
-        { at: 'map', kind: 'objective', name: 'Survey Map', carry: `${C2}.picking-up-the-survey-map#act.take`, cv: '8 * coin', primary: true, bear: `${FX}.burden`, x: { pass: true, here: 1 } },
-        { at: 'stn', key: 'stone', kind: 'stone', name: "Cartographer's Stone", acts: [`${FX}.stone#act.deliver`], x: { pass: true } },
+        { at: 'map', kind: 'objective', name: 'Survey Map', carry: `${C2}.picking-up-the-survey-map#act.take`, cv: '8 * coin', primary: true, bear: `${FX}.burden`, x: { here: 1 } },
+        { at: 'stn', key: 'stone', kind: 'stone', name: "Cartographer's Stone", acts: [`${FX}.stone#act.deliver`] },
         ...['w1', 'w2'].map((at, i) => ({ at, kind: 'marker', name: `Wall marker ${i + 1}`, x: { pass: true } })),
         ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { n: 1, mode: 'dis' as const } })),
       ];
@@ -251,6 +251,14 @@ export default {
       const map = u.carry.some((i) => s.objs[i].key === 'map');
       g.emit('note', { u: u.id, k: 'text', text: `${u.name} falls into the Chasm${u.carry.length ? `, and the ${u.carry.map((i) => s.objs[i].name).join(' and the ')} ${u.carry.length > 1 ? 'are' : 'is'} lost with them` : ''}.` });
       if (map) s.scen.mapFell = u.name;
+      // What they found and nobody has banked yet, also where it already counts for the party.
+      const found = u.side === 2 ? [] : s.parties[u.side]?.coins.filter((x) => !x.banked && x.by === u.id && x.n > 0) ?? [], lent = u.items.filter((it) => it.loot && it.q > 0 && it.loot.o === undefined);
+      if (found.length || lent.length) {
+        for (const x of found) x.n = 0;
+        for (const it of lent) it.q = 0;
+        tallyLoot(s); touch(s);
+        g.emit('note', { u: u.id, k: 'text', text: `The treasure that ${u.name} found falls into the Chasm and is lost.` });
+      }
       for (const id of [...u.carry]) removeObj(g, s.objs[id]);
       if (!on(u)) return g.pop();
       // D-926: who is Knocked Out already marks a Wound, without an Injuries Roll, and is removed as Defeated.

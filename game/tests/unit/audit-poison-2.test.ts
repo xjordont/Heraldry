@@ -371,8 +371,8 @@ describe('the second sweep', () => {
     expect(t.no(mark, 'A')).toBeTruthy();
     expect(t.end().round().start('B').no(mark, 'A')).toBeNull();
     expect(go('t3.assassins-essence').end().start('B').no(mark, 'A')).toBeNull();
-    // Struck a second time, B would Shift away, unasked (R-159, owner).
-    const flees = (p: string): boolean => { const g = hit(open([p], foe([], { rules: ['anc.goblin.nimble-escape'], hp: 200 })), x(2, 6)).set((s) => { s.units[1].used = {}; s.units[1].sq = s.units[0].sq + 1; }), was = g.u('B').sq; g.act('attack:0', 'B'); return g.u('B').sq !== was; };
+    // Struck a second time, B may Shift away (R-141, owner).
+    const flees = (p: string): boolean => { const g = hit(open([p], foe([], { rules: ['anc.goblin.nimble-escape'], hp: 200 })), x(2, 6)).set((s) => { s.units[1].used = {}; s.units[1].sq = s.units[0].sq + 1; }), was = g.u('B').sq; g.stop = true; g.act('attack:0', 'B'); for (let i = 0; i < 6 && g.ask && g.ask.point !== 'act'; i++) { const l = g.ask.options.filter((o) => !o.no), esc = /Nimble Escape/.test(g.ask.title); g.answer((l.find((o) => o.id === (esc ? 'yes' : 'no')) ?? l[0]).id); } return g.u('B').sq !== was; };
     expect([flees('t3.hollowheart-oil'), flees('t3.assassins-essence')]).toEqual([false, true]);
   });
 });

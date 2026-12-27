@@ -90,10 +90,10 @@ export default {
       const faces = a.shuffle(['Lesser', 'Lesser', 'Greater']);
       return [
         // 12695. The lectern stays where it is (12735, 12740).
-        { at: 'cod', key: 'codex', kind: 'objective', name: 'Archive Codex', carry: `${A4}.picking-up-the-codex#act.take`, cv: '6 * coin', x: { pass: true } },
-        { at: 'cod', key: 'lectern', kind: 'marker', name: 'Lectern', acts: [`${A4}.reading-the-codex#act.read`], x: { pass: true } },
+        { at: 'cod', key: 'codex', kind: 'objective', name: 'Archive Codex', carry: `${A4}.picking-up-the-codex#act.take`, cv: '6 * coin' },
+        { at: 'cod', key: 'lectern', kind: 'marker', name: 'Lectern', acts: [`${A4}.reading-the-codex#act.read`] },
         // 12696: the faces are shuffled out of both parties' sight. All three count for Collapse: which one is the Greater is a secret.
-        ...['ca1', 'ca2', 'ca3'].map((at, i) => ({ at, kind: 'cache', name: 'Tablet Cache', carry: `${FX}.cache#act.take`, secret: faces[i], known: [], primary: true, x: { pass: true, pool: 'cache' } })),
+        ...['ca1', 'ca2', 'ca3'].map((at, i) => ({ at, kind: 'cache', name: 'Tablet Cache', carry: `${FX}.cache#act.take`, secret: faces[i], known: [], primary: true, x: { pool: 'cache' } })),
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
         ...['dh1', 'dh2', 'dh3'].map((at) => ({ at, kind: 'hazard', name: 'Dust Hazard', x: { pass: true } })),
       ];

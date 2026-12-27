@@ -304,7 +304,7 @@ dialog.sheet::backdrop { background: rgb(252 250 245 / .72); }
   .title header p { font-size: calc(23 * var(--pt)); margin-bottom: 3vmin; }
 }
 @media (min-width: 900px) and (min-height: 700px) { .title .toc { min-height: 60px; } .title .toc b { font-size: calc(21 * var(--pt)); } .title .toc.first b { font-size: calc(27 * var(--pt)); } .title .toc .arms { height: 38px; width: 34px; } }
-@media (min-width: 640px) and (max-width: 899px) and (min-height: 700px) { .title-art { height: 47%; } .title-art .picture { width: 43rem; transform: translate(-50%, -5%); } .title-page { padding: 0 2rem 1rem; } .title ol { max-width: 36rem; } .title .toc { min-height: 56px; } .title .toc b { font-size: calc(21 * var(--pt)); } .title .toc.first b { font-size: calc(27 * var(--pt)); } .title .toc span { font-size: calc(11 * var(--pt)); } .title .toc .arms { height: 38px; width: 34px; } .wordmark .picture { width: 24rem; } .title header p { font-size: calc(22 * var(--pt)); } }
+@media (min-width: 640px) and (max-width: 899px) and (min-height: 700px) { .title-art { height: 36%; } .title-art .picture { width: 38rem; transform: translate(-50%, -5%); } .title-page { padding: 0 2rem 1rem; } .title ol { max-width: 36rem; } .title .toc { min-height: 56px; } .title .toc b { font-size: calc(21 * var(--pt)); } .title .toc.first b { font-size: calc(27 * var(--pt)); } .title .toc span { font-size: calc(11 * var(--pt)); } .title .toc .arms { height: 38px; width: 34px; } .wordmark .picture { width: 24rem; } .title header p { font-size: calc(22 * var(--pt)); } }
 @media (max-width: 899px) and (max-height: 700px) and (min-height: 521px) { .title-art { height: 27%; min-height: 130px; } .title .toc { min-height: 44px; } .title-page { padding-inline: 16px; } .wordmark .picture { width: 11.5rem; } .title header p { margin-bottom: 4px; } }
 
 .trouble-line { max-width: 30rem; margin: 10px auto 0; width: 100%; border-top: 1px solid var(--ink); padding-top: 8px; font: 400 calc(9.5 * var(--pt))/1.4 var(--sans); }
@@ -821,7 +821,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 }
 @media (max-width: 899px) and (max-height: 520px) { .whos:has(> :nth-child(4)) .who-name { font-size: min(calc(10.5 * var(--pt)), 3.4cqi); } .is-bar .bar { visibility: hidden; } }
 /* Places that take the focus from a control that has gone. */
-:is(.dock, .bar, .party):focus-visible { outline-offset: -3px; } h1:focus-visible, .maker-head h2:focus-visible { outline-offset: 2px; }
+:is(.dock, .bar, .party):focus-visible { outline-offset: -3px; } :is(h1, .maker-head h2):focus-visible { outline: 0; }
 @media (max-width: 899px) and (max-height: 520px) { .grp b { font-size: min(calc(11 * var(--pt)), 5.9cqi); } .who-ap small { font-size: min(calc(9 * var(--pt)), 3.8cqi); } .who-hp b { font-size: min(calc(12 * var(--pt)), 6cqi); } .dock.slim p { font-size: min(calc(10.5 * var(--pt)), 2.7vw); line-height: 1.2; } .status-line span b { font-size: min(calc(12.5 * var(--pt)), 3.2vw); } }
 @media (max-width: 899px) and (max-height: 520px) { .is-group .bar { visibility: hidden; } }
 @media (min-width: 900px) { .left .party:focus-visible { outline-offset: 8px; } }
@@ -848,3 +848,5 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 /* The four figures of an attack stay whole in a narrow dock, and on a phone on its side the name leaves its cost and its card their place. */
 .odds { container: odds / inline-size; } .odds .statbar dt { font-size: min(var(--small), 5.6cqi); }
 @media (max-width: 899px) and (max-height: 520px) { .choosing > header h2 { font-size: min(calc(15.5 * var(--pt)), 3.8vw); } /* However high the status has grown, the dock ends below it. */ .over:has(> .dock:not(.slim)) { max-height: 100%; display: flex; flex-direction: column; } .over > .dock:not(.slim) { flex: 0 1 auto; min-height: 0; } .status-line small { font-size: min(calc(9 * var(--pt)), 2.9vw); } }
+/* A face beside the sign that the map has for that kind of Monster. */
+.pack-face { display: inline-flex; align-items: center; margin-right: 5px; } .pack-face .face { width: 26px; } .pack-face .face .initial { font-size: 1em; } .pack-face .map-sign { margin: 0 0 0 -5px; align-self: end; font-size: calc(7.5 * var(--pt)); }

@@ -148,7 +148,7 @@ export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: St
       case 'lose': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { const n = avgDice(o.roll, e({ ...x, tgt: t.id })); v += t.side === l.side ? -n * l.hurt(t) - (n >= t.hp ? l.life(t) : 0) : l.blow(t, [...new Array(Math.max(0, Math.round(n))).fill(0), 1]); } return v * p; }
       case 'heal': {
         let v = 0;
-        for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { if (canHeal(s, t, u.id)) continue; const n = Math.min(avgDice(o.roll, e({ ...x, tgt: t.id })), t.hpMax - Math.max(0, t.hp)); if (n <= 0) continue; const low = t.hp / Math.max(1, t.hpMax); v += side(t) * (n * (low < 0.35 ? 1.3 : low < 0.6 ? 0.95 : 0.6) + (t.hp <= 0 ? l.life(t) * (l.left > 0 || !t.acted ? 0.75 : 0.25) : l.danger(t, t.sq).all >= t.hp ? 4 : 0)); }
+        for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { if (canHeal(s, t, u.id)) continue; const n = Math.min(avgDice(o.roll, e({ ...x, tgt: t.id })), t.hpMax - Math.max(0, t.hp)); if (n <= 0 || (t.hp > 0 && t.hpMax - t.hp < avgDice(o.roll, e({ ...x, tgt: t.id })) / 2)) continue; const low = t.hp / Math.max(1, t.hpMax); v += side(t) * (n * (low < 0.35 ? 1.3 : low < 0.6 ? 0.95 : 0.6) + (t.hp <= 0 ? l.life(t) * (l.left > 0 || !t.acted ? 0.75 : 0.25) : l.danger(t, t.sq).all >= t.hp ? 4 : 0)); }
         return v * p;
       }
       case 'thp': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { const n = Math.max(0, avgDice(o.n, e({ ...x, tgt: t.id })) - t.thp), d = t.side === l.side && t.sq >= 0 ? l.danger(t, t.sq).all : 6; v += side(t) * Math.min(n, 1 + d) * 0.6; } return v * p; }

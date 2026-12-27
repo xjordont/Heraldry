@@ -568,7 +568,7 @@ export interface PartyState {
   leader: Uid;
   passed: boolean;
   /** The party's account. `kind`, `ent`, `items`, and `worth` as in src/scenarios/types.ts. */
-  coins: { n: number; why: string; banked: boolean; kind?: string; ent?: string; items?: { e: string; q: number; qual?: string[]; plus?: number }[]; worth?: number }[];
+  coins: { n: number; why: string; banked: boolean; kind?: string; ent?: string; items?: { e: string; q: number; qual?: string[]; plus?: number }[]; worth?: number; /** Who found it and would lose it (13052). */ by?: Uid }[];
   /** Rules that the party holds (op `grant { to: 'party' }`): each speaks for every combatant of the side, and has one count of uses for them all. */
   rules?: RuleInst[];
   /** Setup choices, secret roles, face-down tokens. */

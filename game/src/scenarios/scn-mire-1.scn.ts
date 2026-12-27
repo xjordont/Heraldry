@@ -59,7 +59,7 @@ export default {
     exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: () => [
       // 14267. A Hero who takes it uses the Interact of 14308.
-      { at: 'rel', key: 'reliquary', kind: 'objective', name: 'Reliquary of Edrava Salttide', carry: `${CLAIM}#act.claim`, cv: '8 * coin', primary: true, bear: `${FX}.reliquary`, x: { pass: true } },
+      { at: 'rel', key: 'reliquary', kind: 'objective', name: 'Reliquary of Edrava Salttide', carry: `${CLAIM}#act.claim`, cv: '8 * coin', primary: true, bear: `${FX}.reliquary` },
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // 14293: one swarm in the Barrow water, and with a 2 a second, Resting, outside the Sanctum.

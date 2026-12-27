@@ -35,7 +35,7 @@ export default {
     'anc.elf.elven-grace': { on: [{ at: 'moveEnd', once: 'round', if: "e('act') && e('done') && kind != 'shift'", do: [{ op: 'shift', who: 'self', d: 1 }] }] },
     'anc.gnome.gnome-cunning': { mods: [{ q: 'checkAdv', if: "(ab == 'INT' || ab == 'SPI') && enemy(self, by) && (resists('blinded') || resists('frightened') || resists('sleeping') || resists('weakened') || resists('move') || resists('choice'))" }] },
     'anc.gnome.artificers-touch': { mods: [{ q: 'checkAdv', type: 'INT', if: "about('mechanical')" }] },
-    'anc.goblin.nimble-escape': { on: [{ at: 'attackDone', who: 'any', once: 'round', if: "(atk.melee || atk.ranged) && atk.dealtTo(self) > 0 && self.hp > 0 && fn('ancEscape', self, by)", do: [{ op: 'shift', who: 'self', d: 1, away: 'by', straight: true, must: true }] }] },
+    'anc.goblin.nimble-escape': { on: [{ at: 'attackDone', who: 'any', once: 'round', if: "(atk.melee || atk.ranged) && atk.dealtTo(self) > 0 && self.hp > 0 && fn('ancEscape', self, by)", may: 'Nimble Escape: Shift 1" away', do: [{ op: 'shift', who: 'self', d: 1, away: 'by', straight: true, must: true }] }] },
     'anc.goblin.vicious-opportunist': plusOne('weak', ' && enemy(self, tgt)'),
     'anc.orc.aggressive': {
       // A Hidden or Invisible enemy is in LOS all the same (1265), and coming closer chooses no target.

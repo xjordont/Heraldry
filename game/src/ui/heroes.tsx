@@ -14,7 +14,7 @@ import { Page, screen, store } from './app.tsx';
 import { artFor } from './assets.ts';
 import { all, db, entry, nameOf } from './book.ts';
 import { newSeed } from './games.ts';
-import { anew, asText, bench, kept, lay, newId, openKept, replacing, save, takeText, throwing, unkept, word } from './kept.ts';
+import { anew, asText, bench, kept, lay, newId, openKept, replacing, save, takeText, throwing, unkept, word, ownNames } from './kept.ts';
 import { Btn, Check, Choices, Coins, cx, Face, Label, longest, Lozenge, Picture, Sheet, Tabs } from './kit.tsx';
 import { list } from './log.ts';
 import { Hold, LevelPick, Maker, openMaker, Shop } from './maker.tsx';
@@ -112,7 +112,7 @@ function NewParty({ onClose }: { onClose: () => void }) {
   const start = (): void => {
     const d = db.peek()!, r = kept.peek()!, pick = throwing(), ids: string[] = [], id = (n: number): string => (ids[n] ??= newId());
     if (r.heroes.length + how.size > R.HEROES_MAX) { word.value = `The roster holds ${R.HEROES_MAX} Heroes. Delete some to make room.`; onClose(); return; }
-    const x = R.dealParty(d, pick, partyName(0, pick), id, Date.now(), { size: how.size, lvl: how.lvl, not: names(), ...(how.style === 'any' ? {} : { style: how.style as Style }) });
+    const x = R.dealParty(d, pick, partyName(0, pick, ownNames()), id, Date.now(), { size: how.size, lvl: how.lvl, not: names(), ...(how.style === 'any' ? {} : { style: how.style as Style }) });
     let next = r;
     for (const m of [...x.heroes].reverse()) next = R.putHero(next, m);
     save(R.putParty(next, x.party)); word.value = null; tab = 'parties'; onClose(); go('heroes', `p/${x.party.id}`);

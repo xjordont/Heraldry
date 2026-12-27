@@ -53,8 +53,8 @@ export default {
     carryLoot: true,
     objects: () => [
       // 12498, 12499, 12500.
-      { at: 'lens', kind: 'objective', name: 'Star Lens', carry: true, cv: '7 * coin', primary: true, bear: `${O}.star-lens`, x: { pass: true } },
-      ...['or1', 'or2', 'or3'].map((at) => ({ at, kind: 'objective', name: 'Bronze Orrery Fragment', carry: true, cv: '1 * coin', primary: true, x: { pass: true } })),
+      { at: 'lens', kind: 'objective', name: 'Star Lens', carry: true, cv: '7 * coin', primary: true, bear: `${O}.star-lens` },
+      ...['or1', 'or2', 'or3'].map((at) => ({ at, kind: 'objective', name: 'Bronze Orrery Fragment', carry: true, cv: '1 * coin', primary: true })),
       ...['pc1', 'pc2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     groups: () => [{ name: 'Observatory Sentinel', awake: true, guard: 'lens', units: [{ m: SEN, at: 'sen', key: 'sen' }] }],
@@ -97,7 +97,7 @@ export default {
     // 12558: solo and cooperative play extracts through the open Gateway. 12610: otherwise there is no escape.
     exits: (s, u) => (s.opts.mode === 'pve' && s.scen.opened && s.map.marks.arch.includes(u.sq) ? s.map.marks.arch : null),
     objects: () => [
-      ...PEDESTALS.map(([id, , at, name]) => ({ at, kind: 'marker', name: `Pedestal of ${name}`, primary: true, acts: [`${G2}.the-trials#act.${id}`], x: { pass: true } })),
+      ...PEDESTALS.map(([id, , at, name]) => ({ at, kind: 'marker', name: `Pedestal of ${name}`, primary: true, acts: [`${G2}.the-trials#act.${id}`] })),
       { at: 'arch', key: 'gateway', kind: 'portal', name: 'Sealed Gateway', primary: true, acts: [`${G2}.opening-the-gateway#act.open`], x: { pass: true } },
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],

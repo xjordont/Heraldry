@@ -250,7 +250,7 @@ export default {
       a.s.map = { ...a.s.map, marks: { ...a.s.map.marks, mothertree: treeCells(a.s) } };
       return [
         { at: 'mothertree', kind: 'marker', name: 'Mother Tree', acts: [`${TEND}#act.tend`] },
-        { at: 'tot', key: 'totem', kind: 'objective', name: 'Heartwood Totem', primary: true, carry: `${STEAL}#act.pry`, cv: '6 * coin', x: { pass: true } },
+        { at: 'tot', key: 'totem', kind: 'objective', name: 'Heartwood Totem', primary: true, carry: `${STEAL}#act.pry`, cv: '6 * coin' },
         ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
       ];
     },

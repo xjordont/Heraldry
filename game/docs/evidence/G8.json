@@ -1,7 +1,7 @@
 {
   "gate": "G8",
-  "when": "2026-12-26",
-  "source": "several sources: ae5d17472d828085, and the present one",
+  "when": "2026-12-27",
+  "source": "several sources: ae5d17472d828085, 198c663c4a946c44, and the present one",
   "results": {
     "screens": {
       "pass": true,
@@ -9,9 +9,9 @@
       "at": "ae5d17472d828085"
     },
     "tutorial": {
-      "pass": false,
-      "detail": "tests/e2e/learn.ts: 8 of 244 checks fail on the build of 21:29 UTC.",
-      "at": "ae5d17472d828085"
+      "pass": true,
+      "detail": "tests/e2e/learn.ts in Chromium with touches and clicks alone: 117 of 117 checks at 390x844 and 106 of 106 at 1440x900. Every lesson came once, the satchel was carried off the map, and Reactions, Luck, and attacks were taught in play.",
+      "at": "b5fc9e660ead6594"
     },
     "accessibility": {
       "pass": true,

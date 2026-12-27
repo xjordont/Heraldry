@@ -124,7 +124,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-134 | Changed | Tithe-Bundle ends after the first attack, harmful Power or Ability, Push, or Trip against a Monster resolves. |
 | R-136 | Changed | Strange Slippers no longer require a legal landing space. |
 | R-140 | Already so | Already played so. |
-| R-141 | Already so | Already played so. |
+| R-141 | Changed | A damaged Goblin may now decline the Shift, as "you may Shift 1" says. The direction stays that of a Push. |
 | R-142 | Already so | Already played so. |
 | R-145 | Already so | Deep Elf Magic already offers no Empower option; existing test covers it. |
 | R-146 | Already so | Already played so. |
@@ -163,7 +163,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-220 | Already so | Reductions apply to every movement Speed. |
 | R-221 | Changed | Face-down objects and peeking follow the ruling in three regions. |
 | R-224 | Changed | Darkvision gives no help in Deep Shadow; only a Light Source does. Affects Shadow Wisp and Vault Ooze too. |
-| R-225 | Already so | Chasm losses already matched. |
+| R-225 | Changed | In competitive play the unbanked Coins and items that the fallen Hero found are lost too. Solo play already did so. |
 | R-229 | Changed | Only a Hero's own movement counts. |
 | R-230 | Already so | More than 3" from the Nest was already the test. |
 | R-231 | Changed | The current goes to the nearest hazard, Slippery and Deep Terrain included. |
@@ -191,7 +191,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-282 | Already so | Lockout of Hidden matches. |
 | R-283 | Already so | Poison damage is part of the attack roll. |
 | R-284 | Already so | Luck rerolls already include bonus dice. |
-| R-285 and R-115 | Changed | A Knocked Out Hero's items, Talents, and traits no longer trigger; Auras and timed effects go on. |
+| R-285 and R-115 | Changed | A Knocked Out Hero's items, Talents, and traits no longer trigger, also for an ally's fall to 0 HP; Auras and timed effects go on. |
 | R-286 | Changed | Stunned and Sleeping allow no 0 AP actions or paid uses. |
 | R-287 | Changed | Summons made outside an activation act right after the Power resolves. No dedicated test. |
 | R-290 | Already so | Falling at the end of an activation stops later triggers. |
@@ -331,7 +331,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | D-483 | Already so | Already played so. |
 | D-485 | Already so | Scroll use is already not casting an Arcane Spell. |
 | D-485 (revised) | Already so | Agrees; another part's work. |
-| D-486 | Changed | With D-301, D-433, and D-551: these class rules now leave scrolls out. |
+| D-486 | Changed | With D-301, D-433, and D-551: rules that change Powers you cast leave scrolls out. Rules about the damage or effect of a Power count scrolls too: Wrath of Faith, Hunter's Mark, Monster Hunter, Mind Spear, Force Blast, Protective Prayer, and Thought Barrier. |
 | D-494 | Changed | Collisions and falls now count as outside damage; covers D-496. |
 | D-502 | Changed | Corrected in items-5.ts. |
 | D-503 | Changed | The Push may now be shorter. |
@@ -532,7 +532,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | S9 Sanctuary Aura and Mass Sanctuary | Changed | The reader is now included with all allies. |
 | S9 Sealed Gateway | Changed | The archway is Blocking Terrain until openGate; tested in tests/scenario/or-6.test.ts. |
 | S9 Under Passage | Already so | Read in mapgen: the passage is laid on every row, edge to edge. Not measured by a test. |
-| S9 Unresolved markers | Already so | A marker already blocks its square unless its rule says otherwise. |
+| S9 Unresolved markers | Changed | Every objective marker that waits for an Interact action now blocks its square. Numbered ambush markers, Pressure Plates, Dust Hazards, lights, and what lies where somebody dropped it do not. |
 | S9 Within 1" on the grid | Changed | near2 and inches in geom.ts; every adjacent square counts. Auras keep their own circle. Older tests corrected. |
 | S9 named armour | Already so | Already played so. |
 | Errata: Allied | Already so | Nobody is their own ally in the code. |

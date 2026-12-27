@@ -9,6 +9,8 @@ import { newSeed, ready } from './games.ts';
 
 /** Null until it has been read. */
 export const kept = signal<R.Roster | null>(null);
+/** Names of the parties that the player keeps. */
+export const ownNames = (): string[] => kept.peek()?.parties.map((p) => p.name) ?? [];
 /** The Hero on the workbench. */
 export const bench = signal<R.Making | null>(null);
 /** One sentence about the last thing that happened. */

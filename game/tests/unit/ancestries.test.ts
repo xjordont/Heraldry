@@ -280,8 +280,9 @@ describe('common traits (6.8)', () => {
     t.stop = true;
     t.dice([10, 5]).act('attack:0', 'A');
     expect(t.ask!.title).toMatch(/Nimble Escape/);
-    // R-159 (owner): it asks no yes or no, only which way.
-    expect(t.ask!.options.some((o) => o.id === 'no')).toBe(false);
+    // R-141 (owner): "you may Shift 1".
+    expect(t.ask!.options.some((o) => o.id === 'no')).toBe(true);
+    t.answer('yes');
     // From an attacker to the west: every square of a Push. Each increases the grid distance (1369), as a diagonal counts 1.5" (604).
     expect(t.ask!.options.flatMap((o) => (o.sq === undefined ? [] : [o.sq])).sort((x, y) => x - y)).toEqual([t.sq(5, 0), t.sq(4, 1), t.sq(5, 1)]);
     t.answer(t.ask!.options.find((o) => o.sq === t.sq(5, 0))!.id);

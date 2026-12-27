@@ -499,12 +499,19 @@ export function shop(db: Db, l: Made[], coins: number, pick: Chance, style?: Sty
 
 /* --------------------------------------------------------------------- parties */
 
-export interface PartyWish { size: number; lvl: number; style?: Style; /** Coins that the format adds to the pool of starting coins. */ coins?: number; /** Classes that have to be in it, in the order of the Heroes. */ cls?: readonly string[]; /** Names, and ids of classes, ancestries, and backgrounds, that are not wanted. */ not?: readonly string[]; /** Prefix of the ids of the Heroes. */ id?: string }
+export interface PartyWish { size: number; lvl: number; style?: Style; /** The battlefield is pitch-dark, and without a Light Source nobody sees anything there: one Coin of the pool is for a Torch. */ dark?: boolean; /** Coins that the format adds to the pool of starting coins. */ coins?: number; /** Classes that have to be in it, in the order of the Heroes. */ cls?: readonly string[]; /** Names, and ids of classes, ancestries, and backgrounds, that are not wanted. */ not?: readonly string[]; /** Prefix of the ids of the Heroes. */ id?: string }
 export interface MadeParty { heroes: HeroRecord[]; /** Index of the Party Leader. */ leader: number; made: Made[]; style: Style | null; /** The pool before shopping (3336). */ pool: number; /** Unspent coins, which are discarded when the adventure begins. */ left: number; bought: Sale[] }
 /** Is every need of a party met: somebody who fights at arm's length, somebody who shoots or casts, somebody who protects, and somebody who heals or controls? */
 export function covers(l: readonly { roles: Roles }[]): { melee: boolean; ranged: boolean; guard: boolean; support: boolean } {
   const has = (f: (r: Roles) => boolean): boolean => l.some((x) => f(x.roles));
   return { melee: has((r) => r.melee > 1), ranged: has((r) => r.ranged > 1), guard: has((r) => r.guard > 1), support: has((r) => r.heal > 1 || r.control > 1) };
+}
+/** A Torch (1 Coin) for whoever has a Hand free for it, since it gives light only there (4652). */
+function torch(db: Db, l: Made[]): void {
+  const it = { e: 'gear.torch' }, used = (m: Made, k: string): boolean => m.hero.items.some((i) => i.slot === k), free = (m: Made): 'off' | 'main' | null => (used(m, 'both') ? null : !used(m, 'off') ? 'off' : !used(m, 'main') ? 'main' : null);
+  const m = l.find((x) => free(x)) ?? l[0], slot = free(m), lot1 = lot(db, it)!;
+  m.hero = { ...m.hero, items: [...m.hero.items, { e: it.e, q: 1, ...(slot ? { slot } : {}) } as ItemInst] };
+  m.bought.push({ hero: m.hero.id, name: itemName(db, it as ItemInst), price: lot1.price });
 }
 /** A whole party for 6.17: free Level gains, a sensible mix, one rare ancestry at most, and the pooled coins spent. */
 export function quickParty(db: Db, pick: Chance, o: PartyWish): MadeParty {
@@ -528,7 +535,8 @@ export function quickParty(db: Db, pick: Chance, o: PartyWish): MadeParty {
     made.push(m); names.push(m.hero.name);
     rare ||= isRare(db, m.hero.anc);
   });
-  const spare = (o.coins ?? 0) % o.size, pool = made.reduce((s, m) => s + m.purse, spare), r = shop(db, made, made.reduce((s, m) => s + m.coins, spare), pick, o.style);
+  const spare = (o.coins ?? 0) % o.size, pool = made.reduce((s, m) => s + m.purse, spare), purses = made.reduce((s, m) => s + m.coins, spare), kept = o.dark && purses > 0 ? 1 : 0, r = shop(db, made, purses - kept, pick, o.style);
+  if (kept) torch(db, made);
   for (const m of made) m.coins = 0;
   const heroes = made.map((m) => m.hero);
   return { heroes, leader: bestLeader(db, heroes), made, style: o.style ?? null, pool, left: r.coins, bought: made.flatMap((m) => m.bought) };

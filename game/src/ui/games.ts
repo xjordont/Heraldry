@@ -1,4 +1,5 @@
 // Starts battles, keeps them, and opens them again: the thread between the pages, src/game, and the store.
+import { ownNames } from './kept.ts';
 import { effect } from '@preact/signals';
 import { newBattleSteps, reopenSteps, type Battle, type Saved } from '../game/battle.ts';
 import { openingEngine } from '../game/engine.ts';
@@ -38,7 +39,7 @@ export async function ready(): Promise<void> {
 /** Starts a battle from a whole plan, or from as much of one as is known. */
 export async function startGame(w: Wish | Plan): Promise<Battle> {
   await ready();
-  const plan = 'v' in w ? w : await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), ...w }));
+  const plan = 'v' in w ? w : await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), taken: ownNames(), ...w }));
   await breath();
   battle()?.close();
   const b = await slowly(newBattleSteps(plan, { db: db.peek()!, id: `battle-${Date.now().toString(36)}`, keep }));

@@ -1,4 +1,5 @@
 // The manuscript as pages, and a search over all of it. Pure: the Codex screen draws what this finds.
+import RULINGS from '../../data/owner-rulings.json' with { type: 'json' };
 import type { CodexBlock, CodexItem } from '../data/gen.ts';
 import { allItalic, headParts, plain } from './inline.ts';
 
@@ -179,6 +180,8 @@ export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<un
     const p = pages[page], l = c.slice(p.from, p.to), terms = termsOf(l), rules = rulesOf(l), classes = p.num === '6.13' || p.in?.startsWith('613-');
     for (let i = p.from; i < p.to; i++) {
       if (++n % 16 === 0) yield;
+      // What the owner has settled stands under its line of the book.
+      for (const x of RULINGS) if (x.n >= c[i].n && x.n < (c[i + 1]?.n ?? Infinity)) put(page, i, `Ruling. ${x.text}`);
       const b = c[i], w = powerOf(b);
       if (b.t === 'h') { const h = headParts(b.x); put(page, i, blockText(b), { head: true, ...(h.num ? { num: h.num.toLowerCase() } : {}), names: named('head', h.title) }); continue; }
       if (w) { put(page, i, blockText(b), { head: true, names: named('head', w.name) }); continue; }

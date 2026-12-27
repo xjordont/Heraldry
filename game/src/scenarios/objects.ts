@@ -105,7 +105,7 @@ export function claim(g: G, side: Side, key: string): boolean {
 export function takeLoot(g: G, u: Unit, h: Haul, why: string, ent?: string, carried = false): void {
   const s = g.s, def = DEF.of(s);
   if (!h.coins && !h.items.length) return;
-  if (s.opts.mode !== 'pve' && !def?.carryLoot && !carried) { credit(g, u.side, { n: h.coins, items: h.items.map((x) => ({ ...x })), why, kind: 'loot', ent }); return lend(g, u, h.items); }
+  if (s.opts.mode !== 'pve' && !def?.carryLoot && !carried) { credit(g, u.side, { n: h.coins, items: h.items.map((x) => ({ ...x })), why, kind: 'loot', ent, by: u.id }); return lend(g, u, h.items); }
   const o = addObj(g, { at: u.sq, key: `loot${s.objs.length}`, kind: 'loot', name: why, carry: true, x: { pass: true, coins: h.coins, items: h.items as unknown as Json, ...(ent ? { ent } : {}) } });
   takeObj(g, u, o);
 }

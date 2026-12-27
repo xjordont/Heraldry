@@ -258,5 +258,7 @@ export interface Coin {
   items?: { e: string; q: number; qual?: string[]; plus?: number }[];
   /** List price of those things. */
   worth?: number;
+  /** Who found it, and would lose it with a fall into the Chasm (13052). */
+  by?: Uid;
 }
 export type { Mode, Obj };

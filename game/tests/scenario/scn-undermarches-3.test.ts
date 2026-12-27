@@ -29,7 +29,8 @@ const bound = (o: object = {}): Scene => { const t = rounds(ritual({ mode: 'pvpv
 const orb = (t: Scene, key: string, by = 'A1'): Scene => t.ops(by, [{ op: 'damage', to: '$x', roll: '99', type: 'blunt', ignoreAv: true }], { x: t.obj(key).body![0] });
 const bind = (t: Table): string => `ability:${R}.binding-the-spirit#act.bind@${t.id('spirit')}`;
 /** Interact is with an "adjacent and visible battlefield element" (1222), and visible needs LOS (479), which the Deep Darkness gives only within a Light Source (13331). */
-const lamps = (t: Scene): Scene => t.ops('', [{ op: 'zone', at: 'map', light: true, until: 'adventure' }]);
+const lamps = (t: Scene): Scene => t.ops('', [{ op: 'zone', at: 'map', light: true, until: 'adventure', name: 'Lamps' }]);
+const dark = (t: Scene): Scene => t.set((s) => { s.zones = s.zones.filter((z) => z.name !== 'Lamps'); });
 const beside = (t: Scene, who: string): Scene => t.put(who, spirit(t)!.sq);
 const steps = (t: Scene): number => Number(t.s.scen.um6Steps ?? 0);
 
@@ -65,7 +66,7 @@ describe('scn.undermarches-5: the board', () => {
 
 describe('scn.undermarches-5: the Heart and the Fonts', () => {
   it('scn.undermarches-5.picking-up-the-heart-of-shadow (13289): Interact [1 AP], -1 SPI while carried, and none once set down', () => {
-    const t = under({ size: 2 }).put('A1', 'heart').start('A1');
+    const t = lamps(under({ size: 2 })).put('A1', 'heart').start('A1');
     const spi = ability(t.s, t.u('A1'), 'SPI'), ap = t.u('A1').ap;
     t.act(t.way('heart'));
     expect([t.obj('heart').held, t.u('A1').ap, ability(t.s, t.u('A1'), 'SPI')]).toEqual([t.id('A1'), ap - 1, spi - 1]);
@@ -80,7 +81,7 @@ describe('scn.undermarches-5: the Heart and the Fonts', () => {
     expect(t.no(t.way('heart'))).toBeNull();
   });
   it('scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a defeated bearer drops it, and the penalty goes', () => {
-    const t = under({ size: 2 }), spi = ability(t.s, t.u('A1'), 'SPI');
+    const t = lamps(under({ size: 2 })), spi = ability(t.s, t.u('A1'), 'SPI');
     t.use('A1', 'heart').end().fell('A1');
     expect([t.obj('heart').held, ability(t.s, t.u('A1'), 'SPI')]).toEqual([-1, spi]);
   });
@@ -96,12 +97,14 @@ describe('scn.undermarches-5: the Heart and the Fonts', () => {
     expect(t.u('A2').hp).toBe(h2);
   });
   it('scn.undermarches-5.consecrating-fonts (13293): Interact [2 AP] and a SPI Check, and only a success lights it with 3"', () => {
-    const t = under({ mode: 'pvpve', size: 1, variants: ROLES }), f = t.s.objs.find((o) => o.kind === 'font')!;
+    const t = lamps(under({ mode: 'pvpve', size: 1, variants: ROLES })), f = t.s.objs.find((o) => o.kind === 'font')!;
     t.put('B1', f.key).start('B1');
     const ap = t.u('B1').ap;
     t.dice([20, 2]).act(t.way(f.key, 'consecrate'));
+    dark(t);
     expect([t.u('B1').ap, f.x?.lit, t.obj(f.key).x?.lit, darkAt(t.s, f.sq) > 0]).toEqual([ap - 2, undefined, undefined, true]);
-    t.end().set((s) => { s.units[t.id('B1')].ap = 3; s.units[t.id('B1')].acted = false; }).dice([20, 19]).start('B1').act(t.way(f.key, 'consecrate'));
+    lamps(t).end().set((s) => { s.units[t.id('B1')].ap = 3; s.units[t.id('B1')].acted = false; }).dice([20, 19]).start('B1').act(t.way(f.key, 'consecrate'));
+    dark(t);
     expect([t.obj(f.key).x?.lit, t.obj(f.key).x?.light, darkAt(t.s, t.obj(f.key).sq)]).toEqual([1, 3, 0]);
     expect(t.no(t.way(f.key, 'consecrate'))).toBeTruthy();
     // 3", and no farther.
@@ -117,12 +120,12 @@ describe('scn.undermarches-5: the Heart and the Fonts', () => {
 
 describe('scn.undermarches-5: won and lost', () => {
   it('scn.undermarches-5 (13254): solo, the Heart and half the party out is the victory, with 10 x (2 + 4 x APL) Coins', () => {
-    const t = under({ size: 2 });
+    const t = lamps(under({ size: 2 }));
     t.use('A1', 'heart').leave('A1');
     expect(t.end_).toMatchObject({ winner: 0, grade: 'major', coins: [60, 0] });
   });
   it('scn.undermarches-5 (13254): solo with four, one Hero out is not yet half', () => {
-    const t = under({ size: 4 });
+    const t = lamps(under({ size: 4 }));
     t.use('A1', 'heart').leave('A1');
     expect(t.end_).toBeNull();
     t.leave('A2');
@@ -132,7 +135,7 @@ describe('scn.undermarches-5: won and lost', () => {
     expect(under({ size: 2 }).until(9).end_).toMatchObject({ winner: -1, grade: 'catastrophe' });
   });
   it('scn.undermarches-5 (13295, X1): in competitive play anybody may leave by any edge, and when the Heart does, Party A wins', () => {
-    const t = under({ mode: 'pvpve', size: 1, variants: ROLES });
+    const t = lamps(under({ mode: 'pvpve', size: 1, variants: ROLES }));
     const exits = (who: string) => DEF.of(t.s)!.exits!(t.s, t.u(who));
     expect([exits('A1'), exits('B1')]).toEqual([t.s.map.zones.x, t.s.map.zones.x]);
     t.use('B1', 'heart').end();
@@ -142,7 +145,7 @@ describe('scn.undermarches-5: won and lost', () => {
     expect(t.end_).toMatchObject({ winner: 0, grade: 'win', coins: [60, 0] });
   });
   it('scn.undermarches-5 (13300): every Font consecrated wins for Party B, with 8 x (2 + 4 x APL) Coins', () => {
-    const t = under({ mode: 'pvpve', size: 1, variants: ROLES });
+    const t = lamps(under({ mode: 'pvpve', size: 1, variants: ROLES }));
     for (const f of t.s.objs.filter((o) => o.kind === 'font')) {
       expect(t.end_).toBeNull();
       t.set((s) => { const u = s.units[t.id('B1')]; u.ap = 3; u.acted = false; u.hp = u.hpMax; });
@@ -513,7 +516,7 @@ describe('scn.undermarches-6: binding, winning, and losing', () => {
 
 describe('the rival', () => {
   it('scn.undermarches-5 (13239): carry the Heart, then leave with it, while Party B lights the Fonts', () => {
-    const t = under({ mode: 'pvpve', size: 1, variants: ROLES }), goals = (side: 0 | 1) => DEF.of(t.s)!.goals!(t.j, side);
+    const t = lamps(under({ mode: 'pvpve', size: 1, variants: ROLES })), goals = (side: 0 | 1) => DEF.of(t.s)!.goals!(t.j, side);
     expect(goals(0)).toContainEqual(expect.objectContaining({ k: 'carry', obj: t.obj('heart').id }));
     expect(goals(1).filter((g) => g.k === 'use').length).toBeGreaterThanOrEqual(3);
     t.put('A1', 'heart').use('A1', 'heart');

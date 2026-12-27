@@ -22,6 +22,7 @@ import { db, entry, nameOf } from './book.ts';
 import { show, UnitSheet } from './card.tsx';
 import { teach } from './coach.tsx';
 import { newSeed, ready, startGame } from './games.ts';
+import { ownNames } from './kept.ts';
 import { OwnParties, ownAgain } from './heroes.tsx';
 import { Band, Brush, Btn, Check, Choices, cx, Face, Label, longest, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
 import { parseText } from './pages.ts';
@@ -48,7 +49,7 @@ async function prepare(w: Wish): Promise<void> {
   laying = true;
   const from = route.peek();
   try {
-    const p = await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), ...w }));
+    const p = await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), taken: ownNames(), ...w }));
     await breath();
     // Whoever has gone elsewhere in the meantime stays there.
     if (route.peek() !== from) return;
@@ -147,7 +148,7 @@ function Row({ name, value, k, set, children }: { name: string; value: Component
 }
 export function Muster() {
   const ok = useReady(), p = plan.value, [what, set] = useState<Item | null>(null);
-  useEffect(() => { if (ok && !plan.peek()) { try { plan.value = makePlan(db.peek()!, { from: 'play', seed: newSeed(), variants: ['auto-setup'] }); } catch (e) { wrong.value = (e as Error).message; } } }, [ok]);
+  useEffect(() => { if (ok && !plan.peek()) { try { plan.value = makePlan(db.peek()!, { from: 'play', seed: newSeed(), taken: ownNames(), variants: ['auto-setup'] }); } catch (e) { wrong.value = (e as Error).message; } } }, [ok]);
   if (!ok || !p) return <Opening title="Briefing" arms={10} />;
   const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', here = hereOf(p), own = facts(db.value!, p.scenario, p.mode, here), f = core ? [...own.slice(0, 1), ...secondAhead(p.mode, p.variants, nameOf(p.variants.find((v) => v.startsWith('sec:'))?.slice(4))), ...own.slice(1)] as Fact[] : own, wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
   const more = <>

@@ -73,7 +73,7 @@ export default {
     exits: (s) => (s.opts.mode === 'pve' ? s.map.zones.x : null),
     // 13839.
     objects: () => [
-      { at: 'wel', key: 'well', kind: 'marker', name: 'Wellspring', primary: true, x: { pass: true } },
+      { at: 'wel', key: 'well', kind: 'marker', name: 'Wellspring', primary: true },
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // 13857.

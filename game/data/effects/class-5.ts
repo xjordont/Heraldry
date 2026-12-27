@@ -34,7 +34,7 @@ const DECEIT = `self.acting && ${SPELL}`;
 const MISDIRECT = 'atk.weapon && self.acting && !sees(tgt, self)';
 
 /** Damage of a Power that is psychic, for Mind Spear. */
-const PSYCHIC = "atk.of('power') && atk.hasType('psychic')";
+const PSYCHIC = "(atk.of('power') || atk.of('scroll')) && atk.hasType('psychic')";
 
 export default {
   batch: 'class-5',
@@ -128,7 +128,7 @@ export default {
     },
     'tal.psion.force-blast': {
       on: [{
-        at: 'forcedEnd', who: 'enemy', if: "by == self && atk.of('power') && amount >= 1 && (e('how') == 'push' || e('how') == 'pull')",
+        at: 'forcedEnd', who: 'enemy', if: "by == self && (atk.of('power') || atk.of('scroll')) && amount >= 1 && (e('how') == 'push' || e('how') == 'pull')",
         do: [{ op: 'damage', to: 'it', roll: '2', type: 'psychic' }, { op: 'check', who: 'it', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'stunned' }] }],
       }],
     },

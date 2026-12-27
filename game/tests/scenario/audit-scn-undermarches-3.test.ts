@@ -74,7 +74,7 @@ describe('the Under Passage', () => {
     expect(t.evs('damage')[0]).toMatchObject({ type: 'ice' });
   });
   it('scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a penalty of 1 once, for the one who carries it', () => {
-    const t = under({ mode: 'pvpve', size: 2, variants: ROLES }), spi = ['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'));
+    const t = flood(under({ mode: 'pvpve', size: 2, variants: ROLES })), spi = ['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'));
     t.use('B1', 'heart');
     expect(['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'))).toEqual([spi[0] - 1, spi[1]]);
   });

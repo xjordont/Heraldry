@@ -77,8 +77,8 @@ export default {
       // The altar platform: whoever is beside any part of it is adjacent to the altar.
       { at: feature(a.s, 'alt')[0], key: 'altar', kind: 'altar', name: 'Altar', primary: true, acts: [`${RITUAL}#act.quiet`, `${TAKE}#act.take`], x: { pass: true } },
       // 12780, 12781, 12782.
-      { at: 'rel', kind: 'relic', name: "Kest's Reliquary", carry: true, cv: '6 * coin', primary: true, bear: `${FX}.burden`, x: { pass: true } },
-      ...['bf1', 'bf2'].map((at) => ({ at, kind: 'relic', name: 'Saintly Bone Fragment', carry: true, cv: '2 * coin', x: { pass: true } })),
+      { at: 'rel', kind: 'relic', name: "Kest's Reliquary", carry: true, cv: '6 * coin', primary: true, bear: `${FX}.burden` },
+      ...['bf1', 'bf2'].map((at) => ({ at, kind: 'relic', name: 'Saintly Bone Fragment', carry: true, cv: '2 * coin' })),
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     prepare: (a) => { const o = a.s.objs.find((x) => x.key === 'altar')!; o.cells = [...feature(a.s, 'alt')]; touch(a.s); },
@@ -135,7 +135,7 @@ export default {
         { at: feature(a.s, 'door')[0], key: 'door', kind: 'marker', name: 'Iron door', x: { pass: true, guard: 0 } },
         ...at.map((m) => ({ at: a.mark(m), key: m, kind: 'seal', name: `${m === 'bp2' ? 'Binding Point: centre lock' : 'Binding Point: hinge'} (Unsealed)`, primary: true, hp: '12 + 2 * apl', av: 1, broken: true, rule: STATES, acts: [`${SEAL}#act.seal`, `${RESEAL}#act.reseal`, `${BREAK}#act.force`], x: { pass: true, state: 0, inWall: 1 } })),
         // 12858.
-        { at: 'rec', kind: 'objective', name: 'Vault Record', carry: `${RECORD}#act.take`, cv: '8 * coin', primary: true, x: { pass: true } },
+        { at: 'rec', kind: 'objective', name: 'Vault Record', carry: `${RECORD}#act.take`, cv: '8 * coin', primary: true },
         ...['c1', 'c2'].map((m) => ({ at: m, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
       ];
     },

@@ -256,6 +256,8 @@ const bare = (t: Scene, wall: number[] = [], low: number[] = []): Scene => t.set
   s.map = { ...s.map, type, elev, tags: new Uint16Array(n), feat: new Int16Array(n).fill(-1) }; s.patches = [];
   s.terrKey = `sa${wall.length}:${wall[0] ?? ''}:${low.length}:${low[0] ?? ''}`;
   for (const u of s.units) if (u.kind === 'hero') { u.hp = u.hpMax = 60; u.z = elev[u.sq]; }
+  // No objective marker blocks the way (1333).
+  for (const o of s.objs) (o.x ??= {}).pass = true;
 });
 const slide = (t: Scene, who: string, d: number): Scene => t.ops('', [{ op: 'slide', to: '$x', d, dir: 3 } as never], { x: t.id(who) });
 const round = (t: Scene, q: number, r: number): number[] => all(t).filter((c) => distHalf(W(t), c, 1, q, 1) <= 2 * r);

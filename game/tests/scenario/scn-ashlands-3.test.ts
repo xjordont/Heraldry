@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ability } from '../../src/engine/query.ts';
 import { table } from '../kit.ts';
+import { speedOf } from '../../src/engine/move.ts';
 import { everySize, load, scene, type Scene } from './kit.ts';
 
 beforeAll(async () => { await load('scn-ashlands-3'); });
@@ -145,7 +146,7 @@ describe('the Ritual and the Reliquary', () => {
   });
   it("scn.ashlands-5 (12780): the bearer of the Reliquary has 1\" less Speed, and a Bone Fragment costs none", () => {
     const t = comp5();
-    const reach = (): number => { let n = 0; for (let q = 0; q < t.s.map.w * t.s.map.h; q++) if (!t.no('move', [q % t.s.map.w, (q / t.s.map.w) | 0])) n++; return n; };
+    const reach = (): number => speedOf(t.s, t.s.units[t.s.ask!.u], 'walk');
     ready(t, 'A1', 'bf1');
     const before = reach();
     t.act(t.way('bf1'));

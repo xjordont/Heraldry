@@ -111,8 +111,8 @@ export default {
     // 11963: the scenario sets its own lighting.
     prepare: (a) => { a.s.scen.ownLight = 1; },
     objects: (a) => [
-      { at: 'hs', key: 'heart', kind: 'objective', name: 'Heart of Shadow', carry: `${P}.picking-up-the-heart-of-shadow#act.take`, bear: `${FX}.heart`, cv: '10 * coin', primary: true, x: { pass: true } },
-      ...nearestMarks(a, 'f', 'g2').map((at) => ({ at, kind: 'font', name: 'Font of Light', primary: true, acts: [`${P}.consecrating-fonts#act.consecrate`], x: { pass: true } })),
+      { at: 'hs', key: 'heart', kind: 'objective', name: 'Heart of Shadow', carry: `${P}.picking-up-the-heart-of-shadow#act.take`, bear: `${FX}.heart`, cv: '10 * coin', primary: true },
+      ...nearestMarks(a, 'f', 'g2').map((at) => ({ at, kind: 'font', name: 'Font of Light', primary: true, acts: [`${P}.consecrating-fonts#act.consecrate`] })),
       ...chests(),
     ],
     groups: () => [{ name: 'Guardian Shade', awake: true, guard: 'hs', units: [{ m: SHADE, at: 'sh', key: 'shade' }] }],
@@ -275,7 +275,7 @@ export default {
     [`${P}.consecrating-fonts`]: {
       name: 'Font of Light',
       acts: [{ id: 'consecrate', name: 'Consecrate the Font', cost: { ap: 2 }, interact: true, harmful: false, if: `self.hero && self.contests && !o('lit') && fn('um3Warden')`, needs: [["fn('um3Warden')", "Only the Light's Wardens do this."], ["!o('lit')", 'This Font is lit already.']], do: [
-        { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'object', how: 'set', light: 3, x: { lit: 1 } }] },
+        { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'object', how: 'set', light: 3, pass: true, x: { lit: 1 } }] },
       ] }],
     },
     [`${SHADE}.shadow-claw`]: { on: [{ at: 'attackHit', if: `atk.ent == '${SHADE}.shadow-claw' && e('crit')`, do: [{ op: 'check', who: 'tgt', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }] }] },

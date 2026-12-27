@@ -14,7 +14,7 @@ import { attackOdds, declared } from '../engine/odds.ts';
 import { pathTo, reach, type Reach } from '../engine/path.ts';
 import { mockPower } from '../engine/preview.ts';
 import { flag } from '../engine/query.ts';
-import { G2, occ } from '../engine/space.ts';
+import { G2, darkAt, occ, zoneCells } from '../engine/space.ts';
 import { abilityMod, canReact, condBlocked, freeAp, gear, speed } from '../engine/unit.ts';
 import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
@@ -391,8 +391,8 @@ export class Turn {
         case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
         case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
         case 'hide': if (l.moody && !this.watched()) break;
-          // The storm reveals whoever is outside Cover at the end of the activation (11989).
-          if (k - ap <= 0 && s.global.some((x) => x.r.includes('howling-sandstorm')) && !l.g.hide[u.sq]) break; add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+          // Whoever is harmed at the end of the activation is seen again (11989). Then to Hide is only worth a blow from hiding in the same activation.
+          if (this.bared()) { const blow = this.lurk(k - ap, d0) - then(ap); if (k - ap <= 0 || blow < 1) break; add(then(ap) + blow, 'hide', () => ({ k: 'hide' })); break; } add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
         case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
         case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
         case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }
@@ -427,6 +427,14 @@ export class Turn {
     for (let i = 0; i <= ap; i++) n = Math.max(n, by[i] + this.keep(d, ap - i));
     return this.pos[0] + n;
   }
+  /** Is it certain that the end of this activation harms us here, and so ends Hidden? A storm outside Cover, freezing fog, Shadow's Pull, and Bleeding. */
+  private bared(): boolean {
+    const { s, u, l } = this, any = (x: string): boolean => s.global.some((y) => y.r.includes(x));
+    if (!l.g.hide[u.sq] && (any('howling-sandstorm') || any('whiteout-blizzard'))) return true;
+    if (any('shadows-pull') && u.kind === 'hero' && darkAt(s, u.sq) > 0) return true;
+    if (u.cond.some((c) => c.c === 'bleeding' || c.c === 'burning')) return true;
+    return s.zones.some((z) => z.name === 'Freezing Fog' && zoneCells(s, z).includes(u.sq));
+  }
   /** Is anybody about from whom one could hide? Those who sleep, or lie on the ground, look for nobody. */
   private watched(): boolean { return this.l.foes.some((f) => f.kind !== 'monster' || !!this.s.groups[f.group - 1]?.awake); }
   /** The first Move of the way to a place. */
@@ -443,7 +451,7 @@ export class Turn {
   }
 
   /** An attack from here, by the exact odds and with the best of its options. */
-  private strike(x: { a: Arm; i: number; t: Unit; see: number; v: number }, b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+  private strike(x: { a: Arm; i: number; t: Unit; see: number; v: number }, b: ActionButton, add: (v: number, why: string, make: Step['make'], point?: Step['point']) => void): void {
     const { s, u, l } = this, { a, t } = x, base = { w: a.w, ...(a.w2 !== undefined ? { w2: a.w2 } : {}), ...(a.nat ? { nat: a.nat } : {}), how: a.how, t: [t.id] };
     const worth = (o: object, opts?: string[]): number => { const odds = attackOdds(s, u, { ...base, ...o, ...(opts?.length ? { opts } : {}) }, t); return l.blow(t, odds.dist as unknown as Pmf); };
     let top = worth({}), pick: { two?: boolean; opts?: string[] } = {};
@@ -452,7 +460,7 @@ export class Turn {
       try { const v = o.id === 'two' ? worth({ two: true }) : worth({}, [o.id]) + (/^(type|coat):/.test(o.id) ? 0 : 0.4); if (v > top + 0.05) { top = v; pick = o.id === 'two' ? { two: true } : { opts: [o.id] }; } } catch { /* An option that needs more to be known first. */ }
     }
     const dodge = t.kind !== 'monster' && freeAp(t) > 0 && canReact(s, t) ? 0.88 : 1, first = this.gain(x.i, t, x.see === 2)[1];
-    add(x.v + top * dodge - first, `${a.id} at ${t.name}`, () => ({ k: 'attack', ...base, ...pick }));
+    add(x.v + top * dodge - first, `${a.id} at ${t.name}`, () => ({ k: 'attack', ...base, ...pick }), () => ({ k: 'strike', u: t.id }));
   }
   /** One roll against everybody within reach. */
   private sweep(bs: ActionButton[], add: (v: number, why: string, make: Step['make']) => void): void {
@@ -481,16 +489,18 @@ export class Turn {
       if (x.no || t.side === l.side || (trip && (has(t, 'prone') || condBlocked(s, t, 'prone', u.id, null, 'act.trip')))) continue;
       const d = legal.declare(s, u.id, b.id, [{ u: [t.id] }]), p = legalOdds(s, u, d);
       if (p <= 0) continue;
-      let v: number;
+      let v: number, bad = 0;
       if (trip) {
         let mine = 0; for (const a of this.arms) if (a.how === 'melee' && !a.power && this.aims(a, u.sq, t)) mine = Math.max(mine, l.blow(t, l.hit(a, t, 0)) - l.blow(t, l.hit(a, t, -1)));
         v = p * (burden(l, t, 'prone') + mine * Math.min(2, k - 1));
       } else {
         const x1 = u.sq % l.w, y1 = (u.sq / l.w) | 0, x2 = t.sq % l.w, y2 = (t.sq / l.w) | 0, dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1), X = x2 + dx, Y = y2 + dy, q = X < 0 || Y < 0 || X >= l.w || Y >= l.g.h ? -1 : Y * l.w + X;
-        const bad = q < 0 ? 0 : l.g.tags[q] & 4 ? 6 : l.g.tags[q] & 64 || l.g.elev[q] < l.g.elev[t.sq] - 1 ? 5 : 0;
+        bad = q < 0 ? 0 : l.g.tags[q] & 4 ? 6 : l.g.tags[q] & 64 || l.g.elev[q] < l.g.elev[t.sq] - 1 ? 5 : 0;
         // It frees us from somebody who hits harder than we do up close.
         v = p * (0.5 + bad + (this.arms.some((a) => a.how !== 'melee') ? l.dpr(t) * 0.12 : 0));
       }
+      // A small chance to move somebody by one square is not worth the AP, unless something bad waits for them there.
+      if (!trip && p < 0.25 && bad === 0) continue;
       add(then + v, `${b.id} ${t.name}`, () => d);
     }
   }

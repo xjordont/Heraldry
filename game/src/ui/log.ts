@@ -266,7 +266,7 @@ export class Log {
       case 'phase': this.#ending = this.#begins = e.k === 'end'; this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
       case 'initiative': {
         const parties = (x: number): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'The party');
-        if (e.mode === 'pve') this.#say(e, `**Initiative:** 1d20 = ${e.r}, ${sign(e.n)}, total ${e.total} against ${e.need}. ${e.first === 'monster' ? 'The Monsters act first.' : 'Your party acts first.'}`, { fresh: true, sum: { label: 'Initiative', dice: [{ d: 20, r: e.r, kept: true }], parts: [{ text: sign(e.n) }], total: `${e.total}` } });
+        if (e.mode === 'pve') this.#say(e, `**Initiative:** ${e.first === 'monster' ? 'The Monsters act first' : 'Your party acts first'}. 1d20 = ${e.r}, ${sign(e.n)}, total ${e.total} against ${e.need}.`, { fresh: true, sum: { label: 'Initiative', dice: [{ d: 20, r: e.r, kept: true }], parts: [{ text: sign(e.n) }], total: `${e.total}` } });
         else {
           const rolls = e.rolls as { side?: number; u: Uid; r: number; n: number; parts?: { n: number; why: string; ent?: string }[]; total: number }[], of = (r: (typeof rolls)[number]): string => parties(r.side ?? s.units[r.u]?.side ?? 0);
           // Each party has a sum of its own.

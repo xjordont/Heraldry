@@ -111,7 +111,7 @@ export default {
     exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 14418, 14408: three Geodes, scaled by 10.6.9. The Razor Reeds marker of Group 1 stands near one of them.
     objects: (a) => [
-      ...a.scaledMarks('ge').map((at) => ({ at, kind: 'objective', name: 'Glimmering Geode', carry: true, cv: '3 * coin', primary: true, x: { pass: true, geode: 1 } })),
+      ...a.scaledMarks('ge').map((at) => ({ at, kind: 'objective', name: 'Glimmering Geode', carry: true, cv: '3 * coin', primary: true, x: { geode: 1 } })),
       { at: 'g1', key: 'reeds1', kind: 'marker', name: 'Razor Reeds marker 1', x: { pass: true } },
     ],
     groups: () => [{ name: 'Mire Titan', awake: true, units: [{ m: TITAN, at: 'tit', key: 'titan', primary: true }] }],

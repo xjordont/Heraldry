@@ -513,7 +513,9 @@ const answers = (h: Hook, u: Uid, hold: Unit, round: boolean, last = false): boo
  * Auras of a Knocked Out Hero go on, unasked and at no cost, and so do the modifiers of worn items (R-285). Their Special Abilities and item effects trigger nothing.
  */
 const FELL: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'battleEnd', 'treasure']);
-const silent = (h: Hook, hold: Unit, en: Entry): boolean => hold.kind === 'hero' && hold.hp <= 0 && !FELL.has(h) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
+/** Those that speak of one combatant's fall: the holder's own, never an ally's. */
+const SELF: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died']);
+const silent = (h: Hook, u: Uid, hold: Unit, en: Entry): boolean => hold.kind === 'hero' && hold.hp <= 0 && !(FELL.has(h) && (u === hold.id || !SELF.has(h))) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
 const goesOn = (u: Uid, hold: Unit, { t, aura }: HookRef): boolean => hold.kind === 'hero' && hold.hp <= 0 && hold.at === 'in' && hold.id !== u && !t.may && !t.spec.cost && !!aura;
 /** May the holder choose to use an ability now? Not while Stunned, Sleeping, or swallowed (1972, 1986, 7766), and Knocked Out only what speaks of that very moment (1938). */
 const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !helpless(s, hold));
@@ -615,7 +617,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // Nor does anything else of its own resolve during its own activation (R-101). Auras and what is triggered at other times go on.
     if (hold && !ref.aura && h !== 'actStart' && hold.acting && hold.kind === 'monster' && hold.hp > 0 && /^(mon|sa)\./.test(en.r.ent) && !en.inst?.until && mute(s, hold, SCAN.of(t.prog).harmful)) continue;
     // 1938: what a Knocked Out Hero wears and has learned triggers nothing, but for what speaks of that very moment (R-285).
-    if (hold && !ref.aura && silent(h, hold, en)) continue;
+    if (hold && !ref.aura && silent(h, c.u, hold, en)) continue;
     if (hold) {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
