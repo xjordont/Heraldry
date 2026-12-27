@@ -3844,6 +3844,22 @@
    "find": "| 16 | Gorgon-Faced Wall Shield | 76 |\n| 17 | Bulwark of the Ancients | 80 |\n| 18–19 | The Aegis | 124 |\n| 20 | Wall of the World | 128 |",
    "replace": "| 16–17 | Gorgon-Faced Wall Shield | 76 |\n| 18–20 | Bulwark of the Ancients | 80 |",
    "expected_count": 1
+  },
+  {
+   "id": "REACH-01",
+   "status": "approved",
+   "where": "9.5 C, step 3, Visible Target (Q10 follow-up)",
+   "find": "then attack that target as described in step 2, even though they are not **Engaged**.",
+   "replace": "then attack that target as described in step 2, even though they are not **Engaged**. The same applies when a standing **Primary Target** is already within that melee distance and no legal route lets the **Monster** become **Engaged** with them this activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "RAMPAGE-01",
+   "status": "approved",
+   "where": "Rampage (X2 follow-up)",
+   "find": "toward the nearest enemy, avoiding hazards.",
+   "replace": "toward the nearest enemy above **0 HP**, avoiding hazards.",
+   "expected_count": 1
   }
  ],
  "status": "approved"

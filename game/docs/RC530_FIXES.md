@@ -4,7 +4,7 @@ Written 26 December 2026 for the game build in game/, to start once tonight's re
 
 ## 1. Take in RC530
 
-RC530 applies 428 exact patches to RC529 (`editorial/history/RC530.json`; the reasons are in `editorial/proposals/rc530-rules-clarifications.md`). After the game release, follow game/README.md, "When the manuscript changes": npm run extract, npm run pack-data, npm run coverage, then correct each entry whose text changed, with its test and a second auditor's signature. Update docs/RULINGS.md, READINGS.md, and OWNER_QUESTIONS.md so that each settled entry cites the RC530 wording, and close owner questions 1 to 30.
+RC530 applies 430 exact patches to RC529 (`editorial/history/RC530.json`; the reasons are in `editorial/proposals/rc530-rules-clarifications.md`). After the game release, follow game/README.md, "When the manuscript changes": npm run extract, npm run pack-data, npm run coverage, then correct each entry whose text changed, with its test and a second auditor's signature. Update docs/RULINGS.md, READINGS.md, and OWNER_QUESTIONS.md so that each settled entry cites the RC530 wording, and close owner questions 1 to 30.
 
 ## 2. Rulings the book already answers, but the game reads otherwise
 
@@ -52,3 +52,9 @@ These need no rulebook change. The game should follow the text.
 - **D-1133 Sorcery previews (5309):** the Casting Check also decides a Critical Cast and Sorcerous Backlash, so the preview should show both.
 - **D-690 Dominate (8977):** RC530 skips Knocked Out Heroes; the game's revised reading picks them.
 - **Owner question 29, Cursed and full cures:** both the Potion of Vitality and the Scroll of Heal restore HP before ending conditions, so a Cursed target regains no HP from either.
+
+### Follow-ups added 27 December
+
+- **Q10 Reach Monsters (9.5 C, step 3):** RC530 now lets a Reach Monster attack a standing Primary Target that is already within its melee distance when no legal route makes it Engaged this activation. The frozen game does not attack there.
+- **Rampage (Gnoll):** RC530 Shifts toward the nearest enemy above 0 HP. The frozen game finds the downed Hero nearest and does not Shift.
+- **Scrolls and Range (R-198):** a scroll applies the rules about its Power's effect, so a scroll that teleports another combatant keeps the destination within the scroll's printed Range and the user's LOS. The frozen game applies the limit to Powers only.

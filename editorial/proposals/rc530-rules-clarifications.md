@@ -1,10 +1,10 @@
 # RC530 rules clarifications: the decision record
 
-**Status:** applied as **RC530** (428 exact patches in `editorial/history/RC530.json`, from the batch `rc530-rules-clarifications.json` beside this file). Owner approval: Claude project thread, 2026-12-26 ("Answer all outstanding rules questions in the draft wording doc...", then "Ok fix all that", "Both", and "Keep working on this").
+**Status:** applied as **RC530** (430 exact patches in `editorial/history/RC530.json`, from the batch `rc530-rules-clarifications.json` beside this file). Owner approval: Claude project thread, 2026-12-26 ("Answer all outstanding rules questions in the draft wording doc...", then "Ok fix all that", "Both", and "Keep working on this").
 
 This is the owner-approved record of each decision, exported from the Claude Doc "Heraldry RC529: draft wording for the open rulings" at revision 19. It explains why each RC530 change was made. Line numbers cite RC529. Later sections override earlier ones where they revisit an item. Sections 8, the built-otherwise readings in 10, and the built-otherwise entries in 11 and 12 need no rulebook change; they are game fixes, listed in `game/docs/RC530_FIXES.md`.
 
-Items left out of RC530: none. Two review choices differ from the wording below: the Tier 5 Enhanced Shield Table keeps its Tier 4 special shields (only the two Legendary Artifacts were removed), and the Town Phase news line in D-4 reads "When the Town Phase ends, both parties reveal any changes to their open information."
+Items left out of RC530: none. Two follow-ups were added on 2026-12-27 after the game showed their effect in play: Q10 lets a Reach Monster attack a standing target already in reach when it cannot become Engaged this activation (9.5 C step 3), and Rampage Shifts toward the nearest enemy above 0 HP, since under X2 the Hero just brought down would otherwise always be nearest. Two review choices differ from the wording below: the Tier 5 Enhanced Shield Table keeps its Tier 4 special shields (only the two Legendary Artifacts were removed), and the Town Phase news line in D-4 reads "When the Town Phase ends, both parties reveal any changes to their open information."
 
 Dec 26, 2026
 
