@@ -41,7 +41,7 @@
   "D-820, D-1137 11706": "Place the terrain the scenario and each Secondary Objective require. A triggered plate still cannot be neutralized.",
   "D-846 11893": "Its bearer may eat it once during this adventure as [1 AP]. Uneaten Pollen pays at the end of the adventure.",
   "D-851 11981": "This applies on Slippery Terrain of ice, snow, or frost, and resolves after any Slippery Terrain Slide.",
-  "D-913 12869": "The Speeds are 7\" (Fly 7\") and 6\" (Fly 6\").",
+  "D-913 12869": "The Vault Presence flies at 7\". A Speed that is written with Fly alone counts as both the Speed and the Fly Speed.",
   "R-244 14228": "This speaks of any Party B combatant, not of a Hero alone.",
   "R-55 14829": "End the adventure as a Withdrawal if every allied Hero has extracted or is Defeated, at least one Hero has extracted, and the allied side has not met both its primary objective and its extraction requirement.",
   "R-44 14833": "It also ends so when every allied Hero is Defeated.",
@@ -97,5 +97,8 @@
   "D-1111 17685": "Each side begins with 1 Torch, carried lit by one allied combatant of its choice.",
   "D-949 13396": "That Hero may place the Spectre during Party Deployment of any one future adventure, in their deployment zone.",
   "D-770 11309": "The ritual is complete the moment it reaches 3 net successes, and it has until the end of Round 6 or the end of the adventure to do so.",
-  "D-839 11837": "Roll 1d6 when each potion is drunk, not when it is found."
+  "D-839 11837": "Roll 1d6 when each potion is drunk, not when it is found.",
+  "R-53 14794": "Wake one Resting Monster Group chosen by Random Determination. If none remain, the bonus goes to the Awake Monster Group nearest to an allied Hero that does not have it yet. For Collapse, compare only collapse markers that have at least 1 legal adjacent placement. If none has, that advance has no effect.",
+  "D-617 7334": "Combatants seen this way do not stay visible to you if they regain Hidden or Invisible this round.",
+  "D-1094 15871": "In a Triumph Objective's Victory line, only the extraction has to come last. The other requirements may be completed in any order."
 }

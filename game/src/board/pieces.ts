@@ -244,7 +244,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     const nth = pictured && !named ? /\d+$/.exec(l.label)?.[0] : undefined; if (nth && p >= SIGNS * d) plate(g, nth, -r * 0.78, l.worst && !l.ko && !roomy ? r * 0.3 : -r * 0.62, Math.max(7.5 * d, Math.min(p * 0.34, 9 * d)), d);
     if (named) { if (l.form === 'monster') plate(g, l.label, 0, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, 0, -p / 2 + (roomy ? 3.2 : 1.6) * d, (roomy ? 8.5 : 7.5) * d, d, l.form === 'yours'); }
     if (l.acted && !l.ko && l.form !== 'monster' && (!pictured || p >= SIGNS * d)) tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
-    if (l.resting && (!pictured || p >= SIGNS * d)) sign(g, 'z', r * 0.8, named ? r * 0.2 : -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
+    if (l.resting && (!pictured || p >= SIGNS * d)) sign(g, 'z', r * 0.8, named ? r * 0.62 : -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
     if (l.worst && !l.ko && (!roomy || (l.second && !two)) && (!pictured || p >= SIGNS * d)) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) { const s = Math.max(10 * d, p * 0.4); goods(g, l.carry, l.next ? inside(p, s, d) : -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, s, d); }

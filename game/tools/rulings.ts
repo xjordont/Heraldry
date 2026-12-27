@@ -47,7 +47,8 @@ export function read(md: string): Ruling[] {
     } else if (now && sec <= 6 && !/^(Why|Note|Result|This replaces|And |Then |Consolation|If you)/.test(row)) (now as { text: string[] }).text.push(row);
   }
   close();
-  return list.sort((a, b) => a.n - b.n);
+  // Two rows of the document say the same in nearly the same words: one note is enough.
+  return list.sort((a, b) => a.n - b.n).filter((x, i, l) => !i || l[i - 1].id !== x.id || l[i - 1].n !== x.n || l[i - 1].text.slice(0, 40) !== x.text.slice(0, 40));
 }
 if (import.meta.main ?? process.argv[1]?.endsWith('rulings.ts')) {
   const l = read(readFileSync(join(root, 'docs/owner/open-rulings.md'), 'utf8'));

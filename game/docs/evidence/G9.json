@@ -1,7 +1,7 @@
 {
   "gate": "G9",
   "when": "2026-12-27",
-  "source": "source 6b95ce0af85d2852",
+  "source": "several sources: 6b95ce0af85d2852, and the present one",
   "results": {
     "browsers": {
       "pass": true,
@@ -27,6 +27,11 @@
       "pass": true,
       "detail": "tools/replay.ts: 144 games in 38 scenarios, 15,494 decisions; Chromium, Firefox, and WebKit end each in the same state as Node, to the bit.",
       "at": "6b95ce0af85d2852"
+    },
+    "mutations": {
+      "pass": true,
+      "detail": "tools/mutations.ts: ten rules broken on purpose, one at a time, and the tests noticed all ten.",
+      "at": "710a6d7d6dd3c63d"
     }
   }
 }
