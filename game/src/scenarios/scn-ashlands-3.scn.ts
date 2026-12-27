@@ -72,7 +72,7 @@ export default {
     // 12806.
     deploy: { zones: ['A', 'B'], word: 'long edge' },
     // 12772 and 12814: any edge. In competitive play only what is carried out ends here (12780, 12781, 12821).
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].kind === 'relic') ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: (a) => [
       // The altar platform: whoever is beside any part of it is adjacent to the altar.
       { at: feature(a.s, 'alt')[0], key: 'altar', kind: 'altar', name: 'Altar', primary: true, acts: [`${RITUAL}#act.quiet`, `${TAKE}#act.take`], x: { pass: true } },
@@ -127,13 +127,13 @@ export default {
     roles: { how: 'd2', names: ['Sealers', 'Openers'], pve: 'Openers' },
     deploy: { zones: ['A', 'B'], word: 'long edge' },
     // 12846 and 12913: in competitive play only the Openers, with the Vault Record.
-    exits: (s, u) => (s.opts.mode === 'pve' || (u.side === sideOf(s, 'Openers') && u.carry.some((i) => s.objs[i].key === 'rec')) ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: (a): ObjDef[] => {
       // 12854 to 12856: the centre lock first, then one hinge at random, then both.
       const n = a.scaled(3), at = n === 1 ? ['bp2'] : n === 2 ? ['bp2', a.rd(['bp1', 'bp3'], 'Which hinge', (m) => (m === 'bp1' ? 'First hinge' : 'Second hinge'))] : ['bp1', 'bp2', 'bp3'];
       return [
         { at: feature(a.s, 'door')[0], key: 'door', kind: 'marker', name: 'Iron door', x: { pass: true, guard: 0 } },
-        ...at.map((m) => ({ at: atDoor(a.s, m), key: m, kind: 'seal', name: `${m === 'bp2' ? 'Binding Point: centre lock' : 'Binding Point: hinge'} (Unsealed)`, primary: true, hp: '12 + 2 * apl', av: 1, broken: true, rule: STATES, acts: [`${SEAL}#act.seal`, `${RESEAL}#act.reseal`, `${BREAK}#act.force`], x: { pass: true, state: 0 } })),
+        ...at.map((m) => ({ at: a.mark(m), key: m, kind: 'seal', name: `${m === 'bp2' ? 'Binding Point: centre lock' : 'Binding Point: hinge'} (Unsealed)`, primary: true, hp: '12 + 2 * apl', av: 1, broken: true, rule: STATES, acts: [`${SEAL}#act.seal`, `${RESEAL}#act.reseal`, `${BREAK}#act.force`], x: { pass: true, state: 0, inWall: 1 } })),
         // 12858.
         { at: 'rec', kind: 'objective', name: 'Vault Record', carry: `${RECORD}#act.take`, cv: '8 * coin', primary: true, x: { pass: true } },
         ...['c1', 'c2'].map((m) => ({ at: m, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),

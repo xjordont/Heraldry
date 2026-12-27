@@ -459,6 +459,9 @@ describe('6.6, 6.10, and 6.11: the tables that creation rolls on', () => {
     b = finish(db, d);
     expect(b.hero.items.filter((i) => i.e === 'wpn.handaxe').map((i) => [itemName(db, i), i.q]).sort()).toEqual(expect.arrayContaining([['Masterwork Handaxe', 1]]));
     expect(b.hero.items.filter((i) => i.e === 'wpn.handaxe').reduce((n, i) => n + i.q, 0)).toBe(3);
+    // Owner, D-200: a quality on a set of Throwing Knives applies to every knife in it.
+    const set = finish(db, fill(choose(db, choose(db, anc([10, 7]), 'bg', 'bg.pauper'), 'cls', 'cls.psion'), { pkg: 'pkg.psion.c', 'anc.item': '2:wpn.throwing-knives' })).hero.items.filter((i) => i.e === 'wpn.throwing-knives');
+    expect(set.map((i) => [i.q, i.qual])).toEqual([[3, ['qual.w.masterwork']]]);
     // 2157: nothing is eligible, so 4c. A Dwarf Artisan with Wizard B has one weapon, which their own craft made Masterwork (2490): 1 + 1 + 4.
     d = fill(choose(db, choose(db, anc([10, 7]), 'bg', 'bg.artisan'), 'cls', 'cls.wizard'), { pkg: 'pkg.wizard.b' });
     expect(opts(d)).toBe(undefined);

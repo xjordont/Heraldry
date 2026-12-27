@@ -118,7 +118,7 @@ export default {
     'gen.inspiration': {
       acts: [{
         id: 'inspire', name: 'Inspiration', cost: { ap: 2 }, harmful: false, target: [{ t: 'unit', who: 'ally', range: 6 }],
-        do: [{ op: 'shift', who: 't0', d: 2, may: true }, { op: 'attack', who: 't0', at: 'choose', how: 'melee', with: 'atk.weapon', free: true, chain: false, may: true }],
+        do: [{ op: 'shift', who: 't0', d: 2, may: true }, { op: 'attack', who: 't0', at: 'choose', how: 'melee', with: 'atk.weapon', chain: false, may: true }],
       }],
     },
     'gen.beast-keeper': { aura: [{ name: 'Beast Keeper', r: 6, who: 'ally', mods: [{ q: 'av', v: 1, if: "fn('generalMine', self, own)" }] }] },

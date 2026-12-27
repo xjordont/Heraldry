@@ -5,7 +5,7 @@ import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, makeSrc, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { aboutObj, risksOf, whatOf } from './facts.ts';
 import { copyData } from './clone.ts';
-import { cellsOf, inPit, nearestPlaces, sunk, terrKeyOf } from './geom.ts';
+import { cellsOf, inPit, near2, nearestPlaces, sunk, terrKeyOf } from './geom.ts';
 import { inGroup } from './object.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
 import { D, itemKey, type PowerProfile } from './data.ts';
@@ -14,7 +14,7 @@ import { ability, amount, asks, best, burden, flag, hasCond, mods, named, paid, 
 import { rollNumber, terms } from './roll.ts';
 import { adj, area, dist, G2, moved, occFor, on, squaresBeside, zoneCells } from './space.ts';
 import { bodyOf, isPlace, placeAt, sqOf } from './place.ts';
-import { AUTO, keepsTgt, lookCtx, maxOf, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
+import { AUTO, keepsTgt, lookCtx, maxOf, rangeOfSpec, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
 import { addCond, FORCE, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, sideOrder, stays, steered, unhold, until, weaponsOf } from './unit.ts';
 import { attackNo, fits, pairsOf, sweepAll } from './attack.ts';
 import { wound } from './hp.ts';
@@ -236,7 +236,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const src = r.g.srcOpt(r.c.src);
     if (!src) return;
     for (const u of targets(r, o.to, o.if)) {
-      let type = o.type, roll: string = String(o.roll);
+      let type = o.type === 'exploded' ? ((src.v?.burst ?? undefined) as DmgType | undefined) : o.type, roll: string = String(o.roll);
       // Its size and its type are those of the first base damage die that the roll lists (3078, 7965).
       if (o.roll === 'baseDie') { const d = src.v?.die as { d: number; type: DmgType } | undefined; if (!d) continue; roll = `1d${d.d}`; type ??= d.type; }
       const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', low ? { low } : {});
@@ -346,10 +346,12 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       const d = num(o.d, ex(r, u.id)) + (bonusOnce(r, 'critMove') ? 2 : 0), of = o.of ? aim(r, o.of, u.id) : undefined;
       let to = -1;
       if (o.to) { to = squareOf(r, o.to); if (to < 0) return r.st + 2; r.f.v.$ = [String(to)]; return r.st + 1; }
-      const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: num(o.near[1], ex(r, u.id)) * 2 } : undefined;
-      const by = chooser(r);
+      const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: near2(num(o.near[1], ex(r, u.id))) } : undefined;
+      const by = chooser(r), far = by && by.id !== u.id && on(by) && entOf(r).startsWith('pow.') ? D.power(entOf(r)).range : undefined;
+      // R-198: the place must also be within the Range of the Power that teleports somebody else.
+      const reach = far === undefined ? null : rangeOfSpec(s, by!, { t: 'unit', range: far }, r.c), hold = near ?? (typeof reach === 'number' ? { u: by!, d: reach } : undefined);
       // Only a player sends a flyer into empty air (1355): whoever has no controller takes a place that holds them.
-      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
+      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near: hold, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
       if (o.near && !near) qs = qs.filter(beside(r, u, o.near));
       if (o.where) { const f = compile(o.where), e = ex(r, u.id); qs = qs.filter((q) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } })); }
       if (!qs.length) { r.f.v.$ = ['no']; return r.st + 1; }
@@ -501,7 +503,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     if (!u) return;
     const b = o.at === undefined ? u : aim(r, o.at, u.id), f = o.where ? compile(o.where) : null, e = ex(r, u.id);
     const at = b ? nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) && inPit(G2(s), b.sq, b.sz), ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
-    if (at.length) { const q = at[at.length > 1 ? r.g.rd(at.length, `${u.name}: nearest legal space`, at.map((x) => sqName(s.map.w, x))) : 0]; if (q !== u.sq) r.g.push('place', { u: u.id, sq: q, by: dealer(r.c), k: 'place' }); }
+    if (at.length) r.g.push('settle', { u: u.id, l: at, then: { k: 'place', by: dealer(r.c) } });
     return r.st + 1;
   },
   if(r, o) { if (r.st) return; sub(r, `${r.path}.${test(o.if, ex(r)) ? 'then' : 'else'}`); return 1; },
@@ -770,7 +772,7 @@ function walkOp(r: Run, o: Extract<Op, { op: 'shift' | 'move' }>): number | void
 }
 /** Places next to somebody, or by the squares of a zone that its user is not beside ('there'). */
 function beside(r: Run, u: Unit, [who, d]: [string, string | number]): (q: Sq) => boolean {
-  const s = r.g.s, there = who === 'there' ? ((r.c.names?.there as Sq[] | undefined) ?? []) : null, x = there ? undefined : aim(r, who, u.id), n = d === 'adj' ? 0 : num(d, ex(r, u.id)) * 2;
+  const s = r.g.s, there = who === 'there' ? ((r.c.names?.there as Sq[] | undefined) ?? []) : null, x = there ? undefined : aim(r, who, u.id), n = d === 'adj' ? 0 : near2(num(d, ex(r, u.id)));
   // Adjacent is beside it, and not in it.
   const own = there ?? (x ? cellsOf(s.map.w, x.sq, x.sz) : []), clear = (q: Sq): boolean => !cellsOf(s.map.w, q, u.sz).some((c) => own.includes(c));
   return (q) => { const b = bodyOf(s, placeAt(q, u.sz)); return there ? (n ? there.some((c) => dist(s, b, bodyOf(s, placeAt(c))) <= n) : clear(q) && squaresBeside(s, b, there).length > 0) : !!x && clear(q) && adj(s, b, x); };

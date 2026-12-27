@@ -104,7 +104,7 @@ export default {
       { q: 'noWeather', type: 'aim' },
       { q: 'seeHidden' },
       { q: 'seeInvisible' },
-      { q: 'dmgAdv', if: `atk.attack && (tgt.hiddenOrInvisible || has(tgt, '${SEEN}', self))` },
+      { q: 'dmgAdv', if: `atk.attack && (tgt.hiddenOrInvisible || has(tgt, '${SEEN}', self) || fn('potionCover', self, tgt, 1))` },
     ], [{ op: 'grant', to: 'enemies(self, 99, it.hidden)', rule: SEEN, until: 'roundEnd' }]),
     'pot.t5.potion-of-ultimate-resilience': self('Potion of Ultimate Resilience', [
       { q: 'resist', v: 'all' },

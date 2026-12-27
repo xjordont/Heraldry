@@ -77,6 +77,10 @@ export function distHalf(w: number, a: Sq, asz: SizeCode, b: Sq, bsz: SizeCode):
   const dx = gap(a % w, SIDE[asz], b % w, SIDE[bsz]); const dy = gap((a / w) | 0, SIDE[asz], (b / w) | 0, SIDE[bsz]);
   return dx > dy ? 2 * dx + dy : 2 * dy + dx;
 }
+/** "Within r inches" in half inches: a rule that says "within 1\"" includes every adjacent square, a diagonal one too (2.6, owner's section 9). */
+export const near2 = (r: number): Half => (r === 1 ? 3 : r * 2);
+/** The same the other way round, for what compares inches: a diagonal neighbour is at 1. */
+export const inches = (h: Half): number => (h === 3 ? 1 : h / 2);
 /** Square bands between two footprints on the map (1477): 0 overlaps, 1 touches, 2 is within Reach. */
 export function bandsFlat(w: number, a: Sq, asz: SizeCode, b: Sq, bsz: SizeCode): number {
   const dx = gap(a % w, SIDE[asz], b % w, SIDE[bsz]); const dy = gap((a / w) | 0, SIDE[asz], (b / w) | 0, SIDE[bsz]);
@@ -726,16 +730,13 @@ export interface Placement {
   through?: boolean;
 }
 /**
- * Does an Aura of `r` inches around a footprint cover the square `c`? One of its squares must be near enough, and one must have an unblocked line, which
- * need not be the same (735, 739). Everything that lays an Aura or asks who is inside goes by this.
+ * Does an Aura of `r` inches around a footprint cover the square `c`? One of its squares must be near enough and have an unblocked line itself (735, 739). Everything that lays an Aura or asks who is inside goes by this.
  */
 export function auraCovers(g: Grid, sq: Sq, sz: SizeCode, z: number, c: Sq, r: number, through = false): boolean {
-  const X = g.lines.x; const Y = g.lines.y; let near = false; let open = through;
+  const X = g.lines.x; const Y = g.lines.y;
   for (const o of footprint(g.w, sz)) {
     const q = sq + o; const dx = X[c] - X[q]; const dy = Y[c] - Y[q];
-    if (dx * dx + dy * dy <= r * r) near = true;
-    if (!open && (q === c || areaReaches(g, q, c, z))) open = true;
-    if (near && open) return true;
+    if (dx * dx + dy * dy <= r * r && (through || q === c || areaReaches(g, q, c, z))) return true;
   }
   return false;
 }

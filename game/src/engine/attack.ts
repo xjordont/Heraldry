@@ -2,7 +2,7 @@
 import { AIMS, C, ROLLS, SOAKS } from './content.ts';
 import { PHYSICAL } from './types.ts';
 import { defOps, take, type G } from './core.ts';
-import type { Term } from './data.ts';
+import { D, type Term } from './data.ts';
 import { aim, choosing, closeSrc, ctx, ectx, isSpared, listens, lucky, luckAdv, makeSrc, openSrc, payable, settle, SWAP, waiting, type CheckArgs, type CheckResult } from './flow.ts';
 import { calmed, fixed, LEAVE, type DmgArgs, type DmgResult } from './hp.ts';
 import { mockSrc } from './odds.ts';
@@ -48,6 +48,8 @@ export interface AtkArgs extends AtkDecl {
   ent?: string;
 }
 
+/** How this weapon of the attack is used: of two that attack at range together, one that shoots nothing is thrown (D-342). */
+export const howOf = (u: Unit, a: Pick<AtkDecl, 'w2' | 'how'>, w: number): How => (a.w2 !== undefined && a.how === 'ranged' && w >= 0 && !D.weapon(u.items[u.weapons[w].i])?.traits.includes('ranged') ? 'thrown' : a.how);
 /** Range in half inches of a ranged or thrown attack. */
 export function rangeOf(s: State, u: Unit, p: Prof): number {
   const src = { weapon: p.weapon, nat: p.nat, ranged: true, thrown: p.thrown, k: 'attack', ent: p.ent, v: { traits: p.traits, tags: C.rules.get(p.ent)?.spec.tags } } as unknown as Src;
@@ -65,13 +67,13 @@ export function weaponNo(s: State, u: Unit, a: AtkDecl & { via?: 1 }): string | 
   if (u.at !== 'in') return 'Not on the board.';
   if (helpless(s, u)) return 'Cannot attack now.';
   if (mods(s, 'noAttack', u.id, { e: { how: a.how } }).some((x) => !x.m.aimed && (x.m.v === null || amount(x)))) return 'A rule prevents attacks.';
-  if (!a.nat) { const r = ready(u, a.w, a.how); if (r) return r; } else if (a.how === 'ranged' && firedNat(u).includes(a.nat)) return 'It must be reloaded.';
+  if (!a.nat) { const r = ready(u, a.w, howOf(u, a, a.w)); if (r) return r; } else if (a.how === 'ranged' && firedNat(u).includes(a.nat)) return 'It must be reloaded.';
   if (a.w2 !== undefined) {
-    const r = ready(u, a.w2, a.how);
+    const r = ready(u, a.w2, howOf(u, a, a.w2));
     if (r) return r;
-    if (!hasTrait(profile(s, u, a.w, undefined, a.how), 'light') || !hasTrait(profile(s, u, a.w2, undefined, a.how), 'light')) return 'Both weapons must be Light.';
+    if (!hasTrait(profile(s, u, a.w, undefined, howOf(u, a, a.w)), 'light') || !hasTrait(profile(s, u, a.w2, undefined, howOf(u, a, a.w2)), 'light')) return 'Both weapons must be Light.';
   }
-  const p = profile(s, u, a.w, a.nat, a.how);
+  const p = profile(s, u, a.w, a.nat, howOf(u, a, a.w));
   if (p.melee ? p.reach <= 0 : p.range <= 0) return a.how === 'melee' ? 'It cannot be used in melee.' : 'It cannot be used at range.';
   if (!a.via && u.acting) { const m = best(s, 'attackMax', u.id, 'min'); if (m !== null && (u.used['act:attacks'] ?? 0) >= m) return `No more than ${m} weapon attack${m === 1 ? '' : 's'} in an activation.`; }
   return null;
@@ -82,7 +84,7 @@ const PICKY = ['ignoreCover', 'sightFree', 'cover', 'noCover', 'seeHidden', 'see
 const aimed = (s: State, u: Unit, a: AtkDecl, t: Uid, w: number): Src | null => (PICKY.some((q) => asks(s, q)) ? mockSrc(s, u, { ...a, t: [t] }, w, { via: true }) : null);
 /** What an attack sees of its target, with the rules for this attack. For lists and previews. */
 export const aimView = (s: State, u: Unit, t: Unit, a: AtkDecl): ReturnType<typeof view> => {
-  const src = aimed(s, u, a, t.id, a.w), v = view(s, u, t, rangeOf(s, u, profile(s, u, a.w, a.nat, a.how)), false, src);
+  const src = aimed(s, u, a, t.id, a.w), v = view(s, u, t, rangeOf(s, u, profile(s, u, a.w, a.nat, howOf(u, a, a.w))), false, src);
   return v.ok ? v : view(s, u, t, 999, false, src);
 };
 /** Why `t` is not a legal target for it, or null. */
@@ -94,7 +96,7 @@ export function targetNo(s: State, u: Unit, t: Unit, a: AtkDecl & { range?: numb
   if (hid) return hid;
   if (flag(s, 'noAttack', u.id, { src, tgt: t.id, e: { how: a.how } })) return 'A rule prevents that attack.';
   for (const w of a.w2 === undefined ? [a.w] : [a.w, a.w2]) {
-    const p = profile(s, u, w, a.nat, a.how);
+    const p = profile(s, u, w, a.nat, howOf(u, a, w));
     if (p.melee) { if (!reaches(s, u, t, reachOf(s, u, p))) return 'Out of reach.'; } else { const v = view(s, u, t, a.range === undefined ? rangeOf(s, u, p) : a.range * 2, false, w === a.w ? src : aimed(s, u, a, t.id, w)); if (!v.ok) return v.why; }
   }
   return null;
@@ -130,8 +132,8 @@ const printed = (p: Prof, choice?: DmgType): DmgType[] => { const own = p.dice[0
 /** Every type of damage that the attack may deal, as the rules stand now. The Source ends up described by the first weapon. */
 function kinds(s: State, u: Unit, a: AtkArgs, src: Src): DmgType[] {
   const out = new Set<DmgType>(), name = src.name;
-  for (const w of a.w2 === undefined ? [a.w] : [a.w, a.w2]) { describe(s, src, u, profile(s, u, w, a.nat, a.how, a.two), a); for (const t of typesOf(s, attackRoll(s, u, a, src, w), src)) out.add(t); }
-  if (a.w2 !== undefined) { describe(s, src, u, profile(s, u, a.w, a.nat, a.how, a.two), a); src.name = name; }
+  for (const w of a.w2 === undefined ? [a.w] : [a.w, a.w2]) { describe(s, src, u, profile(s, u, w, a.nat, howOf(u, a, w), a.two), a); for (const t of typesOf(s, attackRoll(s, u, a, src, w), src)) out.add(t); }
+  if (a.w2 !== undefined) { describe(s, src, u, profile(s, u, a.w, a.nat, howOf(u, a, a.w), a.two), a); src.name = name; }
   for (const l of Object.values((src.v!.extra ?? {}) as Record<number, { type: DmgType }[]>)) for (const x of l) out.add(x.type);
   return [...out];
 }
@@ -160,11 +162,13 @@ WAYS.no = (s, u, t, o, own) => {
   return why;
 };
 WIELDS.ways = waysOf;
-/** Two Light weapons in hand that can attack together (3590), and how: both of them in melee, thrown, or shot. */
+/** One of them thrown and the other shot: both are ranged attacks (D-342). */
+const mixed = (l: ReturnType<typeof attacksOf>): { how: How; two: ReturnType<typeof attacksOf> }[] => { const a = l.find((k) => k.how === 'ranged'), b = l.find((k) => k.how === 'thrown' && k.w !== a?.w); return a && b ? [{ how: 'ranged', two: [a, b] }] : []; };
+/** Two Light weapons in hand that can attack together (3590, D-342), and how: both of them in melee, or both at range, thrown or shot. */
 export function pairsOf(s: State, u: Unit): { how: How; two: ReturnType<typeof attacksOf> }[] {
   if (u.weapons.length !== 2) return [];
   const l = attacksOf(s, u).filter((k) => k.w >= 0 && hasTrait(k.p, 'light'));
-  return (['melee', 'thrown', 'ranged'] as const).map((how) => ({ how, two: l.filter((k) => k.how === how) })).filter((x) => x.two.length === 2);
+  return (['melee', 'thrown', 'ranged'] as const).map((how) => ({ how, two: l.filter((k) => k.how === how) })).filter((x) => x.two.length === 2).concat(mixed(l));
 }
 /** Does a rule that speaks for this weapon, or for its wielder, say so? */
 const says = (s: State, u: Unit, w: number, k: string): boolean => mods(s, 'custom', u.id, { src: { k: 'attack', by: u.id, weapon: w, ent: u.weapons[w]?.w ?? '', types: [], v: {} } as unknown as Src, e: { k } }).some((m) => (m.en.wi < 0 || m.en.wi === w) && (m.m.v === null || !!amount(m)));
@@ -176,7 +180,7 @@ export const hides = (s: State, u: Unit, src: Src, tg: readonly Uid[]): boolean 
 export const withEntry = (u: Unit, a: { w: number; w2?: number }): void => { for (const e of new Set([a.w, a.w2 ?? -1].filter((w) => w >= 0).map((w) => u.weapons[w]?.w))) touchUsed(u, `act:with:${e}`); };
 /** The damage roll of an attack as the rules stand now (5.2 step 3, 2.4.1). */
 export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): RollSpec {
-  const p = profile(s, u, w, a.nat, a.how, a.two);
+  const p = profile(s, u, w, a.nat, howOf(u, a, w), a.two);
   const one = a.t.length === 1 ? s.units[a.t[0]] : null;
   const adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
   const nth = Number(src.v?.nth ?? 0);
@@ -270,7 +274,7 @@ defOps({
       case 0: {
         const no = attackNo(s, u, a);
         if (no) { g.emit('note', { k: 'illegal', u: u.id, why: no }); return g.pop(null); }
-        const p = profile(s, u, a.w, a.nat, a.how, a.two), p2 = a.w2 === undefined ? null : profile(s, u, a.w2, undefined, a.how);
+        const p = profile(s, u, a.w, a.nat, howOf(u, a, a.w), a.two), p2 = a.w2 === undefined ? null : profile(s, u, a.w2, undefined, howOf(u, a, a.w2));
         const can = atkOpts(s, u, a);
         // An attack that a rule grants has no button of its own: its choices are made here.
         if (can.length && a.opts === undefined && (a.granted || a.free || a.via) && human(u.side)) { f.step = 21; return g.ask(u.side, 'pick', u.id, `${p.name}: use anything with this attack?`, [...can.map((o): Choice => ({ id: o.id, label: o.label })), { id: 'no', label: 'Nothing' }], { max: can.length, ent: can[0].ent }); }
@@ -289,7 +293,7 @@ defOps({
         if (p2) n.name = `${p.name} and ${p2.name}`;
         n.damaging = r1.base.length > 0 || r1.flat.length > 0;
         n.types = n.damaging ? kinds(s, u, a, n) : [];
-        for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, a.how); if (a.how === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
+        for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, howOf(u, a, w)); if (howOf(u, a, w) === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
         if (a.nat && a.how === 'ranged' && hasTrait(p, 'reload')) (u.x ??= {}).fired = [...firedNat(u), a.nat];
         g.emit('attack', { u: u.id, tg: [...a.t], src: n.id, how: a.how, name: n.name, ent: p.ent, types: n.types, nth: n.v.nth, sweep: !!a.sweep, reflex: !!a.reflex, free: !!a.free, cleave: !!a.cleave, w: a.w, w2: a.w2, from: u.sq });
         // 7764: a Monster in Still Form that attacks rests no longer. No other free attack wakes the attacker's Group (7618, R-08).
@@ -316,7 +320,7 @@ defOps({
         if (!a.t.length) return lost('No legal target is left.');
         if (aim(g, src!)) return;
         // An attack without a single damage die: a Dodge against it is rolled when it is declared (1641).
-        if (src!.damaging && [a.w, a.w2].every((w) => w === undefined || (!profile(s, u, w, a.nat, a.how, a.two).dice.length && !pool(s, attackRoll(s, u, a, src!, w), src!).bonus.length))) src!.flat = true;
+        if (src!.damaging && [a.w, a.w2].every((w) => w === undefined || (!profile(s, u, w, a.nat, howOf(u, a, w), a.two).dice.length && !pool(s, attackRoll(s, u, a, src!, w), src!).bonus.length))) src!.flat = true;
         f.step = 3;
         g.push('window', { sid: a.sid, w: 'declare' });
         return;
@@ -344,7 +348,7 @@ defOps({
         if (a.first && choosing(g, f, u.id, ROLLS, { src: src!, tgt: a.t.length === 1 ? a.t[0] : -1, by: -1 }, src!.name)) return;
         a.rolls = [];
         const types = src!.types, called = src!.name;
-        for (const w of ws) { describe(s, src!, u, profile(s, u, w, a.nat, a.how, a.two), a); const sp = attackRoll(s, u, a, src!, w); if (a.lucky) sp.lucky = a.lucky; const r = build(g, src!, sp); a.rolls.push({ w, r, sp }); }
+        for (const w of ws) { describe(s, src!, u, profile(s, u, w, a.nat, howOf(u, a, w), a.two), a); const sp = attackRoll(s, u, a, src!, w); if (a.lucky) sp.lucky = a.lucky; const r = build(g, src!, sp); a.rolls.push({ w, r, sp }); }
         src!.types = types; src!.name = called;
         for (const x of a.rolls) g.emit('damage.roll', { u: u.id, src: a.sid, w: x.w, name: x.sp.why, dice: x.r.dice, flat: x.r.flat, adv: x.r.adv, dis: x.r.dis, tm: x.r.tm, crit: x.r.crit, by: x.r.by, total: x.r.total, again: !a.first, tg: [...a.t] });
         f.step = 5;
@@ -367,16 +371,16 @@ defOps({
       }
       case 6: {
         const pick = a.rolls[Number((take(f) as string[])[0])] as { w: number; r: Rolled; sp: RollSpec };
-        describe(s, src!, u, profile(s, u, pick.w, a.nat, a.how, a.two), a);
+        describe(s, src!, u, profile(s, u, pick.w, a.nat, howOf(u, a, pick.w), a.two), a);
         // Of two weapons only the chosen one uses anything up.
         if (a.rolls.length > 1) SPENT.delete(src!);
         commitSpend(g, src!, pick.sp);
         // Every thrown weapon whose own dice were all 1s is lost, chosen or not (7.7).
-        if (a.how === 'thrown' && u.kind === 'hero') a.lose = (a.rolls as (typeof pick)[]).filter((x) => x.r.tm && x.w >= 0).map((x) => x.w).sort((x, y) => y - x);
+        if (u.kind === 'hero') a.lose = (a.rolls as (typeof pick)[]).filter((x) => x.r.tm && x.w >= 0 && howOf(u, a, x.w) === 'thrown').map((x) => x.w).sort((x, y) => y - x);
         a.w = pick.w; a.r = pick.r;
         src!.types = [...new Set<DmgType>([...(pick.r.by.length ? pick.r.by.map((x) => x[0]) : pick.sp.base.map((b) => b.type))])];
         src!.crit = pick.r.crit; src!.tm = pick.r.tm;
-        src!.v!.total = pick.r.total; src!.v!.base = pick.r.dice.filter((d) => d.k === 'base' && d.kept).reduce((n, d) => n + d.r, 0); src!.v!.exploded = pick.r.dice.filter((d) => d.k === 'explode').length;
+        src!.v!.total = pick.r.total; src!.v!.base = pick.r.dice.filter((d) => d.k === 'base' && d.kept).reduce((n, d) => n + d.r, 0); src!.v!.exploded = pick.r.dice.filter((d) => d.k === 'explode').length; src!.v!.burst = pick.r.dice.find((d) => d.k === 'explode')?.type ?? null;
         firstDie(src!, pick.r);
         a.i = 0;
         if (pick.r.tm) {
@@ -409,7 +413,7 @@ defOps({
         if (t === undefined) { a.i = 0; f.step = 10; return; }
         if (src!.cancelled) return;
         const plus = extraFor(g, src!, t, a.r, u.id, a.t.length > 1);
-        g.push('dmg', { u: t, sid: a.sid, by: u.id, r: a.r, ...(plus ? { plus } : {}) } satisfies DmgArgs);
+        g.push('dmg', { u: t, sid: a.sid, by: u.id, r: a.r, ...(a.t.length > 1 ? { tgs: [...a.t] } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
         return;
       }
       case 9: {
@@ -418,8 +422,8 @@ defOps({
         const t = a.t[a.i++];
         if (t === undefined) { f.step = 10; return; }
         if (src!.dodged[t] === 1) return;
-        const p = profile(s, u, a.w, a.nat, a.how);
-        if (hasTrait(p, 'entangle')) g.push('entangle', { u: u.id, t, sid: a.sid, thrown: a.how === 'thrown' ? a.w : -1 });
+        const p = profile(s, u, a.w, a.nat, howOf(u, a, a.w));
+        if (hasTrait(p, 'entangle')) g.push('entangle', { u: u.id, t, sid: a.sid, thrown: howOf(u, a, a.w) === 'thrown' ? a.w : -1 });
         return;
       }
       case 10: {
@@ -443,7 +447,7 @@ defOps({
       case 12: {
         f.step = 13;
         // A weapon that comes back can do everything else at once, but it has been thrown (4797).
-        if (a.how === 'thrown' && !a.nat) for (const w of a.ws as number[]) { const x = u.weapons[w]; if (x?.out && says(s, u, w, 'returns')) { if (x.out > 1) x.out--; else delete x.out; u.used[FLEW + x.i] = 1; g.emit('item', { u: u.id, k: 'back', e: x.w }); } }
+        if (!a.nat) for (const w of (a.ws as number[]).filter((x) => howOf(u, a, x) === 'thrown')) { const x = u.weapons[w]; if (x?.out && says(s, u, w, 'returns')) { if (x.out > 1) x.out--; else delete x.out; u.used[FLEW + x.i] = 1; g.emit('item', { u: u.id, k: 'back', e: x.w }); } }
         for (const w of (a.lose as number[] | undefined) ?? []) loseThrown(g, u, w);
         g.push('unseen', {});
         return;
@@ -584,7 +588,7 @@ defOps({
         if (a.rider) return;
         a.crit = a.crit || a.r.crit;
         src.crit = src.crit || a.r.crit;
-        (src.v ??= {}).total = a.r.total; src.v.exploded = a.r.dice.filter((d: { k: string }) => d.k === 'explode').length;
+        (src.v ??= {}).total = a.r.total; src.v.exploded = a.r.dice.filter((d: { k: string }) => d.k === 'explode').length; src.v.burst = a.r.dice.find((d: { k: string }) => d.k === 'explode')?.type ?? null;
         firstDie(src, a.r);
         for (const [t] of a.r.by) if (!src.types.includes(t)) src.types.push(t);
         if (a.u >= 0) rolled(g, src, a.u, a.r, a.now, a.fixed);
@@ -596,7 +600,7 @@ defOps({
         const t = tg[a.i++];
         if (t === undefined) { a.j++; f.step = 1; if (!a.rider) delete src.v!.extra; return; }
         const plus = extraFor(g, src, t, a.r, a.u, a.sp.tgt < 0, !!a.rider);
-        g.push('dmg', { u: t, sid: a.sid, by: a.u, r: a.r, ...(a.half?.includes(t) ? { half: true } : {}), ...(a.noAv ? { noAv: true } : {}), ...(a.plain ? { plain: true } : {}), ...(a.rider ? { rider: true } : {}), ...(a.chain ? { chain: a.chain } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
+        g.push('dmg', { u: t, sid: a.sid, by: a.u, r: a.r, ...(a.sp.tgs ? { tgs: a.sp.tgs } : {}), ...(a.half?.includes(t) ? { half: true } : {}), ...(a.noAv ? { noAv: true } : {}), ...(a.plain ? { plain: true } : {}), ...(a.rider ? { rider: true } : {}), ...(a.chain ? { chain: a.chain } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
       }
     }
   },

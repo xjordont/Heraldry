@@ -74,10 +74,10 @@ function spectre(g: G, u: Unit, sq: Sq): Unit {
 }
 /** 13260, 13335: two Treasure Chests with Disadvantage. */
 const chests = (): ObjDef[] => ['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } }));
-/** 13278: "within 1\" of the Heart", which a diagonal neighbour is not. A random Group may have been laid on the Shade's own square first: then they change places. */
+/** 13278: "within 1\" of the Heart", a diagonal neighbour too. A random Group may have been laid on the Shade's own square first: then they change places. */
 function byHeart(a: Setup): void {
   const s = a.s, gr = G2(s), w = gr.w, h = a.mark('hs'), u = s.units.find((x) => x.key === SHADE)!;
-  if (distHalf(w, u.sq, u.sz, h, 1) <= 2) return;
+  if (distHalf(w, u.sq, u.sz, h, 1) <= 3) return;
   const near = [h - 1, h + 1, h - w, h + w], at = near.find((q) => canPlace(gr, occ(s), q, u.sz)), other = s.units.find((x) => x.id !== u.id && on(x) && x.sz <= 1 && near.includes(x.sq));
   if (at !== undefined) u.sq = at;
   else if (other) [u.sq, other.sq] = [other.sq, u.sq];
@@ -90,6 +90,12 @@ const nearestMarks = (a: Setup, prefix: string, to: string): string[] => {
   return all.filter((m) => used.includes(m));
 };
 
+/** 13397, D-949: where the Spectre of the Brand may stand: the deployment zone of its party, and beside the Hero on a board without zones. */
+function brandZone(s: State, u: Unit): Sq[] {
+  const z = s.map.zones[String((s.scen.zone as string[] | undefined)?.[u.side] ?? '')];
+  return z?.length ? z : Array.from({ length: s.map.w * s.map.h }, (_, q) => q).filter((q) => inMeleeAt(s, u, q, 1, G2(s).elev[q], 1));
+}
+
 export default {
   batch: 'scn-undermarches-3',
   source: '13233-13408',
@@ -101,7 +107,7 @@ export default {
     // 13285: Party A at the end of the Passage farther from the Heart, Party B at the opposite one.
     deploy: { zones: ['A', 'B'], by: 'roles', word: 'short edge' },
     // 13254, 13295: in competitive play only the Party A Hero with the Heart. R-261: the two short edges alone.
-    exits: (s, u) => (s.opts.mode === 'pve' || (u.side === sideOf(s, SEEKERS) && u.carry.some((i) => s.objs[i].key === 'heart')) ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 11963: the scenario sets its own lighting.
     prepare: (a) => { a.s.scen.ownLight = 1; },
     objects: (a) => [
@@ -207,7 +213,8 @@ export default {
       return s.units.some((h) => h.kind === 'hero' && on(h) && h.hp > 0 && !shadowed(s, h) && way.some((p) => view(s, h, p).ok)) ? 1 : 0;
     },
     /** Room for a Spectre beside the Hero (469): without it the Brand is kept. It asks for no LOS, and nor does the choice of the square, or a Hero in Deep Shadow could place nobody. */
-    um6Room: (c: ECtx): number => { const s = c.s, u = s.units[c.self], gr = G2(s), o = occ(s); for (let q = 0; q < gr.n; q++) if (canPlace(gr, o, q, 1) && inMeleeAt(s, u, q, 1, gr.elev[q], 1)) return 1; return 0; },
+    um6Room: (c: ECtx): number => { const s = c.s, gr = G2(s), o = occ(s); return brandZone(s, s.units[c.self]).some((q) => canPlace(gr, o, q, 1)) ? 1 : 0; },
+    um6Zone: ((c: ECtx, u: Uid, q: number): number => (brandZone(c.s, c.s.units[u]).includes(sqOf(q)) ? 1 : 0)) as never,
     /** 582: who decides for the party. */
     um6Leader: (c: ECtx): number => leaderOf(c.s, c.s.units[c.self].side as Side)?.id ?? c.self,
     um6Channels: (c: ECtx): number => (inCircle(c.s, c.s.units[c.self]) && orbsHold(c.s) ? 1 : 0),
@@ -306,11 +313,11 @@ export default {
           fail: [{ op: 'damage', to: 'self', roll: '1d6', type: 'psychic' }, { op: 'custom', fn: 'um6Failed' }] },
       ] }],
     },
-    // The reward for a later adventure: once, at its start, and it stays until it is used.
+    // The reward for a later adventure: once, as the party deploys, in its deployment zone (D-949), and it stays until it is used.
     [`${FX}.shadow-brand`]: {
       name: 'Shadow Brand',
       on: [{ at: 'battleStart', once: 'adventure', if: "fn('um6Room')", may: 'Place your allied Spectre', do: [
-        { op: 'pickSquare', from: { t: 'square', range: 'melee', los: false, if: 'adj(self, $sq)' }, as: 'at', title: 'Where does your Spectre appear?' },
+        { op: 'pickSquare', from: { t: 'square', range: 'global', los: false, if: "fn('um6Zone', self, $sq)" }, as: 'at', title: 'Where does your Spectre appear?' },
         { op: 'custom', fn: 'um6Spectre' },
         // 2.5.1: a third allied Summon, as when several Heroes bear a Brand. The Party Leader chooses (582).
         { op: 'if', if: "count('allies', self, 99, it.summon) > 2", then: [

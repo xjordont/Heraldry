@@ -367,7 +367,7 @@ export function asks(db: Db, d: Draft, f: Format = {}): Ask[] {
   if (one(d, 'pkg') && who) {
     const l = starting(db, d, f), bonus = counts(d, 'anc', f) ? FINE[anc] : undefined;
     if (bg === 'bg.artisan' && l.some(fine)) add('bg.artisan', 6, 'Artisan: which starting item gains the Masterwork quality?', 'bg.artisan', 2490, fineItems(db, l, fine));
-    if (bonus) { const mine = one(d, 'bg.artisan'), o = fineItems(db, l, (it) => bonus.ok(db, it) && (token(it, l.indexOf(it)) !== mine || it.q > 1)); if (o.length) add('anc.item', 6, `Which starting item gains the ${bonus.q === 'elven' ? 'Elven' : 'Masterwork'} quality?`, 'rule.6-6.random-ancestry-table', 2157, o); }
+    if (bonus) { const mine = one(d, 'bg.artisan'), o = fineItems(db, l, (it) => bonus.ok(db, it) && (token(it, l.indexOf(it)) !== mine || (it.q > 1 && !isSet(db, it)))); if (o.length) add('anc.item', 6, `Which starting item gains the ${bonus.q === 'elven' ? 'Elven' : 'Masterwork'} quality?`, 'rule.6-6.random-ancestry-table', 2157, o); }
   }
   if (counts(d, 'anc', f) && anc === 'anc.gnome') add('anc.keep', 6, 'Two Tier 1 Special Items were rolled. Keep one', 'rule.6-6.random-ancestry-table', 2154, [...new Set(got(d, 'anc.bonus'))].map((e) => opt(e, itemName(db, { e }))));
   return out;
@@ -482,12 +482,14 @@ export function roll(db: Db, d: Draft, what: 'anc' | 'bg' | 'cls' | 'pkg' | 'cls
   a.scrolls = x.map((n) => l[n - 1].id); dice.scrolls = x;
   return done();
 }
-/** Gives one item of a stack a quality. The rest of the stack stays as it was. */
-function polish(l: ItemInst[], tok: string, q: 'masterwork' | 'elven'): void {
+/** Throwing Knives are bought and improved as one set (3684). */
+const isSet = (db: Db, it: ItemInst): boolean => db.weapons.find(it.e)?.qty !== undefined;
+/** Gives one item of a stack a quality, or every knife of a set. The rest of the stack stays as it was. */
+function polish(db: Db, l: ItemInst[], tok: string, q: 'masterwork' | 'elven'): void {
   const i = l.findIndex((it, n) => token(it, n) === tok);
   if (i < 0) return;
   const it = l[i], qual = [`qual.${it.e.startsWith('wpn.') ? 'w' : 'a'}.${q}`];
-  if (it.q > 1) { it.q--; l.push({ e: it.e, q: 1, qual }); } else it.qual = qual;
+  if (it.q > 1 && !isSet(db, it)) { it.q--; l.push({ e: it.e, q: 1, qual }); } else it.qual = qual;
 }
 /** One line for each kind of item: stacks of the same thing are put together. */
 export function stack(l: readonly ItemInst[]): ItemInst[] {
@@ -500,8 +502,8 @@ export function finish(db: Db, d: Draft, f: Format = {}): Built {
   const open = missing(db, d, f);
   if (open.length) throw new Error(open.join(' '));
   const anc = one(d, 'anc'), k = db.classes.get(one(d, 'cls')), items = starting(db, d, f), mine = one(d, 'bg.artisan'), rolled = counts(d, 'anc', f), bonus = rolled ? FINE[anc] : undefined, pick = one(d, 'anc.item');
-  if (mine) polish(items, mine, 'masterwork');
-  if (bonus && pick) polish(items, pick, bonus.q);
+  if (mine) polish(db, items, mine, 'masterwork');
+  if (bonus && pick) polish(db, items, pick, bonus.q);
   let coins = db.packages.get(one(d, 'pkg')).coins + (db.backgrounds.get(one(d, 'bg')).coins ?? 0);
   if (counts(d, 'pkg', f)) coins += db.heroTables.randomPackage.coins;
   if (bonus && !pick) coins += 4;

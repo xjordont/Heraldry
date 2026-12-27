@@ -53,7 +53,7 @@ it('rule.4-4-9.jump (1405, 913, R-331): a failed Jump stops before Slippery Terr
   expect(end(ice([2]), 4)).toBe(1); expect(end(ice([1, 2]), 3)).toBe(0); expect(end(ice([]), 4)).toBe(3);
   // The landing point itself was never reached.
   expect(end(ice([3]), 3)).toBe(2);
-  expect(end(ice([1], (u) => { u.used['turn:slip'] = 1; }), 3)).toBe(0);
+  expect(end(ice([1], (u) => { u.used['act:slip'] = 1; }), 3)).toBe(0);
 });
 it('rule.4-4-9.jump (1405, 2920, 7743, R-334): ice is no hazard to whoever ignores it', () => {
   const x = ice([1, 2]); x.t.ops('A1', [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Glide', mods: [{ q: 'ignoreTerrain', v: 'ice' }] } } as never]); expect(end(x, 3)).toBe(2);

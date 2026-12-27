@@ -50,6 +50,8 @@ export interface Goods {
   pair?: number;
   /** Luck Points for whoever carries it into an adventure (14007). */
   luck?: number;
+  /** A rule for whoever carries it into an adventure. Once it has been used, the thing is gone (11317, D-771). */
+  r?: string;
   hero?: string;
 }
 /** A reward for any one future adventure, there until it has been used. */

@@ -1,3 +1,4 @@
+import { G2 } from '../../src/engine/space.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
@@ -95,8 +96,9 @@ describe('audit: ways onto a marker', () => {
   });
   it(`sec.pale-city.precarious-icicle-formation (11562): a combatant who is pushed under it brings it down`, () => {
     const t = naked(go(ICICLE), 'A1'), q = sites(t).formation[0], flat = sites(t).line[1] - sites(t).line[0] === 1;
-    t.put('A1', at(t, q, flat ? 0 : -1, flat ? -1 : 0)).free();
-    const from = t.u('A1').sq, dir = q - from === 1 ? 3 : q - from === t.s.map.w ? 5 : 0;
+    const far = (n: number): number => at(t, q, flat ? 0 : n, flat ? n : 0);
+    t.put('A1', G2(t.s).type[far(-1)] < 2 ? far(-1) : far(1)).free();
+    const from = t.u('A1').sq, dir = q - from === 1 ? 3 : q - from === t.s.map.w ? 5 : q - from === -1 ? 7 : q - from === -t.s.map.w ? 1 : 0;
     expect(dir).toBeGreaterThan(0);
     push(t, 'A1', dir, 1);
     expect(scen(t).iceFell).toBe(1);
@@ -391,12 +393,12 @@ describe('closer: the maze keeps its secret', () => {
 describe('closer: ways onto a marker', () => {
   const wings = (t: Scene, who: string): Scene => t.ops(who, [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Wings', mods: [{ q: 'fly', v: 8 }, { q: 'custom', if: "e('k') == 'hover'" }] } }]);
   const fly = (t: Scene, who: string, to: Sq): Scene => t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(t.s, t.id(who), 'fly', to, [])!.path } } as never);
-  it(`sec.pale-city.icy-rune-hazard (11582): the damage of a pushed Hero's rune spares a diagonal neighbour, takes one straight beside, and a success halves it`, () => {
+  it(`sec.pale-city.icy-rune-hazard (11582): the damage of a pushed Hero's rune takes a diagonal neighbour (2.6, owner) and one straight beside, and a success halves it`, () => {
     const t = naked(go(RUNE, { size: 3 }), 'A1', 'A2', 'A3'), q = obj(t, 'rune1')!.sq;
     bare(t, 'A3').put('A1', at(t, q, -1)).put('A2', at(t, q, 1)).put('A3', at(t, q, 1, 1));
-    t.dice([2, 2], [20, 1], [20, 19], [6, 5]); // the d2: this map's own rule hears the push as well
+    t.dice([2, 2], [20, 1], [20, 19], [20, 19], [6, 5]); // the d2: this map's own rule hears the push as well
     push(t, 'A1', 3, 1);
-    expect([lost(t, 'A1'), lost(t, 'A2'), lost(t, 'A3')]).toEqual([5, 2, 0]);
+    expect([lost(t, 'A1'), lost(t, 'A2'), lost(t, 'A3')]).toEqual([5, 2, 2]);
   });
   it(`sec.pale-city.icy-rune-hazard (11582): a second rune during the slowed Move slows the Move after it as well`, () => {
     const t = naked(go(RUNE), 'A1', 'A2'), q = obj(t, 'rune1')!.sq;

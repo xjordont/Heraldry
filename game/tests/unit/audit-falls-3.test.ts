@@ -102,10 +102,11 @@ describe('on the maps of the 36 scenarios', () => {
         const foe = own(e), by = Array.from({ length: m.w * m.h }, (_, c) => c).find((c) => m.type[c] < 2 && far(m.w, c, e.q) > 8 && !pit(m, c))!, want = lands(m, new Set([foe, by]), sz, e.over, e.z); if (want.some((c) => foot(m, c, sz)!.some((x) => pit(m, x)))) continue;
         const t = put(m, { A: hero(), B: hero({ side: 1 }), D: hero({ side: 1 }) }, { A: [by, 1], B: [e.stand, sz], D: [foe, 1] }, e.q + 1), was = t.s; t.stop = true;
         const go = (): void => { t.s = was; t.ev = []; t.run((g) => g.push('forced', { u: t.id('B'), k: 'slide', d: 6, by: t.id('A'), sid: -1, dir: e.d })); };
-        go(); const say = `${name}: Size ${sz} from ${xy(m, e.stand)}@${e.z} toward ${e.d} over ${xy(m, e.over)}`, ask = t.s.ask?.point === 'pick' ? t.s.ask : null;
+        go(); const say = `${name}: Size ${sz} from ${xy(m, e.stand)}@${e.z} toward ${e.d} over ${xy(m, e.over)}`, ask = t.s.ask?.point === 'pick' ? t.s.ask : null, over = ask?.options.filter((o) => o.label.includes('over the edge')) ?? [];
         // Whoever stands at the foot is in the way only when their body reaches the edge (948), and somebody else may be struck before the edge.
-        if (!t.evs('forced').some((x) => x.stop === 'drop') && !ask?.title.includes('falls')) continue;
-        tried++; const opts = ask?.title.includes('falls') ? ask.options.map((o) => ({ id: o.id, q: o.sq!, label: o.label })) : [{ id: '', q: want[0], label: '' }];
+        // How far is a choice too (owner, D-322), so that the places below are among the ways offered.
+        if (!over.length) continue;
+        tried++; const opts = over.map((o) => ({ id: o.id, q: o.sq!, label: o.label }));
         if (sorted(opts.map((o) => o.q)) !== sorted(want)) { bad.push(`${say}: offered ${opts.map((o) => xy(m, o.q)).join(' ')}, and not ${want.map((c) => xy(m, c)).join(' ')}`); continue; }
         if (new Set(want.map((c) => top(m, foot(m, c, sz)!))).size > 1) mixed++;
         for (const o of opts) {

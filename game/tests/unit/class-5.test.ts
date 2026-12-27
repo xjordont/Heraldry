@@ -259,10 +259,11 @@ describe('tal.wizard.quick-cast', () => {
   const go = (x: Partial<Who> = {}) => put(['A...B'], { A: wiz('quick-cast', x), B: foe() }).start('A');
   it('tal.wizard.quick-cast (3035): 1 NRG for 1 AP less and +1 on the Casting Check of a spell of Tier 1 or higher', () => {
     const t = go().act(Q);
-    expect([t.u('A').ap, t.u('A').nrg]).toEqual([9, 8]);
+    // Owner, D-299: nothing is paid before a spell follows.
+    expect([t.u('A').ap, t.u('A').nrg]).toEqual([9, 9]);
     const { ap } = t.u('A');
     t.dice(d20(8), [6, 2]).act(P(BOLT), 'B');
-    expect([ap - t.u('A').ap, last(t).total, lost(t, 'B')]).toEqual([1, 12, 2]);
+    expect([ap - t.u('A').ap, last(t).total, lost(t, 'B'), 9 - t.u('A').nrg]).toEqual([1, 12, 2, 2]);
     // Only that one spell.
     t.dice(d20(8)).act(P(BOLT), 'B');
     expect([last(t).total, last(t).ok]).toEqual([11, false]);
@@ -659,8 +660,8 @@ describe('the Psion talents', () => {
     expect(slid(['master-telekinetic'], ['East, 5"'])).toBe(8);
     const k = board2(['P..E............'], { P: psion(['master-telekinetic', 'kinetic-push']), E: other() }).start('P');
     k.dice([6, 1]).act(`ability:${PSY('kinetic-push')}#act.push`, 'E');
-    // R-108 (owner): every Push lets its controller choose how far.
-    expect([where(k, 'E')[0], k.asked.some((q) => q.title.includes('how far'))]).toEqual([6, true]);
+    // Its own 3" and no more. How far is a choice all the same (owner, D-322).
+    expect([where(k, 'E')[0], k.asked.flatMap((q) => q.options).some((o) => o.label.includes('4"'))]).toEqual([6, false]);
   });
   it('tal.psion.mindquake (3080): a Monster becomes Stunned, once during each activation', () => {
     const t = board2(['P.A.....', '', '', '....B...'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P');
@@ -1102,10 +1103,10 @@ describe('Psion and Trickster: the edges of each clause', () => {
     // A: 3 and Mind Spear 3. B: 2 and INT 3, without Mind Spear.
     expect([t.u('A').hp, t.u('F').hp, t.u('B').hp, t.left]).toEqual([14, 20, 15, 0]);
   });
-  it('tal.psion.psychic-echo (3071): a Hidden enemy is not chosen, and the use waits', () => {
+  it('tal.psion.psychic-echo (3071): a Hidden enemy may be chosen, because no LOS is needed (owner, D-305)', () => {
     const t = board2(['P.A.....', '..B.....'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other({ ap: 0 }), B: other({ ap: 0, hidden: true }) }).start('P');
-    t.dice([20, 15], [6, 2]).act(`power:${TWIN}`, 'A');
-    expect([t.u('B').hp, t.left]).toEqual([20, 0]);
+    t.dice([20, 15], [6, 2], [6, 2]).act(`power:${TWIN}`, 'A');
+    expect([t.u('B').hp < 20, t.left]).toEqual([true, 0]);
   });
   it('tal.psion.iron-mind (3073): no Advantage against the shove of an ally', () => {
     C.addRule('fx.test.jostle', 'fx.test.jostle', { name: 'Jostle', acts: [{ id: 'go', cost: {}, target: [{ t: 'unit', who: 'ally', range: 6 }], do: [{ op: 'check', who: 't0', ab: 'STR', fail: [{ op: 'push', to: 'tgt', d: 2 }] }] }] });

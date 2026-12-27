@@ -504,7 +504,7 @@ class Seat {
         return { answer: l, why: out.length ? `${out[0].hero.name} stays behind: the others are the stronger party.` : 'Everybody is needed.' };
       }
       case 'hireling': { const o = this.open.find((x) => x.id !== 'none'); return o ? one(o.id, `${o.label} can command them, and nobody is paid to stay at home.`) : one('none', 'Nobody has a hand free for them.'); }
-      case 'goods': { const o = this.open.filter((x) => x.id !== 'none').sort((a, b) => this.force(this.m(b.id)!) - this.force(this.m(a.id)!))[0]; return o ? one(o.id, `${o.label} will need the luck most.`) : one('none', 'Everybody carries one already.'); }
+      case 'goods': { const o = this.open.filter((x) => x.id !== 'none').sort((a, b) => this.force(this.m(b.id)!) - this.force(this.m(a.id)!))[0]; return o ? one(o.id, `${o.label} will need it most.`) : one('none', 'Everybody carries one already.'); }
       case 'finale': {
         // It is the last battle either way (11.5.4), so nobody goes there wounded who could be healed first.
         const weak = this.k.crew(this.p.side).find((m) => m.hero.wounds > 0 && this.p.coins >= 6 * m.hero.lvl);

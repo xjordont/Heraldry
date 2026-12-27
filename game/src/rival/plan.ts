@@ -15,7 +15,7 @@ import { pathTo, reach, type Reach } from '../engine/path.ts';
 import { mockPower } from '../engine/preview.ts';
 import { flag } from '../engine/query.ts';
 import { G2, occ } from '../engine/space.ts';
-import { abilityMod, canReact, freeAp, gear, speed } from '../engine/unit.ts';
+import { abilityMod, canReact, condBlocked, freeAp, gear, speed } from '../engine/unit.ts';
 import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
 import { outlook, QUEST } from './quest.ts';
@@ -478,7 +478,7 @@ export class Turn {
     const { s, u, l, k } = this, trip = b.id.startsWith('trip');
     for (const x of legal.targets(s, u.id, b.id).units) {
       const t = s.units[x.u];
-      if (x.no || t.side === l.side || (trip && has(t, 'prone'))) continue;
+      if (x.no || t.side === l.side || (trip && (has(t, 'prone') || condBlocked(s, t, 'prone', u.id, null, 'act.trip')))) continue;
       const d = legal.declare(s, u.id, b.id, [{ u: [t.id] }]), p = legalOdds(s, u, d);
       if (p <= 0) continue;
       let v: number;

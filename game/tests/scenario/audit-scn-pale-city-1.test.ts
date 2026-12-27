@@ -54,7 +54,9 @@ describe('audit: Plunder of the Frozen Ruins', () => {
   });
   it('audit scn.pale-city-1.looting-treasures (13454): a Sealed Chest is not looted for the 1 AP that is left', () => {
     const t = scene(S, { size: 4 }).clear(true), k = chest(t, 3);
-    t.put('A1', k).start('A1').set((s) => { s.units[t.id('A1')].ap = 1; });
+    // D-950: the attempt shows the seal, and the 1 AP is still there.
+    t.put('A1', k).start('A1').set((s) => { s.units[t.id('A1')].ap = 1; }).act(t.way(k, 'loot'));
+    expect(t.u('A1').ap).toBe(1);
     expect(t.no(t.way(k, 'unseal'))).toMatch(/AP/);
     expect(t.no(t.way(k, 'loot'))).not.toBeNull();
   });
@@ -63,7 +65,7 @@ describe('audit: Plunder of the Frozen Ruins', () => {
     for (const [i, n] of [1, 2, 3, 4, 5].entries()) {
       const k = chest(t, n);
       t.put('A1', k).start('A1').set((s) => { const u = s.units[t.id('A1')]; u.hp = u.hpMax; u.ab![2] = 60; });
-      t.use('A1', k, n === 2 || n === 3 ? 'unseal' : 'loot');
+      t.use('A1', k, 'loot'); if (n === 2 || n === 3) t.use('A1', k, 'unseal');
       expect(t.s.groups.length - was, `looting ${i + 1}`).toBe(i >= 2 ? 1 : 0);
       t.clear(true).end().round();
     }
@@ -427,11 +429,11 @@ describe('closer: Intense Cold', () => {
     expect(cold(t)).toBe(0);
     expect(cold(t), 'the next round, when it is gone').toBe(1);
   });
-  it('closer scn.pale-city-2.intense-cold (13526): 1" is not a diagonal neighbour, and a Lantern set down warms until it is hooded', () => {
+  it('closer scn.pale-city-2.intense-cold (13526): a diagonal neighbour is within 1" (2.6, owner), and a Lantern set down warms until it is hooded', () => {
     const { t, x, y } = icy(2, { A2: [{ e: 'gear.torch', q: 1, slot: 'off' }] });
     t.put('A2', t.sq(x + 1, y + 1));
     expect(half(t, t.id('A1'), t.id('A2'))).toBeGreaterThan(2);
-    expect(cold(t)).toBe(1);
+    expect(cold(t)).toBe(0);
     const { t: b } = icy(1, { A1: [{ e: 'gear.lantern', q: 1, slot: 'off' }] });
     b.start('A1').act('item:0').end();
     const o = b.s.objs.find((q) => q.name === 'Lantern')!;

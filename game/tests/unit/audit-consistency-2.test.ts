@@ -95,7 +95,7 @@ describe('3. The nearest combatant beside a Monster (R-174, 7685 to 7690)', () =
 
 // Not of this lane: the core rule has the same wording as the Crocodiles (11852).
 describe('5. A Resting Group (7623, 1359, R-325)', () => {
-  it('audit2 (7623): an enemy whom a Push carries past at 6" wakes the Group, as one who walks the same way does', () => {
+  it('audit2 (7623): an enemy who walks past at 6" wakes the Group, and one whom a Push carries the same way does not (R-207, owner)', () => {
     const go = (how: 'walk' | 'push'): boolean => {
       const rows = Array.from({ length: 12 }, () => '.'.repeat(24));
       rows[1] = `${'.'.repeat(12)}W${'.'.repeat(11)}`; rows[7] = `${'.'.repeat(11)}A${'.'.repeat(12)}`;
@@ -106,6 +106,6 @@ describe('5. A Resting Group (7623, 1359, R-325)', () => {
       expect(t.u('A').sq).toBe(t.sq(13, 7));
       return t.s.groups[0].awake;
     };
-    expect([go('walk'), go('push')]).toEqual([true, true]);
+    expect([go('walk'), go('push')]).toEqual([true, false]);
   });
 });

@@ -311,13 +311,13 @@ describe('the Flame Guardian', () => {
     expect(t.s.units[g].hp).toBe(hp - 3);
   });
   it('mon.flame-guardian.cinder-burst (13920): the nearest enemy within 8" and everyone within 1" of them suffer 1d4 + APL/2 fire, on one roll', () => {
-    // B is orthogonally beside A. C is diagonal to A, which is more than 1".
+    // B is orthogonally beside A. C is diagonal to A, which is within 1" (2.6, owner).
     const t = field(['G.....AB.', '.......C.', '.........'], { A: plain, B: plain, C: plain });
     t.set((s) => { s.apl = 2; s.units[t.id('G')].spd = 0; }).say('no').free().start('G');
-    const burst = t.evs('damage').slice(0, 2), roll = Number(burst[0].n);
-    expect(burst.map((e) => e.u).sort()).toEqual([t.id('A'), t.id('B')].sort());
-    expect(burst.map((e) => e.type)).toEqual(['fire', 'fire']);
-    expect(burst[1].n).toBe(roll);
+    const burst = t.evs('damage').slice(0, 3), roll = Number(burst[0].n);
+    expect(burst.map((e) => e.u).sort()).toEqual([t.id('A'), t.id('B'), t.id('C')].sort());
+    expect(burst.map((e) => e.type)).toEqual(['fire', 'fire', 'fire']);
+    expect([burst[1].n, burst[2].n]).toEqual([roll, roll]);
     expect(roll).toBeGreaterThanOrEqual(2);
   });
   it('mon.flame-guardian.cinder-burst (13920): nobody beyond 8"', () => {

@@ -5,6 +5,13 @@ import type { EffectFile, Mod, Op, ReactSpec, TargetSpec } from '../../src/engin
 /** An Arcane Spell of Tier 1 or higher that is being cast, and not a scroll that is read (3035, R-81). */
 const SPELL = "atk.power && atk.trad == 'arcane' && atk.tier >= 1";
 const PLUS: Mod = { q: 'cast', v: 1, if: SPELL };
+const SPELL_COST = "e('kind') == 'power' && e('trad') == 'arcane' && e('tier') >= 1";
+const QUICK = 'tal.wizard.quick-cast', UNHASTED = `!self.used('act:${QUICK}#act.break') && !self.used('act:${QUICK}#act.reversal')`;
+/** Quick Cast on a Reaction spell of 2 AP, in their own activation. */
+const hasty = (id: string, spell: string, nrg: number) => ({
+  id, name: 'Quick Cast', cost: { ap: 1, nrg }, limit: 'act' as const, if: `self.acting && !self.used('act:${QUICK}#act.quicken') && ${UNHASTED}`,
+  power: { with: `e('ent') == 'pow.arcane.${spell}'` }, do: [],
+});
 /** A Check that the holder makes to resist: a Dodge is none (R-78). A scroll casts its Power. */
 const RESIST = "kind != 'dodge' && (resists('power') || resists('scroll'))";
 /** The same for an Arcane Spell, whoever has cast it: their own Arcane Snare asks the Wizard for a Check as well (5673), and `resists` leaves out what is one's own. No Arcane Spell asks its caster for any other Check but the Casting Check. */
@@ -49,23 +56,25 @@ export default {
     },
     'tal.wizard.empowered-cantrip': {
       // The first one that is cast in the activation has it, whether its Casting Check succeeds or not.
-      on: [{ at: 'castDeclared', once: 'act', if: "atk.trad == 'arcane' && atk.tier == 0 && atk.damaging", do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Empowered Cantrip', mods: [{ q: 'dmg', v: 2, type: 'arcane' }] } }] }],
+      on: [{ at: 'castDeclared', once: 'act', if: "atk.trad == 'arcane' && !atk.scroll && atk.tier == 0 && atk.damaging", do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Empowered Cantrip', mods: [{ q: 'dmg', v: 2, type: 'arcane' }] } }] }],
     },
     'tal.wizard.spell-echo': {
       acts: [{ id: 'echo', name: 'Spell Echo', cost: { ap: 1, nrg: 2 }, power: { with: "e('tier') == 1 && e('trad') == 'arcane' && e('done') > 0 && !e('again')" }, do: [] }],
     },
     'tal.wizard.quick-cast': {
-      // Once during each of their own activations (Q1). It is called for before the spell is chosen, so that the cheaper AP cost counts.
+      // Once during each of their own activations (Q1). It is called for before the spell is chosen, so that the cheaper AP cost counts. The NRG is paid with the spell, and none is lost when no spell follows (D-299).
+      // The 2 AP Reaction spells have a cheaper variant each at their trigger: 1 AP, and 1 NRG more than the 3 and 5 that they cost.
       acts: [{
-        id: 'quicken', name: 'Quick Cast', cost: { nrg: 1 }, limit: 'act',
-        do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Quick Cast', mods: [{ q: 'costAp', v: -1, min: 1, once: 'next', if: "e('kind') == 'power' && e('trad') == 'arcane' && e('tier') >= 1" }, { ...PLUS, once: 'next' }] } }],
-      }],
+        id: 'quicken', name: 'Quick Cast', cost: {}, limit: 'act', if: `self.nrg >= 1 && ${UNHASTED}`,
+        do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Quick Cast', mods: [{ q: 'costAp', v: -1, min: 1, once: 'next', if: SPELL_COST }, { q: 'costNrg', v: 1, once: 'next', if: SPELL_COST }, { ...PLUS, once: 'next' }] } }],
+      }, hasty('break', 'absolute-spellbreak', 4), hasty('reversal', 'chrono-reversal', 6)],
+      on: [{ at: 'abilityUsed', if: `e('kind') == '${QUICK}#act.break' || e('kind') == '${QUICK}#act.reversal'`, do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Quick Cast', mods: [PLUS] } }] }],
     },
     'tal.wizard.arcane-resistance': {
       mods: [{ q: 'resist', v: 'arcane' }, { q: 'check', v: 2, if: AGAINST }],
     },
     'tal.wizard.overchannel': {
-      mods: [{ q: 'rerollLow', v: 2, may: 'Overchannel: reroll each 1 and 2', if: "atk.trad == 'arcane'" }],
+      mods: [{ q: 'rerollLow', v: 2, may: 'Overchannel: reroll each 1 and 2', if: "atk.trad == 'arcane' && !atk.scroll" }],
     },
     'tal.wizard.perfect-formula': {
       reacts: [{ id: 'formula', name: 'Perfect Formula', on: 'check', cost: { nrg: 1 }, protects: 'none', if: "self == by && kind == 'cast' && e('trad') == 'arcane' && !e('r')", effect: { k: 'reroll', adv: true } }],
@@ -98,7 +107,7 @@ export default {
       on: [{
         at: 'resolved', once: 'act', if: `self.acting && ${PSI} && fn('psiHurt', self) > 0 && fn('psiEchoes', self) > 0`,
         do: [
-          { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', los: false, if: "fn('psiEcho', tgt)" }, as: 'x', title: 'Psychic Echo: which enemy?' },
+          { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', los: false, unseen: true, if: "fn('psiEcho', tgt)" }, as: 'x', title: 'Psychic Echo: which enemy?' },
           { op: 'damage', to: '$x', roll: '1d6 + INT', type: 'psychic' },
         ],
       }],
@@ -213,5 +222,5 @@ export default {
       ],
     },
   },
-  numbers: { 'tal.wizard.counterspell': '5 and 9 are the Levels at which a Wizard gains Tier 2 and Tier 3 (3016)' },
+  numbers: { 'tal.wizard.quick-cast': '4 and 6 are the 3 NRG of Absolute Spellbreak (5835) and the 5 NRG of Chrono Reversal (5904), with the 1 NRG of this Talent', 'tal.wizard.counterspell': '5 and 9 are the Levels at which a Wizard gains Tier 2 and Tier 3 (3016)' },
 } satisfies EffectFile;

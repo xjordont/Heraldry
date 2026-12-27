@@ -116,10 +116,11 @@ describe('sec.undermarches.lost-miners-final-stand', () => {
     t.act(READ, xy(t, q)).end();
     return { t, q };
   };
-  it(`${ID} (11474): the Unstable Wall is 2" by 2" of rock at least 6" from every edge, HP 10 and AV 1, its terrain names it, and the battle is sound`, () => {
+  it(`${ID} (11474): the Unstable Wall is 2" of the rock through its full thickness (D-795), at least 6" from every edge, HP 10 and AV 1, its terrain names it, and the battle is sound`, () => {
     const { t } = built(), o = obj(t, 'unstable-wall')!, l = cellsOf(o), h = t.s.map.h;
     expect(paid(t, ID)).toBe(12);
-    expect(l).toHaveLength(4);
+    const at = (q: number): number => (l.includes(q) ? G2(t.s).type[q] : -1), [sx, sy] = [0, 1].map((i) => new Set(l.map((c) => xy(t, c)[i])).size);
+    expect([Math.min(sx, sy) === 2 || Math.max(sx, sy) === 2, l.length, l.every((c) => at(c) === 3)]).toEqual([true, sx * sy, true]);
     for (const c of l) { const [x, y] = xy(t, c); expect(Math.min(x, y, W(t) - 1 - x, h - 1 - y)).toBeGreaterThanOrEqual(6); expect(G2(t.s).type[c]).toBe(3); }
     expect(t.s.patches.filter((p) => p.obj === o.id).flatMap((p) => p.cells).sort()).toEqual([...l].sort());
     expect(o.body!.map((b) => [t.s.units[b].hpMax, t.s.units[b].av])).toEqual(o.body!.map(() => [10, 1]));
@@ -135,7 +136,7 @@ describe('sec.undermarches.lost-miners-final-stand', () => {
       expect([by, !!obj(t, 'unstable-wall'), G2(t.s).type[l[0]]]).toEqual([by, true, 3]);
       hit(1);
       expect([by, paid(t, ID, 0), paid(t, ID, 1)]).toEqual([by, by === 'A1' ? 24 : 12, by === 'B1' ? 12 : 0]);
-      expect([obj(t, 'unstable-wall') ?? null, l.map((c) => G2(t.s).type[c]), t.s.patches.some((p) => p.obj === o.id), invariants(t.s)]).toEqual([null, [0, 0, 0, 0], false, []]);
+      expect([obj(t, 'unstable-wall') ?? null, l.map((c) => G2(t.s).type[c]), t.s.patches.some((p) => p.obj === o.id), invariants(t.s)]).toEqual([null, l.map(() => 0), false, []]);
       if (by === 'A1') { const to = l.find((c) => distHalf(W(t), c, 1, q, 1) <= 2)!; stand(t, 'A2', q).start('A2').free().move(...xy(t, to)); expect(t.u('A2').sq).toBe(to); }
     }
   });
@@ -184,15 +185,17 @@ describe('scn.pale-city-1.looting-treasures', () => {
   /** What the player is offered: from what the player may see, and from what is true. */
   const ways = (t: Scene, who: string, k: string): string[][] => [viewFor(t.s, t.u(who).side as 0), t.s].map((s) => actions(s, t.id(who)).filter((b) => b.id.startsWith(`interact:${t.obj(k).id}:`) && !b.no).map((b) => b.id.split('#act.')[1]));
   const beside = (t: Scene, k: string): number => all(t).find((q) => open(t, q) && G2(t.s).elev[q] === G2(t.s).elev[t.obj(k).sq] && off(t, q, k) <= 1)!;
-  it(`${ID} (13454): for each of the five Chests, what the player sees offers what the rules allow, once a Hero stands adjacent, and both parties know the seal`, () => {
+  it(`${ID} (13454): for each of the five Chests, what the player sees offers what the rules allow, and an attempt shows the seal to both parties at no cost (D-950)`, () => {
     for (const n of [1, 2, 3, 4, 5]) {
       const t = scene(S, { mode: 'pvpve', size: 4 }).clear(true), k = key(t, n), want = n === 2 || n === 3 ? ['unseal'] : ['loot'];
       stand(t, 'A1', beside(t, k)).start('A1');
+      expect([n, ...ways(t, 'A1', k)]).toEqual([n, ['loot'], ['loot']]);
+      if (want[0] === 'unseal') { const ap = t.u('A1').ap; t.act(t.way(k, 'loot')); expect(t.u('A1').ap).toBe(ap); }
       expect([n, ...ways(t, 'A1', k)]).toEqual([n, want, want]);
       expect([n, viewFor(t.s, 1).objs[t.obj(k).id].name.includes('Magically Sealed')]).toEqual([n, n === 2 || n === 3]);
     }
   });
-  it(`${ID} (13454): however a Hero comes to the Chest in their activation, by a teleport, a push, or a place, the seal is shown before they pay`, () => {
+  it(`${ID} (13454): however a Hero comes to the Chest in their activation, by a teleport, a push, or a place, the seal is not shown before they declare an attempt, and is before they pay`, () => {
     for (const how of ['teleport', 'place', 'push'] as const) {
       const t = scene(S, { mode: 'pvpve', size: 4 }).clear(true), k = key(t, 2), q = beside(t, k), [cx, cy] = xy(t, t.obj(k).sq), [x, y] = xy(t, q);
       const from = how === 'push' ? all(t).find((c) => { const [a, b] = xy(t, c); return a === x + (x - cx) && b === y + (y - cy); })! : all(t).find((c) => open(t, c) && off(t, c, k) > 6 && off(t, c, k) < 9)!;
@@ -201,6 +204,8 @@ describe('scn.pale-city-1.looting-treasures', () => {
       if (how === 'teleport') t.run((g) => g.push('place', { u: t.id('A1'), sq: q, k: 'teleport' }));
       else if (how === 'place') t.run((g) => g.push('place', { u: t.id('A1'), sq: q, k: 'place' }));
       else t.ops('B1', [{ op: 'push', to: '$x', d: 1, dir: String(['0,-1', '1,-1', '1,0', '1,1', '0,1', '-1,1', '-1,0', '-1,-1'].indexOf(`${cx - x},${cy - y}`) + 1) }] as never, { x: t.id('A1') });
+      expect([how, ...ways(t, 'A1', k)]).toEqual([how, ['loot'], ['loot']]);
+      t.act(t.way(k, 'loot'));
       expect([how, ...ways(t, 'A1', k)]).toEqual([how, ['unseal'], ['unseal']]);
     }
   });
@@ -228,7 +233,7 @@ describe('scn.greenmark-6', () => {
       const q = (): void => { if (ask) for (const side of [0, 1] as const) { const j = new J(t.s, def); def.judge.progress!(j); def.goals!(j, side); def.judge.lost?.(j); } };
       const ent = t.s.units.find((u) => u.key === 'mon.old-growth-treant')!;
       for (const who of ['A1', 'B1']) { q(); t.put(who, 'mothertree').start(who).dice([20, 20]).act(t.way('mothertree', 'tend')).free().end(); }
-      q(); t.hurt(ent.id as never, 'A2', 1); t.run((g) => g.fire('aimed', { u: ent.id, by: t.id('A2'), e: {} } as never)); q();
+      q(); t.attacked(ent.id as never, 'A2'); q();
       return t;
     };
     const a = play(false), b = play(true);

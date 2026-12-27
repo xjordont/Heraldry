@@ -24,7 +24,7 @@ const beside = (t: Scene, n: number, who = 'A1'): string => { const k = chestKey
 const loot = (t: Scene, n: number, who = 'A1'): Scene => {
   const k = chestKey(t, n), sealed = n === 2 || n === 3;
   if (t.s.ask?.point !== 'act' || t.s.ask.u !== t.id(who)) { t.put(who, k); t.start(who); }
-  if (sealed) t.set((st) => { st.units[t.id(who)].ab![2] = 40; }).use(who, k, 'unseal'); else t.use(who, k, 'loot');
+  if (sealed) t.set((st) => { st.units[t.id(who)].ab![2] = 40; }).use(who, k, 'loot').use(who, k, 'unseal'); else t.use(who, k, 'loot');
   return t;
 };
 
@@ -104,6 +104,11 @@ describe('Plunder of the Frozen Ruins: the Chests', () => {
     const k = chestKey(t, 2);
     t.put('A1', k).set(() => {});
     t.start('A1');
+    const full = t.u('A1').ap;
+    // D-950: nothing is shown until an attempt is declared, which is then taken back at no cost.
+    expect(t.obj(k).name).toBe('Arcane Treasure Chest');
+    t.act(t.way(k, 'loot'));
+    expect(t.u('A1').ap).toBe(full);
     expect(t.obj(k).name).toBe('Arcane Treasure Chest (Magically Sealed)');
     expect(t.no(t.way(k, 'loot'))).not.toBeNull();
     // What the player sees offers the same, although the number of the Chest is still a secret there.
@@ -173,7 +178,7 @@ describe('Plunder of the Frozen Ruins: the Chests', () => {
   it('scn.pale-city-1.attracting-attention (13456): a failed Check on a Sealed Chest is no looting and counts for nothing', () => {
     const t = scene(S, { size: 4 }).clear();
     const k = beside(t, 2);
-    t.dice([20, 1]).use('A1', k, 'unseal');
+    t.act(t.way(k, 'loot')).dice([20, 1]).use('A1', k, 'unseal');
     expect(t.s.scen.paleAttention ?? 0).toBe(0);
   });
 });

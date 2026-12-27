@@ -328,8 +328,8 @@ it('bg.shepherd (2547, R-150): the other may not be Hidden, Invisible, out of si
 });
 it('bg.shepherd (2547): of two Shepherds as far from the Monster, both can still be chosen', () => {
   expect(flock(['.....A', 'W.....', '.....C'], { C: hero(['bg.shepherd']) })).toEqual(['A', 'C']);
-  // Of two at different distances, the nearer one can be chosen.
-  expect(flock(['W...CA'], { C: hero(['bg.shepherd']) })).toEqual(['C']);
+  // Owner, D-235: another combatant with this rule does not count, so that the farther one can be chosen as well.
+  expect(flock(['W...CA'], { C: hero(['bg.shepherd']) })).toEqual(['A', 'C']);
 });
 
 /* ------------------------------------------------ Noble, Pauper, Vagabond, Alchemist */

@@ -9,7 +9,7 @@ import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, flag, touch, zoneEntries, type Entry } from './query.ts';
 import { area, G2, inZone, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
-import { unsupported, unveil } from './move.ts';
+import { settle as spread, unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
 import { CAUSE, TAG, type CauseName, type Obj, type Op, type Sel, type SizeCode, type Sq, type State, type TagName, type TargetSpec, type Unit, type Zone } from './types.ts';
@@ -332,10 +332,9 @@ defOps({
         if (!hover && air) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1, ...(f.v.air ? { air: 1 } : {}) }); return; }
         const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) });
         if (l.length) {
-          const q = l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((x) => sqName(s.map.w, x))) : 0];
           // A wall that rises into whoever hovers moves them aside, and not down, also when the air holds only a part of them. On stairs, 1" is no air.
           const step = under.some((x) => G.tags[x] & TAG.stair) ? 1 : 0, part = !u.x?.on && under.some((x) => u.z - step > G.low[x]);
-          g.push('place', { u: u.id, sq: q, by: -1, k: 'place', ...(hover && part ? { z: Math.max(u.z, level(G, q, u.sz)) } : {}) }); return;
+          spread(g, u, l, { k: 'place', ...(hover && part ? { z: u.z } : {}) }); return;
         }
         continue;
       }

@@ -1,7 +1,7 @@
 // The Mire Titan's Fen (14391) and The Blighted Heartwood (14466), with their Monsters. Every number is a line of the manuscript.
 import { type G, type Handler } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { distHalf } from '../engine/geom.ts';
+import { distHalf, terrKeyOf } from '../engine/geom.ts';
 import { did } from '../engine/object.ts';
 import { sqOf } from '../engine/place.ts';
 import { maxHp, moved, touch } from '../engine/query.ts';
@@ -108,7 +108,7 @@ export default {
     // 14450: opposite corner zones on the outer banks.
     deploy: { zones: ['A', 'B'], word: 'corner' },
     // 14412: the whole party in solo and cooperative play. 14456: otherwise whoever carries a Geode.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].x?.geode) ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 14418, 14408: three Geodes, scaled by 10.6.9. The Razor Reeds marker of Group 1 stands near one of them.
     objects: (a) => [
       ...a.scaledMarks('ge').map((at) => ({ at, kind: 'objective', name: 'Glimmering Geode', carry: true, cv: '3 * coin', primary: true, x: { pass: true, geode: 1 } })),
@@ -154,12 +154,14 @@ export default {
     deploy: { zones: ['A', 'B'], word: 'short edge' },
     // 14535: none in competitive play.
     exits: (s) => (s.opts.mode === 'pve' ? s.map.zones.x : null),
-    // 14493. The tree of the map is Blocking Terrain, which nothing can stand in: while it lives, its body takes the squares instead.
+    // 14493. The tree of the map is Blocking Terrain, which would hide it: while it lives, it is Impassable Terrain (D-1005).
     objects: () => [
       { at: 'hw', kind: 'objective', name: 'Blighted Heartwood', primary: true, hp: '20 + 10 * apl', av: '2 + apl / 3', terrain: { type: 0 }, rule: `${S4}.destroying-the-heartwood`, acts: [`${S4}.syphoning-the-heartwood#act.syphon`] },
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
       { at: 'th2', key: 'vine1', kind: 'marker', name: 'Vine marker 1', x: { pass: true } },
     ],
+    // The first patch of the object opens the Blocking Terrain of the map, and this one closes it again as Impassable Terrain. Both go with the object.
+    prepare: (a) => { const o = heartwood(a.s); a.s.patches.push({ id: a.g.id(), cells: [...(o.cells ?? [o.sq])], name: o.name, type: 2, obj: o.id }); a.s.terrKey = terrKeyOf(a.s); moved(a.s); touch(a.s); },
     // 14517: two Groups of 1d2 Thornling Sprouts each, of which one is Awake and one waits at its marker.
     groups: (a) => [
       { name: 'Blighted Treant Guardian', awake: true, guard: 'hw', units: [{ m: TREANT, at: 'trt', key: 'treant', primary: true }] },

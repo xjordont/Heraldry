@@ -1,4 +1,6 @@
 // The Crystal Harvest (12926) and The Chasm Crossing (12992), with their Monsters. Every number is a line of the manuscript.
+import { wound } from '../engine/hp.ts';
+import { startNear } from './placing.ts';
 import { levelAt } from '../engine/move.ts';
 import { wayOf } from './objects.ts';
 import { take, type G } from '../engine/core.ts';
@@ -60,11 +62,12 @@ export default {
     // 11963: the scenario's own lighting goes before that of a Cavern Condition.
     prepare: (a) => { a.s.scen.ownLight = 1; },
     objects: (a) => {
-      // 12948: the central Node first, then one in each Main Cavern (the one nearer to Group 1 first, which stands by one of them, 12972), then the others.
-      const w = a.s.map.w, g1 = a.mark('g1'), d = (m: string): number => distHalf(w, a.mark(m), 1, g1, 1);
-      const order = ['n0', ...['n1', 'n2'].sort((x, y) => d(x) - d(y)), 'n3', 'n4'];
+      // 12948: the central Node first, then one in each Main Cavern, then the others. D-918: a single one goes to a cavern by Random Determination, and Group 1 stands by one that is there (12972).
+      const n = a.scaled(5), first = n === 2 ? a.rd(['n1', 'n2'], 'Which Main Cavern has the Crystal Node', (m) => (m === 'n1' ? 'The first' : 'The second')) : 'n1';
+      const order = ['n0', first, first === 'n1' ? 'n2' : 'n1', 'n3', 'n4'].slice(0, n);
+      startNear(a.s, 'g1', order.slice(1).map((m) => a.mark(m)), 3);
       return [
-        ...order.slice(0, a.scaled(5)).map((at) => ({ at, kind: 'node', name: 'Crystal Node', primary: true, acts: [`${H}.harvesting-crystals#act.harvest`], x: { pass: true } })),
+        ...order.map((at) => ({ at, kind: 'node', name: 'Crystal Node', primary: true, acts: [`${H}.harvesting-crystals#act.harvest`], x: { pass: true } })),
         // 12946.
         ...a.marks('fu').map((at) => ({ at, kind: 'light', name: 'Glowing Fungi Patch', light: 2, x: { pass: true } })),
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { n: 1, mode: 'dis' as const } })),
@@ -72,14 +75,14 @@ export default {
     },
     // 12968.
     groups: (a) => {
-      // Within 1": the map's square, or where that is only cornerwise, one straight beside the Node.
+      // Within 1": the map's square, or where that is farther, one straight beside the Node.
       const w = a.s.map.w, n0 = a.mark('n0'), boss = a.mark('boss');
       const beside = [n0 + 1, n0 - 1, n0 + w, n0 - w].find((q) => a.s.map.type[q] === 0);
-      return [{ name: 'Alpha Crystal Lurker', awake: true, units: [{ m: LURKER, at: distHalf(w, boss, 1, n0, 1) <= 2 ? boss : beside ?? n0, key: 'lurker' }] }];
+      return [{ name: 'Alpha Crystal Lurker', awake: true, units: [{ m: LURKER, at: distHalf(w, boss, 1, n0, 1) <= 3 ? boss : beside ?? n0, key: 'lurker' }] }];
     },
     // 12968 again: where a Random Group has spread onto the Lurker's square, they change places.
     ready: (a) => {
-      const s = a.s, w = s.map.w, l = s.units.find((u) => u.key === LURKER)!, n0 = a.mark('n0'), near = (q: number): boolean => distHalf(w, q, 1, n0, 1) <= 2;
+      const s = a.s, w = s.map.w, l = s.units.find((u) => u.key === LURKER)!, n0 = a.mark('n0'), near = (q: number): boolean => distHalf(w, q, 1, n0, 1) <= 3;
       if (near(l.sq)) return;
       const o = s.units.find((u) => u.id !== l.id && u.at === 'in' && u.sz <= 1 && near(u.sq) && u.kind === 'monster');
       if (!o) return;
@@ -199,7 +202,8 @@ export default {
         removeObj(g, marker);
         g.emit('note', { k: 'text', text: `A ${u.name} stirs at a wall marker.` });
         // 11037: whoever stands there already stays.
-        g.push('place', { u: u.id, sq: nearestPlaces(G2(s), occ(s), u.sz, { sq: q, sz: 1 })[0], k: 'place' });
+        const l = nearestPlaces(G2(s), occ(s), u.sz, { sq: q, sz: 1 });
+        g.push('place', { u: u.id, sq: l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`) : 0], k: 'place' });
       }
     },
     /** 13052: the Stalker's claws drag them off the side of the Ledge. A side is a square of the Chasm across the Ledge from its length. */
@@ -248,7 +252,9 @@ export default {
       g.emit('note', { u: u.id, k: 'text', text: `${u.name} falls into the Chasm${u.carry.length ? `, and the ${u.carry.map((i) => s.objs[i].name).join(' and the ')} ${u.carry.length > 1 ? 'are' : 'is'} lost with them` : ''}.` });
       if (map) s.scen.mapFell = u.name;
       for (const id of [...u.carry]) removeObj(g, s.objs[id]);
-      if (!on(u) || u.hp <= 0) return g.pop();
+      if (!on(u)) return g.pop();
+      // D-926: who is Knocked Out already marks a Wound, without an Injuries Roll, and is removed as Defeated.
+      if (u.hp <= 0) { g.pop(); if (u.kind === 'hero' && s.rules.wounds) wound(g, u, 1); return; }
       const by = (s.stack.findLast((x) => x.op === 'fall' && x.v.u === u.id)?.v.by ?? -1) as Uid;
       f.step = 1;
       g.push('lose', { u: u.id, n: u.hp + u.thp, by, why: 'Chasm Fall', ent: `${C2}.chasm-fall`, sure: 1 });

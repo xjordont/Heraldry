@@ -171,9 +171,9 @@ describe('control and protection', () => {
     expect(['B', 'C', 'D'].map((w) => dmg(t, w))).toEqual([4, 4, 0]);
     expect(t.evs('damage')[0]).toMatchObject({ type: 'fire' });
   });
-  it('pow.sorcery.scorch-step (6391): a diagonal neighbour is not within 1", and the teleport is at most 6"', () => {
+  it('pow.sorcery.scorch-step (6391): a diagonal neighbour is within 1" (2.6, owner), and the teleport is at most 6"', () => {
     const t = put(['B.........', '.A........'], { A: mage(['scorch-step']), B: foe() }).start('A');
-    expect(t.no(`power:${P}scorch-step`, [5, 1], ['B'])).not.toBeNull();
+    expect(t.no(`power:${P}scorch-step`, [5, 1], ['B'])).toBeNull();
     expect(t.no(`power:${P}scorch-step`, [8, 1], [])).not.toBeNull();
     expect(t.no(`power:${P}scorch-step`, [5, 1], [])).toBeNull();
   });

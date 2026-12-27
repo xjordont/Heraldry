@@ -203,7 +203,7 @@ describe('The Sun-Crowned Prince (10340)', () => {
 describe('The Antlered Warden of the Tithe (10362)', () => {
   const quiet: Roll[] = [[6, 1, 'Stamp']];
   it('mon.the-antlered-warden-of-the-tithe (10362): a whole activation: the Tithe drags them in, and the Wild Staff strikes', () => {
-    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, 2, '']).start('W');
+    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 1, 'bonus'], [20, 2, '']).start('W');
     expect([steps(t), attacks(t)]).toEqual([['Enforce the Tithe'], ['Wild Staff>A']]);
     expect([at(t, 'A')[0], has(t, 'A', 'immobilized'), has(t, 'A', 'slowed')]).toEqual([6, true, true]);
   });

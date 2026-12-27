@@ -70,8 +70,8 @@ function collapse(g: G): void {
   const s = g.s, w = s.map.w;
   if (s.round < 4) return;
   // R-53: only markers that have room for another beside them. Where none has, this advance has no effect.
-  const all0 = marks(s), m = all0.filter((z) => beside(s, spotOf(z)).length), goals = primaries(s), gap = (a: Sq, o: Obj): number => Math.min(...objCells(o).map((c) => distHalf(w, a, 1, c, 1)));
-  if (!all0.length) rubble(g, mid(s));
+  const every = marks(s), m = every.filter((z) => beside(s, spotOf(z)).length), goals = primaries(s), gap = (a: Sq, o: Obj): number => Math.min(...objCells(o).map((c) => distHalf(w, a, 1, c, 1)));
+  if (!every.length) rubble(g, mid(s));
   else if (m.length && goals.length) {
     let d = 1e9; const all: { z: Zone; o: Obj }[] = [];
     for (const z of m) for (const o of goals) { const n = gap(spotOf(z), o); if (n < d) { d = n; all.length = 0; } if (n === d) all.push({ z, o }); }

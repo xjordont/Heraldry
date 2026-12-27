@@ -83,8 +83,8 @@ describe('scn.mire-1', () => {
       if (mode === 'pve') expect(t.end_?.coins[0]).toBeGreaterThanOrEqual(8 * (2 + 4 * t.s.apl) * 0.75);
     }
   });
-  it('scn.mire-1 (14310): in competitive play only the bearer leaves; in solo, anyone', () => {
-    expect(() => scene(M1, { mode: 'pvpve' }).clear(true).leave('A2')).toThrow(/no way out/);
+  it('scn.mire-1 (14310, X1): anyone may leave, also without the Reliquary', () => {
+    expect(scene(M1, { mode: 'pvpve' }).clear(true).leave('A2').u('A2').at).toBe('escaped');
     expect(scene(M1).clear(true).leave('A2').u('A2').at).toBe('escaped');
   });
   it('scn.mire-1 (14312): after Round 8 Coin Value decides, and a tie goes to Monster CV; solo is lost', () => {
@@ -294,6 +294,8 @@ describe('scn.mire-2', () => {
     t.set((s) => { for (const x of s.groups) if (x.x?.rnd && x.n !== g.n) for (const i of x.units) s.units[i].at = 'gone'; });
     expect(t.s.units[g.units[0]].at).toBe('reserve');
     t.hurt('shaman', 'A1', 1);
+    expect(t.s.units[g.units[0]].at).toBe('reserve');
+    t.attacked('shaman', 'A1');
     expect(t.s.units[g.units[0]].at).toBe('in');
     expect(t.gap(t.s.units[g.units[0]].sq, 'g1')).toBeLessThanOrEqual(3);
     expect(t.s.groups[g.n - 1].awake).toBe(false);

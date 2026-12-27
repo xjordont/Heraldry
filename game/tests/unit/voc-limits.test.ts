@@ -413,10 +413,10 @@ describe('potions and items', () => {
     const t = give(give(give(put(['AB'], { A: hero(), B: foe() }), 'A', a), 'A', b), 'A', c).start('A').dice([10, 5]).act('attack:0', 'B');
     expect(hurt(t, 'B')).toBe(5 + 3 + 4 + 1);
   });
-  it('4177: two types of damage are two types of bonus', () => {
+  it('4177: a bonus to damage is one value, whatever its type (D-359, owner)', () => {
     const a = pot('pot.t1.fire', { mods: [{ q: 'dmg', v: 2, type: 'fire' }] }), b = pot('pot.t1.might', { mods: [{ q: 'dmg', v: 3 }] }), c = pot('pot.t1.steel', { mods: [{ q: 'dmg', v: 1, type: 'slashing' }] });
     const t = give(give(give(put(['AB'], { A: hero(), B: foe() }), 'A', a), 'A', b), 'A', c).start('A').dice([10, 5]).act('attack:0', 'B');
-    expect(hurt(t, 'B')).toBe(5 + 3 + 3 + 2);
+    expect(hurt(t, 'B')).toBe(5 + 3 + 3);
   });
   it('4177: the lower one of two limited potions is used up beside the higher', () => {
     const a = pot('pot.t1.one', { mods: [{ q: 'dmg', v: 2, once: 'next' }] }), b = pot('pot.t1.two', { mods: [{ q: 'dmg', v: 3, once: 'next' }] });

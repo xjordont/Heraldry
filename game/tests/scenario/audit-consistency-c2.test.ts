@@ -166,7 +166,7 @@ describe('Flight above other ground hazards (1325, R-327)', () => {
     return [how, hit(t)];
   })) as Record<Way, boolean>;
   const RIGHT = { over: false, above: false, land: true, push: true };
-  const checked = (t: Scene): boolean => t.evs('check').length > 0, hunted = (t: Scene): boolean => t.s.units.some((u) => u.rules.some((r) => r.r === 'fx.sec-mire.hunted'));
+  const checked = (t: Scene): boolean => t.evs('check').length > 0, hunted = (t: Scene): boolean => t.evs('wake').some((e) => /Hoard|Lily|Lizardfolk/.test(String((e as { why?: string }).why))) /* D-845: the water wakes them, to strike once */;
   const ROWS: [string, number, string, RegExp, (t: Scene) => boolean][] = [
     ['sec.undermarches.cavern-fungus-grove-hazard-and-boon', 11467, 'scn.undermarches-3', /Fungus Grove/, checked],
     ['sec.greenmark.fey-circle-of-illusions', 11277, 'scn.greenmark-1', /Mushroom Ring/, checked],
@@ -175,7 +175,7 @@ describe('Flight above other ground hazards (1325, R-327)', () => {
     ['sec.mire.ancient-crocodiles-hoard', 11918, 'scn.mire-1', /Hoard/, hunted],
   ];
   for (const [id, line, scn, name, hit] of ROWS) it(`c2 ${id} (${line}): whoever flies over it, or is pushed through the air above it, has not entered it; whoever lands in it or is pushed through it has`, () => {
-    expect(ways(() => { const [t, q, n] = zone(scn, id, name); t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: q + 6 * s.map.w }); }); return [t, q, n]; }, hit)).toEqual(RIGHT);
+    expect(ways(() => { const [t, q, n] = zone(scn, id, name); t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) { g.awake = false; for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: s.map.type.length - 3 } /* D-845: far off, so that nothing but the water wakes them */); } }); return [t, q, n]; }, hit)).toEqual(RIGHT);
   });
   for (const [id, line, rule] of [['scn.greenmark-4.webbed-sections-movement-penalty', 12289, 'fx.scn-greenmark-2.web'], ['scn.ashlands-3.shifting-terrain-and-hidden-treasure', 12658, 'fx.scn-ashlands-2.sand'], ['clock.collapse', 14793, 'fx.clock.rubble']] as const) it(`c2 ${id} (${line}): whoever flies over it, or is pushed through the air above it, has not entered it; whoever lands in it or is pushed through it has`, () => {
     expect(ways(() => {

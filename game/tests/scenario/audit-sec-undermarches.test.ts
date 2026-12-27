@@ -292,11 +292,10 @@ describe('17-20', () => {
     walk(t, 'A1', [x - 1, y], [x, y], [x - 1, y]);
     expect(paid(t, FLOOD)).toBe(0);
   });
-  it('sec.undermarches.flooded-section-with-hidden-current (11545): one party\'s failure does not bar the other', () => {
+  it('sec.undermarches.flooded-section-with-hidden-current (11545, D-802): the whole section in one movement: whoever stops inside it and walks out later has not done it', () => {
     const t = duel(FLOOD), [x, y] = flood(t);
-    t.set((s) => { s.scen.floodFail = [0] as never; });
     set(t, 'B1', at(t, x - 1, y)).start('B1').dice([20, 19]).move(x + 1, y).free().end().round().start('B1').move(x + 4, y);
-    expect([paid(t, FLOOD, 0), paid(t, FLOOD, 1)]).toEqual([0, 18]);
+    expect([paid(t, FLOOD, 0), paid(t, FLOOD, 1)]).toEqual([0, 0]);
   });
   it('sec.undermarches.geode-of-minor-prophecy (11551): the Boon is no use for an Interact with anything but a Primary Objective', () => {
     const t = go(PROPHECY);
@@ -384,18 +383,18 @@ describe('the closer: the corrections tried again', () => {
     t.run((g) => g.fire('actEnd', { u: t.id('B1') }));
     expect(hp - t.u('B1').hp).toBe(1);
   });
-  it('sec.undermarches.predators-glowing-lure (11510): an own Shift to within 1" counts (R-207), a teleport, a diagonal square (1.5") and a Monster do not', () => {
+  it('sec.undermarches.predators-glowing-lure (11510): an own Shift to within 1" counts (R-207), to a diagonal square too (2.6, owner), and a teleport, 2.5", and a Monster do not', () => {
     const t = go(GLOW, { lvl: 3 }), q = obj(t, 'glow')!.sq, [x, y] = xy(t, q), far = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) > 20);
-    const diag = free(t, (a, b) => Math.abs(a - x) === 1 && Math.abs(b - y) === 1), near = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) === 1);
-    steps(t, 'A1', [far, diag]);
+    const diag = free(t, (a, b) => Math.abs(a - x) === 1 && Math.abs(b - y) === 1), off = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) === 3 && Math.abs(a - x) * Math.abs(b - y) === 2), near = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) === 1);
+    steps(t, 'A1', [far, off]);
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: '$q', within: 3 }] as never, { q: placeAt(far) });
     steps(t, live(t, 'mon.kobold')[0].id as never, [far, near]);
     expect([!!obj(t, 'glow'), live(t, 'mon.vrymk').length]).toEqual([true, 0]);
     t.set((s) => { s.units[live(t, 'mon.kobold')[0].id].at = 'gone'; });
     set(t, 'A1', far).ops('A1', [{ op: 'teleport', who: 'self', d: 60, to: '$to' }] as never, { to: placeAt(near) });
     expect(!!obj(t, 'glow')).toBe(true);
-    t.stepIn('A1', near);
-    expect([t.u('A1').sq, obj(t, 'glow') ?? null, live(t, 'mon.vrymk').length]).toEqual([near, null, 1]);
+    t.stepIn('A1', diag);
+    expect([t.u('A1').sq, obj(t, 'glow') ?? null, live(t, 'mon.vrymk').length]).toEqual([diag, null, 1]);
   });
   it('sec.undermarches.deep-elf-ritual-remnants (11515): a necrotic Sorcery works although its Casting Check fails, and so it lasts longer too', () => {
     const P = 'pow.sorcery.ember-net';
@@ -471,13 +470,14 @@ describe('the closer: the corrections tried again', () => {
       expect([t.left, paid(t, FLOOD)], why).toEqual([0, 18]);
     }
   });
-  it('sec.undermarches.flooded-section-with-hidden-current (11544, 11545): after a failure the way out at the far end finds nothing, and the same party finds nothing later', () => {
+  it('sec.undermarches.flooded-section-with-hidden-current (11544, 11545): after a failure the way out at the far end finds nothing, and another Hero of the party may still do it (D-802)', () => {
     const t = go(FLOOD), l = t.s.scen.flood as unknown as number[], way = [-1, 0, 1, 2, 3, 4].map((i) => l[0] + i);
     t.dice([20, 1], [4, 1]);
     steps(t, 'A1', way);
+    expect(paid(t, FLOOD)).toBe(0);
     t.dice([20, 19]);
     steps(t, 'A2', way);
-    expect([t.left, paid(t, FLOOD)]).toEqual([0, 0]);
+    expect([t.left, paid(t, FLOOD)]).toEqual([0, 18]);
   });
   const third = (t: Scene): Scene => t.until(2).set((s) => { s.global = s.global.filter((x) => x.r === RUMBLE); });
   it('sec.undermarches.rumbling-forewarning-of-collapse (11555): the mark can be seen until it falls, it is 3" from every zone, and a Monster under it passes (529) and nobody beside it is struck', () => {

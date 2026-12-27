@@ -247,10 +247,10 @@ describe('areas (704 to 745)', () => {
     const d = board('O.22'); expect(X.areaCells(d.g, { burst: 3 }, { at: 0 })).toEqual([0, 1, 2, 3]);
     const e = board('O.RR.'); expect(X.areaCells(e.g, { burst: 4 }, { at: 0 })).toEqual([0, 1, 2]);
   });
-  it('an Aura with several source squares needs one clear line (739)', () => {
+  it('an Aura with several source squares needs one that is near enough and has a clear line itself (739; owner, D-24 and D-38)', () => {
     const b = board('LL#..', 'LL...', '.....'); const cells = X.areaCells(b.g, { aura: 3 }, { at: 0, self: { sq: 0, sz: 2 } });
-    // (4, 0) is 3" from the upper right square, whose line is blocked, and the lower right square has a clear line.
-    expect(cells).toContain(b.xy(4, 0)); expect(X.areaCells(b.g, { burst: 3 }, { at: b.xy(1, 0) })).not.toContain(b.xy(4, 0)); expect(cells).not.toContain(b.xy(3, 0));
+    // (4, 0) is 3" from the upper right square, whose line is blocked. The lower right square has a clear line, but is too far away.
+    expect(cells).not.toContain(b.xy(4, 0)); expect(cells).toContain(b.xy(4, 1)); expect(X.areaCells(b.g, { burst: 3 }, { at: b.xy(1, 0) })).not.toContain(b.xy(4, 0)); expect(cells).not.toContain(b.xy(3, 0));
   });
   it('affect each combatant once (743)', () => { const p = people(g, [xy(9, 9), 3], [xy(13, 10), 1]); expect(X.unitsIn(p, X.areaCells(g, { rect: [5, 5] }, { at: o }))).toEqual([0]); expect(X.unitsIn(p, X.areaCells(g, { rect: [10, 10] }, { at: o }))).toEqual([0, 1]); });
   it('have their origin within range and LOS (5281)', () => {

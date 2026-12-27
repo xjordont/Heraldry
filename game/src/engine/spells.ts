@@ -149,8 +149,8 @@ export const madeBy = (ent: string | undefined): string => { const k = /^[a-z]*/
 
 interface Effect { id: string; ent: string; name: string; /** Who holds it, or -1. */ u: Uid; by: Uid; boon: boolean }
 type Which = Pick<As<'dispel'>, 'of' | 'los' | 'zones' | 'bonus' | 'with'>;
-/** Does it help its holder? What only waits for a moment helps when no enemy made it. */
-const boon = (s: State, r: CRule, u: Uid, by: Uid): boolean => Object.values(r.mods).flat().some((m) => !burden(m)) || r.acts.length + r.reacts.length > 0 || (r.on.length + r.aura.length > 0 && !(by >= 0 && isEnemy(s, s.units[by], s.units[u])));
+/** Does it help its holder? What an enemy made never does (D-400). */
+const boon = (s: State, r: CRule, u: Uid, by: Uid): boolean => !(by >= 0 && isEnemy(s, s.units[by], s.units[u])) && (Object.values(r.mods).flat().some((m) => !burden(m)) || r.acts.length + r.reacts.length + r.on.length + r.aura.length > 0);
 /** Something that lasts for a time, and neither for good nor only while its Source resolves or its zone holds somebody. */
 const timed = (e: Expiry | undefined): boolean => !!e && e.t !== 'lasting' && e.t !== 'src' && e.t !== 'zone';
 /** Every ongoing effect of these classes on `to`, or within a distance of the user, the best to end first. */

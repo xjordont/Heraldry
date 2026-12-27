@@ -2,7 +2,7 @@
 // The interface, the bots, the rival, and the engine all come here, and get the reason when something is not possible.
 import type { ActionButton, MoveMap, Need, PathInfo, Targets } from './api.ts';
 import { bothHands, handsMax, heldItems, holdNo, type Hands } from './actors.ts';
-import { aimView, atkOpts, attackNo, pairsOf, sweepAll, targetNo, tripSrc, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
+import { aimView, atkOpts, attackNo, pairsOf, sweepAll, targetNo, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
 import { apFor, freeOnce, MENU, near, SHOVE } from './battle.ts';
 import { actCastNo, actCost, actCtx, actNo, actPath, actPowers, castCost, castCtx, castDeclNo, castNo, empNo, holderOf, info, isScroll, kindOfAct, probe, specsOf } from './cast.ts';
 import { capNo, isGoal, mayCarry, mayContest, takes, usesNo } from './object.ts';
@@ -19,7 +19,7 @@ import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { harms, HIDE } from './ops.ts';
 import { shareIx, SPOTS, asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selCells, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
-import { abilityMod, attacksOf, condBlocked, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
+import { abilityMod, attacksOf, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
 import { rangeOf } from './attack.ts';
 import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, State, TargetSpec, Uid, Unit } from './types.ts';
 
@@ -58,7 +58,8 @@ function tripNo(s: State, u: Unit, w: number, t: Unit): No {
     const p = profile(s, u, w, undefined, hasTrait(m, 'ranged') ? 'ranged' : 'thrown'), v = view(s, u, t, rangeOf(s, u, p));
     if (!v.ok) return v.why;
   }
-  return unseen(s, u, t) ?? condBlocked(s, t, 'prone', u.id, asks(s, 'noProne') || asks(s, 'condImmune') ? tripSrc(s, u, w) : null, 'act.trip');
+  // Whoever is Prone already, or cannot be made Prone, may be tripped to no effect (1743).
+  return unseen(s, u, t);
 }
 SHOVE.no = (s, u, a, t) => (a.k === 'push' ? pushNo(s, u, t) : tripNo(s, u, a.w, t));
 const spotNo = (s: State, u: Unit, t: Unit): No => {
@@ -182,7 +183,7 @@ export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: 
     there.sq = st.sq; there.z = st.z;
     for (const g of rest) if (!wakes.includes(g.n) && restWakes(ghost, there, g.n)) wakes.push(g.n);
     if (st.check) say(st.how === 'c' ? 'STR Check to Climb' : 'DEX Check to Jump');
-    if (st.slip.length && !u.used['turn:slip']) say('Slippery Terrain: DEX Check');
+    if (st.slip.length && !u.used['act:slip']) say('Slippery Terrain: DEX Check');
     for (const c of st.danger) say(`Dangerous Terrain: ${s.map.features[s.map.feat[c]]?.name ?? 'hazard'}`);
   }
   return { path: steps, cost: v.cost, provokes, wakes, risks, ...(hasCond(u, 'hidden') ? { staysHidden: staysHidden(s, u, steps[steps.length - 1][0], v.z) } : {}) };
@@ -361,8 +362,8 @@ const bestAb = (s: State, u: Unit): 'STR' | 'DEX' => { const g = probe(s), a = (
 /** An attack that has a button: its id, its declaration without the target, and its name. */
 export interface Way { id: string; d: Omit<AtkDecl, 't'>; label: string }
 const wayOf = (a: ReturnType<typeof attacksOf>[0]): Way => ({ id: a.nat ? `nat:${a.nat}${a.how === 'melee' ? '' : `/${a.how}`}` : `attack:${a.w}${a.how === 'thrown' ? ':thrown' : ''}`, d: { w: a.w, ...(a.nat ? { nat: a.nat } : {}), how: a.how }, label: a.how === 'thrown' && a.w >= 0 && !a.p.traits.includes('ranged') ? `${a.p.name} (thrown)` : a.p.name });
-/** Two Light weapons together, in melee, thrown, or shot. */
-const pairOf = (s: State, u: Unit): Way[] => pairsOf(s, u).map(({ how, two: [a, b] }) => ({ id: `attack:${a.w}+${b.w}${how === 'thrown' ? ':thrown' : ''}`, d: { w: a.w, w2: b.w, how }, label: `${a.p.name} and ${b.p.name}${how === 'thrown' ? ' (thrown)' : ''}` }));
+/** Two Light weapons together, in melee or at range. */
+const pairOf = (s: State, u: Unit): Way[] => pairsOf(s, u).map(({ how, two: [a, b] }) => ({ id: `attack:${a.w}+${b.w}${how === 'thrown' ? ':thrown' : a.how !== b.how ? ':ranged' : ''}`, d: { w: a.w, w2: b.w, how }, label: `${a.p.name} and ${b.p.name}${b.how === 'thrown' ? ' (thrown)' : ''}` }));
 /** Every attack that has a button now. */
 export const attackWays = (s: State, u: Unit): Way[] => [...attacksOf(s, u).map(wayOf), ...pairOf(s, u)];
 function attackButtons(s: State, u: Unit): ActionButton[] {

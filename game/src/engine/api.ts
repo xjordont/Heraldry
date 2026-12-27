@@ -214,7 +214,8 @@ export interface Lasting {
   /** A RuleSpec that goes into every adventure until something with the limit 'adventure' or 'party' in it has been used. */
   boon?: string;
   /** Sold in Town for n Coins, and two of them together for `pair` on top of that (11792). `luck`: whoever carries it into an adventure has that much more (14007). */
-  goods?: { n: number; pair?: number; luck?: number };
+  /** `r`: a RuleSpec that whoever carries it has in every adventure, until something with the limit 'adventure' in it has been used, and then the thing is gone (11317). */
+  goods?: { n: number; pair?: number; luck?: number; r?: string };
 }
 
 /** A Hero as plain data: what a roster stores and the builder makes. */

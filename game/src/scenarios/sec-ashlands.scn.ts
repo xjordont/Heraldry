@@ -17,7 +17,7 @@ import { lasting } from '../engine/setup.ts';
 import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { placesOf, spots } from './placing.ts';
 import type { Late } from './arrivals.ts';
-import { faceDown, peek, value } from './objects.ts';
+import { peek, value } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -85,11 +85,11 @@ const OPS: ScenarioFile['ops'] = {
   'ash.mark'(g, f) { const a = f.v.a as { k: string; v: number }; g.drop(); scen(g.s)[a.k] = a.v === -1 ? g.s.round : a.v; },
   /** A Reward that is no Coins completes its objective (14841). */
   'ash.done'(g, f) { const a = f.v.a as { id: string }; g.drop(); ((scen(g.s).$sec ??= {}) as Record<string, number>)[a.id] = 1; },
-  /** 11319: unopened at the end, the Reliquary goes to the Town Phase, to be sold. */
+  /** 11317, D-771: unopened at the end, it is kept: to be sold in Town, or opened by its bearer in a later adventure. */
   'ash.sale'(g, f) {
     const u = me(g, f); g.drop();
     if (u.side === 2 || u.at === 'dead') return;
-    lasting(g.s, { side: u.side as 0, u: u.id, ent: RELIC, name: 'Warm Reliquary', kind: 'secondary', goods: { n: value(g.s, '4 * coin') } });
+    lasting(g.s, { side: u.side as 0, u: u.id, ent: RELIC, name: 'Warm Reliquary', kind: 'secondary', goods: { n: value(g.s, '4 * coin'), r: FX('reliquary-kept') } });
   },
   /** 11326: 1d2 of them, each on a free square of the chamber. They are $c1 and $c2. */
   'ash.inside'(g) {
@@ -159,8 +159,6 @@ const FNS: ScenarioFile['fns'] = {
   /** Is a Monster of the grave still up? */
   /** 11354: not dealt with yet: one stands on the battlefield, or still waits for room (11037). */
   'ash.spiritUp': (c: ECtx) => (spiritWaits(c.s) || c.s.groups.some((x) => x.x?.sent === 'ash-spirit' && x.units.some((i) => c.s.units[i].at === 'in' && c.s.units[i].hp > 0)) ? 1 : 0),
-  /** 11362: is there a face-down marker that the Oracle Head can still show this party? */
-  'ash.clue': (c: ECtx) => (faceDown(c.s, c.s.units[c.self].side as Side).length ? 1 : 0),
   'ash.exitSq': (c: ECtx, at: number) => {
     const s = c.s, { w, h } = s.map, q = sqOf(at), x = q % w, y = (q / w) | 0;
     if (x > 0 && y > 0 && x < w - 1 && y < h - 1) return 0;
@@ -190,7 +188,8 @@ const WAKE_STATUE: Op[] = [fact({ triggered: 1 }), ...guardian('ash-statue', tru
 const TOLL: Op[] = [{ op: 'tally', key: 'bell', who: 'self' }, { op: 'check', who: 'self', ab: 'SPI',
   pass: [claim(BELL, coins(3)), { op: 'grant', to: 'self', until: 'adventure', rule: FX('bell-luck') }, custom('bellLuck'), gone],
   fail: [{ op: 'grant', to: 'self', until: 'lasting', rule: HEARD }] }];
-const TOLLS = "self.hero && self.hp > 0 && self.tally('bell') == 0";
+// D-783: the first Hero, whoever it is, and then each next Hero without Heard the Song.
+const TOLLS = `self.hero && self.hp > 0 && (tally('bell') == 0 || !has(self, '${HEARD}'))`;
 const ALARM: Op[] = [custom('plate'), { op: 'wake', who: 'all', r: 10, at: '$at', if: "n('at') >= 0" }];
 /** 11337: the alarm of one plate. Flight above it is no movement onto it (R-327): a flier sounds it where they land. */
 const plateZone = (n: number): Op => ({ op: 'zone', at: `obj:plate${n}`, shape: { rect: [1, 1] }, name: 'Pressure Plate', until: 'adventure', if: `objs('plate') >= ${n}`, rule: { name: 'Pressure Plate', on: [
@@ -210,6 +209,12 @@ const BARE: Op[] = [{ op: 'set', key: 'spot', v: "at('obj')" }, gone, { op: 'obj
 /** R-313: a shriek is loud, from the skull (7626). */
 const SHRIEK: Op[] = [mark('ashShriek'), custom('noise'), { op: 'check', who: 'any(obj, 3, it.hero)', ab: 'INT', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: FX('shrieked') }] }];
 
+/** 11317: what comes out of the Reliquary. */
+const OPENED: Op[] = [
+  { op: 'damage', to: 'tgt', roll: '2d8', type: 'necrotic' },
+  { op: 'check', who: 'tgt', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'tgt', c: 'frightened', until: 'nextActEnd' }] },
+];
+
 const specs: Record<string, RuleSpec> = {
   [RELIC]: {
     name: 'Warm Reliquary',
@@ -219,12 +224,13 @@ const specs: Record<string, RuleSpec> = {
   },
   [FX('reliquary')]: {
     name: 'Warm Reliquary',
-    acts: [{ id: 'open', name: 'Open the Reliquary', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 2 }], do: [
-      { op: 'revoke', to: 'self', rule: FX('reliquary') },
-      { op: 'damage', to: 'tgt', roll: '2d8', type: 'necrotic' },
-      { op: 'check', who: 'tgt', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'tgt', c: 'frightened', until: 'nextActEnd' }] },
-    ] }],
+    acts: [{ id: 'open', name: 'Open the Reliquary', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 2 }], do: [{ op: 'revoke', to: 'self', rule: FX('reliquary') }, ...OPENED] }],
     on: [{ at: 'battleEnd', do: [custom('sale')] }],
+  },
+  // D-771: one that came along from an earlier adventure. Once opened it is empty, and the campaign takes it off the party (`used`).
+  [FX('reliquary-kept')]: {
+    name: 'Warm Reliquary',
+    acts: [{ id: 'open', name: 'Open the Reliquary', cost: { ap: 1 }, limit: 'adventure', target: [{ t: 'unit', who: 'enemy', range: 2 }], do: OPENED }],
   },
   [CHAMBER]: {
     name: 'Sealed Sarcophagus Chamber',
@@ -284,7 +290,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [ORACLE]: {
     name: 'Oracle Head',
-    acts: [{ id: 'ask', name: 'Ask the Oracle Head', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && (tally('asked', 'party') == 0 || fn('ash.clue'))", do: [mark('ashHead'), { op: 'tally', key: 'asked' }, claim(ORACLE, coins(1)), custom('oracle')] }],
+    acts: [{ id: 'ask', name: 'Ask the Oracle Head', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && tally('asked', 'party') == 0", do: [mark('ashHead'), { op: 'tally', key: 'asked' }, claim(ORACLE, coins(1)), custom('oracle')] }],
   },
   [GEAR]: {
     name: 'Scattered Legionnaire\'s Gear',

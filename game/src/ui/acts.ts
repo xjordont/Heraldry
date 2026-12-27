@@ -22,7 +22,7 @@ export function gist(s: State, u: Unit, b: Pick<ActionButton, 'id' | 'ent'>): st
     case 'shift': return `Only ${far('shift')}, but no enemy can answer it with a Reflex Attack. The safe way out of a melee.`;
     case 'wait': return `Do nothing for 1 AP. That is the least a Hero has to spend, and the AP that are left stay ready for Reactions.`;
     case 'gear': return 'Take other weapons, a shield, or a Torch in hand, or put them away.';
-    case 'push': return 'STR Check with Disadvantage: on a success, somebody adjacent is Pushed 2" away.';
+    case 'push': return 'STR Check with Disadvantage: on a success, somebody adjacent is Pushed up to 2" away.';
     case 'trip': return 'Check with Disadvantage: on a success, the target becomes Prone.';
     case 'hide': return 'Nobody who needs Line of Sight can target a Hidden Hero, and their first attack has Advantage.';
     default: return b.ent === 'gear.lantern' && k === 'item' ? `Sets it on the ground, where ${u.name} stands. There it keeps giving Light 4".` : null;
@@ -59,7 +59,7 @@ function token(o: Obj, u: Unit, then: string): string {
 /** The effect of a button in a sentence or two, for `u`, with `who` chosen. Null when the button says it all, or the book has to. */
 export function purpose(s: State, u: Unit, b: Pick<ActionButton, 'id'> & { ent?: string }, who?: Uid, thing?: string): string | null {
   const id = b.id, t = who === undefined ? undefined : s.units[who], T = t?.name ?? 'the target';
-  if (id === 'push') return `On a success, ${T} is Pushed 2" directly away from ${u.name}. On a failure, nothing happens.`;
+  if (id === 'push') return `On a success, ${T} is Pushed up to 2" directly away from ${u.name}. On a failure, nothing happens.`;
   if (/^trip\b/.test(id)) return `On a success, ${T} becomes Prone: melee attacks against them have Advantage${t?.kind === 'hero' ? ', they can neither Block nor Parry, and to Stand costs 1 AP' : ''}. On a failure, nothing happens.`;
   if (id === 'hide') { // The distance may depend on who looks, so each enemy is asked about, and the farthest counts.
     const n = Math.max(0, ...s.units.filter((x) => x.at === 'in' && x.sq >= 0 && x.hp > 0 && x.side !== u.side).map((x) => hideDistance(s, u, x))); return `${u.name} becomes Hidden: nobody who needs Line of Sight can target them, and their first attack or harmful Power has Advantage. That ends it, and so do damage, the loss of their Cover, ${n > 0 ? `an enemy who comes within ${n}", ` : ''}and being Engaged.`; }

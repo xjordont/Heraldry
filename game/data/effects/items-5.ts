@@ -50,16 +50,15 @@ const FOUL = '(tgt.undead || tgt.fiend)';
 const WILD = "(it.beast || it.fey || it.tag('plant'))";
 const HEARD = 'mon.the-voice-beneath-the-bells.heard-the-song';
 const QUIET = "!self.tally('tongue-silent')";
-const BUILT = 'door doorway threshold gate archway bridge stair wall low-wall fence stakes building hut wagon cart barricade furniture shelving workbench machinery pipework conduit conveyor chest strongbox curtain screen walkway platform rubble debris';
 /** Salttide's Counting Stone: the bonus is spent by the first roll that it was added to. */
 const BANK = "self.tally('stone-bank')";
 const spend: Op = { op: 'tally', key: 'stone-bank', who: 'self', to: 0 };
 const spent = (at: Trigger['at']): Trigger => ({ at, do: [spend] });
 const bankMod = (q: 'check' | 'cast' | 'dodge'): Mod => ({ q, v: BANK });
-/** The Writ and the Sigil both let a Boss act, only less. */
+/** The Writ and the Sigil both let a Boss act, only less, and choose its targets as ever (D-502). */
 const writ: Op[] = [
   ...hobble('tgt', 'nextActEnd'),
-  { op: 'each', of: 't0', do: [{ op: 'grant', to: 'self', until: 'nextActStart', v: { m: 'it.id' }, rule: { name: "Writ's Command", mods: [{ q: 'untargetable', if: "same(by, v('m')) && e('what') == 'attack'" }] } }] },
+  { op: 'each', of: 't0', do: [{ op: 'grant', to: 'self', until: 'nextActStart', v: { m: 'it.id' }, if: '!it.boss', rule: { name: "Writ's Command", mods: [{ q: 'untargetable', if: "same(by, v('m')) && e('what') == 'attack'" }] } }] },
 ];
 const PRICE = 'fx.items-5.price';
 const pay: Op[] = [{ op: 'revoke', to: 'self', rule: PRICE }, { op: 'lose', to: 'self', roll: '1d4', sure: 'reduce', if: "e('nat') != 20" }];
@@ -71,8 +70,8 @@ export default {
   batch: 'items-5',
   source: '4872-5200',
   rules: {
-    // 4987. A casting that is cancelled never finishes resolving, and the next one does not pay for it.
-    [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', do: pay }] },
+    // 4987. After a failure the HP goes when the Arcane Mishap is over (D-512). A casting that is cancelled never finishes resolving, and the next one does not pay for it.
+    [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', after: true, do: pay }] },
     'fx.items-5.burning-seal': { name: 'Burning Seal' },
     'itm.hollow-crowns-seal': {
       mods: [ADV_CONSTRUCT],
@@ -90,7 +89,7 @@ export default {
         do: [
           ...hobble('tgt', 'nextActEnd', 'tgt.boss'),
           { op: 'endAct', who: 'tgt', skip: true, if: '!tgt.boss' },
-          { op: 'each', of: 't0', do: [{ op: 'grant', to: 'self', until: 'roundEnd', v: { m: 'it.id' }, rule: { name: 'Display of the Sigil', mods: [SHUT] } }] },
+          { op: 'each', of: 't0', do: [{ op: 'grant', to: 'self', until: 'roundEnd', v: { m: 'it.id' }, if: '!it.boss', rule: { name: 'Display of the Sigil', mods: [SHUT] } }] },
         ],
       }],
     },
@@ -116,7 +115,7 @@ export default {
         id: 'command', name: 'Imperial Command', cost: { ap: 2 }, limit: 'adventure',
         do: [{
           op: 'each', of: 'others(self, 8, it.construct || it.undead)', do: [
-            { op: 'move', who: 'it', d: 'it.spd', away: 'self', straight: true, must: true },
+            { op: 'push', to: 'it', d: 'it.spd', from: 'self', upTo: true },
             ...hobble('it', 'nextActEnd', 'it.boss'),
             { op: 'grant', to: 'it', if: '!it.boss', until: 'roundEnd', rule: { name: 'Imperial Command', mods: [{ q: 'noAttack' }, { q: 'noPower', if: "e('harmful') && !e('scroll')" }, { q: 'noUse', v: 'ability', if: "e('harmful')" }] } },
           ],
@@ -175,6 +174,13 @@ export default {
         invoke('invoke-shut', 'Invoke The Burning Bridge at a closed door or gate', 'feature', `terrain($sq, 'blocking') && ${SILL}`),
       ],
     },
+    // Applied to one Arcane Scroll before the adventure begins (4977, D-511), which is asked before the first round when there are several.
+    'itm.vanes-marginal-notes': {
+      on: [
+        { at: 'battleStart', who: 'any', do: [{ op: 'custom', fn: 'items-5.apply' }] },
+        { at: 'scrollRead', once: 'adventure', if: "fn('items-5.noted')", cost: { item: { e: 'itm.vanes-marginal-notes' } }, do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Notes in the margin', mods: [{ q: 'cast', v: 2 }] } }] },
+      ],
+    },
     'itm.vanes-annotated-grimoire': {
       on: [{ at: 'castDeclared', once: 'adventure', may: "Declare Vane's manner", if: "e('trad') == 'arcane' && !atk.scroll", do: [
         { op: 'grant', to: 'self', until: 'source', rule: { name: "Vane's manner", mods: [{ q: 'cast', v: 4 }, { q: 'critCast', v: 20 }] } },
@@ -184,7 +190,7 @@ export default {
     'itm.vanes-blood-written-tome': {
       mods: [{ q: 'cast', v: 2, if: "atk.power && !atk.scroll && atk.trad == 'arcane'" }],
       // "Cannot use this if the cost would reduce you to 0 HP": only with more HP than the dice can take.
-      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !atk.scroll && self.hp > 8", do: [
+      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !atk.scroll && self.hp + self.thp > 8", do: [
         { op: 'lose', to: 'self', roll: '2d4', sure: 'reduce' },
         { op: 'grant', to: 'self', until: 'source', rule: { name: 'Blood formula', mods: [{ q: 'critCast' }] } },
       ] }],
@@ -359,17 +365,10 @@ export default {
     },
   },
   uses: {
-    // Applied to one Arcane Scroll before the adventure begins (4975): here, in the first round and for no cost.
-    'itm.vanes-marginal-notes': {
-      id: 'apply', name: 'Apply to an Arcane Scroll', cost: {}, limit: 'adventure', harmful: false, if: 'round == 1',
-      do: [{ op: 'custom', fn: 'items-5.apply' }, { op: 'grant', to: 'self', until: 'adventure', rule: { name: "Vane's Marginal Notes", on: [
-        { at: 'scrollRead', once: 'adventure', if: "fn('items-5.noted')", cost: { item: { e: 'itm.vanes-marginal-notes' } }, do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Notes in the margin', mods: [{ q: 'cast', v: 2 }] } }] },
-      ] } }],
-    },
     'itm.old-wodes-tithe-bundle': {
         id: 'place', name: 'Place the Tithe-Bundle', cost: { ap: 1, item: { e: 'itm.old-wodes-tithe-bundle' } }, limit: 'adventure', harmful: false,
-        // "A tree, stone, or natural landmark": no building, and nothing that stands about in one (890). Many of them are Impassable or Blocking.
-        target: [{ t: 'feature', range: 1, if: `(terrain($sq, 'natural') || !terrain($sq, '${BUILT}'))` }],
+        // A terrain feature with the Natural tag (D-519). Many of them are Impassable or Blocking.
+        target: [{ t: 'feature', range: 1, if: `terrain($sq, 'natural')` }],
         do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: {
           name: 'Tithe-Bundle',
           // R-134: it ends once the first attack, harmful Power or Special Ability, Push, or Trip against a Monster has resolved.

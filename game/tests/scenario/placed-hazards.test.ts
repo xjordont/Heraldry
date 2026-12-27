@@ -210,7 +210,7 @@ describe('the Checks that are left', () => {
     // The pedestal (11393), the tree (11289), the cache (11207), the corpse (11866), and the beam (11798).
     expect(terrain.sort()).toEqual(['sec.ashlands.rigged-pedestal#act.take', 'sec.greenmark.ancient-tree-of-wisdom#act.commune', 'sec.greenmark.lost-hunters-secure-cache#act.search', 'sec.mire.bloated-corpse-discovery#act.search', 'sec.sun-drowned.the-solar-reflector-array#act.focus']);
     // Two rewards that somebody uses (11317, 11819: an item), the search of the idol itself, and the Cryptstrangler's pull (11497: a combatant's ability).
-    expect(none.sort()).toEqual(['fx.sec-ashlands.reliquary#act.open', 'fx.sec-mire.essence#act.use', 'sec.mire.curse-of-the-drowned-spirit#act.find', 'sec.undermarches.predators-treasure-lure#act.take']);
+    expect(none.sort()).toEqual(['fx.sec-ashlands.reliquary#act.open', 'fx.sec-ashlands.reliquary-kept#act.open', 'fx.sec-mire.essence#act.use', 'sec.mire.curse-of-the-drowned-spirit#act.find', 'sec.undermarches.predators-treasure-lure#act.take']);
   });
   it('placed sec.greenmark.lost-hunters-secure-cache, ancient-tree-of-wisdom (11207, 11289, 529): the Snare and the roots ask for a Terrain Check, after the Interact Check that failed', () => {
     for (const [sec, line, act, fail] of [['lost-hunters-secure-cache', 11207, 'search', 'INT'], ['ancient-tree-of-wisdom', 11289, 'commune', 'SPI']] as const) {

@@ -316,13 +316,13 @@ defOps({
       case 10: {
         const q = v.q as Spot[], x = q[v.at as number];
         if (!x) { f.step = 12; break; }
-        const own = x.k === 'mark' ? def.placing![x.i].spot : null, l = x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
-        if (!l.length) { g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
-        const hint = x.k === 'mark' ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
+        const own = x.k === 'mark' ? def.placing![x.i].spot : null, names = x.k !== 'mark' ? spec(x).of : undefined, l = names ? names(s) : x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
+        if (!l.length) { if (!names) g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
+        const hint = x.k === 'mark' && l.includes(markOf(s, x.id)) ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
         f.step = 11;
         // A mark that the map has placed is as random as any choice of a missing opponent.
         if (x.k === 'mark' && !party(s, x.side)) { v.$ = [hint]; break; }
-        if (put(g, f, x.side, 'setup', -1, `Place ${x.what}.`, squares(s, l), hint, { what: x.what, k: x.k, id: x.id })) return;
+        if (put(g, f, x.side, 'setup', -1, `${names ? 'Choose' : 'Place'} ${x.what}.`, squares(s, l), hint, { what: x.what, k: x.k, id: x.id })) return;
         break;
       }
       case 11: {
@@ -332,6 +332,7 @@ defOps({
         const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
         const key = x.k === 'sec' ? `${p.key}${x.j === undefined ? '' : x.j + 1}` : '';
         if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
+        if (p.spot.of) ((s.scen as Record<string, unknown>).$named = { ...(s.scen.$named as Record<string, Sq> | undefined), [p.key]: at });
         if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);
         break;
       }
@@ -350,7 +351,7 @@ defOps({
           const p = d.fixed?.(s) ?? rollPack(g, s, s.map.climate, made, s.opts.size);
           if (!d.fixed) free.push(i);
           made.push(p);
-          const mark = !again && d.at ? d.at : `g${i + 1}`, at = s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
+          const mark = !again && d.at ? d.at : `g${i + 1}`, at = (s.scen.marks as Record<string, Sq> | undefined)?.[mark] ?? s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
           lay.push({ name: packName(p, (m) => calls(s, m)), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
         }
         v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0; v.made = made; v.free = free;

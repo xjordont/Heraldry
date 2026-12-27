@@ -39,7 +39,7 @@ describe('scn.undermarches-5: the board', () => {
       const t = scene(P, { seed, mode: 'pvpve', size: 2, variants: ROLES });
       expect(t.gap('hs', 'A')).toBeGreaterThanOrEqual(12);
       expect(t.gap('hs', 'A')).toBeGreaterThan(t.gap('hs', 'B'));
-      expect(t.gap('heart', 'shade')).toBeLessThanOrEqual(1);
+      expect(t.gap('heart', 'shade')).toBeLessThanOrEqual(1.5);
       for (const h of ['A1', 'A2']) expect(t.gap(h, 'A')).toBe(0);
       for (const h of ['B1', 'B2']) expect(t.gap(h, 'B')).toBe(0);
       expect(t.s.groups[t.u('shade').group - 1].awake).toBe(true);
@@ -131,12 +131,11 @@ describe('scn.undermarches-5: won and lost', () => {
   it('scn.undermarches-5 (13297): solo, lost after Round 8', () => {
     expect(under({ size: 2 }).until(9).end_).toMatchObject({ winner: -1, grade: 'catastrophe' });
   });
-  it('scn.undermarches-5 (13295): in competitive play only the Party A Hero with the Heart may leave, and then Party A wins', () => {
+  it('scn.undermarches-5 (13295, X1): in competitive play anybody may leave by any edge, and when the Heart does, Party A wins', () => {
     const t = under({ mode: 'pvpve', size: 1, variants: ROLES });
     const exits = (who: string) => DEF.of(t.s)!.exits!(t.s, t.u(who));
-    expect([exits('A1'), exits('B1')]).toEqual([null, null]);
+    expect([exits('A1'), exits('B1')]).toEqual([t.s.map.zones.x, t.s.map.zones.x]);
     t.use('B1', 'heart').end();
-    expect(exits('B1')).toBeNull();
     t.fell('B1');
     t.set((s) => { const u = s.units[t.id('B1')]; u.hp = 5; u.cond = []; }).put('B1', 'B');
     t.use('A1', 'heart').leave('A1');

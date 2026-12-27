@@ -220,6 +220,8 @@ export interface ItemInst {
   coat?: Coat | null;
   /** That of the second weapon of a pair. */
   coat2?: Coat | null;
+  /** It is a Light Source with this Aura for a time, wherever it goes (4196). Replaced, never edited. */
+  lit?: { n: number; until: Expiry };
   out?: number;
 }
 export type Slot =
@@ -1040,6 +1042,8 @@ export interface Trigger {
   cost?: Cost;
   /** For the rule of a zone: it runs once for the whole zone, whoever is in it. 'area' is everyone inside, and damage to them is one roll. */
   whole?: boolean;
+  /** For the rule of a weapon: it answers whatever its wielder does, by any means, and not only attacks with the weapon (D-478). */
+  byAny?: true;
   /** `enters` only: a step from one such square to another counts too, "enter or be moved into a space within 2\"" (4640). */
   inside?: true;
   /** It waits until the Source that caused the event has resolved for everyone: "after the triggering effect resolves". Its `if`, limit, cost, and `may` are read then. Without a Source it runs at once. */
@@ -1292,7 +1296,7 @@ export interface EffectFile {
 export type Op =
   | { op: 'damage'; /** The amount is known, and no damage roll of the Power: only what speaks of its damage in general (`fixed` on a mod) adds to it. */ fixed?: true; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
   /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
-  | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; type?: DmgType; if?: Expr }
+  | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; /** 'exploded': the type of the die that a Critical Hit has added (2322). */ type?: DmgType | 'exploded'; if?: Expr }
   /** `sure`: the text says that the loss cannot be prevented, or with 'reduce' only that it cannot be reduced. */
   | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string; sure?: boolean | 'reduce'; /** The printed entry that causes it, where the rule that says so is only a part of that entry and has an id of its own. */ ent?: string }
   /** Hook incoming: so much of the damage that `self` is about to suffer is not suffered. */
@@ -1323,7 +1327,7 @@ export type Op =
   | { op: 'halt'; who: Who; back?: boolean; if?: Expr }
   /** This attack may not affect them. When no target is left, its attacker chooses another legal one that was not rejected before, and without one the attack is lost (1457). */
   | { op: 'divert'; who: Who; if?: Expr }
-  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; /** The text calls it a free attack, or gives it for 0 AP: it creates no other free attack (3405). */ free?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string; /** Only with an attack for which this is true: "atk.ab == 'STR'". */ with?: Expr; /** Only with the weapon or the natural attack of the current attack. */ same?: boolean; /** An ally of theirs too. */ any?: boolean; /** Random Determination among everything that is legal. */ pick?: 'random'; /** The user decides for them. */ steer?: boolean }
+  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; /** The text itself calls it a free attack: it creates no other free attack (3405). */ free?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string; /** Only with an attack for which this is true: "atk.ab == 'STR'". */ with?: Expr; /** Only with the weapon or the natural attack of the current attack. */ same?: boolean; /** An ally of theirs too. */ any?: boolean; /** Random Determination among everything that is legal. */ pick?: 'random'; /** The user decides for them. */ steer?: boolean }
   | { op: 'grant'; /** The die of a Critical Cast goes to the first damage roll of this rule (8.2). */ crit?: true; /** Or who holds it instead of a combatant: 'party' (the user's: it speaks for each of them, and its uses are counted once for all), 'rival', or 'scenario' (a rule of the whole battle, for what waits for a later moment). */ to: Who | 'party' | 'rival' | 'scenario'; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr; /** The rule speaks for one weapon alone: a chosen item, or one that the user chooses among those of the target. */ weapon?: `t${number}` | 'choose' }
   /** Puts oil, poison, or another coating on a weapon (7.14). Its rule is this entry's own, unless `rule` gives another. One on a weapon at a time. */
   | { op: 'coat'; item: `t${number}`; to?: Who; rule?: RuleSpec | string; until?: 'roundEnd' | 'adventure'; /** Gone after this many attacks with the weapon. */ uses?: Val; if?: Expr }

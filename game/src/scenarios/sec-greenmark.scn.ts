@@ -50,40 +50,48 @@ const run = (g: G, self: Uid, path: string): void => { g.push('prog', { c: ctx({
 const onEdge = (s: State, u: Unit): boolean => { const { w, h } = s.map, x = u.sq % w, y = (u.sq / w) | 0, n = Math.max(1, u.sz); return x === 0 || y === 0 || x + n >= w || y + n >= h; };
 const stagOff = (g: G, u: Unit): void => { u.at = 'gone'; (g.s.scen as Record<string, unknown>).stagLost = 1; moved(g.s); touch(g.s); g.emit('remove', { u: u.id, how: 'gone', sq: u.sq }); };
 
-/** 11248: the terrain pieces that may be swapped. A piece with a hazard of its own, or under an object of an objective, stays where it is. */
+/** 11248: the terrain pieces that may be swapped. A piece with a hazard of its own stays where it is, and so does one that holds a combatant, a marker, or an objective (D-765). */
 function pieces(s: State): number[] {
   const w = s.map.w, gr = grid(s);
   return s.map.features.map((_, i) => i).filter((i) => {
     const f = s.map.features[i], xs = f.cells.map((q) => q % w), ys = f.cells.map((q) => (q / w) | 0);
     if (!f.cells.length || f.hazard || f.fall || Math.max(...xs) - Math.min(...xs) >= 3 || Math.max(...ys) - Math.min(...ys) >= 3) return false;
     if (!f.cells.some((q) => gr.type[q] || gr.tags[q])) return false;
-    return !s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).some((q) => f.cells.includes(q)) && (o.x?.primary || o.x?.sec || o.x?.goal || o.kind === 'objective'));
+    return !s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).some((q) => f.cells.includes(q))) && !s.units.some((u) => u.at === 'in' && cells(s, u).some((q) => f.cells.includes(q)));
   });
 }
-const shape = (s: State, i: number): { at: number; rel: number[] } => { const cells = [...s.map.features[i].cells].sort((a, b) => a - b), at = Math.min(...cells.map((q) => ((q / s.map.w) | 0) * s.map.w)) + Math.min(...cells.map((q) => q % s.map.w)); return { at, rel: cells.map((q) => q - at) }; };
-/** Each fits entirely in the other's former footprint, and nobody is caught in what moves there. */
-function swappable(s: State, a: number, b: number): boolean {
-  const x = shape(s, a), y = shape(s, b), gr = grid(s);
-  if (x.rel.join() !== y.rel.join()) return false;
-  const solid = (i: number): boolean => s.map.features[i].cells.some((q) => gr.type[q] >= 2);
-  const full = (sqs: number[]): boolean => s.units.some((u) => u.at === 'in' && cells(s, u).some((q) => sqs.includes(q))) || s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).some((q) => sqs.includes(q)));
-  // Nobody rides along: a piece with height of its own waits until it is empty.
-  const high = (i: number): boolean => s.map.features[i].cells.some((q) => gr.elev[q] !== 0);
-  if ((high(a) || high(b)) && (full(s.map.features[a].cells) || full(s.map.features[b].cells))) return false;
-  return !(solid(a) && full(s.map.features[b].cells)) && !(solid(b) && full(s.map.features[a].cells));
+type Spot = readonly [number, number];
+/** A piece as squares from its corner, after so many quarter turns, always in the order of its own squares. */
+function turned(s: State, i: number, turns: number): { at: Spot; rel: Spot[] } {
+  const w = s.map.w;
+  let l: Spot[] = s.map.features[i].cells.map((q) => [q % w, (q / w) | 0]);
+  const at: Spot = [Math.min(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1]))];
+  for (let n = 0; n < turns; n++) l = l.map(([x, y]) => [-y, x]);
+  const x0 = Math.min(...l.map((p) => p[0])), y0 = Math.min(...l.map((p) => p[1]));
+  return { at, rel: l.map(([x, y]) => [x - x0, y - y0]) };
 }
+/** The quarter turns after which piece a covers the footprint of piece b exactly (D-765: a piece may be rotated to fit), or -1. */
+function turnsTo(s: State, a: number, b: number): number {
+  const key = (l: Spot[]): string => l.map((p) => p.join()).sort().join(' '), to = key(turned(s, b, 0).rel);
+  return [0, 1, 2, 3].find((n) => key(turned(s, a, n).rel) === to) ?? -1;
+}
+/** Each fits entirely in the other's former footprint. */
+const swappable = (s: State, a: number, b: number): boolean => turnsTo(s, a, b) >= 0;
 function swap(g: G, a: number, b: number): void {
-  const s = g.s, gr = grid(s), x = shape(s, a), y = shape(s, b);
-  const read = (p: { at: number; rel: number[] }) => p.rel.map((r) => ({ type: gr.type[p.at + r] as 0, tags: gr.tags[p.at + r], elev: gr.elev[p.at + r] }));
-  const A = read(x), B = read(y), cells: number[] = [];
-  const lay = (to: { at: number; rel: number[] }, from: typeof A, name: string): void => from.forEach((v, i) => {
-    const q = to.at + to.rel[i];
-    cells.push(q);
-    s.patches.push({ id: g.id(), cells: [q], name, type: v.type, clearTags: 0xffff, addTags: v.tags, elev: v.elev });
-  });
-  lay(y, A, s.map.features[a].name); lay(x, B, s.map.features[b].name);
+  const s = g.s, gr = grid(s), n = turnsTo(s, a, b), changed: number[] = [];
+  const read = (i: number) => s.map.features[i].cells.map((q) => ({ type: gr.type[q] as 0, tags: gr.tags[q], elev: gr.elev[q] }));
+  const A = read(a), B = read(b);
+  const lay = (from: number, to: number, turns: number, what: typeof A): void => {
+    const x = turned(s, from, turns), { at } = turned(s, to, 0);
+    x.rel.forEach(([dx, dy], i) => {
+      const q = (at[1] + dy) * s.map.w + at[0] + dx, v = what[i];
+      changed.push(q);
+      s.patches.push({ id: g.id(), cells: [q], name: s.map.features[from].name, type: v.type, clearTags: 0xffff, addTags: v.tags, elev: v.elev });
+    });
+  };
+  lay(a, b, n, A); lay(b, a, (4 - n) % 4, B);
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
-  g.emit('terrain', { cells, name: 'Runestone of Shifting Paths', ent: RUNE, u: -1 });
+  g.emit('terrain', { cells: changed, name: 'Runestone of Shifting Paths', ent: RUNE, u: -1 });
 }
 
 const OPS: ScenarioFile['ops'] = {
@@ -249,6 +257,9 @@ const item = (e: string): Op[] => [{ op: 'item', to: 'self', e }];
 /** 11237: one useful item. */
 const FIND: Op = { op: 'table', die: 6, rows: [[1, 2, item('gear.bandages')], [3, 4, item('gear.snare')], [5, 5, item('pot.t1.healing-potion')], [6, 6, item('pot.t1.oil-of-lesser-sharpness')]] };
 
+/** 11309: the ritual has failed. */
+const RITUAL_LOST: Op[] = [mark('ritualOver'), { op: 'party', side: `1 - ${rolled(RITUAL)}`, if: '!pve', do: [claim(RITUAL, coins(4), { op: 'if', if: 'self.side == 0', then: [{ op: 'custom', fn: 'omen', a: { side: 0, boon: false } }] }, { op: 'if', if: 'self.side == 1', then: [{ op: 'custom', fn: 'omen', a: { side: 1, boon: false } }] })] }];
+
 const specs: Record<string, RuleSpec> = {
   [ALTAR]: {
     name: 'Altar of the Antlered Path',
@@ -258,14 +269,12 @@ const specs: Record<string, RuleSpec> = {
   },
   'fx.sec-greenmark.warding-charm': {
     name: 'Warding Charm',
+    // D-756: a Dodge or a Check to resist an effect gains Advantage, and an AD result +2.
     mods: [
       { q: 'checkAdv', once: 'next', may: 'Consume the Warding Charm: Advantage', if: "fn('defensive')" },
       { q: 'ad', v: 2, once: 'next', may: 'Consume the Warding Charm: +2 to the AD' },
       // One token is one +2: that of the shield speaks only when no Chest AD is rolled beside it.
       { q: 'shieldAv', v: 2, once: 'next', if: "fn('shieldAd')", may: 'Consume the Warding Charm: +2 to the AD' },
-      // 11200: "Advantage on that roll or +2", for the AD as well. Which AD is one more choice, because it is "one AD".
-      { q: 'adAdv', once: 'next', may: 'Consume the Warding Charm: Advantage on the AD' },
-      { q: 'shieldAdv', once: 'next', may: 'Consume the Warding Charm: Advantage on the AD of the Block' },
     ],
   },
   // 11207, R-233: once the Snare has sprung it is spent, and the contents take another Interact [1 AP] without a Check.
@@ -345,7 +354,9 @@ const specs: Record<string, RuleSpec> = {
     // 11241: "the Guardian becomes Awake only on a 6", but at once when damaged.
     mods: [{ q: 'noWake', v: 6, if: `self.inGroup('${GUARD}') && e('why') != 'damaged'` }],
     on: [
-      { at: 'aimed', who: 'any', if: `it.inGroup('${GUARD}') && (atk.attack || atk.harmful)`, do: [{ op: 'wake', who: 'it' }] },
+      // D-763: whatever an enemy does that targets, moves, or damages them.
+      { at: 'aimed', who: 'any', if: `it.inGroup('${GUARD}') && fn('hasBy') && enemy(it, by)`, do: [{ op: 'wake', who: 'it' }] },
+      { at: 'forcedEnd', who: 'any', if: `it.inGroup('${GUARD}') && fn('hasBy') && enemy(it, by)`, do: [{ op: 'wake', who: 'it' }] },
       { at: 'actionDone', who: 'any', if: `(e('kind') == 'push' || e('kind') == 'trip') && tgt.inGroup('${GUARD}')`, do: [{ op: 'wake', who: 'tgt' }] },
       { at: 'woke', who: 'any', if: `it.inGroup('${GUARD}')`, do: [mark('guardianWoke')] },
       { at: 'battleEnd', if: "!scen('guardianWoke')", do: [{ op: 'party', side: rolled(GUARD), do: [{ op: 'if', if: `(pve && e('won')) || (!pve && e('winner') == ${rolled(GUARD)})`, then: [claim(GUARD, coins(4))] }] }] },
@@ -485,7 +496,8 @@ const specs: Record<string, RuleSpec> = {
       ] }] },
       { id: 'defile', name: 'Defile the Ritual Site', cost: { ap: 2 }, interact: true, harmful: false, if: `self.hero && self.contests && self.side != ${rolled(RITUAL)} && !scen('ritualOver') && round <= 6 && tally('ritual') > 0`, do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'tally', key: 'ritual', n: -1, min: 0 }] }] },
     ],
-    on: [{ at: 'roundEnd', if: "round == 6 && !scen('ritualOver')", do: [mark('ritualOver'), { op: 'party', side: `1 - ${rolled(RITUAL)}`, if: '!pve', do: [claim(RITUAL, coins(4), { op: 'if', if: 'self.side == 0', then: [{ op: 'custom', fn: 'omen', a: { side: 0, boon: false } }] }, { op: 'if', if: 'self.side == 1', then: [{ op: 'custom', fn: 'omen', a: { side: 1, boon: false } }] })] }] }],
+    // D-770: at the end of Round 6 or of the adventure, whichever comes first.
+    on: [{ at: 'roundEnd', if: "round == 6 && !scen('ritualOver')", do: RITUAL_LOST }, { at: 'battleEnd', if: "!scen('ritualOver')", do: RITUAL_LOST }],
   },
   'fx.sec-greenmark.antlered-boon': {
     name: 'Antlered Boon',
@@ -579,7 +591,9 @@ const secondaries: SecondaryDef[] = [
       a.s.scen.grove = cells;
       a.shuffle([...cells]).slice(0, 3).forEach((at, i) => a.add({ at, key: `offering${i + 1}`, kind: 'offering', name: 'Offering', carry: `${GROVE}#act.take`, cv: '2 * coin', x: { pass: true, sec: GROVE } }));
     }, goals: goals(GROVE, 2) },
-  { id: RITUAL, rules: [RITUAL], place: marker(RITUAL, 'ritual-site', 'the Ritual Site', middle, ['advance', 'defile']), prepare: (a, sq) => spread(a, 'ritual-site', sq['ritual-site'], ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).map(([p, q]): [number, number][] => [[0, 0], [p, 0], [0, q], [p, q]])), goals: goals(RITUAL, 2) },
+  { id: RITUAL, rules: [RITUAL], place: marker(RITUAL, 'ritual-site', 'the Ritual Site', middle, ['advance', 'defile']), prepare: (a, sq) => spread(a, 'ritual-site', sq['ritual-site'], ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).map(([p, q]): [number, number][] => [[0, 0], [p, 0], [0, q], [p, q]])), goals: goals(RITUAL, 2),
+    // D-770: the Disruptors have their Reward too when the adventure ends first.
+    late: (j, winner) => !j.pve && !j.s.scen.ritualOver && winner >= 0 && winner !== Number((j.s.scen.secOf as Record<string, number> | undefined)?.[RITUAL] ?? 0) },
 ];
 
 export default {

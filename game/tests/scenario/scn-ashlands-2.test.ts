@@ -356,11 +356,12 @@ describe('scn.ashlands-4: the rules', () => {
       expect(t.u('A1').cond.some((c) => c.c === 'blinded')).toBe(hurt);
     }
   });
-  it('scn.ashlands-4.dust-hazards (12731): a square diagonally off the marker is farther than 1", and a Monster springs it too and passes without rolling (529)', () => {
+  it('scn.ashlands-4.dust-hazards (12731): a square diagonally off the marker is within 1" (2.6, owner), and a Monster springs it too and passes without rolling (529)', () => {
     const t = scene(A4, { size: 2 }).clear() as Scene, m = t.obj('dh2').sq, w = t.s.map.w;
     const z = t.s.zones.filter((x) => x.name === 'Dust Hazard'), all = z.flatMap((x) => x.cells ?? []);
     for (const q of [m, m + 1, m - 1, m + w, m - w]) if (t.s.map.type[q] !== 3) expect(all).toContain(q);
-    expect(all).not.toContain(m + w + 1);
+    if (t.s.map.type[m + w + 1] !== 3) expect(all).toContain(m + w + 1);
+    expect(all).not.toContain(m + 2 * w);
     const hp = t.u('warden').hp;
     // 529 and R-333: a Monster succeeds on the Check of a hazard marker, and the hazard is spent.
     t.stepIn('warden', m); // R-207 (owner): an own Shift, for a teleport moves nobody within a distance

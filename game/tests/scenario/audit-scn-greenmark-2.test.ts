@@ -36,7 +36,7 @@ describe('audit: the Toll Captain', () => {
     t.dice().start('C');
     expect(t.u('A').hp).toBe(60);
   });
-  it('mon.toll-captain.command-raiders (12205): the Bandit Shifts toward the nearest visible Hero, a Knocked Out one too (X2)', () => {
+  it('mon.toll-captain.command-raiders (12205): the Bandit Shifts toward its own Primary Target, the nearest enemy it sees, a Knocked Out one too (D-869, X2)', () => {
     const t = field(['C....', '.....', 'K..B......A'], { C: { m: CAP }, B: { m: 'mon.bandit' }, A: hero, K: { ...hero, hp: 0, cond: { knockedOut: true, prone: true } } });
     const x = t.u('B').sq;
     t.start('C');
@@ -85,7 +85,7 @@ describe('audit: the Toll Captain', () => {
     const t = scene(S3, { size: 2 }).clear(), c = t.obj('w2').sq;
     t.put('captain', c + 1).put('A1', c + 6).put('A2', 0).set((s) => { s.units[t.id('captain')].hp = 5; });
     t.say('yes').ops('A1', [{ op: 'teleport', who: 'self', d: 8, where: `dist($sq, $x) <= 1` } as never], { x: t.id('captain') });
-    expect(t.gap('A1', 'captain')).toBe(1);
+    expect(t.gap('A1', 'captain')).toBeLessThanOrEqual(1.5);
     expect(av(t)).toBe(1);
   });
   it('mon.toll-captain.take-hostage (12207): while it holds Wagon 2, Wagon 1 can be looted; when the Captain dies, Wagon 2 too', () => {

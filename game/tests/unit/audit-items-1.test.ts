@@ -145,9 +145,9 @@ describe('audit: shields', () => {
     expect(go('shd.round-shield')).toBeGreaterThan(0);
     expect(go('itm.bulwark-of-the-ancients')).toBe(0);
   });
-  it('itm.bulwark-of-the-ancients (4719): a diagonal neighbour is 1.5" away, and 1" is not enough for them', () => {
+  it('itm.bulwark-of-the-ancients (4719): a diagonal neighbour is within 1" (2.6, owner)', () => {
     const t = put(['..B.....', '.A......', '..C.....', '...D....'], { A: axe, B: foe({ hp: 1, ap: 0 }), C: foe({ hp: 60 }), D: bad(['itm.bulwark-of-the-ancients']) }).start('A').say('C').dice([10, 5], [20, 5], [10, 4], [10, 4]).act('attack:0', 'B');
-    expect(lost(t, 'C')).toBeGreaterThan(0);
+    expect(lost(t, 'C')).toBe(0);
   });
   it('itm.bulwark-of-the-ancients (4719): only that attack loses Cleave, and the next one has it again', () => {
     const t = put(['DB......', '.A......', 'E.C.....'], { A: hero(['wpn.battleaxe'], { ap: 6 }, [5, 0, 0, 0]), B: foe({ hp: 60, ap: 0 }), C: foe({ hp: 1, ap: 0 }), E: foe({ hp: 60 }), D: bad(['itm.bulwark-of-the-ancients'], { ap: 0 }) }).start('A').say('E');
@@ -162,10 +162,11 @@ describe('audit: shields', () => {
     const t = hit('wpn.greataxe', [4, 0, 0, 0], bad(['itm.the-aegis'], { hp: 60 }), [D(12, 12), D(12, 12), D(12, 3)]);
     expect([lost(t, 'B'), t.left]).toEqual([12 + 1 + 3 + 4, 0]); // Greataxe 1d12+1 (3661)
   });
-  it('itm.wall-of-the-world (4726): a Pull is 2" shorter, and a magical Trip weapon fells nobody either', () => {
+  it('itm.wall-of-the-world (4726): a Pull is 2" shorter, and a magical Trip weapon fells nobody either, though it may try (owner, D-157)', () => {
     const r = act('drag', { do: [{ op: 'pull', to: 't0', d: 3 }] });
     expect(at(put(['A.....B.'], { A: foe({ rules: [r] }), B: hero(['itm.wall-of-the-world'], {}, [5, 0, 0, 0]) }).start('A').act(press(r), 'B'), 'B')).toEqual([5, 0]);
-    expect(put(['AB'], { A: hero(['itm.crushing-flail'], {}, [5, 0, 0, 0]), B: bad(['itm.wall-of-the-world']) }).start('A').no('trip:0', 'B')).toBeTruthy();
+    const f = put(['AB'], { A: hero(['itm.crushing-flail'], {}, [5, 0, 0, 0]), B: bad(['itm.wall-of-the-world']) }).start('A').dice([20, 20], [20, 19]).act('trip:0', 'B', { opts: ['STR'] });
+    expect([f.last.length > 0, f.u('B').cond.some((c) => c.c === 'prone')]).toEqual([true, false]);
   });
   it("itm.wall-of-the-world (4726): Deploy places it as Cover Terrain, and it is no longer in hand (4685)", () => {
     const t = put(['A...'], { A: hero(['itm.wall-of-the-world'], { ap: 3 }, [5, 0, 0, 0]) }).start('A').act('ability:shd.pavise#act.deploy', [1, 0]);

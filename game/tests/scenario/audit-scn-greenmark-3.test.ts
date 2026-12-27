@@ -140,7 +140,8 @@ describe('audit: The Ambushed Emissary', () => {
   });
   it('mon.forest-road-reeve.brutal-order (12351): a Group beyond 6" is not ordered and spends nothing, and each moves at most their Speed', () => {
     const t = open();
-    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 34, 8); at(t, t.id('A2'), 34, 10);
+    // D-881: they move toward the Reeve's own Primary Target, whom the Reeve sees here.
+    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 8, 20); at(t, t.id('A2'), 34, 10);
     t.ops('', [{ op: 'arrive', units: [{ m: 'mon.bandit', n: 2 }], at: 'sq:$r', within: 3, key: 'b' }], { r: reeve(t).id });
     const b = t.s.units.filter((u) => u.key === 'mon.bandit' && u.at === 'in').map((u) => u.id), spd = t.s.units[b[0]].spd / 2;
     at(t, b[0], 8, 25); at(t, b[1], 9, 25);
@@ -572,19 +573,19 @@ describe('sweep 3, auditor e1', () => {
     t.round().round().round();
     expect([step(t), hard()[2]]).toEqual([3, 0]);
   });
-  it('mon.old-growth-treant.guardians-fury (12432): a Fireball whose edge reaches the Treant is an attack on them; loss of HP is none', () => {
+  it('mon.old-growth-treant.guardians-fury (12432): an attack action counts; loss of HP and a Fireball that reaches the Treant do not (D-887)', () => {
     const t = grove();
     t.ops('A1', [{ op: 'lose', to: '$x', roll: '3' }], { x: treant(t).id });
     expect(t.s.scen.g6fury ?? 0).toBe(0);
     stand(t, 'A1', 23, 16).act('attack:0', treant(t).name);
     expect(t.s.scen.g6fury).toBe(1);
-    // A Fireball of 4 by 4 squares, x 22 to 25: only its edge reaches the Treant (x 20 to 22). B1 is of the party of Protection, which forfeits its Step (12453).
+    // A Fireball of 4 by 4 squares, x 22 to 25: only its edge reaches the Treant (x 20 to 22). B1 is of the party of Protection, which keeps its Step.
     const BALL = 'pow.arcane.fireball', u = grove({ rec: { B1: { items: [], cls: 'cls.wizard' } } }); tend(u, 'B1');
     expect([ward(u), u.s.scen.g6fury ?? 0]).toEqual([1, 0]);
     u.set((s) => { const h = s.units[u.id('B1')]; h.powers = [BALL]; h.items = []; if (h.x) delete h.x.martial; h.nrg = h.nrgMax = 9; h.ab![2] = 40; });
     stand(u, 'B1', 30, 17).act(`power:${BALL}`, { at: [23, 17] } as never);
     expect(treant(u).hp).toBeLessThan(treant(u).hpMax);
-    expect([ward(u), u.s.scen.g6fury]).toEqual([0, 1]);
+    expect([ward(u), u.s.scen.g6fury ?? 0]).toEqual([1, 0]);
   });
   it('mon.old-growth-treant.guardians-fury (12432): the round of the attack itself is not quiet, the next one is, and only then does the Treant rest again', () => {
     const t = grove(); at(t, t.id('A2'), 26, 17);
@@ -609,10 +610,10 @@ describe('sweep 3, auditor e1', () => {
     const u = led(2, 3); u.set((s) => { s.map = { ...s.map, type: s.map.type.slice() }; for (let y = 0; y < 36; y++) s.map.type[y * 36 + 1] = 2; s.terrKey = 'wall'; });
     expect(u.no('leave', [0, 18])).not.toBeNull();
   });
-  it('scn.greenmark-5 (12375, 12379): only the escort leaves, not an ally at the same edge, and not the escort without the Emissary', () => {
+  it('scn.greenmark-5 (12375, 12379, X1): an ally may leave at the same edge, but not the escort without the Emissary', () => {
     const t = led(0, 0); at(t, em(t).id, 1, 19); at(t, t.id('A2'), 0, 20); t.end();
     fresh(t, 'A2').start('A2');
-    expect(t.no('leave', [0, 20])).not.toBeNull();
+    expect(t.no('leave', [0, 20])).toBeNull();
     t.end(); at(t, em(t).id, 6, 18); fresh(t, 'A1').start('A1');
     expect(t.no('leave', [0, 18])).not.toBeNull();
     expect(t.end_).toBeNull();

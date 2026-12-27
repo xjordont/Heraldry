@@ -374,9 +374,11 @@ describe('Scenarios 5 and 6: the corrections, looked at again', () => {
     t.end();
     const row = cells(t, 'cham').filter((q) => t.gap(q, 'door') <= 1.5);
     expect(row).toHaveLength(6);
+    // D-912: the Binding Point is in the door itself, so B1 stands on one of the six.
     ['A1', 'A2', 'A3', 'A4', 'B2', 'B3'].forEach((h) => t.put(h, 'c1'));
-    t.put('B4', 'c2').put('B1', cells(t, 'cham').find((q) => t.gap(q, 'bp2') === 1 && !row.includes(q))!);
-    ['A1', 'A2', 'A3', 'A4', 'B2', 'B3'].forEach((h, i) => t.put(h, row[i]));
+    const own = row.find((q) => t.gap(q, 'bp2') === 1)!;
+    t.put('B4', 'c2').put('B1', own);
+    ['A1', 'A2', 'A3', 'A4', 'B2'].forEach((h, i) => t.put(h, row.filter((q) => q !== own)[i]));
     t.set((s) => { const u = s.units[t.id('B1')]; u.ap = u.apMax; u.acted = false; }).start('B1').set((s) => { s.units[t.id('B1')].ab![0] = 40; });
     t.act(t.way('bp2', FORCE));
     expect(t.gap(presence(t).sq, 'door')).toBeLessThanOrEqual(1.5);
@@ -389,7 +391,8 @@ describe('Scenarios 5 and 6: the corrections, looked at again', () => {
       t.put(presence(t).name, 'c1');
       act(t, 'B1', 'rec', '');
       t.end().put('B1', inside ? cells(t, 'vault')[20] : 'c2');
-      for (const k of POINTS) act(t, 'A1', k, RESEAL, [20, 20], [20, 20]);
+      // D-912: beside each Point in the Chamber, and not in the open door.
+      for (const k of POINTS) { go(t, 'A1', k); t.end().put('A1', cells(t, 'cham').find((q) => t.gap(q, k) === 1)!).set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; }).start('A1').dice([20, 20], [20, 20]).act(t.way(k, RESEAL)).free(); }
       expect(presence(t).at).toBe('gone');
       expect([!!t.obj('rec').gone, t.j.bearer('rec')?.id]).toEqual(inside ? [true, undefined] : [false, t.id('B1')]);
       expect(t.u('B1').carry).toHaveLength(inside ? 0 : 1);

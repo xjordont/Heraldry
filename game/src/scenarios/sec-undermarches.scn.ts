@@ -123,16 +123,16 @@ function logLine(s: State, q: Sq, dx: number, dy: number): Uid[] {
   const [x, y] = xy(s, q), l = [0, 1, 2].filter((i) => inside(s, x + i * dx, y + i * dy)).map((i) => (y + i * dy) * s.map.w + x + i * dx);
   return living(s).filter((u) => onCells(s, u, l) && !(u.z > G2(s).elev[u.sq])).map((u) => u.id);
 }
-/** 11474: the wall section before the square `q`: 2" by 2" of rock, at least 6" from every edge, or null. */
+/** 11474, D-795: the wall section before the square `q`: 2" of its length, through its full thickness, at least 6" from every edge, or null. Of several the thinnest. */
 function passage(s: State, q: Sq): Sq[] | null {
-  const g = G2(s), { w, h } = s.map, [x, y] = xy(s, q), rock = (i: number, j: number): boolean => inside(s, i, j) && g.type[j * w + i] === T_BLOCKING;
+  const g = G2(s), { w, h } = s.map, [x, y] = xy(s, q), rock = (i: number, j: number): boolean => inside(s, i, j) && g.type[j * w + i] === T_BLOCKING && Math.min(i, j, w - 1 - i, h - 1 - j) >= 6;
   if (g.type[q] > 1) return null;
+  let best: Sq[] | null = null;
   for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const off of [0, -1]) {
-    const bx = ax ? 0 : 1, by = ax ? 1 : 0;
-    const l = [0, 1].flatMap((d) => [off, off + 1].map((t): [number, number] => [x + ax * (d + 1) + bx * t, y + ay * (d + 1) + by * t]));
-    if (l.every(([i, j]) => rock(i, j) && Math.min(i, j, w - 1 - i, h - 1 - j) >= 6)) return l.map(([i, j]) => j * w + i);
+    const l: Sq[] = [], thick = [off, off + 1].map((t) => { let d = 1; for (; rock(x + ax * d + (ax ? 0 : t), y + ay * d + (ax ? t : 0)); d++) l.push((y + ay * d + (ax ? t : 0)) * w + x + ax * d + (ax ? 0 : t)); return d - 1; });
+    if (thick.every((n) => n > 0) && (!best || l.length < best.length)) best = l.sort((p, r) => p - r);
   }
-  return null;
+  return best;
 }
 /** 11543: a tunnel section 4" long from q, with its two sides: rock that stands there, or bare ground for a wall. It runs from west to east or from north to south. */
 interface Tunnel { cells: Sq[]; walls: Sq[]; down: boolean }
@@ -175,9 +175,8 @@ const rim = (s: State, l: readonly Sq[]): Sq[] => {
 };
 const within = (s: State, a: readonly Sq[], b: readonly Sq[], inches: number): boolean => a.some((p) => b.some((q) => distHalf(s.map.w, p, 1, q, 1) <= inches * 2));
 
-/** 11484: what a Kobold goes for: an unattended Treasure Chest, or an objective that somebody has dropped. */
-const loot = (s: State): Obj[] => s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0 && (o.kind === 'chest' || (o.x?.carry && o.x?.dropped))
-  && !s.units.some((u) => on(u) && u.kind === 'hero' && u.hp > 0 && objCells(o).some((q) => distHalf(s.map.w, q, 1, u.sq, u.sz) <= 3)));
+/** 11484, D-796: what a Kobold goes for: an unlooted Treasure Chest, or an objective that somebody has dropped. */
+const loot = (s: State): Obj[] => s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0 && ((o.kind === 'chest' && !o.x?.open) || (o.x?.carry && o.x?.dropped)));
 const nearestOf = (s: State, u: Unit, l: Obj[]): Obj | undefined => [...l].sort((a, b) => distHalf(s.map.w, u.sq, u.sz, a.sq, 1) - distHalf(s.map.w, u.sq, u.sz, b.sq, 1) || a.id - b.id)[0];
 const beside = (s: State, u: Unit, o: Obj): boolean => objCells(o).some((q) => distHalf(s.map.w, u.sq, u.sz, q, 1) <= 3);
 
@@ -407,12 +406,13 @@ const OPS: ScenarioFile['ops'] = {
     const side = beyond(s, l, t[1]), from = u.x?.tun as number | undefined;
     if (from === undefined) return;
     delete u.x!.tun;
-    if (side && from && side !== from && !((scen(s).floodFail ?? []) as number[]).includes(u.side)) run(g, u.id, `${FLOOD}#on.1.do`);
+    if (side && from && side !== from) run(g, u.id, `${FLOOD}#on.1.do`);
   },
+  /** D-802: one movement, from end to end. */
+  tunStop(g, f) { const u = g.s.units[ctxOf(f).self]; g.drop(); if (u.x) delete u.x.tun; },
   tunFail(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self];
     g.pop({ names: { haz: placeAt(hazard(s, u)) } });
-    ((scen(s).floodFail ??= []) as number[]).push(u.side);
     if (u.x) delete u.x.tun;
   },
   /** 11521: two combatants on it, or an Explosion. */
@@ -571,9 +571,10 @@ const FNS: ScenarioFile['fns'] = {
   /** The same, while this very Source ran: whoever used it is the one who disturbed them. */
   umBroke: (c: ECtx) => (c.self >= 0 && c.src && stirred(c.s, Math.max(c.src.id, Number(scen(c.s).emberSeen ?? 0))) ? 1 : 0),
   /** 11515: a necrotic or Darkness Power. */
+  /** D-799: a Power that deals necrotic damage or creates Darkness. */
   umShadow: (c: ECtx) => {
     const p = String(c.e?.kind ?? ''), text = p ? JSON.stringify(D.power(p) ?? '') : '';
-    return /necrotic|\*\*Darkness\*\*/i.test(text) || (c.src?.types ?? []).includes('necrotic') || mods(c.s, 'dmgType', c.self, { src: c.src }).some((m) => m.m.raw === 'necrotic') ? 1 : 0;
+    return /necrotic damage|creates?[^.]*\*\*(magical )?darkness\*\*/i.test(text) || (c.src?.types ?? []).includes('necrotic') || mods(c.s, 'dmgType', c.self, { src: c.src }).some((m) => m.m.raw === 'necrotic') ? 1 : 0;
   },
 };
 
@@ -837,7 +838,8 @@ const specs: Record<string, RuleSpec> = {
       { at: 'battleStart', if: '0', do: [claim(FLOOD, coins(3))] },
       { at: 'moveStep', who: 'any', if: "self.hero && e('kind') != 'fly' && fn('umIn')", do: [custom('tunIn')] },
       { at: 'moveStep', who: 'any', if: "self.hero && fn('umOut')", do: [custom('tunOut')] },
-      { at: 'forcedEnd', who: 'any', if: "self.hero && self.hp > 0 && fn('umIn') && !fn('umAloft')", do: [custom('tunIn'), { op: 'if', if: "fn('umOut')", then: [custom('tunOut')] }] },
+      { at: 'forcedEnd', who: 'any', if: "self.hero && self.hp > 0 && fn('umIn') && !fn('umAloft')", do: [custom('tunIn'), { op: 'if', if: "fn('umOut')", then: [custom('tunOut')] }, custom('tunStop')] },
+      { at: 'moveEnd', who: 'any', if: 'self.hero', do: [custom('tunStop')] },
       { at: 'forcedEnd', who: 'any', if: "self.hero && fn('umOut') && !fn('umIn')", do: [custom('tunOut')] },
     ],
   },

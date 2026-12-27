@@ -1,5 +1,6 @@
 // The weather of the Pale City, the Sun-Drowned, and the Mire (11976). As in weather-1: modifiers, triggers, and ground as zones.
 // `tags` on a rule say what a Waterskin, Arctic Gear, or another exemption can turn away. A trigger of a round has no combatant, so it asks `weather2.exposed`.
+import type { Ctx } from '../engine/flow.ts';
 import { footprint, grid } from '../engine/geom.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { sqOf } from '../engine/place.ts';
@@ -51,11 +52,19 @@ export default {
       return t.some((q, i) => i > 0 && rough(q) && !rough(t[i - 1])) ? 1 : 0;
     },
     /** Was the fall straight down, so that there is no direction away from where it began? */
-    'weather2.straight': (c: ECtx, a: Uid) => (((c.s.units[a].x?.force as { dir: number } | undefined)?.dir ?? -1) < 0 ? 1 : 0),
     /** An ally of the Heroes, not of the Monsters. */
     'weather2.ours': (c: ECtx, a: Uid) => (c.s.units[a].side < 2 ? 1 : 0),
     /** The AD die of their Chest item, or 0. */
     'weather2.chest': (c: ECtx, a: Uid) => { const x = gear(c.s, c.s.units[a]).chest; return x?.adN ? x.ad : 0; },
+  },
+  ops: {
+    /** 11981, D-851: 1" more, once the Slippery Terrain under them has had its Slide. Its direction is that of the Push or the fall, and random from straight above. */
+    weather2Ice(g, f) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).self], dir = (u.x?.force as { dir: number } | undefined)?.dir ?? -1;
+      g.drop();
+      const v = { u: u.id, by: -1, dir, more: 1 }, at = s.stack.findIndex((x) => x.op === 'slip' && x.v.u === u.id);
+      if (at < 0) g.then('slip', v); else s.stack.splice(at, 0, { op: 'slip', step: 0, v });
+    },
   },
   specs: {
     [BLIZZARD]: {
@@ -75,12 +84,12 @@ export default {
       name: 'Freezing Fog Bank', tags: ['cold', 'ice'],
       on: [{ at: 'roundStart', if: 'round == 2', once: 'adventure', do: [bank(6, 'Freezing Fog', { name: 'Freezing Fog', tags: ['climate', 'cold', 'ice'], on: [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] }] })] }],
     },
+    // D-851: Slippery Terrain of ice, snow, or frost, and after the Slide of 2" that it brings.
     [CHILL]: {
       name: 'Biting Wind Chill', tags: ['cold'],
       mods: [{ q: 'speed', v: -1 }],
-      on: [{ at: 'condGained', who: 'any', if: "cname == 'prone' && terrain(self, 'ice') && (e('how') == 'push' || e('how') == 'fall')", do: [
-        { op: 'slide', to: 'self', d: 1, dir: 'last', if: "!fn('weather2.straight', self)" },
-        { op: 'slide', to: 'self', d: 1, dir: 'random', if: "e('how') == 'fall' && fn('weather2.straight', self)" },
+      on: [{ at: 'condGained', who: 'any', if: "cname == 'prone' && terrain(self, 'ice') && terrain(self, 'slippery') && (e('how') == 'push' || e('how') == 'fall')", do: [
+        { op: 'custom', fn: 'weather2Ice' },
       ] }],
     },
     [RIME]: {
@@ -116,8 +125,9 @@ export default {
       name: 'Sudden Sand Gusts', tags: ['sand'],
       on: [{ at: 'roundStart', if: 'round > 1', do: [{ op: 'table', die: 6, rows: [[1, 2, [
         { op: 'set', key: 'd', v: '1d8' },
+        // D-854: one 1d3 for the whole line.
+        { op: 'set', key: 'far', v: '1d3' },
         { op: 'each', of: 'all()', if: "!tgt.thing && fn('weather2.gust', tgt, $d) && fn('weather2.exposed', tgt, 'sand')", do: [
-          { op: 'set', key: 'far', v: '1d3' },
           { op: 'slide', to: 'tgt', d: '$far', dir: '$d' },
           { op: 'check', who: 'tgt', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'blinded' }] },
         ] },

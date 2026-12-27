@@ -90,7 +90,7 @@ export const TASKS: Record<string, Record<string, Task>> = {
     'Ritual Steps': 'The Ritual goes on 1 step at the end of each round while the Shadow Caller is alive in the Binding Circle and at least half of the Orbs stand. At 6 the Bound Shadow Spirit appears. Beside it: Interact [3 AP] and a SPI Check to bind it.',
   },
   'scn.pale-city-1': {
-    'Chest contents extracted': (x) => `Beside an Arcane Treasure Chest: Interact [1 AP] to loot it. One that is Magically Sealed takes Interact [2 AP] and an INT Check. ${AGAIN} ${OUTS}${x.lie(/^c\d/)}`,
+    'Chest contents extracted': (x) => `Beside an Arcane Treasure Chest: Interact [1 AP] to loot it. If it is Magically Sealed, the first attempt shows the seal and costs nothing. It then takes Interact [2 AP] and an INT Check. ${AGAIN} ${OUTS}${x.lie(/^c\d/)}`,
   },
   'scn.pale-city-2': {
     'Rare Reagents extracted': (x) => `Beside a Reagent Chest: Interact [1 AP] to loot it. ${OUTS}${x.lie(/^rc\d/)}`,

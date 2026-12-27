@@ -229,11 +229,12 @@ export default {
     },
     [`${A4}.dust-hazards`]: {
       name: 'Dust Hazards',
-      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { aura: 1 }, name: 'Dust Hazard', hazard: 'trap' as const, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
+      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { rect: [3, 3] }, name: 'Dust Hazard', hazard: 'trap' as const, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
     },
     ...Object.fromEntries([1, 2, 3].map((i) => [`${FX}.dust${i}`, {
       name: 'Dust Hazard',
       tags: ['trap'],
+      // D-906: only the combatant's own Move or Shift.
       on: [{ at: 'enters' as const, who: 'any' as const, inside: true, if: "strides()", do: [
         { op: 'object' as const, how: 'remove' as const, of: `obj:dh${i}` },
         { op: 'endZone' as const },

@@ -39,7 +39,7 @@ export default {
     },
     // R-63: after the Push or Trip has resolved.
     'tal.fighter.relentless': {
-      on: [{ at: 'actionDone', if: "(e('kind') == 'push' || e('kind') == 'trip') && e('ok')", do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee', with: 'atk.weapon', free: true, may: true }] }],
+      on: [{ at: 'actionDone', if: "(e('kind') == 'push' || e('kind') == 'trip') && e('ok')", do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee', with: 'atk.weapon', may: true }] }],
     },
     // 2772: `rx` marks a Check inside a Reaction, and `react` the Casting Check of a Power that is itself the Reaction.
     'tal.fighter.iron-discipline': {
@@ -58,7 +58,7 @@ export default {
         do: [
           { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, los: false, if: 'tgt.hp > 0' }, as: 'mate', title: 'Commanding Presence: who may Shift and attack?' },
           { op: 'shift', who: '$mate', d: 2, may: true },
-          { op: 'attack', who: '$mate', at: 'choose', how: 'melee', with: 'atk.weapon', free: true, chain: false, may: true },
+          { op: 'attack', who: '$mate', at: 'choose', how: 'melee', with: 'atk.weapon', chain: false, may: true },
         ],
       }],
     },

@@ -37,8 +37,9 @@ describe('A Resting Group (7623, 7624, 1359)', () => {
     return t;
   };
   const push = (t: Table, k: 'push' | 'slide' = 'push'): boolean => { t.run((g) => { g.push('forced', { u: t.id('A'), k, d: 2, dir: 2, from: -1, by: -1, sid: -1 }); }); return t.s.groups[0].awake; };
-  it('c3 rule.9-4 (7623): a Slide past at 6" wakes them, a Push past at 7" does not, and the combatant ends where the Push left them', () => {
-    expect([push(field(7), 'slide'), push(field(8))]).toEqual([true, false]);
+  it('c3 rule.9-4 (7623): an own Shift past at 6" wakes them, one past at 7", a Slide, and a Push do not (R-207, owner), and the combatant ends where the Push left them', () => {
+    const stride = (t: Table, y: number): boolean => { t.run((g) => { g.push('move', { u: t.id('A'), mode: 'shift', path: [[t.sq(12, y), 'w'], [t.sq(13, y), 'w']], max: 99, granted: 1, by: -1 } as never); }); return t.s.groups[0].awake; };
+    expect([stride(field(7), 7), stride(field(8), 8), push(field(7), 'slide'), push(field(7))]).toEqual([true, false, false, false]);
     const t = field(7), z = t.u('A').z;
     push(t);
     expect([t.u('A').sq, t.u('A').z]).toEqual([t.sq(13, 7), z]);

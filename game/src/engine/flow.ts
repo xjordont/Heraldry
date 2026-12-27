@@ -646,7 +646,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // No rule answers the damage that it has dealt itself, however long the way round.
     if (chain?.includes(`${en.u >= 0 ? en.u : `#${en.inst?.id}`}|${t.prog}`) || barred(s, t, en)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
-    if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
+    if (OWN_ATTACK.has(h) && !t.spec.byAny && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
     if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
     const cc = trigCtx(t, en, en.wi >= 0 ? { ...c, e: { ...c.e, wi: en.wi } } : c);
     const ex: ECtx = { ...ectx(g, cc), src, ...(en.z === undefined ? {} : { z: en.z }) };
@@ -762,10 +762,10 @@ defOps({
           return g.pop({ ok, nat: 0, total: 0, crit: false, fumble: false, mon: true });
         }
         {
-          // The one Check that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
+          // The one Check of the user, or the first of each target, that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
           const src = g.srcOpt(a.sid), hb = src?.v?.hb;
           if (hb === 2 && a.u === src!.by && !src!.tg.some((t) => t !== a.u && flag(s, 'noHiddenAdv', t, { src, by: a.u, tgt: a.u }))) { (a.adv ??= []).push('Hidden'); src!.v!.hb = 0; }
-          if (hb === 3 && a.u !== src!.by && (src!.tg.includes(a.u) || src!.aff.includes(a.u)) && !flag(s, 'noHiddenAdv', a.u, { src, by: src!.by, tgt: src!.by })) { (a.dis ??= []).push('Hidden'); src!.v!.hb = 0; }
+          if (hb === 3 && a.u !== src!.by && !(src!.v!.hbd as Uid[] | undefined)?.includes(a.u) && (src!.tg.includes(a.u) || src!.aff.includes(a.u)) && !flag(s, 'noHiddenAdv', a.u, { src, by: src!.by, tgt: src!.by })) { (a.dis ??= []).push('Hidden'); (src!.v!.hbd ??= [] as any, (src!.v!.hbd as Uid[]).push(a.u)); }
         }
       // falls through
       case 10: {
@@ -955,8 +955,8 @@ defOps({
       f.v.told = 1;
       const loud = g.s.groups.some((x) => !x.awake) && !!(src.v?.tags as string[] | undefined)?.some((t) => t === 'explosion' || t === 'sound'), hook = g.listens('resolved');
       if (loud || hook) {
-        const cells = touched(g.s, src);
-        if (loud) NOISE.heard(g, source(g.s, src), src.by);
+        const tags = src.v?.tags as string[] | undefined, cells = tags?.some((t) => t === 'explosion' || t === 'sound') ? source(g.s, src) : touched(g.s, src);
+        if (loud) NOISE.heard(g, cells, src.by);
         if (hook) g.fire('resolved', { u: src.by, src: src.id, e: { kind: src.k, cells } });
         return;
       }

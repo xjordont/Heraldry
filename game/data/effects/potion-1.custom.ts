@@ -1,15 +1,21 @@
 // Gunpowder (4213): the squares where a wooden object lies, which `where` needs and the vocabulary cannot name.
 // Alchemist's Tinder (4189): a whole terrain piece or a flammable object becomes a Light Source, which the vocabulary cannot say of a chosen square.
-import type { CustomFile } from '../../src/engine/custom.ts';
+import { touch, type Ctx, type CustomFile } from '../../src/engine/custom.ts';
 import { distSq } from '../../src/engine/geom.ts';
 import { sqOf } from '../../src/engine/place.ts';
 import type { ECtx } from '../../src/engine/expr.ts';
 
 export default {
   ops: {
+    /** Oil of Light (4196, D-364): the item itself is the Light Source until the end of the round, whoever has it. */
+    potionLight(g, f) {
+      const s = g.s, c = f.v.c as Ctx, u = s.units[c.self], i = (c.sel?.[0] as { o?: number[] } | undefined)?.o?.[0];
+      if (i !== undefined && u.items[i]) { u.items[i].lit = { n: Number((f.v.a as { r: number }).r), until: { t: 'roundEnd', r: s.round } }; touch(s); }
+      return g.pop();
+    },
     /** The one Slippery Terrain Check of this activation (913) is the potion's own. */
     potionSlipDone(g, f) {
-      g.s.units[(f.v.c as { self: number }).self].used['turn:slip'] = 1;
+      g.s.units[(f.v.c as { self: number }).self].used['act:slip'] = 1;
       return g.pop();
     },
   },

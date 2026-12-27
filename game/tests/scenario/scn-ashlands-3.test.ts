@@ -164,9 +164,10 @@ describe('Scenario 5: the endings', () => {
     t.leave('B1');
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win', coins: [0, 60] });
   });
-  it('scn.ashlands-5 (12814): in competitive play only who carries a relic may leave', () => {
+  it('scn.ashlands-5 (12814, X1): in competitive play a Hero with a relic may leave, and by the same edges one without', () => {
     const t = comp5();
-    expect(() => t.leave('A1')).toThrow(/no way out/);
+    t.leave('B2');
+    expect(t.u('B2').at).toBe('escaped');
     ready(t, 'A2', 'bf1').act(t.way('bf1'));
     t.leave('A2');
     expect(t.coins(0)).toBe(20);
@@ -475,10 +476,10 @@ describe('Scenario 6: the endings', () => {
     t.leave('B1');
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win', coins: [0, 80] });
   });
-  it('scn.ashlands-6 (12913): the Sealers cannot carry the Record out', () => {
+  it('scn.ashlands-6 (12913, X1): the edges of the Openers are open to the Sealers too, for whom the Record wins nothing', () => {
     const t = banish(breakAll(comp6(), 'B1'));
-    ready(t, 'A1', 'rec').act(t.way('rec'));
-    expect(() => t.leave('A1')).toThrow(/no way out/);
+    t.leave('A2');
+    expect([t.u('A2').at, t.end_]).toEqual(['escaped', null]);
   });
   it('scn.ashlands-6 (12919): a killing blow on the Presence pays 4 x coin when neither has its objective, and Coin Value decides', () => {
     const t = breakAll(comp6(), 'B1');

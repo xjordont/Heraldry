@@ -89,12 +89,12 @@ describe('c3 rule.2-9-4 (905, 836): features of the map', () => {
 describe('c3 a Push through the air above an area, onto a ledge as high (836, 1325, R-327)', () => {
   const M = 'sec.mire.', LIST: [string, number, string, RegExp][] = [[`${M}leech-infested-shallows`, 11806, 'scn.mire-1', /Leech/], [`${M}bubbling-tar-pit`, 11826, 'scn.mire-1', /Tar Pit/], [`${M}territorial-lizardfolk-warrior`, 11892, 'scn.mire-1', /Lily/], [`${M}whispering-willows-of-despair`, 11900, 'scn.mire-1', /Willows/], [`${M}ancient-crocodiles-hoard`, 11919, 'scn.mire-1', /Hoard/], ['sec.greenmark.fey-circle-of-illusions', 11277, 'scn.greenmark-1', /./], ['sec.undermarches.cavern-fungus-grove-hazard-and-boon', 11467, 'scn.undermarches-1', /Fungus Grove/]];
   /** Whether the area did something: what is in the log besides the Push itself. */
-  const hunted = (t: Scene): boolean => t.s.units.some((u) => u.rules.some((r) => r.r === 'fx.sec-mire.hunted'));
+  const hunted = (t: Scene): boolean => t.evs('wake').some((e) => /Hoard|Lily|Lizardfolk/.test(String((e as { why?: string }).why))) /* D-845: the water wakes them, to strike once */;
   const told = (t: Scene): string[] => t.evs('check').concat(t.evs('damage'), t.evs('cond'), t.evs('attack')).map((e) => String(e.t)).concat(Number(t.u('A1').x?.leeches ?? 0) ? ['leeches'] : []);
   const push = (sec: string, scn: string, name: RegExp, up: number): string[] => {
     const t = go(scn, sec), w = t.s.map.w, z = t.s.zones.find((x) => name.test(x.name))!.cells, q = Math.min(...z), n = z.filter((c) => ((c / w) | 0) === ((q / w) | 0)).length;
     flat(t, q, { [q + n]: up });
-    t.set((s) => { for (const g of s.groups) if (g.x?.sec === sec) for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: q + 6 * w }); });
+    t.set((s) => { for (const g of s.groups) if (g.x?.sec === sec) { g.awake = false; for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: s.map.type.length - 3 } /* D-845: far off, so that nothing but the water wakes them */); } });
     wings(t); const u = t.id('A1'); shove(sit(t, u, q - 1, up), u, n + 1); if (t.u('A1').sq !== q + n && up) throw new Error(`stopped at ${t.u('A1').sq - q}`); return /lizardfolk|crocodiles/.test(sec) ? (hunted(t) ? ['hunted'] : []) : told(t);
   };
   for (const [id, line, scn, name] of LIST) it(`c3 ${id} (${line}, 836, R-327): above it nothing, along the ground through it something`, () => {

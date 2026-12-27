@@ -11,7 +11,8 @@ const chooseResist = (name: string, types: string[]): Trigger => ({
 });
 const NO_CRIT: Mod = { q: 'defNoCrit', if: 'atk.attack' };
 /** Terrain, weather, a fall, or forced movement (R-133). */
-const OUTSIDE = "e('how') != '' || e('what') == 'terrain' || e('what') == 'weather' || e('what') == 'fall'";
+/** A condition that the same effect applies beside forced movement is not caused by it (D-494). */
+const OUTSIDE = "e('crash') || e('how') == 'fall' || e('what') == 'terrain' || e('what') == 'weather' || e('what') == 'fall'";
 const SHIFT2: Op[] = [{ op: 'shift', who: 'self', d: 2, may: true }];
 /** "DEX Checks to escape or avoid Areas of Effect, including Dodge Checks against them." */
 const AREA_DEX = "resists('area') || fn('items-4.area')";

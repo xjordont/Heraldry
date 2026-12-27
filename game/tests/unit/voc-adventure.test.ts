@@ -442,12 +442,13 @@ describe('allegiance that changes (scenarios.18)', () => {
     expect(t.s.groups[0].mild).toBeUndefined();
   });
   // 14228: "the Cinder Lord becomes hostile to every combatant that is not a Party B Hero", and to all when a Party B Hero attacks them.
-  it('hostile to all except the Heroes of one party (14228, R-244)', () => {
+  it('hostile to all except the combatants of one party (14228, R-244)', () => {
     const t = put(['A.W....', '..V....', '.E.....'], { A: hero(), E: rival({ hp: 30 }), W: wolf({ hp: 60 }), V: wolf({ group: 2 }) }, { mode: 'pvpve' });
     run(t, 'A', [{ op: 'hostile', who: '$x', to: 'all', spare: 'rival' }], { names: { x: [t.id('W')] } });
     expect([rel(t, 'W', 'A'), rel(t, 'W', 'V'), rel(t, 'W', 'E')]).toEqual([[true, false], [true, false], [false, false]]);
     t.set((s) => { s.units[t.id('E')].kind = 'summon'; });
-    expect(rel(t, 'W', 'E')).toEqual([true, false]);
+    // R-244: a Summon of that party is spared like its Heroes.
+    expect(rel(t, 'W', 'E')).toEqual([false, false]);
     t.set((s) => { s.units[t.id('E')].kind = 'hero'; s.units[t.id('E')].sq = t.sq(3, 0); });
     t.start('E'); t.act(blow(t), 'W');
     expect(rel(t, 'W', 'E')).toEqual([true, false]);

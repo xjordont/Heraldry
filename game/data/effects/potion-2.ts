@@ -143,7 +143,7 @@ export default {
         { q: 'ignoreCover', v: 'through veil dark', if: 'dist(self, tgt) <= 18' },
         // The Cover of an area of smoke is ignored, and that of Cover Terrain is not.
         { q: 'ignoreCover', v: 'area', if: "tgt.id >= 0 && dist(self, tgt) <= 18 && fn('potionHaze', self, tgt)" },
-        { q: 'dmgAdv', if: 'atk.attack && tgt.hiddenOrInvisible && dist(self, tgt) <= 18' },
+        { q: 'dmgAdv', if: "atk.attack && dist(self, tgt) <= 18 && (tgt.hiddenOrInvisible || fn('potionCover', self, tgt, 0))" },
       ],
       aura: [{ r: 18, who: 'enemy', los: false, mods: [{ q: 'stayHidden', if: "e('kind') == 'cover' && same(by, own) && fn('potionShrouded', own, self)" }] }],
     } }]),

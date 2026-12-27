@@ -301,7 +301,7 @@ describe('the Forest-Road Reeve', () => {
   it('mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6" moves first, once', () => {
     const t = open();
     t.set((s) => { const g = s.groups.find((x) => x.x?.rnd)!; for (const i of g.units) s.units[i].at = 'gone'; });
-    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 30, 8);
+    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 18, 8);
     t.run((gg) => { void gg; });
     t.ops('', [{ op: 'arrive', units: [{ m: 'mon.bandit', n: 2 }], at: 'sq:$r', within: 3, key: 'b' }], { r: reeve(t).id });
     const bandits = t.s.units.filter((u) => u.key === 'mon.bandit' && u.at === 'in'), was = bandits.map((u) => u.sq);

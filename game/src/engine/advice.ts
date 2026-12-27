@@ -109,7 +109,7 @@ const pct = (p: number): string => (p > HAIR && p < 0.01 ? 'under 1%' : p < 1 - 
 const dec = (n: number): string => String(Math.round(n * 10) / 10);
 const NOTHING = Float64Array.of(1);
 /** Chance that this Dodge succeeds. A Hidden user of a Power or ability gives it Disadvantage, once (1900). */
-const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
+const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !(src.v.hbd as Uid[] | undefined)?.includes(u.id) && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
 
 /** What stands between a Source and one combatant: the Reactions that have been declared, and what rules have added to the damage. */
 function stand(s: State, src: Src, u: Unit): { guard: SoakOpts; dodge: number } {

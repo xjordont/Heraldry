@@ -4,7 +4,7 @@ import { C } from './content.ts';
 import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
 import { GRIP } from './flow.ts';
-import { gear, hasTrait, primaryOf, STOW } from './unit.ts';
+import { gear, hasTrait, human, primaryOf, STOW } from './unit.ts';
 import { amount, best, bossScale, flag, mods, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
 
@@ -103,14 +103,20 @@ export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u,
 /** 3389: with these in hand, would more than five named permanent items be equipped? */
 const tooMany = (s: State, u: Unit, h: Hands): boolean => s.rules.gearLimits && [...u.items.filter((x) => x.slot && !HELD.has(x.slot) && x.q > 0), ...Object.values(h).flatMap((i) => (i !== undefined && i >= 0 ? [u.items[i]] : []))].filter((x) => D.permanent(x.e)).length > 5;
 const HELD: ReadonlySet<string> = new Set(['main', 'off', 'both']);
-/** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. The Primary Weapon stays in hand if one can, a Versatile one in one Hand. */
+/** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. When more than one could stay in hand, a player is asked (op `stow`). Everybody else keeps the Primary Weapon if they can, a Versatile one in one Hand. */
 export function stow(g: G | null, s: State, u: Unit): void {
-  if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return;
+  const l = keeps(s, u);
+  if (!l) return;
+  if (g?.live && l.length > 1 && human(u.side)) return g.then('stow', { u: u.id });
+  hold(g, s, u, l.length ? { main: l[0] } : {});
+}
+/** The items that could stay in hand, each alone, the Primary Weapon first, or null when nothing has to go. */
+export function keeps(s: State, u: Unit): number[] | null {
+  if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return null;
   const l = u.items.map((_, i) => i).filter((i) => ['both', 'main', 'off'].includes(u.items[i].slot ?? '')), first = u.weapons[primaryOf(u)]?.i;
-  if (!l.length || !holdNo(s, u, Object.fromEntries(l.map((i) => [u.items[i].slot, i])))) return;
+  if (!l.length || !holdNo(s, u, Object.fromEntries(l.map((i) => [u.items[i].slot, i])))) return null;
   l.sort((a, b) => Number(b === first) - Number(a === first));
-  const i = l.find((x) => !holdNo(s, u, { main: x }));
-  hold(g, s, u, i === undefined ? {} : { main: i });
+  return l.filter((x) => !holdNo(s, u, { main: x }));
 }
 STOW.check = stow;
 /** How this item comes to hand, with what is held in the other hand if it may stay there: a shield, or the weapon beside a shield. */

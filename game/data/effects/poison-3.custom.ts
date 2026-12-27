@@ -10,21 +10,18 @@ import type { Expiry, RuleInst, State, Unit } from '../../src/engine/types.ts';
 
 const KINDS: ReadonlySet<string> = new Set(['power', 'potion', 'scroll', 'ability']);
 const ongoing = (e: Expiry | undefined): boolean => !!e && e.t !== 'lasting' && e.t !== 'src' && e.t !== 'zone';
-/** Keys that help whoever has them, when an enemy's effect brings them along with what harms (8525: +4 AV). */
-const PLUS: ReadonlySet<string> = new Set(['av', 'ad', 'shieldAv', 'check', 'checkAdv', 'dodge', 'cast', 'castAdv', 'dmg', 'dmgAdv', 'bonusDice', 'baseDice', 'speed', 'str', 'dex', 'int', 'spi', 'hpMax', 'nrgMax', 'resist', 'immune', 'reduce', 'heal']);
 /** The area of its own maker who says "allies" gives that maker nothing (461). */
 const ALLIES = /ally\(own, self\)/;
 /** Is this modifier a bonus to its holder? That nobody near can be Hidden or Invisible (4594) helps their enemies, and "0 - n" is a loss. */
-const gives = (m: CMod, foe: boolean): boolean => !burden(m) && !(m.q === 'condImmune' && /^((hidden|invisible) ?)+$/.test(String(m.raw))) && !/^\s*0 -/.test(String(m.raw)) && (!foe || PLUS.has(m.q));
+const gives = (m: CMod): boolean => !burden(m) && !(m.q === 'condImmune' && /^((hidden|invisible) ?)+$/.test(String(m.raw))) && !/^\s*0 -/.test(String(m.raw));
 const all = (r: CRule): CMod[] => Object.values(r.mods).flat().filter((m): m is CMod => !!m);
 /** Does its condition wait for an attack, a Power, or a Check? Then the bonus stands ready now, although no Source is at hand to ask about. */
 const waits = (r: CRule, m: CMod): boolean => !!r.spec.mods?.some((x) => x.q === m.q && x.v === m.raw && /\b(atk\.|by\b|kind\b|ab\b|e\(|resists|about)/.test(x.if ?? ''));
-/** Does this effect on the target give a bonus to the target? */
+/** Does this effect on the target give a bonus to the target? What an enemy made never does (D-400). */
 const boon = (s: State, t: Unit, i: RuleInst): boolean => {
   const r = C.rules.get(i.r), foe = i.own >= 0 && !allied(s, s.units[i.own], t);
-  if (!r) return false;
-  return all(r).some((m) => gives(m, foe)) || (!foe && (r.acts.length + r.reacts.length + r.on.length > 0
-    || r.aura.some((a) => (a.who === 'allyOrSelf' || a.who === 'any') && all(a.rule).some((m) => gives(m, false)))));
+  if (!r || foe) return false;
+  return all(r).some(gives) || r.acts.length + r.reacts.length + r.on.length > 0 || r.aura.some((a) => (a.who === 'allyOrSelf' || a.who === 'any') && all(a.rule).some(gives));
 };
 
 export default {
@@ -33,7 +30,7 @@ export default {
     'poison3.strip'(g: G, f) {
       const c = f.v.c as Ctx, s = g.s, t = s.units[c.tgt], why = C.name(c.ent ?? '');
       const helps = (own: Uid, holder: Uid, v: Record<string, number> | undefined, r: CRule): boolean =>
-        all(r).some((m) => gives(m, false) && (!m.if || m.aimed || waits(r, m) || !!m.if({ s, self: t.id, tgt: t.id, by: holder, own, it: -1, src: null, v })));
+        all(r).some((m) => gives(m) && (!m.if || m.aimed || waits(r, m) || !!m.if({ s, self: t.id, tgt: t.id, by: holder, own, it: -1, src: null, v })));
       detach(g, t, (i) => ongoing(i.until) && KINDS.has(madeBy(C.rules.get(i.r)?.ent)) && !t.form?.also.includes(i.id) && boon(s, t, i), why);
       // An oil, or a Power on a weapon in hand. A poison is no effect on whoever holds it.
       for (const w of t.weapons) if (w.coat && KINDS.has(madeBy(C.rules.get(w.coat.r)?.ent))) { w.coat = null; touch(s); }

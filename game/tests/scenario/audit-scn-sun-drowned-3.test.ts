@@ -261,12 +261,12 @@ describe('audit: the prison', () => {
   });
   it('audit scn.sun-drowned-6.cinder-lords-release (14228): attacked by the Jailers first and by a Liberator afterwards, it is forfeited all the same', () => {
     const t = freed(six({ mode: 'pvpve' }));
-    t.hurt(lord(t).id as never, `${jail(t)}1`, 1).hurt(lord(t).id as never, `${lib(t)}1`, 1);
+    t.attacked(lord(t).id as never, `${jail(t)}1`).attacked(lord(t).id as never, `${lib(t)}1`);
     expect([t.s.scen.forfeit, enmity(t)]).toEqual([1, [true, null]]);
   });
   it('audit scn.sun-drowned-6.cinder-lords-release (14228): forfeited, they cannot attack until the end of the next round, and do so after it', () => {
     const t = freed(six({ mode: 'pvpve' }));
-    t.hurt(lord(t).id as never, `${lib(t)}1`, 1);
+    t.attacked(lord(t).id as never, `${lib(t)}1`);
     stand(t, 'A1', lord(t).sq - 1, 2);
     // One enemy alone brings no Cinder Wall.
     t.clear(true).set((s) => { for (const u of s.units) if (u.key === LORD) u.at = 'in'; });
@@ -390,11 +390,11 @@ describe('audit: the Cinder Lord and the Mephits', () => {
     expect(t.u('L').rules.filter((r) => String((r as { r?: string }).r ?? r).endsWith('.wish'))).toHaveLength(1);
     expect(C.rules.get(`${LORD}.wish`)!.spec.on ?? []).toHaveLength(0);
   });
-  it('audit mon.flame-mephit.death-burst (14209): a diagonal neighbour is farther than 1", another Mephit is immune, and it bursts once', () => {
+  it('audit mon.flame-mephit.death-burst (14209): a diagonal neighbour is within 1" (2.6, owner), another Mephit is immune, and it bursts once', () => {
     const t = table({ rows: ['.FA', 'B..', '.G.'], who: { F: { m: MEPH }, G: { m: MEPH }, A: NONE, B: NONE } } as never);
     t.dice([4, 4]);
     hit(t, 'F', 'psychic', 20);
-    expect([60 - t.u('A').hp, 60 - t.u('B').hp, t.u('G').hp, t.left]).toEqual([4, 0, 8, 0]);
+    expect([60 - t.u('A').hp, 60 - t.u('B').hp, t.u('G').hp, t.left]).toEqual([4, 4, 8, 0]);
   });
   it('audit mon.flame-mephit (14209): flies 6", and is worth its CV of 2', () => {
     const t = six(), f = t.s.units.find((u) => u.key === MEPH)!;
@@ -550,7 +550,8 @@ describe('closing audit', () => {
     t.set((s) => { const o = s.objs.find((x) => x.key === 'heart')!; delete o.cells; o.held = t.id('A1'); s.units[t.id('A1')].carry.push(o.id); s.scen.heart = 1; });
     const { w, h } = t.s.map, exits = t.j.def.exits!(t.s, t.u('A1'))!;
     expect([exits.some((q) => q < w), exits.some((q) => q >= w * (h - 1)), exits.some((q) => q % w === 0), exits.some((q) => q % w === w - 1)]).toEqual([true, true, true, true]);
-    expect(t.j.def.exits!(t.s, t.u('B1'))).toBeNull();
+    // X1: and so may a Hero without it.
+    expect(t.j.def.exits!(t.s, t.u('B1'))).toEqual(exits);
   });
   it('close scn.sun-drowned-5 (14137); close scn.sun-drowned-6 (14216): the parties deploy at opposite edges, no more than 6" from them', () => {
     for (const t of [five({ mode: 'pvpve' }), six({ mode: 'pvpve' })]) {
@@ -570,7 +571,7 @@ describe('closing audit', () => {
     const t = freed(six()), side = 0;
     // A Monster's blow makes them hostile, and the Boon stays open.
     const m = t.s.units.find((u) => u.key === MEPH)!;
-    t.hurt(lord(t).id as never, m.id as never, 1).start(lord(t).id).end();
+    t.attacked(lord(t).id as never, m.id as never).start(lord(t).id).end();
     expect(t.s.scen.boon).toBe(1);
     const was = t.coins(side);
     t.hurt(lord(t).id as never, 'A1', 999);
@@ -795,7 +796,7 @@ describe("sweep 3, the third look at the Cinder Lord's Release", () => {
   });
   it(`${ID} (14228), f4: a Monster is a combatant "from any other side" too: attacked by one, they turn hostile, and still grant the Boon`, () => {
     const t = freed(six({ mode: 'pvpve' })), side = lib(t) === 'B' ? 1 : 0, imp = t.s.units.find((u) => u.key === MEPH)!;
-    t.hurt(lord(t).id as never, imp.id as never, 1);
+    t.attacked(lord(t).id as never, imp.id as never);
     expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'all'] : ['all', '']]]);
     t.start(lord(t).id);
     expect(t.s.scen.boon).toBe(side + 1);

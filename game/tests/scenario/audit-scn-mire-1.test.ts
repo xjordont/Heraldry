@@ -154,12 +154,12 @@ describe('audit scn.mire-2', () => {
       expect(t.gap('g1', 'enc'), at).toBeLessThanOrEqual(1.5);
     }
   });
-  it('scn.mire-2 (14371): an attack that misses the Goblin, by a Companion or a Summon too, is an attack on the encampment', () => {
+  it('scn.mire-2 (14371): an attack on the Goblin, by a Companion or a Summon too, is an attack on the encampment', () => {
     for (const kind of ['hero', 'summon', 'companion']) {
       const t = sole(scene(M2, { size: 2 }));
       expect(held(t)).toBe('reserve');
       t.set((s) => { s.units[t.id('A2')].kind = kind as never; });
-      t.hurt('goblin1', 'A2', 1);
+      t.attacked('goblin1', 'A2');
       expect(held(t), kind).toBe('in');
     }
   });
@@ -169,16 +169,16 @@ describe('audit scn.mire-2', () => {
     t.act('attack:0', 'goblin1');
     expect([t.evs('damage').length, held(t)]).toEqual([0, 'in']);
   });
-  it('scn.mire-2 (14371): a Power over an area that deals no damage attacks the encampment', () => {
+  it('scn.mire-2 (14371): a Power over an area is no real attack on the encampment (D-998)', () => {
     const t = sole(scene(M2, { size: 2, rec: { A2: { powers: ['pow.druidic.entangling-roots'], lvl: 5 } } }));
     const q = t.u('goblin1').sq, w = t.s.map.w;
     t.put('A2', q).set((s) => { s.units[t.id('A2')].nrg = 20; s.units[t.id('A2')].ap = 3; }).start('A2');
     t.dice([20, 19], [20, 19]).act('power:pow.druidic.entangling-roots', { at: [q % w, Math.floor(q / w)] });
-    expect([t.evs('damage').length, held(t)]).toEqual([0, 'in']);
+    expect([t.evs('damage').length, held(t)]).toEqual([0, 'reserve']);
   });
   it('scn.mire-2 (14371): attacked during the Monster Phase, Group 1 wakes only in that of the next round', () => {
     const t = sole(scene(M2, { size: 2 }));
-    t.fire('monsterPhaseStart').hurt('shaman', 'A1', 1);
+    t.fire('monsterPhaseStart').attacked('shaman', 'A1');
     expect([held(t), camp(t).awake]).toEqual(['in', false]);
     t.round();
     t.fire('monsterPhaseStart');
@@ -327,11 +327,13 @@ describe('closer scn.mire-2', () => {
     m.hurt('A1', 'goblin1', 1);
     expect(held(m)).toBe('reserve');
   });
-  it('scn.mire-2 (14371): closer: an area over several of them brings Group 1 once, Resting, at its marker, and only the Monster Phase wakes it', () => {
+  it('scn.mire-2 (14371): closer: attacks on several of them bring Group 1 once, Resting, at its marker, and only the Monster Phase wakes it', () => {
     const t = caster(ROOTS), q = t.u('goblin1').sq, w = t.s.map.w, n = t.s.units.length;
     t.put('goblin2', q).put('A2', q).start('A2');
     t.dice([20, 19], [20, 19]).act(`power:${ROOTS}`, { at: [q % w, Math.floor(q / w)] }).free();
     expect(has(t, 'goblin1', 'immobilized') && has(t, 'goblin2', 'immobilized')).toBeTruthy();
+    expect(held(t)).toBe('reserve');
+    t.attacked('goblin1', 'A2').attacked('goblin2', 'A2');
     expect(held(t)).toBe('in');
     expect(t.s.units).toHaveLength(n);
     const ids = camp(t).units;
@@ -343,10 +345,10 @@ describe('closer scn.mire-2', () => {
     t.fire('monsterPhaseStart');
     expect(camp(t).awake).toBe(true);
   });
-  it('scn.mire-2 (14371): closer: a harmful Power cast at a Goblin counts also when its Check fails, and an area that never comes about does not', () => {
+  it('scn.mire-2 (14371): closer: a harmful Power cast at a Goblin is no real attack (D-998), and neither is an area that never comes about', () => {
     const t = caster(BOLT);
     t.put('A2', t.u('goblin1').sq).start('A2').dice([20, 2], [20, 2], [6, 3], [6, 3]).act(`power:${BOLT}`, 'goblin1');
-    expect([(t.evs('cast.result')[0] as any).ok, t.evs('damage').length, held(t)]).toEqual([false, 0, 'in']);
+    expect([(t.evs('cast.result')[0] as any).ok, t.evs('damage').length, held(t)]).toEqual([false, 0, 'reserve']);
     const u = caster(ROOTS), q = u.u('goblin1').sq, w = u.s.map.w;
     u.put('A2', q).start('A2').dice([20, 2], [20, 2]).act(`power:${ROOTS}`, { at: [q % w, Math.floor(q / w)] });
     expect([(u.evs('cast.result')[0] as any).ok, held(u)]).toEqual([false, 'reserve']);

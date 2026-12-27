@@ -12,6 +12,7 @@ import { detach } from '../engine/unit.ts';
 import type { J } from './judge.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
+const SEALED = 'Sealed archway';
 const O = 'scn.ashlands-1', G2 = 'scn.ashlands-2', SEN = 'mon.observatory-sentinel', GUARD = 'mon.guardian-construct', FX = 'fx.scn-ashlands-1';
 const PEDESTALS = [['insight', 'INT', 'pe1', 'Insight'], ['might', 'STR', 'pe2', 'Might'], ['will', 'SPI', 'pe3', 'Will']] as const;
 
@@ -100,8 +101,8 @@ export default {
       { at: 'arch', key: 'gateway', kind: 'portal', name: 'Sealed Gateway', primary: true, acts: [`${G2}.opening-the-gateway#act.open`], x: { pass: true } },
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
-    // 12562: the Sealed Gateway is the whole wall section with the archway in it, so whoever is beside any part of it is adjacent to it (12608).
-    prepare: (a) => { const o = a.s.objs.find((x) => x.key === 'gateway'); if (o) o.cells = [...new Set([...(o.cells ?? [o.sq]), ...feature(a.s, 'gate')])]; },
+    // The archway is Blocking Terrain until it opens (owner). 12562: the Sealed Gateway is the whole wall section with the archway in it, so whoever is beside any part of it is adjacent to it (12608).
+    prepare: (a) => { const o = a.s.objs.find((x) => x.key === 'gateway'); if (o) o.cells = [...new Set([...(o.cells ?? [o.sq]), ...feature(a.s, 'gate')])]; a.s.patches.push({ id: a.s.nextId++, cells: [...a.s.map.marks.arch], name: SEALED, type: 3 }); a.s.terrKey = terrKeyOf(a.s); moved(a.s); touch(a.s); },
     // 12590 and 12591. The second comes from an edge that is neither party's: the parties deploy north and south.
     random: [{ at: 'g1', x: { court: 1 } }, {
       at: 'g2', round: 3, awake: true,
@@ -180,7 +181,9 @@ export default {
     },
     /** 12608: the Gateway opens, for the party of `self`. */
     openGate(g: G, f: Frame) {
-      g.s.scen.opened = g.s.units[(f.v.c as Ctx).self].side + 1;
+      const s = g.s;
+      s.scen.opened = s.units[(f.v.c as Ctx).self].side + 1;
+      s.patches = s.patches.filter((p) => p.name !== SEALED); s.terrKey = terrKeyOf(s); moved(s); touch(s);
       g.emit('note', { u: (f.v.c as Ctx).self, k: 'gateway', why: 'The Sealed Gateway opens.' });
       return g.pop();
     },

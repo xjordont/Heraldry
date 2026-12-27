@@ -240,8 +240,7 @@ export default {
     [`${GU}.cinder-burst`]: {
       name: 'Cinder Burst',
       on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemies(self, 8, los, sees(self, it)))', do: [
-        { op: 'area', at: 'tgt', shape: { aura: 1 }, hits: 'any' },
-        { op: 'damage', to: 'tgt + area', roll: '1d4 + apl / 2', type: 'fire', sep: false },
+        { op: 'damage', to: 'tgt + any(sq:tgt, 1, !same(it, tgt))', roll: '1d4 + apl / 2', type: 'fire', sep: false },
       ] }] }],
     },
     // 13921: the leash is given when they are placed, with their own Locus (`guardians`).

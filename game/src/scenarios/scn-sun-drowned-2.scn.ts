@@ -214,14 +214,15 @@ export default {
         if (f.step === 0) {
           const winner = Number(s.scen.winner ?? 0), loser = (1 - winner) as Side, chooser = s.parties[loser]?.heroes.find((h) => s.units[h].hp > 0 && s.units[h].at === 'in');
           // 14775: what the other party would choose in solo play is Random Determination.
-          if (s.opts.mode !== 'pve' && chooser !== undefined && inside.length > 1) {
+          if (s.opts.mode !== 'pve' && chooser !== undefined && inside.length !== 1) {
             f.step = 1;
-            return g.ask(loser, 'square', chooser as Uid, 'Where does the Great Sandwyrm emerge?', inside.map((q) => ({ id: String(q), label: `${String.fromCharCode(65 + ((q % w) % 26))}${((q / w) | 0) + 1}`, sq: q })), { ent: DIVE });
+            return g.ask(loser, 'square', chooser as Uid, 'Where does the Great Sandwyrm emerge?', (inside.length ? inside : zone(s)).map((q) => ({ id: String(q), label: `${String.fromCharCode(65 + ((q % w) % 26))}${((q / w) | 0) + 1}`, sq: q })), { ent: DIVE });
           }
         }
         const answer = f.step === 1 ? Number((take(f) as string[])[0]) : NaN;
-        const l = inside.length ? inside : nearestPlaces(grid, taken, 3, { sq: zone(s)[zone(s).length >> 1], sz: 1 }, { u: u.id });
-        const q = Number.isFinite(answer) ? answer : l[l.length > 1 ? g.rd(l.length, 'Great Sandwyrm emerges') : 0];
+        // D-983: where nothing fits at the chosen point, the nearest legal placement to it.
+        const l = inside.length ? inside : nearestPlaces(grid, taken, 3, { sq: Number.isFinite(answer) ? answer : zone(s)[zone(s).length >> 1], sz: 1 }, { u: u.id });
+        const q = inside.length && Number.isFinite(answer) ? answer : l[l.length > 1 ? g.rd(l.length, 'Great Sandwyrm emerges') : 0];
         (u.x ??= {}).first = 1;
         putAt(g, u, q, 'surface');
         seek(g, u);

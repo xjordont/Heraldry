@@ -130,11 +130,11 @@ describe('Tier 1', () => {
     expect([lost(t, 'B'), t.s.zones.length, t.s.units.length]).toEqual([5, 0, 2]);
     expect(JSON.stringify(t.evs('damage')[0])).toMatch(/holy/);
   });
-  it('scr.divine.t1.scroll-of-calm-emotions (4576): a Hero of the other party is one of "all Heroes", and other conditions stay', () => {
-    const t = open(['A..B'], { A: hero([S('calm-emotions')]), B: foe() });
-    give(t, 'B', 'frightened', 'slowed');
+  it('scr.divine.t1.scroll-of-calm-emotions (4576): a Hero of the other party is none of "all Heroes" (D-438, owner), and other conditions stay', () => {
+    const t = open(['AC.B'], { A: hero([S('calm-emotions')]), C: hero(), B: foe() });
+    give(t, 'B', 'frightened', 'slowed'); give(t, 'C', 'frightened', 'slowed');
     t.dice(...OK).act('item:0');
-    expect(conds(t, 'B')).toEqual(['slowed']);
+    expect([conds(t, 'C'), conds(t, 'B')]).toEqual([['slowed'], ['frightened', 'slowed']]);
   });
   it('scr.divine.t1.scroll-of-command (4577): a Monster fails without a roll, and the reader may stop after 1"', () => {
     const t = open(['A.M.......'], { A: hero([S('command')]), M: mon('mon.imp') });
@@ -242,13 +242,13 @@ describe('Tier 2', () => {
     t.free().end().start('D').move(9, 0);
     expect(has('D', item)).toBe(false);
   });
-  it('scr.divine.t2.scroll-of-dispel-evil-and-good (4595): one of two curses, and an Undead beyond 10" keeps its Frightened', () => {
+  it('scr.divine.t2.scroll-of-dispel-evil-and-good (4595): one of two curses, and Frightened ends on several, however far its Undead source is (D-441, owner)', () => {
     const t = open([at(16, { 0: 'A', 2: 'C', 3: 'D', 12: 'U' })], { A: hero([S('dispel-evil-and-good', 2)]), C: hero(), D: hero(), U: mon('mon.undead-warrior') });
     give(t, 'C', 'cursed'); give(t, 'D', 'cursed');
-    t.run((g) => { addCond(g, g.s.units[t.id('D')], 'frightened', { by: t.id('U') }); });
-    t.dice(...OK).say('D').act('item:0', {}, 'D');
+    t.run((g) => { for (const k of ['C', 'D']) addCond(g, g.s.units[t.id(k)], 'frightened', { by: t.id('U') }); });
+    t.dice(...OK).say('D').act('item:0', {}, { u: [t.id('C'), t.id('D')] } as never);
     expect([...conds(t, 'C'), ...conds(t, 'D')].filter((c) => c === 'cursed')).toHaveLength(1);
-    expect(conds(t, 'D')).toContain('frightened');
+    expect([...conds(t, 'C'), ...conds(t, 'D')]).not.toContain('frightened');
   });
   it('scr.divine.t2.scroll-of-life-transference (4596): nobody can choose to lose more HP than they have (1582)', () => {
     const t = open(['AC.B'], { A: hero([S('life-transference', 2)], { hp: 3 }), C: hero([], { hp: 1 }), B: foe() });
@@ -279,14 +279,14 @@ describe('Tier 2', () => {
     });
   }
   for (const [n, tier, line, r] of [['sanctuary-aura', 2, 4599, 4], ['mass-sanctuary', 3, 4615, 6]] as [string, number, number, number][]) {
-    it(`scr.divine.t${tier}.scroll-of-${n} (${line}): only enemies are kept from choosing the ally, one at exactly ${r}" is not, and the reader has nothing`, () => {
+    it(`scr.divine.t${tier}.scroll-of-${n} (${line}): only enemies are kept from choosing the ally, one at exactly ${r}" is not, and the reader has it too (4599, owner)`, () => {
       const cast = { rec: { powers: ['pow.arcane.arcane-dart', 'pow.divine.warding-sigil'] }, ...NRG };
       const t = open([at(20, { 0: 'A', 1: 'C', [1 + r]: 'E', [2 + r]: 'B', [3 + r]: 'D' }), at(20)], { A: hero([S(n, tier)]), C: hero(), D: hero([], cast), E: foe([], cast), B: foe([], cast) });
       t.dice(...OK).act('item:0').free().end();
       t.start('E'); expect(t.no('power:pow.arcane.arcane-dart', 'C')).toBeNull();
-      t.end().start('B'); expect([t.no('power:pow.arcane.arcane-dart', 'C') !== null, t.no('power:pow.arcane.arcane-dart', 'A')]).toEqual([true, null]);
+      t.end().start('B'); expect([t.no('power:pow.arcane.arcane-dart', 'C') !== null, t.no('power:pow.arcane.arcane-dart', 'A') !== null]).toEqual([true, true]);
       t.end().start('D'); expect(t.no('power:pow.divine.warding-sigil', 'C')).toBeNull();
-      expect(av(t, 'A')).toBe(0);
+      expect(av(t, 'A')).toBe(3);
     });
   }
   it('scr.divine.t2.scroll-of-searing-radiance (4600): an ally on the line is a target too', () => {
@@ -294,8 +294,8 @@ describe('Tier 2', () => {
     t.dice(...OK, [6, 1], [6, 2], ...dice(4, 6, 2)).act('item:0', { dir: 3 } as never);
     expect([lost(t, 'C'), lost(t, 'U'), t.left]).toEqual([3, 8, 0]);
   });
-  it('scr.divine.t2.scroll-of-cleansing-light (4601): Heroes only, of either party, and what helps them stays', () => {
-    const t = open(['A.B.M'], { A: hero([S('cleansing-light', 2)]), B: foe(), M: mon('mon.imp') });
+  it('scr.divine.t2.scroll-of-cleansing-light (4601): allied Heroes only (D-438, owner), and what helps them stays', () => {
+    const t = open(['A.B.M'], { A: hero([S('cleansing-light', 2)]), B: hero(), M: mon('mon.imp') });
     give(t, 'B', 'slowed', 'invisible'); give(t, 'M', 'slowed');
     t.dice(...OK).act('item:0');
     expect([conds(t, 'B'), conds(t, 'M')]).toEqual([['invisible'], ['slowed']]);
@@ -375,7 +375,7 @@ describe('Tier 3', () => {
     expect([t.u('C').hp, t.u('C').wounds]).toEqual([1, 1]);
   });
   it('scr.divine.t3.scroll-of-mass-cure-wounds (4616): Monsters are no Heroes, and nobody goes above the maximum', () => {
-    const t = open(['A.M.B'], { A: hero([S('mass-cure-wounds', 3)], { hp: 18 }), M: mon('mon.imp', { hp: 1 }), B: foe([], { hp: 1 }) });
+    const t = open(['A.M.B'], { A: hero([S('mass-cure-wounds', 3)], { hp: 18 }), M: mon('mon.imp', { hp: 1 }), B: hero([], { hp: 1 }) });
     t.dice(...OK, ...dice(4, 6, 2)).act('item:0');
     expect([t.u('A').hp, t.u('M').hp, t.u('B').hp, t.left]).toEqual([20, 1, 9, 0]);
   });
@@ -563,17 +563,17 @@ describe('The closing audit', () => {
     expect(t.no('item:0', 'D')).toBeTruthy();
     t.dice(...OK, [20, 4]).say('Lose 5 HP').act('item:0', 'C');
     expect([t.u('A').hp, t.u('C').hp]).toEqual([0, 11]);
+    // "One allied Hero", and not the reader (D-442, owner).
     const u = open(['A..B'], { A: hero([S('life-transference', 2)], { hp: 5, thp: 4 }), B: foe() });
-    u.dice([20, 15], [20, 3]).act('item:0', 'A');
-    expect([u.u('A').hp, u.u('A').thp, u.left]).toEqual([5, 4, 0]);
+    expect(u.no('item:0', 'A')).toBeTruthy();
   });
   for (const [n, tier, line, r] of [['sanctuary-aura', 2, 4599, 4], ['mass-sanctuary', 3, 4615, 6]] as [string, number, number, number][]) {
     it(`scr.divine.t${tier}.scroll-of-${n} (${line}): attacks from farther than ${r}" are stopped, a scroll is not, the +3 AV outlasts the ward, and both end with the round`, () => {
       const t = open([at(20, { 0: 'A', 1: 'C', [r]: 'D', [1 + r]: 'F', [2 + r]: 'B' }), at(20)], { A: hero([S(n, tier), 'wpn.longsword']), C: hero(['wpn.shortbow']), D: hero(), F: hero(), B: foe(['wpn.shortbow', S('inflict-wounds'), S('guiding-bolt')], { hp: 60, ap: 9 }) });
       t.dice(...OK).act('item:0').free().end();
-      expect(['A', 'C', 'D', 'F'].map((k) => av(t, k))).toEqual([0, 3, 3, 0]);
+      expect(['A', 'C', 'D', 'F'].map((k) => av(t, k))).toEqual([3, 3, 3, 0]);
       t.start('B');
-      expect([t.no('attack:0', 'C') !== null, t.no('attack:0', 'D'), t.no('attack:0', 'A'), t.no('attack:0', 'F')]).toEqual([true, null, null, null]);
+      expect([t.no('attack:0', 'C') !== null, t.no('attack:0', 'D'), t.no('attack:0', 'A') !== null, t.no('attack:0', 'F')]).toEqual([true, null, true, null]);
       expect(t.no('item:2', 'C')).toBeNull();
       t.end().start('C').act('attack:0', 'B').end().start('B');
       expect([t.no('attack:0', 'C'), av(t, 'C')]).toEqual([null, 3]);
@@ -684,7 +684,7 @@ describe('The closing audit', () => {
       const t = open([at(20, { 0: 'A', 1: 'C', [1 + r]: 'E', [2 + r]: 'B' })], { A: hero([S(n, tier)]), C: hero(), E: foe([], { ap: 9 }), B: foe([], { ap: 9 }) });
       put(t, 'E', hex); put(t, 'B', hex);
       t.dice(...OK).act('item:0').free().end().start('B');
-      expect([t.no(`ability:${hex}#act.go`, 'C') !== null, t.no(`ability:${hex}#act.go`, 'A')]).toEqual([true, null]);
+      expect([t.no(`ability:${hex}#act.go`, 'C') !== null, t.no(`ability:${hex}#act.go`, 'A') !== null]).toEqual([true, true]);
       t.end().start('E'); expect(t.no(`ability:${hex}#act.go`, 'C')).toBeNull();
     });
   }

@@ -90,8 +90,8 @@ describe('areas that ask or do something once somebody enters', () => {
   for (const [id, line, scn, name] of LIST) for (const above of [false, true]) it(above ? `c4 ${id} (${line}, 836, R-327): whoever is in the air above it, and is pushed onto a ledge that is part of it, enters it there` : `c4 ${id} (${line}, 1355, 1325): a teleport, a flight, and a fall into it count, and a flight above it does not`, () => {
     const by = (f: (t: Scene, q: number, n: number) => void): boolean => {
       const t = go(scn, id), w = t.s.map.w, z = t.s.zones.find((x) => name.test(x.name))!.cells, q = Math.min(...z), n = z.filter((c) => ((c / w) | 0) === ((q / w) | 0)).length; flat(t, q);
-      t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: q + 7 * w }); }); f(t, q, n);
-      return /lizardfolk|crocodiles/.test(id) ? t.s.units.some((u) => u.rules.some((r) => r.r === 'fx.sec-mire.hunted')) || t.evs('attack').length > 0 : t.evs('check').length + t.evs('damage').length + Number(t.u('A1').x?.leeches ?? 0) > 0;
+      t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) { g.awake = false; for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: s.map.type.length - 3 } /* D-845: far off, so that nothing but the water wakes them */); } }); f(t, q, n);
+      return /lizardfolk|crocodiles/.test(id) ? t.evs('wake').some((e) => /Hoard|Lily|Lizardfolk/.test(String((e as { why?: string }).why))) /* D-845: the water wakes them, to strike once */ || t.evs('attack').length > 0 : t.evs('check').length + t.evs('damage').length + Number(t.u('A1').x?.leeches ?? 0) > 0;
     };
     const fly = (t: Scene, q: number, d: number): void => { move(sit(wings(t, false), q - 1), Array.from({ length: d }, (_, i) => [q + i, 'f']), 'fly'); if (t.u('A1').sq !== q + d - 1) throw new Error('did not fly'); };
     if (above) return void expect(by((t, q) => { flat(t, q, { [q + 1]: 4 }); shove(sit(wings(t), q, 4), 1); if (t.u('A1').z !== 4) throw new Error('not on the ledge'); })).toBe(true);

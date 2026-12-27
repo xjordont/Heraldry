@@ -10,6 +10,7 @@ import type { Ctx } from '../engine/flow.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Choice, State, Sq, Uid, Unit } from '../engine/types.ts';
 import { leaderOf, party } from '../engine/battle.ts';
+import { choose, foes, primaryOf, settle } from '../monsters/target.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
 const S3 = 'scn.greenmark-3', S4 = 'scn.greenmark-4', CAP = 'mon.toll-captain', BROOD = 'mon.broodmother-spider';
@@ -17,7 +18,7 @@ const FX3 = 'fx.scn-greenmark-2', LOOT = `${S3}.looting-wagons`, WEB = `${FX3}.w
 
 /* ------------------------------------------------------------- the Toll Captain */
 
-const within1 = (s: State, o: number, u: Unit): boolean => !s.objs[o].gone && distHalf(s.map.w, u.sq, u.sz, s.objs[o].sq, 1) <= 2;
+const within1 = (s: State, o: number, u: Unit): boolean => !s.objs[o].gone && distHalf(s.map.w, u.sq, u.sz, s.objs[o].sq, 1) <= 3;
 const quarter = (u: Unit): boolean => u.hp > 0 && u.hp * 4 <= u.hpMax;
 /** The Wagon that the Captain holds now, or -1. The end conditions are looked at every time. */
 function held(s: State, cap: Unit | undefined): number {
@@ -50,6 +51,11 @@ const webCells = (s: State, id: string): Sq[] => s.map.features.find((f) => f.id
 const footprintOf = (s: State, u: Unit, q: Sq): Sq[] => { const n = Math.max(1, u.sz), w = s.map.w; return Array.from({ length: n * n }, (_, i) => q + (i % n) + ((i / n) | 0) * w); };
 
 const ops: Record<string, Handler> = {
+    /** 12205, D-869: whom the commanded Bandit would choose as its Primary Target, a tie being rolled; with nobody in sight, the nearest enemy who can fight. */
+    gm3Aim(g, f) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).tgt], l = primaryOf(s, u).tied;
+      return g.pop({ names: { aim: settle(g, l.length ? l : choose(s, u, foes(s, u)).tied, 'Command Raiders: the Primary Target of the Bandit') } });
+    },
   /** 12206: 1d8 + APL/2, with the dice of a Parry: a die at its maximum explodes, and a natural 1 is a Critical Failure. */
   gm3Parry(g, f) {
     const c = f.v.c as Ctx, s = g.s;
@@ -278,7 +284,9 @@ export default {
       on: [{ at: 'actStart', do: [
         { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, los: false, unseen: true, if: "tgt.key == 'mon.bandit'" }, as: 'raider', title: 'Which Bandit is commanded?', random: true },
         { op: 'each', of: '$raider', do: [
-          { op: 'shift', who: 'tgt', d: 1, toward: 'nearest(enemies(tgt, 99, perceives(tgt, it)))', if: '!tgt.engaged' },
+          // D-869: toward the Bandit's own Primary Target.
+          { op: 'custom', fn: 'gm3Aim' },
+          { op: 'shift', who: 'tgt', d: 1, toward: '$aim', if: "!tgt.engaged && n('aim') >= 0" },
           { op: 'attack', who: 'tgt', at: 'choose', mods: [{ q: 'dmgDis' }] },
         ] },
       ] }],
@@ -357,7 +365,6 @@ export default {
     [`${BROOD}.web-walker`]: { name: 'Web Walker', mods: [{ q: 'ignoreTerrain', v: 'web' }] },
   },
   numbers: {
-    [`${CAP}.command-raiders`]: '99: the nearest enemy at any distance, toward whom the Shift goes.',
     [WEB]: '1d4 and the DEX Check stand in Flammable Webs (12299) and the Movement Penalty (12289); 0 is "over its squares".',
     [`${S3}.bandit-reinforcements`]: '3: the end of Round 3 (12223). (apl + 1) / 2 is APL/2, rounded up.',
     [`${S3}.the-barricade`]: '0: open ground.',

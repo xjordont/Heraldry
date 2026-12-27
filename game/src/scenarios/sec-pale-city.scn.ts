@@ -7,7 +7,7 @@ import { choose, settle } from '../monsters/target.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
-import { cellsOf, distHalf, grid, terrKeyOf } from '../engine/geom.ts';
+import { cellsOf, distHalf, grid, near2, terrKeyOf } from '../engine/geom.ts';
 import { sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
 import { surface } from '../engine/space.ts';
@@ -269,8 +269,8 @@ const FNS: ScenarioFile['fns'] = {
   /** Does this combatant stand on it? */
   pcOn: (c: ECtx, a: Uid, name: string) => { const u = c.s.units[a]; return u?.at === 'in' && cellsOfUnit(c.s, u).some((q) => site(c.s, name).includes(q)) ? 1 : 0; },
   /** Did the Source at hand affect a square within so many inches of the site? */
-  pcBlast: (c: ECtx, name: string, d: number) => (((c.e?.cells ?? []) as Sq[]).some((q) => site(c.s, name).some((x) => dist1(c.s, q, x) <= 2 * d)) ? 1 : 0),
-  pcTouches: (c: ECtx, a: Uid, key: string, d: number) => { const u = c.s.units[a], o = objOf(c.s, key); return u && o && !o.gone && swept(c.s, u, c.e as Record<string, unknown> | undefined).some((q) => (o.cells ?? [o.sq]).some((x) => dist1(c.s, q, x) <= 2 * d)) ? 1 : 0; },
+  pcBlast: (c: ECtx, name: string, d: number) => (((c.e?.cells ?? []) as Sq[]).some((q) => site(c.s, name).some((x) => dist1(c.s, q, x) <= near2(d))) ? 1 : 0),
+  pcTouches: (c: ECtx, a: Uid, key: string, d: number) => { const u = c.s.units[a], o = objOf(c.s, key); return u && o && !o.gone && swept(c.s, u, c.e as Record<string, unknown> | undefined).some((q) => (o.cells ?? [o.sq]).some((x) => dist1(c.s, q, x) <= near2(d))) ? 1 : 0; },
   /** Have they come onto the site by this movement? */
   pcCame: (c: ECtx, a: Uid, name: string) => { const u = c.s.units[a]; return u?.at === 'in' && swept(c.s, u, c.e as Record<string, unknown> | undefined).some((q) => site(c.s, name).includes(q)) ? 1 : 0; },
   /** Stands on the square of an object of this kind that is still there. */
@@ -346,11 +346,12 @@ const STRIDES = ['moveStep'] as const;
 const FALL: Op[] = [
   mark('iceFell'),
   custom('pcGone', { k: 'formation' }),
-  { op: 'terrain', at: 'map', where: "fn('pcSite', $sq, 'patch')", add: ['difficult'], name: 'Fallen Icicles' },
   custom('pcIcicleBefore'),
   { op: 'check', who: 'all()', if: "fn('pcOn', tgt, 'line')", ab: 'DEX', as: 'ok', about: 'hazard' },
 { op: 'set', key: 'burst', v: '1d10' }, { op: 'damage', to: 'all()', if: "fn('pcOn', tgt, 'line')", roll: "n('burst')", type: 'piercing', half: 'in($ok, tgt)' },
   { op: 'cond', to: 'all()', if: "fn('pcOn', tgt, 'line') && !in($ok, tgt)", c: 'slowed' },
+  // D-804: after the Checks.
+  { op: 'terrain', at: 'map', where: "fn('pcSite', $sq, 'patch')", add: ['difficult'], name: 'Fallen Icicles' },
   custom('pcIcicleAfter'),
 ];
 /**
@@ -634,7 +635,7 @@ function spread(a: Setup, key: string, cells: Sq[]): Obj | undefined {
   if (o) { o.cells = cells; moved(a.s); touch(a.s); }
   return o;
 }
-function patch(a: Setup, cells: Sq[], name: string, type: 1 | 2 | 3, obj?: number, hid = 0): void {
+function patch(a: Setup, cells: Sq[], name: string, type: 0 | 1 | 2 | 3, obj?: number, hid = 0): void {
   a.s.patches.push({ id: a.g.id(), cells, name, type, ...(obj === undefined ? {} : { obj }), ...(hid ? { hid } : {}) });
   a.s.terrKey = terrKeyOf(a.s);
   moved(a.s); touch(a.s);
@@ -667,7 +668,9 @@ const secondaries: SecondaryDef[] = [
     id: ICICLE, rules: [ICICLE], place: [{ key: 'formation', what: 'the icicle formation', spot: spot({ by: 'wall ruin doorway' }), obj: snare(obj(ICICLE, 'icicles', 'Precarious Icicle Formation'), 'under-ice') }],
     prepare: (a, sq) => {
       const w = a.s.map.w, q = sq.formation, x = q % w, y = (q / w) | 0;
-      const flat = a.rd([1, 0], 'which way the icicles lie') === 1;
+      // D-804: along the length of what it hangs from: the wall beside it. Where a wall or none tells nothing, a die.
+      const gr = grid(a.s), solid = (dx: number, dy: number): boolean => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < a.s.map.h && gr.type[q + dx + dy * w] >= 2;
+      const ns = solid(0, -1) || solid(0, 1), ew = solid(-1, 0) || solid(1, 0), flat = ns !== ew ? ns : a.rd([1, 0], 'which way the icicles lie') === 1;
       const line = flat ? [-1, 0, 1].filter((d) => x + d >= 0 && x + d < w).map((d) => q + d) : [-1, 0, 1].filter((d) => y + d >= 0 && y + d < a.s.map.h).map((d) => q + d * w);
       Object.assign(sites(a.s), { formation: [q], line, patch: [q, line.find((c) => c > q) ?? line[0]] });
     },
@@ -759,7 +762,8 @@ const secondaries: SecondaryDef[] = [
       sites(a.s).rubble = cells.slice(0, 6);
       const o = a.add({ at: cells[0], key: 'archway', kind: 'archway', name: 'Ice Archway', hp: 20, av: 1, x: { pass: true, sec: ARCH } });
       spread(a, 'archway', cells);
-      patch(a, cells, o.name, 1, o.id);
+      // D-815: it spans the path, and is Open Terrain (857).
+      patch(a, cells, o.name, 0, o.id);
     },
     goals: iced(ARCH, 3),
   },

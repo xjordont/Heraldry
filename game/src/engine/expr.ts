@@ -164,7 +164,18 @@ export function compile(src: string | number): Fn {
   const unary = (): Fn => primary();
   const mul = bin(unary, { '*': (a, b) => a * b, '/': (a, b) => Math.floor(a / b), '%': (a, b) => a % b });
   const add = bin(mul, { '+': (a, b) => +a + +b, '-': (a, b) => a - b });
-  const cmp = bin(add, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '==': (a, b) => a === b || +a === +b, '!=': (a, b) => !(a === b || +a === +b) });
+  const compare = bin(add, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '==': (a, b) => a === b || +a === +b, '!=': (a, b) => !(a === b || +a === +b) });
+  /** "Within 1 inch" takes in every adjacent square, a diagonal one too, and "more than 1 inch away" leaves it out (2.6, owner's section 9). Which of two is nearer still goes by the half inch. */
+  const cmp = (): Fn => {
+    const from = p, f = compare();
+    if (toks[from]?.v !== 'dist' || toks[from + 1]?.v !== '(') return f;
+    let k = from + 1, deep = 0;
+    do { if (toks[k].v === '(') deep++; else if (toks[k].v === ')') deep--; k++; } while (deep);
+    const op = toks[k]?.v;
+    if (p !== k + 2 || (op !== '<=' && op !== '>') || toks[k + 1].v !== 1) return f;
+    p = from; const d = add(); p = k + 2;
+    return op === '<=' ? (c) => d(c) <= 1.5 : (c) => d(c) > 1.5;
+  };
   const and = (): Fn => { let l = cmp(); while (eat('&&')) { const a = l, b = cmp(); l = (c) => a(c) && b(c); } return l; };
   const or = (): Fn => { let l = and(); while (eat('||')) { const a = l, b = and(); l = (c) => a(c) || b(c); } return l; };
   const ternary = (): Fn => { const a = or(); if (!eat('?')) return a; const b = ternary(); need(':'); const d = ternary(); return (c) => (a(c) ? b(c) : d(c)); };

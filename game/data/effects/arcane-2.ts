@@ -8,7 +8,7 @@ const ids = (l: Record<string, Omit<PowerSpec, 'id'>>): Record<string, PowerSpec
 const wall = (n: number): TargetSpec => ({ t: 'area', shape: { wall: n }, range: 18 });
 /** The secondary targets of Chain Spark: each within 4" of the one before, and within Range (R-189). */
 const chain = (n: number): TargetSpec[] => [one(18), one(18, 'any', { n, upTo: true, chain: 4, distinct: true })];
-const convert = (label: string, type: string): { label: string; do: Op[] } => ({ label, do: [give('self', 'Elemental Conversion', { mods: [{ q: 'dmgType', v: type, type: 'all', if: "atk.trad == 'arcane'" }] })] });
+const convert = (label: string, type: string): { label: string; do: Op[] } => ({ label, do: [give('self', 'Elemental Conversion', { mods: [{ q: 'dmgType', v: type, type: 'all', if: "atk.trad == 'arcane' && !atk.scroll && (!same(tgt, self) || atk.area)" }] })] });
 /** The next Tier 1 Arcane Spell that they cast, which a scroll is not. */
 const SPELL = "e('kind') == 'power' && e('tier') == 1 && e('trad') == 'arcane'";
 

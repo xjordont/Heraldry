@@ -45,11 +45,11 @@ const specs: Record<string, Printed> = {
   [`${P}gust`]: { target: one(18), do: [{ op: 'push', to: 't0', d: 4, collide: [{ op: 'damage', to: 'tgt', roll: '1d4 + SPI', type: 'blunt' }] }] },
   [`${P}earthen-spike`]: { target: one(18), do: [hit('1d8 + SPI', 'piercing'), { op: 'cond', to: 't0', c: 'prone' }] },
   [`${P}tanglefoot`]: { target: one(12), do: [{ op: 'check', who: 't0', ab: 'STR', fail: [bind] }] },
-  // The Shift comes at once, on the declaration (R-206).
+  // The Shift comes after the attack has resolved, so that the AV counts (6870, the owner's section 9).
   [`${P}primal-reflex`]: {
     // AV against the attack modifies how it resolves, so it is the one protective Reaction of its caster (1449).
     react: { on: 'declare', protects: 'self', if: 'trig.attack && in(trig.tg, self)' },
-    do: [give('self', { name: 'Primal Reflex', mods: [{ q: 'av', v: 2 }] }, { until: 'source' }), { op: 'shift', who: 'self', d: 2 }],
+    do: [give('self', { name: 'Primal Reflex', mods: [{ q: 'av', v: 2 }] }, { until: 'source' }), { op: 'later', do: [{ op: 'shift', who: 'self', d: 2 }] }],
   },
   // A step of a Move or a Shift that ends within range; never forced movement or a teleport (R-207).
   [`${P}natures-grasp`]: {

@@ -6,7 +6,7 @@ import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from 
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
 import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, neutral, SPACE, spend, spurns, sum, touch, type Applied, type QCtx } from './query.ts';
-import { type MonsterState, NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
+import { type ItemInst, type MonsterState, NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
 
@@ -392,8 +392,9 @@ export function expire(g: G, m: Expiry, after?: number): void {
       if (k > 0) { u.ap -= k; u.apHeld = Math.min(u.apHeld, u.ap); g.emit('ap', { u: u.id, was: u.ap + k, now: u.ap, why: 'Not spent in time', lost: true }); }
     }
     for (const w of u.weapons) if (w.coat && ends(w.coat.until, m, after)) { w.coat = null; touch(s); }
-    for (const it of u.items) { if (it.coat && ends(it.coat.until, m, after)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m, after)) delete it.coat2; }
+    for (const it of u.items) { if (it.coat && ends(it.coat.until, m, after)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m, after)) delete it.coat2; if (it.lit && ends(it.lit.until, m, after)) { delete it.lit; touch(s); } }
   }
+  for (const o of s.objs) { const it = o.x?.item as unknown as ItemInst | undefined; if (it?.lit && ends(it.lit.until, m, after)) { const { lit: _, ...rest } = it; o.x = { ...o.x, item: rest as never }; touch(s); } }
   for (const z of [...s.zones]) if (ends(z.until, m, after)) endZone(g, z);
   for (const o of s.objs) if (o.until && !o.gone && ends(o.until, m, after)) OBJECTS.end(g, o);
   if (s.global.some((r) => ends(r.until, m, after))) { s.global = s.global.filter((r) => { const x = ends(r.until, m, after); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); shifted(s); }
@@ -454,7 +455,7 @@ export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src |
   if (c === 'knockedOut') return null;
   if (u.still) return 'It is no combatant';
   if (u.mon?.boss && BOSS_IMMUNE.has(c)) return 'Immune';
-  const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src) };
+  const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src), crash: (u.x?.force as { crash?: 1 } | undefined)?.crash ?? 0 };
   if (src?.ward.includes(u.id) && c !== 'hidden' && c !== 'invisible') return 'Resist Power';
   if (named(s, 'condImmune', u.id, c, { src, by, e })) return 'Immune';
   if (c === 'prone' && (flag(s, 'noProne', u.id, { src, by, e }) || swimming(s, u) || clings(s, u))) return 'cannot be Prone';
@@ -470,17 +471,17 @@ export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 /** Set by flow.ts: does a Reaction committed against forced movement and Prone answer this source now (1433)? It is paid for with the question. */
 export const FORCE: { ignored: (g: G, src: Src, u: Unit, e?: Record<string, any>) => boolean; /** Would somebody answer it at this very moment, because no damaging Source has made them commit to it (1435)? `moment` then asks. */ due: (g: G, c: HookCtx) => boolean } = { ignored: () => false, due: () => false };
 /**
- * The way a combatant goes in the middle of a movement (915): of its own, that of the step which something has interrupted, or else of the last one. What forced
+ * The way a combatant goes in the middle of a movement (915): of its own, that of the last square they entered, or before the first one that of the step which something has interrupted. What forced
  * movement sets off, a fall over an edge or a hazard, has its direction. -1 when it goes nowhere, or only up or down, as a Climb does.
  */
-function heading(s: State, u: Unit): number {
+export function heading(s: State, u: Unit): number {
   for (let i = s.stack.length - 1; i >= 0; i--) {
     const f = s.stack[i], a = f.v;
     if (a.u !== u.id) continue;
     if (f.op === 'forced' && a.n > 0) return a.rd;
     if (f.op !== 'move' || f.step > 10 || !a.trail || a.trail[a.trail.length - 1] !== u.sq) continue;
     const [to, how] = a.info && a.info.sq !== u.sq ? [a.info.sq, a.info.how] : a.dir < 0 && a.path[0] ? a.path[0] : [-1, 'w'], d = to < 0 || how === 'c' ? -1 : dirOf(s.map.w, u.sq, to);
-    return d < 0 ? a.dir : d;
+    return a.dir >= 0 ? a.dir : d;
   }
   return -1;
 }

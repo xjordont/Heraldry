@@ -51,7 +51,7 @@ describe('the eight markers', () => {
   });
   for (const [sec, key, line] of [[PLATE, 'plate', 11710], [RUNE, 'rune1', 11582], [ZERO, 'glyph', 11665]] as const) it(`e3 ${sec} (${line}, 1325, R-327): a flight that lands on it moves onto it, and one that passes above does not`, () => {
     for (const over of [3, 0]) {
-      const [t, q] = trap(sec, key), id = t.id('A1'); sit(t, q - 3); t.dice(...(sec === PLATE ? [] : [[2, 1] as [number, number]]), ...(over ? [] : DICE[sec])).run((g) => { g.push('move', { u: id, mode: 'fly', path: Array.from({ length: 3 + over }, (_, i) => [q - 2 + i, 'f']), max: 48, move: 1 } as never); });
+      const [t, q] = trap(sec, key), id = t.id('A1'); sit(t, q - 3); t.dice(...(over ? [] : DICE[sec])).run((g) => { g.push('move', { u: id, mode: 'fly', path: Array.from({ length: 3 + over }, (_, i) => [q - 2 + i, 'f']), max: 48, move: 1 } as never); });
       expect([over, t.u('A1').sq - q, hurt(t, id)]).toEqual([over, over, over ? 0 : 1]);
     }
   });
@@ -62,7 +62,7 @@ describe('the eight markers', () => {
     for (const [sec, key] of [[PLATE, 'plate'], [ZERO, 'glyph'], [ICE, 'formation'], [SUN, 'glyph']] as const) for (const shut of [false, true]) {
       const [t, q] = trap(sec, key), w = t.s.map.w, id = beast(t, q - 4); t.set((s) => { s.units[t.id('A2')].at = 'gone'; if (shut) { s.map = { ...s.map, type: s.map.type.map((_, i) => (i % w === q % w && i !== q ? 2 : 0)) }; s.terrKey = 'e3s'; } }); sit(t, q + 4 + 2 * w);
       t.run((g) => { g.s.phase = 'monster'; g.push('activation', { u: id }); });
-      const l = t.evs('step').filter((e) => (e as unknown as { u: number }).u === id).map((e) => (e as unknown as { sq: number }).sq); expect([sec, shut, l.length > 3 || l.includes(q), l.includes(q)]).toEqual([sec, shut, true, shut]);
+      const l = t.evs('step').filter((e) => (e as unknown as { u: number }).u === id).map((e) => (e as unknown as { sq: number }).sq); expect([sec, shut, l.length > 3 || l.includes(q), l.includes(q)]).toEqual([sec, shut, true, shut || sec === SUN]); // 11783 is sprung within 1", which a diagonal step past it is too (2.6, owner)
     }
   });
   it('e3 rule.9-5.movement-priorities (7698, 11906): a flying Monster keeps away from ground that harms in the air above it too, where another way is as short', () => {

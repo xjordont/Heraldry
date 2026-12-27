@@ -48,6 +48,7 @@ export default {
   batch: 'class-3',
   source: '2894-2966',
   numbers: {
+    'tal.ranger.hazard-setter': '3 squares a side are those within 1" of the marker',
     'tal.ranger.hunters-mark': FAR, 'tal.ranger.monster-hunter': FAR, 'tal.ranger.twin-hunt': FAR,
     'tal.ranger.trailblazer': '2" is only the reach of the Aura, which has to take in diagonal neighbours. Who is adjacent is asked by adj.',
     'tal.cleric.radiant-rebuke': FAR, 'tal.cleric.blessed-weapon': `${FAR} The other 2 is that of Wrath of Faith (2951).`, 'tal.cleric.sacred-champion': 'The 2 is that of Wrath of Faith (2951).',
@@ -102,7 +103,7 @@ export default {
       acts: [{
         id: 'snare', name: 'Hazard Setter', cost: { ap: 1 }, harmful: false,
         target: [{ t: 'point', range: 'melee' }],
-        do: [{ op: 'endZone', zone: 'mine' }, { op: 'zone', at: 't0', shape: { aura: 1 }, name: 'Snare', until: 'adventure', v: { spi: 'self.SPI' }, rule: SNARE }],
+        do: [{ op: 'endZone', zone: 'mine' }, { op: 'zone', at: 't0', shape: { rect: [3, 3] }, name: 'Snare', until: 'adventure', v: { spi: 'self.SPI' }, rule: SNARE }],
       }],
     },
     'tal.ranger.twin-hunt': {

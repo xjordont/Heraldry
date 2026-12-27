@@ -79,7 +79,8 @@ export default {
     // 17665: the winner places the fourth marker before the three of Monster Setup.
     choices: (['winner', 'loser'] as const).map((who) => ({ key: `torch.${who}`, who, title: 'Who carries your Torch?', options: (a: Setup) => (has(a.s, 'night-skirmish') ? a.s.parties[who === 'winner' ? a.winner : a.loser]!.heroes.map((h) => ({ id: String(h), label: `${a.s.units[h].name}${torchHand(a.s, a.s.units[h], 0) ? '' : ' (no free Hand: the Torch starts stowed and unlit)'}`, u: h })) : []) })),
     placing: [
-      { marks: ['ogre'], first: 'winner', what: 'the fourth Monster Entry marker', spot: { min: [['centre', 5], ['entry', 4], ['zone', 0]], max: [['centre', 7]] } },
+      { marks: ['ogre'], first: 'winner', what: 'the fourth Monster Entry marker', spot: { min: [['centre', 5], ['zone', 0]], max: [['centre', 7]] } },
+      // D-1109: these keep 4" from the fourth, not the fourth from where they stand on the map.
       { marks: ['e1', 'e2', 'e3'], first: 'loser', what: 'a Monster Entry marker', spot: { min: [['centre', 5], ['entry', 4], ['zone', 0]], max: [['centre', 7]] } },
     ],
     objects: (a) => [

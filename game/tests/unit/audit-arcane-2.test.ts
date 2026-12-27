@@ -119,9 +119,9 @@ describe('audit of arcane Tier 2', () => {
     expect([lost(t, 'A'), lost(t, 'B'), t.left]).toEqual([7, 7, 0]);
     expect([t.u('A').sq, t.u('B').sq]).toEqual([t.sq(1, 0), t.sq(5, 4)]);
   });
-  it('audit pow.arcane.phantom-strike (5703): a diagonal square is not within 1", a space beside a Large target is, and it needs LOS', () => {
+  it('audit pow.arcane.phantom-strike (5703): a diagonal square is within 1" (2.6, owner), as is a space beside a Large target is, and it needs LOS', () => {
     const t = put(['............', 'A.....B.....', '............'], { A: mage('phantom-strike'), B: foe() }).start('A');
-    expect([t.no(cast('phantom-strike'), 'B', [5, 0]), t.no(cast('phantom-strike'), 'B', [6, 0])]).toEqual([expect.any(String), null]);
+    expect([t.no(cast('phantom-strike'), 'B', [5, 0]), t.no(cast('phantom-strike'), 'B', [6, 0])]).toEqual([null, null]);
     const w = put(['............', 'A.....W.....', '............', '............'], { A: mage('phantom-strike'), W: { m: 'mon.ogre', hp: 40, av: 0 } }).start('A').dice(OK, [8, 2], [8, 3]).act(cast('phantom-strike'), 'W', [6, 3]);
     expect([w.u('A').sq, lost(w, 'W')]).toEqual([w.sq(6, 3), 7]);
     const wall = put(['....#.......', 'A...#.B.....', '....#.......'], { A: mage('phantom-strike'), B: foe() }).start('A');
@@ -306,9 +306,9 @@ describe('audit of arcane Tier 2', () => {
 });
 
 describe('sweep 2: Elemental Conversion', () => {
-  it('sweep pow.arcane.elemental-conversion (5764): the 1d4 that Arcane Overload makes you suffer is Arcane Spell damage too', () => {
+  it('sweep pow.arcane.elemental-conversion (5764): the 1d4 that Arcane Overload makes you suffer keeps its type (D-551, owner)', () => {
     const t = put(['A.B'], { A: mage(['elemental-conversion', 'arcane-overload'], { rules: [COLD] }), B: foe() }).start('A').say('Fire').dice(OK).act(cast('elemental-conversion'));
     t.dice(OK, [8, 2], [8, 2], [8, 2], [4, 3]).act(cast('arcane-overload'), 'B');
-    expect([lost(t, 'B'), lost(t, 'A'), t.left]).toEqual([8, 0, 0]);
+    expect([lost(t, 'B'), lost(t, 'A'), t.left]).toEqual([8, 3, 0]);
   });
 });

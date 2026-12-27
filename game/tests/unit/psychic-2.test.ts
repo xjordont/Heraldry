@@ -170,10 +170,10 @@ describe('psychic-2', () => {
     expect([dmg(t, 'A'), dmg(t, 'B'), t.u('B').sq]).toEqual([0, 9, t.sq(3, 0)]);
     expect([t.u('A').ap, t.u('A').nrg]).toEqual([1, 18]);
   });
-  it('pow.psychic.counterthrust (7372): a diagonal stop is not within 1", and an ally never sets it off', () => {
+  it('pow.psychic.counterthrust (7372): a diagonal stop is within 1" (2.6, owner), and an ally never sets it off', () => {
     const t = put(['A.....', '.....B'], { A: mage(['counterthrust'], { ap: 2 }), B: foe({ ap: 3 }) }).start('B');
-    t.say('counterthrust').move(1, 1);
-    expect([dmg(t, 'B'), t.u('A').ap]).toEqual([0, 2]);
+    t.say('counterthrust', 'Counterthrust').dice(PASS, [6, 3], [6, 4]).move(1, 1);
+    expect([dmg(t, 'B'), t.u('A').ap]).toEqual([9, 1]);
     const u = put(['A.....B'], { A: mage(['counterthrust'], { ap: 2 }), B: pal() }).start('B');
     u.say('counterthrust').move(1, 0);
     expect([dmg(u, 'B'), u.u('A').ap]).toEqual([0, 2]);

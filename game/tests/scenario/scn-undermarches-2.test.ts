@@ -560,9 +560,10 @@ describe('scn.undermarches-4: endings', () => {
     through(t, 8);
     expect(t.end_).toMatchObject({ winner: 1, coins: [12 + cv, 12 + cv] });
   });
-  it('scn.undermarches-4 (13222): in competitive play only the Hero with the Plans leaves', () => {
+  it('scn.undermarches-4 (13222, X1): in competitive play a Hero may leave without the Plans too', () => {
     const t = scene(R, { mode: 'pvpve', size: 2 }).clear();
-    expect(() => t.leave('A2')).toThrow(/no way out/);
+    t.leave('A2');
+    expect(t.u('A2').at).toBe('escaped');
     take(t, 'A1');
     t.leave('A1');
     expect(t.u('A1').at).toBe('escaped');

@@ -63,6 +63,8 @@ const hang = (at = 'at(t0)'): Op[] => [
   { op: 'grant', to: 'scenario', until: 'adventure', v: hung(at), rule: { name: 'Bell (from afar)', on: [{ at: 'actionDone', who: 'any', once: 'next', if: `${FAR} && fn('gearHangs', at('v:at')) && ${STIRRED}`, do: RING }] } },
 ];
 /** A door that is closed: an open doorway has nothing to unlock and nothing to secure. */
+/** A door is not locked unless it is marked so (D-455). */
+const LOCKED = "terrain($sq, 'locked') && terrain($sq, 'door') && !terrain($sq, 'open') && !fn('gearSecured', $sq) && adj(self, $sq)";
 const SHUT = "terrain($sq, 'door') && !terrain($sq, 'open') && !fn('gearSecured', $sq) && adj(self, $sq)";
 /** A closed door that is an object of the scenario, which is no piece of terrain. */
 const ADJACENT_DOOR = { t: 'object' as const, range: 'melee' as const, if: "fn('gearDoor', at('obj')) && !fn('gearSecured', at('obj')) && adj(self, at('obj'))", label: 'Choose an adjacent closed door' };
@@ -123,7 +125,7 @@ export default {
     // 4654: a closed door. The chest or door that is an object of the scenario is the item's use.
     'gear.lockpicks': {
       acts: [{
-        id: 'door', name: 'Pick a door lock', cost: { ap: 1 }, harmful: false, target: [{ t: 'feature', range: 'melee', if: SHUT }],
+        id: 'door', name: 'Pick a door lock', cost: { ap: 1 }, harmful: false, target: [{ t: 'feature', range: 'melee', if: LOCKED }],
         do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'lock door', pass: [{ op: 'terrain', at: 't0', whole: true, type: 0 }], fumble: BREAK_PICKS }],
       }],
     },
@@ -178,10 +180,11 @@ export default {
       target: [{ t: 'area', shape: { burst: 1 }, range: 6, hits: 'any' }],
       do: [{ op: 'damage', to: 'area', roll: '1d6', type: 'holy', if: 'tgt.undead || tgt.fiend' }],
     }),
-    'gear.lantern': interact({
-      harmful: false, if: "!has(self, 'fx.gear.lantern-hooded')",
+    // Set down in one's own space it is a drop, and free (1201, D-454).
+    'gear.lantern': {
+      id: 'use', cost: { ap: 0 }, harmful: false, if: "!has(self, 'fx.gear.lantern-hooded')",
       do: [{ op: 'object', how: 'place', kind: 'light', name: 'Lantern', at: 'self', light: 4, item: true, rule: 'fx.gear.placed-lantern' }],
-    }),
+    },
     'gear.lockpicks': {
       id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'object', range: 'melee', if: "o('locked')", label: 'Choose a locked chest or door' }],
       do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'lock', pass: [{ op: 'object', how: 'set', of: 't0', x: { locked: 0 } }], fumble: BREAK_PICKS }],
@@ -223,7 +226,7 @@ export default {
     'gear.snare': {
       id: 'use', cost: { ap: 1 }, harmful: false, target: [NEAR],
       do: [{
-        op: 'zone', at: 't0', shape: { aura: 1 }, name: 'Snare', until: 'adventure',
+        op: 'zone', at: 't0', shape: { rect: [3, 3] }, name: 'Snare', until: 'adventure',
         rule: { name: 'Snare', on: sprung([{ op: 'endZone' }, { op: 'damage', to: 'self', roll: '1d4', type: 'piercing' }, { op: 'cond', to: 'self', c: 'immobilized' }]) },
       }],
     },
@@ -235,7 +238,7 @@ export default {
   },
   numbers: {
     'gear.bell': '20 and 1 AP are printed. 2 reaches the adjacent squares. 0 and 1 are the squares of the thing itself and those beside it, and 1 is the step from the number of an object to its mark',
-    'gear.snare': '1d4 is printed. 2 reaches the adjacent squares, and 0 is the square itself',
+    'gear.snare': '1d4 is printed. 2 reaches the adjacent squares, 0 is the square itself, and 3 squares a side are those within 1" of the marker',
     'gear.candles': '1 AP: an item with no printed cost is used by Interact [1 AP] (7.16)',
     'gear.chalk': '1 AP: Interact [1 AP] (7.16)',
     'gear.grappling-hook': '1 AP: Interact [1 AP] (7.16). The aura 1 is the squares beside the rope, from which it is climbed',
@@ -244,7 +247,7 @@ export default {
     'gear.lockpicks': '1 AP is printed. 0: the lock is open',
     'gear.manacles': '1 AP: Interact [1 AP] (7.16). 0 and 1 mark whether the Check kept them off',
     'gear.holy-water': '1 AP: Interact [1 AP] (7.16)',
-    'gear.lantern': '1 AP: Interact [1 AP] (7.16) to set it down',
+    'gear.lantern': '0 AP: to set it down in one\'s own space is a free drop (1201)',
     'gear.spikes-iron': 'STR 4 and 1 AP are printed. 3 reaches an adjacent face that stands higher or lower, as for the Rope. Type 3 is Blocking, the closed door, and aura 0 its one square',
     'fx.gear.torch-out': '0 AP is printed on the Torch',
     'fx.gear.placed-candle': '1 AP: Interact [1 AP] (7.16)',

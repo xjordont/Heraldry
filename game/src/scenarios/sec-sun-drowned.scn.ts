@@ -312,8 +312,8 @@ const specs: Record<string, RuleSpec> = {
       fact({ sprung: 1 }), { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'damage', to: 'self', roll: '1d10', type: 'piercing' }] },
     ] as Op[] })),
     acts: [
-      open('spot', 'Spot the hazard', 1, { if: "self.contests && !o('spotted') && !o('safe')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'trap', pass: [fact({ spotted: 1 })] }] }),
-      open('disarm', 'Neutralize the hazard', 1, { if: "self.contests && o('spotted') && !o('safe')", do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'trap', pass: [
+      open('spot', 'Spot the hazard', 1, { if: "self.contests && !o('spotted') && !o('safe') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'trap', pass: [fact({ spotted: 1 })] }] }),
+      open('disarm', 'Neutralize the hazard', 1, { if: "self.contests && o('spotted') && !o('safe') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'trap', pass: [
         fact({ safe: 1 }), claim(PLATE, coins(3), { op: 'item', to: 'self', e: 'wpn.dagger', qual: ['qual.w.silvered'] }),
       ] }] }),
     ],
@@ -339,7 +339,7 @@ const specs: Record<string, RuleSpec> = {
     on: [{ at: 'condGained', if: "cname == 'blinded'", once: 'next', may: 'Desert Veil: ignore Blinded', do: [{ op: 'uncond', to: 'self', c: 'blinded' }] }],
     acts: [
       { id: 'clear', name: 'Desert Veil: ignore Blinded', cost: {}, limit: 'next', harmful: false, if: 'self.blinded', do: [{ op: 'uncond', to: 'self', c: 'blinded' }] },
-      { id: 'hide', name: 'Desert Veil: fade into the sand', cost: {}, limit: 'next', harmful: false, if: "terrain(self, 'sand deep-sand dune')", do: [{ op: 'grant', to: 'self', until: 'nextActStart', rule: { name: 'Veiled in Sand', mods: [{ q: 'hideDist', v: 0, if: "terrain(self, 'sand deep-sand dune')" }] } }] },
+      { id: 'hide', name: 'Desert Veil: fade into the sand', cost: {}, limit: 'next', harmful: false, if: "terrain(self, 'sand deep-sand dune')", do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Veiled in Sand', mods: [{ q: 'hideDist', v: 0, if: "terrain(self, 'sand deep-sand dune')" }] } }] },
     ],
   },
   [CURSE]: {
@@ -554,10 +554,9 @@ function archway(s: State, q: Sq): boolean {
   });
 }
 
-/** The biggest dune of the board: pieces that touch are one. */
-function bigDune(s: State): Sq[] {
-  const all = new Set(s.map.features.filter((f) => f.sem?.includes('dune')).flatMap((f) => f.cells)), w = s.map.w;
-  let best: Sq[] = [];
+/** The dunes of the board: pieces that touch are one. */
+function dunes(s: State): Sq[][] {
+  const all = new Set(s.map.features.filter((f) => f.sem?.includes('dune')).flatMap((f) => f.cells)), w = s.map.w, out: Sq[][] = [];
   while (all.size) {
     const group: Sq[] = [all.values().next().value!];
     all.delete(group[0]);
@@ -565,10 +564,14 @@ function bigDune(s: State): Sq[] {
       const q = group[i] + d;
       if (all.has(q) && (Math.abs(d) !== 1 || Math.floor(q / w) === Math.floor(group[i] / w))) { all.delete(q); group.push(q); }
     }
-    if (group.length > best.length) best = group;
+    out.push(group);
   }
-  return best;
+  return out;
 }
+/** 11737: a large one, which is no less than half as large as the largest. */
+const largeDunes = (s: State): Sq[] => { const l = dunes(s), n = Math.max(0, ...l.map((d) => d.length)); return l.filter((d) => 2 * d.length >= n).flat(); };
+/** The Treasure Chests of the Core Scenario. */
+const coreChests = (s: State): Obj[] => s.objs.filter((o) => o.kind === 'chest' && !o.gone && !o.x?.sec);
 
 const secondaries: SecondaryDef[] = [
   { id: GEYSER, rules: [FX('geyser-call')], goals: goals(GEYSER, 2) },
@@ -579,22 +582,24 @@ const secondaries: SecondaryDef[] = [
   { id: STONE, place: [one('monolith', 'the Sunstone Monolith', {}, 'stone', 'Sunstone Monolith', { x: { pass: 0 }, ...acts(STONE, 'touch') })], goals: goals(STONE, 1) },
   { id: CARAVAN, place: [one('caravan', 'the Wrecked Caravan', { size: 2, test: openRect(2, 2) }, 'marker', 'Wrecked Caravan', acts(CARAVAN, 'pick', 'force'))],
     prepare: (a) => { const o = find(a.s, 'caravan'); if (o) spread(a.g, o, 2, 2, 1, TAG.difficult); }, goals: goals(CARAVAN, 6) },
-  { id: CURSE, rules: [CURSE], prepare: (a) => {
-    const l = a.s.objs.filter((o) => o.kind === 'chest' && !o.gone && !o.x?.sec);
-    if (l.length) a.s.scen.sdCursed = a.rd(l, 'the Cursed Chest', (o) => `${o.name} (${o.key})`).key;
+  // D-824: the party that rolled it designates the Chest (11181).
+  { id: CURSE, rules: [CURSE], place: [{ key: 'cursed-chest', what: 'the Cursed Chest', spot: { of: (s) => coreChests(s).map((o) => o.sq) } }], prepare: (a, sq) => {
+    const o = coreChests(a.s).find((x) => x.sq === sq['cursed-chest']);
+    if (o) a.s.scen.sdCursed = o.key;
   }, late: (j) => { const u = j.s.units[j.s.scen.sdCursedHero as number]; return alive(u); } },
   { id: AMBUSH, rules: [AMBUSH], reserve: 1, place: [{ key: 'ambush', n: 3, what: 'an Ambush marker', spot: { size: 3, test: (s, q) => openRect(3, 3)(s, q) && !s.objs.some((o) => o.x?.sec === AMBUSH && rect(s, q, 3, 3)!.some((c) => rect(s, o.sq, 3, 3)!.includes(c))) }, obj: { kind: 'marker', name: 'Ambush marker', rule: FX('ambush-marker') } }],
     prepare: (a) => {
       const l = a.s.objs.filter((o) => o.x?.sec === AMBUSH), faces = a.shuffle(l.map((_, i) => (i ? 'blank' : 'true')));
       l.forEach((o, i) => { o.secret = faces[i]; o.known = []; spread(a.g, o, 3, 3); });
     } },
-  { id: DUNE, prepare: (a) => {
-    let cells = bigDune(a.s);
+  // D-824: designated by the party that rolled it (11181).
+  { id: DUNE, place: [{ key: 'dune-mark', what: 'the Sand Dune that may collapse', spot: { of: largeDunes } }], prepare: (a, sq) => {
+    let cells = dunes(a.s).find((d) => d.includes(sq['dune-mark'])) ?? [];
     if (!cells.length) {
-      // A board without a dune: the party that brought the objective has one heaped up in open ground.
-      const l = Array.from({ length: a.s.map.w * a.s.map.h }, (_, q) => q).filter((q) => openRect(4, 4)(a.s, q) && !a.s.objs.some((o) => !o.gone && rect(a.s, q, 4, 4)!.includes(o.sq)));
+      // A board without a dune: the party that brought the objective has one heaped up in open ground, 2" x 2" (D-826).
+      const l = Array.from({ length: a.s.map.w * a.s.map.h }, (_, q) => q).filter((q) => openRect(2, 2)(a.s, q) && !a.s.objs.some((o) => !o.gone && rect(a.s, q, 2, 2)!.includes(o.sq)));
       if (!l.length) return;
-      cells = rect(a.s, a.rd(l, 'where the Sand Dune lies'), 4, 4)!;
+      cells = rect(a.s, a.rd(l, 'where the Sand Dune lies'), 2, 2)!;
       lay(a.g, cells, 'Sand Dune', 1, TAG.natural);
     }
     const o = a.add({ at: cells[0], key: 'dune', kind: 'marker', name: 'Sand Dune', rule: DUNE, x: { pass: true, sec: DUNE } });

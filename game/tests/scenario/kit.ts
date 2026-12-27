@@ -11,7 +11,7 @@ import { expect, it } from 'vitest';
 import type { HeroRecord } from '../../src/engine/api.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { OPS } from '../../src/engine/core.ts';
-import { ctx } from '../../src/engine/flow.ts';
+import { ctx, openSrc } from '../../src/engine/flow.ts';
 import { distHalf, nearestPlaces } from '../../src/engine/geom.ts';
 import { EXITS } from '../../src/engine/move.ts';
 import { C } from '../../src/engine/index.ts';
@@ -70,6 +70,8 @@ export class Scene extends Table {
   ops(who: string, ops: Op[], names: Record<string, unknown> = {}): this { const k = `fx.scene.p${n++}`, u = who ? this.id(who) : -1; C.addProg(`${k}#do`, k, ops); return this.run((g) => g.push('prog', { c: ctx({ self: u, tgt: u, by: u, own: u, ent: k, names: names as never }), ps: [{ p: `${k}#do`, i: 0 }] })); }
   /** Somebody deals so much damage to another, or with no number defeats them. AV and the rest do not count. */
   hurt(who: string, by: string, d: number): this { const u = this.id(who); return this.ops(by, [{ op: 'damage', to: '$x', roll: String(d), type: 'psychic', ignoreAv: true }], { x: u }); }
+  /** Somebody declares an attack on another, and nothing more of it: for the rules that a real attack sets off. */
+  attacked(who: string, by: string): this { const u = this.id(who), a = this.id(by); return this.run((g) => { const x = openSrc(g, { k: 'attack', by: a, ent: 'act.attack', name: 'Attack', harmful: true, damaging: true, aff: [u], tg: [u] }); g.fire('attackDeclared', { u: a, tgt: u, src: x.id, e: { n: 1, targets: [u] } }); g.fire('aimed', { u, by: a, src: x.id, e: {} }); }); }
   /** A Hero whose own rule brings them back at once falls again. */
   fell(who: string, by = ''): this { const u = this.id(who); this.fall(who, by, u); for (let i = 0; i < 3 && this.s.units[u].kind === 'hero' && this.s.units[u].hp > 0 && !this.s.over; i++) this.fall(who, by, u); return this; }
   private fall(who: string, by: string, u: Uid): this { return by ? this.hurt(who, by, 999) : this.ops('', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: u }); }

@@ -1,6 +1,7 @@
 // Facts that rules ask about gear, Powers, marks, and earlier events, for the expression language. Geometry is in space.ts, and objects are in object.ts.
 import { C, SPENDS } from './content.ts';
 import { D } from './data.ts';
+import { near2 } from './geom.ts';
 import { VOC, WORDS, type ECtx } from './expr.ts';
 import { carried } from './flow.ts';
 import { sqOf } from './place.ts';
@@ -58,7 +59,7 @@ Object.assign(VOC.fn, {
   been: { args: 2, run: (c: ECtx, u: Uid, q: number) => { const x = unit(c.s, u); return !!x && q >= 0 && ((x.x?.been as number[] | undefined) ?? []).includes(sqOf(q)); } },
   /** Do they stand on a mark of the map, or on one of its zones? */
   inMark: { args: 2, run: (c: ECtx, u: Uid, k: string) => { const x = unit(c.s, u); if (!x || !on(x)) return false; const l = marked(c.s, k); return cells(c.s, x).some((q) => l.includes(q)); } },
-  nearMark: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => { const x = unit(c.s, u); return !!x && on(x) && marked(c.s, k).some((q) => distTo(c.s, x, q) <= r * 2); } },
+  nearMark: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => { const x = unit(c.s, u); return !!x && on(x) && marked(c.s, k).some((q) => distTo(c.s, x, q) <= near2(r)); } },
 } satisfies typeof VOC.fn);
 Object.assign(VOC.member, {
   /** Who controls it: the caster of a Summon, or the Hero of a Hireling or a companion (15556). */

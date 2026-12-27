@@ -29,9 +29,10 @@ const surge = (n: number): Op[] => [
 const WILD = 'tal.druid.wild-shape';
 /** Why a Druid cannot take a form now (3196). */
 const MAY_SHAPE = `self.form != '${WILD}' && !self.used('act:unform') && !has(self, 'fx.class-6.ritual-cast')`;
-const shape = (id: string, label: string, apex = false) => ({
+/** `sz`: the Size of the form, 0 for S to 3 for H. Without room for it the action cannot be declared (633). */
+const shape = (id: string, label: string, sz: number, apex = false) => ({
   id, name: `Wild Shape: ${label}`, cost: { ap: 0 },
-  if: apex ? `${MAY_SHAPE} && has(self, 'tal.druid.great-shape') && self.x('pick:tal.druid.great-shape') == '${id}'` : MAY_SHAPE,
+  if: apex ? `${MAY_SHAPE} && has(self, 'tal.druid.great-shape') && self.x('pick:tal.druid.great-shape') == '${id}' && self.fits(${sz})` : `${MAY_SHAPE} && self.fits(${sz})`,
   do: [{ op: 'form', to: 'self', of: `${WILD}.${id}`, until: 'nextActEnd', ab: ['STR', 'SPI'], dice: '1 + (self.lvl >= 4)', rule: 'rule.6-13.wild-shape-forms' }] as Op[],
 });
 /** "after using Move to move at least so far in a straight line toward the target during the same activation". */
@@ -79,8 +80,8 @@ const rules: Record<string, RuleSpec> = {
   'tal.druid.wild-shape': {
     on: [{ at: 'castDeclared', if: "e('trad') == 'druidic' && e('tier') >= 1", do: [{ op: 'grant', to: 'self', rule: 'fx.class-6.ritual-cast', until: 'curActEnd' }] }],
     acts: [
-      shape('wolf', 'Wolf'), shape('boar', 'Boar'), shape('great-eagle', 'Great Eagle'), shape('lynx', 'Lynx'),
-      shape('bear', 'Bear', true), shape('stag', 'Stag', true), shape('lion', 'Lion', true),
+      shape('wolf', 'Wolf', 1), shape('boar', 'Boar', 1), shape('great-eagle', 'Great Eagle', 2), shape('lynx', 'Lynx', 0),
+      shape('bear', 'Bear', 1, true), shape('stag', 'Stag', 1, true), shape('lion', 'Lion', 1, true),
       { id: 'end', name: 'End Wild Shape', cost: { ap: 0 }, if: `self.form == '${WILD}'`, do: [{ op: 'revoke', to: 'self', rule: 'form' }] },
     ],
   },
@@ -132,7 +133,7 @@ const rules: Record<string, RuleSpec> = {
   }] },
 
   /* ---------------------------------------------------- Wild Shape Forms */
-  'tal.druid.wild-shape.wolf': { mods: [{ q: 'dmg', v: 2, type: 'piercing', if: "atk.attack && !atk.weapon && count('any', tgt, adj, ally(self, it) && it != self) > 0" }] },
+  'tal.druid.wild-shape.wolf': { mods: [{ q: 'dmg', v: 2, type: 'piercing', if: "atk.attack && !atk.weapon && count('any', tgt, adj, ally(self, it) && it != self && it.hp > 0) > 0" }] },
   'tal.druid.wild-shape.boar': { on: [pushed(1, `!atk.weapon && ${charged(3)}`)] },
   // R-86: from the use of Fly until the end of the round.
   'tal.druid.wild-shape.great-eagle': { on: [{ at: 'moveStart', if: "kind == 'fly'", do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Great Eagle', mods: [{ q: 'noCover', if: "e('from') == 'terrain'" }] } }] }] },
@@ -143,7 +144,7 @@ const rules: Record<string, RuleSpec> = {
   },
   'tal.druid.wild-shape.stag': { mods: [{ q: 'baseDice', v: 1, if: `atk.attack && !atk.weapon && ${charged(4)}` }], on: [pushed(2, `!atk.weapon && ${charged(4)}`)] },
   'tal.druid.wild-shape.lion': {
-    mods: [{ q: 'dmgAdv', once: 'turn', if: 'atk.attack && !atk.weapon' }],
+    mods: [{ q: 'dmgAdv', once: 'act', if: 'atk.attack && !atk.weapon' }],
     // After the attack, so that whoever has fallen is out of the way.
     on: [{ at: 'attackDone', if: "!atk.weapon && e('zero')", do: [{ op: 'shift', who: 'self', d: 2, may: true }] }],
   },
@@ -157,6 +158,6 @@ export default {
     'tal.sorcerer.blood-surge': '1 to 5: "up to your current Level, to a maximum of 5 HP", one option for each amount.',
     'tal.sorcerer.blood-vortex': '"loses 1 HP".',
     'tal.sorcerer.infernal-familiar': '99 and 0 in the queries are any distance and the same square.',
-    'tal.druid.wild-shape': 'The two base dice from Level 4 are in the Wild Shape Rules (3218), which this Talent sends to.',
+    'tal.druid.wild-shape': 'The two base dice from Level 4 are in the Wild Shape Rules (3218), which this Talent sends to. 0 to 2 in fits() are the Sizes S, M, and L of the forms (3230 to 3236).',
   },
 } satisfies EffectFile;

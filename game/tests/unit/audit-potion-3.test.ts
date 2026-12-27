@@ -118,7 +118,7 @@ describe('Tier 5', () => {
     t.act('item:0').act('attack:0', 'B');
     expect(last(t).adv).toEqual([]);
     const u = open([P('potion-of-shadow'), LS, 'pot.t1.oil-of-light'], {}, ['AB......'], { dark: true });
-    u.act('item:2').act('item:0').dice([10, 5]).act('attack:0', 'B');
+    u.act('item:2', { o: [1] } as never).act('item:0').dice([10, 5]).act('attack:0', 'B');
     expect(dealt(u)).toBe(8);
   });
   it('pot.t5.potion-of-shadow (4295): a Trip ends it, a bow shot in Darkness deals the 3 more', () => {
@@ -180,10 +180,10 @@ describe('Tier 5', () => {
     const with_ = (on: boolean): string[] => { const t = open([P('potion-of-tremorsense')], { B: foe([LB], { cond: { hidden: true } }) }, ['A....B..', '....c...']); if (on) t.act('item:0'); t.end().set((s) => { const b = s.units[t.id('B')]; if (!b.cond.some((c) => c.c === 'hidden')) b.cond.push({ c: 'hidden', by: b.id } as never); }).start('B').act('attack:0', 'A'); return last(t).adv; };
     expect([with_(false).length > 0, with_(true)]).toEqual([true, []]);
   });
-  it('pot.t5.potion-of-truesight (4303): magical Darkness and a combatant in between are nothing, and a visible target gives no Advantage', () => {
+  it('pot.t5.potion-of-truesight (4303): magical Darkness and a combatant in between are nothing, and one who would have Cover gives Advantage (D-383, owner)', () => {
     const t = open([P('potion-of-truesight'), LB], { C: foe() }, ['A..C..B.']);
     t.act('item:0').act('attack:0', 'B');
-    expect([last(t).dis, last(t).adv]).toEqual([[], []]);
+    expect([last(t).dis, last(t).adv]).toEqual([[], ['Potion of Truesight']]);
     const u = open([P('potion-of-truesight'), LB, 'pot.t2.oil-of-darkness'], {}, ['A......B']);
     u.act('item:2');
     expect(u.no('attack:0', 'B')).toBeTruthy();

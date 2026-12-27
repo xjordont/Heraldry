@@ -66,11 +66,12 @@ defOps({
     }
     p.command = to;
   },
-  /** Things that somebody has to carry: one of a kind for each Hero (14007). */
+  /** Things that somebody has to carry: one of a kind for each Hero (14007). Whatever has a rule of its own stays with its bearer as long as they come along (D-771). */
   goods(k, f) {
-    const p = k.party(f.v.side), crew = k.crew(p.side), l = p.goods.filter((g) => g.luck);
-    if (k.first(f, 'clear')) for (const g of l) delete g.hero;
+    const p = k.party(f.v.side), crew = k.crew(p.side), l = p.goods.filter((g) => g.luck || g.r);
+    if (k.first(f, 'clear')) for (const g of l) if (!g.r || !crew.some((m) => m.hero.id === g.hero)) delete g.hero;
     for (const g of l) {
+      if (g.r && g.hero) continue;
       if (crew.every((m) => l.some((y) => y !== g && y.ent === g.ent && y.hero === m.hero.id))) continue;
       const a = k.one(f, g.id, { side: p.side, at: 'goods', title: `Who carries the ${g.name}?`, ent: g.ent, options: [...k.heroes(crew, (m) => (l.some((y) => y !== g && y.ent === g.ent && y.hero === m.hero.id) ? `No Hero carries more than 1 ${g.name}.` : null)), { id: 'none', label: 'Nobody' }] });
       if (!a) return WAIT;

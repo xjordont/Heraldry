@@ -102,6 +102,8 @@ export interface SpotSpec {
   by?: string;
   /** Footprint in squares. Default 1. */
   size?: number;
+  /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */
+  of?: (s: State) => Sq[];
   test?: (s: State, q: Sq) => boolean;
 }
 

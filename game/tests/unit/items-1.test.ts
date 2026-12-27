@@ -227,8 +227,9 @@ describe('shields', () => {
   });
   const wall = (w: string, ops?: Op[]): Table => put(['AB......'], { A: hero([w], { ap: 6 }, [5, 0, 0, 0]), B: bad(['itm.wall-of-the-world']) }).start('A');
   it('itm.wall-of-the-world (4726): no Prone from Trip or Heavy', () => {
-    const t = wall('wpn.flail');
-    expect(t.no('trip:0', 'B')).toBeTruthy();
+    // It may be tried, to no effect (owner, D-157).
+    const t = wall('wpn.flail').dice([20, 20], [20, 19]).act('trip:0', 'B', { opts: ['STR'] });
+    expect(has(t, 'B', 'prone')).toBe(false);
     const h = wall('wpn.greataxe').set((s) => { s.units[1].hp = s.units[1].hpMax = 60; }).say('prone').dice([12, 12], [20, 5]).act('attack:0', 'B');
     expect(has(h, 'B', 'prone')).toBe(false);
     const p = put(['AB'], { A: hero(['wpn.greataxe'], {}, [5, 0, 0, 0]), B: bad(['shd.round-shield'], { hp: 60 }) }).start('A').say('prone').dice([12, 12], [20, 5]).act('attack:0', 'B');

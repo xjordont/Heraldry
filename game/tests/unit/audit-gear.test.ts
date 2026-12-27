@@ -18,7 +18,7 @@ type Ab = [number, number, number, number];
 const items = (l: string[]): ItemInst[] => l.map((x) => { const [e, slot] = x.split('@'); return { e, q: 1, ...(slot ? { slot: slot as 'main' } : {}) }; });
 const hero = (l: string[] = [], x: Partial<Who> = {}, ab: Ab = [0, 0, 0, 0]): Who => ({ plain: ab, rec: { items: items(l) }, ...x });
 const foe = (x: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], side: 1, ...x });
-const put = (rows: string[], who: Record<string, Who>): Table => table({ rows, who });
+const put = (rows: string[], who: Record<string, Who>, x: object = {}): Table => table({ rows, who, ...x } as never);
 const xy = (t: Table, who: string): [number, number] => { const u = t.u(who); return [u.sq % t.s.map.w, Math.floor(u.sq / t.s.map.w)]; };
 const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
 const qty = (t: Table, who: string, e: string): number => t.u(who).items.filter((x) => x.e === e).reduce((k, x) => k + x.q, 0);
@@ -26,10 +26,10 @@ const awake = (t: Table, group: number): boolean => t.s.groups[group - 1].awake;
 const lightOf = (t: Table, who = 'A'): number => shine(t.s, t.u(who));
 const rule = (spec: RuleSpec): string => { const id = `fx.agear.r${n++}`; C.addRule(id, id, spec); return id; };
 /** One piece of terrain on these squares. */
-const paint = (t: Table, cells: [number, number][], type: 0 | 1 | 2 | 3, tags: number): Table => t.set((s) => {
+const paint = (t: Table, cells: [number, number][], type: 0 | 1 | 2 | 3, tags: number, sem: string[] = []): Table => t.set((s) => {
   const m = { ...s.map, type: s.map.type.slice(), tags: s.map.tags.slice(), feat: s.map.feat.slice(), features: [...s.map.features] }, l = cells.map(([x, y]) => y * s.map.w + x);
   for (const q of l) { m.type[q] = type; m.tags[q] = tags; m.feat[q] = m.features.length; }
-  m.features.push({ id: `p${l[0]}`, name: 'Piece', type, tags: [], cells: l } as never);
+  m.features.push({ id: `p${l[0]}`, name: 'Piece', type, tags: [], cells: l, sem } as never);
   s.map = m;
 });
 const run = (t: Table, ent: string, on: string, ops: unknown[], by = 'A'): Table => {
@@ -250,7 +250,7 @@ describe('audit: adventuring gear', () => {
   });
   it('audit gear.bell (4639): opening the closed door on which it hangs rings it', () => {
     const t = put(['A#' + '.'.repeat(16) + 'S'], { A: hero(['gear.bell', 'gear.lockpicks'], { ap: 4 }), S: sleeper() });
-    paint(t, [[1, 0]], 3, TAG.door).start('A').act('ability:gear.bell#act.solid', [1, 0]);
+    paint(t, [[1, 0]], 3, TAG.door, ['locked']).start('A').act('ability:gear.bell#act.solid', [1, 0]);
     expect(qty(t, 'A', 'gear.bell')).toBe(0);
     t.dice([20, 2]).act('ability:gear.lockpicks#act.door', [1, 0]);
     expect(awake(t, 1)).toBe(false);
@@ -354,7 +354,7 @@ describe('audit: adventuring gear', () => {
   });
   it('audit gear.lockpicks (4654): they break on a natural 1 at a door too, whatever the DEX, and the door stays shut', () => {
     const t = put(['A#..B'], { A: hero(['gear.lockpicks'], {}, [0, 20, 0, 0]), B: foe() });
-    paint(t, [[1, 0]], 3, TAG.door).start('A').dice([20, 1]).act('ability:gear.lockpicks#act.door', [1, 0]);
+    paint(t, [[1, 0]], 3, TAG.door, ['locked']).start('A').dice([20, 1]).act('ability:gear.lockpicks#act.door', [1, 0]);
     expect([qty(t, 'A', 'gear.lockpicks'), type(t, 1, 0)]).toEqual([0, 3]);
   });
   it('audit gear.tinkers-tools (4655): they change no Check of their own', () => {

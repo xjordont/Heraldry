@@ -3,7 +3,7 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, stance, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, overlaps, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, stance, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, near2, nearestPlaces, overlaps, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
@@ -92,7 +92,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (o.through) m.through = true;
   if (o.careful) m.careful = true;
   if (o.found) m.found = o.found;
-  if (u.used['turn:slip'] && !m.noSlip) m.noSlip = m.slid = true;
+  if (u.used['act:slip'] && !m.noSlip) m.noSlip = m.slid = true;
   const tethers: Tether[] = [];
   const f = cond(u, 'frightened');
   if (f?.of !== undefined && f.of >= 0) { const x = s.units[f.of]; if (on(x)) tethers.push({ sq: x.sq, sz: x.sz, hold: 'away', when: sees(s, u, x) }); }
@@ -224,7 +224,7 @@ function trapped(s: State, en: Entry, x: CMod, u: Unit, e: Record<string, any>, 
   const fly = e.how === 'fly', at = objCells(objOf(s, en.o!)!), { w, h } = s.map, c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: -1, src: null, v: en.inst?.v, e, names: { obj: en.o } };
   const add = (r: number, inside: boolean, air: boolean): void => {
     const cs = new Set(at), k = Math.floor(r);
-    if (r > 0) for (const a of at) for (let j = Math.max(0, ((a / w) | 0) - k); j <= Math.min(h - 1, ((a / w) | 0) + k); j++) for (let i = Math.max(0, (a % w) - k); i <= Math.min(w - 1, (a % w) + k); i++) if (distHalf(w, a, 1, j * w + i, 1) <= r * 2) cs.add(j * w + i);
+    if (r > 0) for (const a of at) for (let j = Math.max(0, ((a / w) | 0) - k); j <= Math.min(h - 1, ((a / w) | 0) + k); j++) for (let i = Math.max(0, (a % w) - k); i <= Math.min(w - 1, (a % w) + k); i++) if (distHalf(w, a, 1, j * w + i, 1) <= near2(r)) cs.add(j * w + i);
     if (inside || !on(u) || !cells(s, u).some((q) => cs.has(q))) { brink.push(...cs); if (air) haze.push(...cs); }
   };
   if (!x.by) { if (!x.if || x.if(c)) add(0, false, fly && !!x.air); } else for (const t of x.by) if (t.within && meets(s, en, u, t, e)) add(Number(t.within(c)), !!t.spec.inside || t.at === 'moveStep', fly && meets(s, en, u, t, e, true));
@@ -502,7 +502,28 @@ function seat(g: G, u: Unit, a: MoveWork, q: Sq, hover: boolean): void {
   arrive(g, u, u.z > low);
 }
 
+/** What becomes of whoever goes to one of several equally near legal spaces: they are placed there (with `z`, no lower than that), fall there from `z`, or, with 'drop', fall when it is lower than `z` and are placed when not. */
+export interface Settle { k: 'place' | 'fall' | 'drop'; by?: Uid; z?: number }
+/** 3427: the controller of the combatant chooses among legal spaces that are equally near, and Random Determination does for a Monster. Without `then` the answer comes as a list of one id. */
+export function settle(g: G, u: Unit, l: readonly Sq[], then?: Settle): void { g.push('settle', { u: u.id, l: [...l], ...(then ? { then } : {}) }); }
+
 defOps({
+  /** See `settle`. v: { u, l, then? }. */
+  settle(g, f) {
+    const s = g.s, u = s.units[f.v.u], l = f.v.l as Sq[], x = f.v.then as Settle | undefined, why = `${u.name}: nearest legal space`;
+    if (f.step === 0) {
+      f.step = 1;
+      if (l.length > 1 && human(u.side)) return g.ask(u.side, 'square', u.id, why, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ctx: { u: u.id, sz: u.sz } });
+      f.v.$ = [String(l[l.length > 1 ? g.rd(l.length, why, l.map((q) => name(s, q))) : 0])];
+      return;
+    }
+    const a = take(f) as string[];
+    if (!x) return g.pop(a);
+    const q = Number(a[0]), low = level(G2(s), q, u.sz), by = x.by ?? -1;
+    g.drop();
+    if (x.k === 'fall' || (x.k === 'drop' && x.z! > low)) g.push('fall', { u: u.id, sq: q, z: x.z, by });
+    else if (q !== u.sq || !on(u) || x.k !== 'place' || x.z !== undefined) g.push('place', { u: u.id, sq: q, by, k: 'place', ...(x.k === 'place' && x.z !== undefined ? { z: Math.max(x.z, low) } : {}) });
+  },
   /** Voluntary movement along a declared path (4.4.2 to 4.4.4, 4.4.8, 4.4.9, 2.6.1). Result: { moved: inches, from, done }. */
   move(g, f) {
     const s = g.s, a = f.v as unknown as MoveWork, u = s.units[a.u];
@@ -652,9 +673,9 @@ defOps({
         if (!on(u) || ko(u)) { a.stop = 'gone'; f.step = 8; break; }
         if (a.back) { a.hz = []; a.i++; f.step = 1; break; }
         wakeCheck(g, u);
-        // Once in each activation, whoever's it is (913).
-        if (a.info!.slip.length && !u.used['turn:slip'] && u.sq === a.info!.sq && !flag(s, 'noTerrainCheck', u.id)) {
-          u.used['turn:slip'] = 1; f.step = 7;
+        // Once from one activation of theirs to the next (913).
+        if (a.info!.slip.length && !u.used['act:slip'] && u.sq === a.info!.sq && !flag(s, 'noTerrainCheck', u.id)) {
+          u.used['act:slip'] = 1; f.step = 7;
           g.push('check', { u: u.id, ab: 'DEX', kind: 'slip', why: 'Slippery Terrain', ent: 'rule.2-9-5', against: 'slip', e: { resists: ['prone'] } });
           return;
         }
@@ -756,8 +777,8 @@ defOps({
   },
 
   /**
-   * Push, Pull, and Slide (4.4.6). v: { u, k, d (inches), from (uid) or pt (square), near? (a Slide goes toward `from`), short? (and stops before it is adjacent), by, sid, dir? (one of 8: any kind goes that way, whatever `from` says), rnd?, upTo?, ent?, collide? (program), c?, noFall? }.
-   * Whoever controls it chooses how far, from 1" up to the listed distance, as well as each square (R-108, R-298). With `upTo` they may also leave the target where they are.
+   * Push, Pull, and Slide (4.4.6). v: { u, k, d (inches), from (uid) or pt (square), near? (a Slide goes toward `from`), short? (and stops before it is adjacent), by, sid, dir? (one of 8: any kind goes that way, whatever `from` says), rnd?, upTo?, ent?, collide? (program), c?, noFall?, goal? (it ends on that square, however far, and nothing on the way stops it) }.
+   * Whoever controls it chooses how far as well as which way (1361 to 1365). `upTo`: the rule itself says so, and not to move them is the first answer.
    * Result: { moved: inches, collision, hit, fell }.
    */
   forced(g, f) {
@@ -769,15 +790,16 @@ defOps({
         if (!on(u) || u.still || (src && (src.ward.includes(u.id) || src.dodged[u.id] === 1)) || (!a.sure && flag(s, 'noForced', u.id, { src, by: a.by, tgt: a.by, e: { kind: a.k, ent: a.ent } }))) { if (on(u)) g.emit('note', { u: u.id, k: 'immune', why: 'cannot be moved', src: a.sid }); return out(); }
         const t: Forced = { sq: u.sq, sz: u.sz, u: u.id, z: u.z, ease: moverOf(s, u, 'walk'), ...(flag(s, 'custom', u.id, { e: { k: 'hover' } }) ? { hover: true } : {}) }, gr = G2(s), o = occFor(s, u);
         const by = a.by >= 0 ? s.units[a.by] : null, asks = !!by && human(by.side);
-        const [far, may] = shoved(s, u, a, src), most = far + may, least = asks && !a.calm ? 1 : Math.max(1, far), max = most * 2;
+        const [far, may] = shoved(s, u, a, src), most = far + may, least = 1, max = most * 2;
         if (most <= 0) { g.emit('note', { u: u.id, k: 'immune', why: 'is not moved', src: a.sid }); return out(); }
         const what = { kind: a.k, ent: a.ent };
         if (a.asked) { if (Number(take(f) ?? 0) > 0) return out(); } else { a.asked = 1; const c = { u: u.id, by: a.by, ...(src ? { src: src.id } : {}), e: what }; if (FORCE.due(g, c)) { g.push('moment', { h: 'force', c }); return; } }
+        if (a.goal !== undefined) return src && FORCE.ignored(g, src, u, what) ? out() : go(beeline(s, u, a.goal));
         let runs: ForcedRun[];
         /** The runs for each distance that a player may choose, the longest first, and the straight ones before those that bend, which may end in the same square. */
         const lengths = (make: (m: Half) => ForcedRun[]): ForcedRun[] => {
           const l = make(max);
-          if (!asks || most <= least) return l;
+          if (!asks || a.calm || a.rnd || most <= least) return l;
           for (let k = most - 1; k >= least; k--) l.push(...make(k * 2));
           return [...l.filter((r) => r.direct), ...l.filter((r) => !r.direct)];
         };
@@ -802,21 +824,23 @@ defOps({
         if (!live.length) { const r = runs.find((x) => x.direct) ?? runs[0]; if (!r) return out(); return go(r); }
         if (src && FORCE.ignored(g, src, u, what)) return out();
         const uniq = live.filter((r, i) => live.findIndex((x) => (!shut(r) || x.dir === r.dir) && x.end === r.end && x.stop === r.stop && x.over === r.over && x.hit === r.hit && (!asks || dangers(s, u, x.path) === dangers(s, u, r.path))) === i);
-        if (uniq.length === 1 && !(a.upTo && asks)) return go(uniq[0]);
+        // Every distance is "up to" (1361 to 1365): a player may also leave the target where it is. Slippery Terrain and a random way are nobody's choice.
+        const stay = asks && !a.calm && !a.rnd;
+        if (uniq.length === 1 && !stay) return go(uniq[0]);
         if (by && asks) {
           // A way over an edge is chosen together with the place below it, which its controller chooses as well (1417).
           const seen = new Set<string>(), opts: { r: ForcedRun; land: Sq }[] = [];
           const below = (r: ForcedRun): Sq[] => { const l = r.stop === 'drop' ? fallPlaces(gr, o, r.over, u.sz, r.path.length ? r.z : u.z, u.id).places : []; return l.length ? l : [-1]; };
           for (const r of uniq) for (const land of below(r)) { const k = land < 0 ? '' : `${r.path.length ? r.z : u.z}|${land}|${dangers(s, u, r.path)}`; if (k && seen.has(k)) continue; seen.add(k); opts.push({ r, land }); }
-          if (opts.length < 2 && !a.upTo) return go(opts[0].r);
+          if (opts.length < 2 && !stay) return go(opts[0].r);
           a.runs = opts; f.step = 1;
-          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}${depth(s, u, r.path.length ? r.z : u.z, land)}`}${dangers(s, u, r.path, true)}`, sq: land >= 0 ? land : shut(r) ? stepSq(gr.w, gr.h, u.sq, u.sz, r.dir) : r.end }))], { ent: 'rule.4-4-6', ctx: { u: u.id, force: a.k, by: by.id, far: most, ...(src || a.ent ? { cause: src?.name ?? C.name(a.ent) } : {}) } });
+          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}${depth(s, u, r.path.length ? r.z : u.z, land)}`}${dangers(s, u, r.path, true)}`, sq: land >= 0 ? land : shut(r) ? stepSq(gr.w, gr.h, u.sq, u.sz, r.dir) : r.end })), ...(a.upTo ? [] : [{ id: 'stay', label: 'Leave them where they are' }])], { ent: 'rule.4-4-6', ctx: { u: u.id, force: a.k, by: by.id, far: most, ...(src || a.ent ? { cause: src?.name ?? C.name(a.ent) } : {}) } });
         }
         const c = straight ? uniq : uniq.filter((r) => r.direct);
         const l = c.length ? c : uniq;
         return go(l[g.rd(l.length, 'direction', l.map((r) => DIR_NAMES[r.dir]))]);
       }
-      case 1: { const k = (take(f) as string[])[0]; if (k === 'no') return out(); const x = (a.runs as { r: ForcedRun; land: Sq }[])[Number(k)]; if (x.land >= 0) a.land = x.land; return go(x.r); }
+      case 1: { const k = (take(f) as string[])[0]; if (k === 'no' || k === 'stay') return out(); const x = (a.runs as { r: ForcedRun; land: Sq }[])[Number(k)]; if (x.land >= 0) a.land = x.land; return go(x.r); }
       case 2: {
         take(f);
         // A Knocked Out Hero suffers it as well (905, 1791).
@@ -841,11 +865,13 @@ defOps({
       case 3: {
         take(f);
         f.step = 4;
+        // What a Collision of the forced movement does is caused by it, and what the same effect does besides is not (D-494).
+        if (a.collide && a.hitk && a.c && u.x?.force) (u.x.force as { crash?: 1 }).crash = 1;
         if (a.collide && a.hitk && a.c) g.push('prog', { c: { ...a.c, it: u.id, names: { ...a.c.names, hit: a.hit ?? -1 } }, ps: [{ p: a.collide, i: 0 }] });
         return;
       }
       default:
-        take(f);
+        take(f); if (u.x?.force) delete (u.x.force as { crash?: 1 }).crash;
         // "Ends movement" is the end of forced movement too (D-619).
         if (a.n > 0 && !a.ended) { a.ended = 1; if (on(u) && !ko(u) && anyReact(s, 'stop')) { a.stopped = openSrc(g, { k: 'move', by: u.id, ent: '', name: 'Movement', harmful: false, damaging: false }).id; g.push('window', { sid: a.stopped, w: 'stop', mover: u.id, e: { mover: u.id } }); return; } }
         if (a.stopped !== undefined) { const x = g.srcOpt(a.stopped); if (x) endSrc(g, x); }
@@ -960,8 +986,7 @@ defOps({
     const l = on(y) ? nearestPlaces(G, occFor(s, y), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, pit: sunk(G, y.sq, y.sz, low), ok: (q) => level(G, q, y.sz) <= low && !cellsOf(s.map.w, q, y.sz).some((c) => was.includes(c)) }) : [];
     const { on: _, ...x } = y.x!; y.x = x; touch(s); moved(s);
     if (!l.length) return;
-    const q = l[l.length > 1 ? g.rd(l.length, `${y.name}: nearest legal space`, l.map((c) => name(s, c))) : 0];
-    g.push('fall', { u: y.id, sq: q, z, by: -1 });
+    settle(g, y, l, { k: 'fall', z });
   },
 
   /** Prone or a fall on Slippery Terrain: Slide 2" (2.9.5). v: { u, by, dir }. */
@@ -972,14 +997,16 @@ defOps({
     g.drop();
   },
   slip(g, f) {
-    const s = g.s, u = s.units[f.v.u];
+    const s = g.s, u = s.units[f.v.u], more = f.v.more as number | undefined;
     if (f.step === 0) {
       f.step = 1;
-      if (!on(u) || !(tagsUnder(s, u) & TAG.slippery) || ignores(s, u.id, 'slippery', { how: 'forced' })) return g.drop();
+      if (!on(u)) return g.drop();
+      // The wind of 11981 adds its own distance, whatever the ground did.
+      if (more === undefined && (!(tagsUnder(s, u) & TAG.slippery) || ignores(s, u.id, 'slippery', { how: 'forced' }))) return g.drop();
       const m = moverOf(s, u);
-      if (!feet(s, u).some((c) => slipSq(G2(s), c, m))) return g.drop();
+      if (more === undefined && !feet(s, u).some((c) => slipSq(G2(s), c, m))) return g.drop();
       const by = f.v.by as Uid, own = by >= 0 ? s.units[by] : null;
-      g.push('forced', { u: u.id, k: 'slide', d: 2, by, sid: -1, calm: 1, ...(f.v.dir >= 0 ? { dir: f.v.dir } : own && human(own.side) ? {} : { rnd: 1, reroll: 1 }) });
+      g.push('forced', { u: u.id, k: 'slide', d: more ?? 2, by, sid: -1, calm: 1, ...(f.v.dir >= 0 ? { dir: f.v.dir } : own && human(own.side) ? {} : { rnd: 1, reroll: 1 }) });
       return;
     }
     take(f); g.drop();
@@ -1054,7 +1081,8 @@ defOps({
     }
     if (rule) { g.drop(); g.emit('note', { k: 'noRoom', u: u.id, ent: C.rules.get(rule.r)?.ent, name: C.rules.get(rule.r)?.name }); detach(g, u, (r) => r === rule, 'no room'); return; }
     const near = nearestPlaces(G2(s), occFor(s, u), to, { sq: u.sq, sz: was }, { u: u.id, pit: sunk(G2(s), u.sq, was, u.z) });
-    if (near.length) go(near[g.rd(near.length, `where ${u.name} returns to their own Size`, near.map((q) => name(s, q)))]); else g.drop();
+    if (!near.length) return g.drop();
+    f.step = 1; settle(g, u, near);
   },
 
   /**
@@ -1141,6 +1169,14 @@ function shoved(s: State, u: Unit, a: Record<string, any>, src: Src | null): [nu
   return [d, d > 0 ? may : 0];
 }
 /** Steps of a forced way to the first square at which the rule of a zone could end the movement (op `halt`), or all of them. */
+/** The way of a Slide to a place that a rule names (4603). */
+function beeline(s: State, u: Unit, goal: Sq): ForcedRun {
+  const w = s.map.w, path: Sq[] = [], tx = goal % w, ty = (goal - tx) / w;
+  let x = u.sq % w, y = (u.sq - x) / w;
+  const dir = Math.max(0, DX.findIndex((a, i) => a === Math.sign(tx - x) && DY[i] === Math.sign(ty - y)));
+  while (x !== tx || y !== ty) { x += Math.sign(tx - x); y += Math.sign(ty - y); path.push(y * w + x); }
+  return { dir, direct: true, path, end: goal, z: levelAt(s, goal, u), cost: Math.round(2 * inches(s, [u.sq, ...path])), stop: 'done', collision: false, hit: -1, over: -1 } as ForcedRun;
+}
 function pausesAt(s: State, u: Unit, path: Sq[]): number {
   const zs = hooks(s, 'enters').filter((x) => x.en.z !== undefined && x.t.halts).map((x) => ({ in: new Set(zoneCells(s, s.zones[x.en.z!])), any: !!x.t.spec.inside }));
   if (!zs.length) return path.length;
@@ -1218,8 +1254,8 @@ export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: bo
   }
   return out;
 }
-/** Can nobody, or not this one, teleport the combatant (4397, 7274)? */
-const rooted = (s: State, u: Unit, by: Uid = -1): boolean => anyHas(s, 'noTeleport') && flag(s, 'noTeleport', u.id, { by, tgt: by, e: { granted: by === u.id ? 0 : 1 } });
+/** Can nobody, or not this one, teleport the combatant (4397, 7274)? Whoever cannot move does not choose to teleport either, but others may still teleport them (1309). */
+const rooted = (s: State, u: Unit, by: Uid = -1): boolean => (anyHas(s, 'noTeleport') && flag(s, 'noTeleport', u.id, { by, tgt: by, e: { granted: by === u.id ? 0 : 1 } })) || (by === u.id && flag(s, 'noMove', u.id));
 /** Their own teleport is a willing movement: whatever keeps them from going closer, farther, or in keeps it from ending there (1884, 2990, 13276). */
 PATHS.to = (s, u, x, max) => {
   const o = 'kind' in x && 'held' in x, sq = x.sq;

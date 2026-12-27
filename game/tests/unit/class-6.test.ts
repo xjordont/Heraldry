@@ -733,6 +733,15 @@ describe('Wolf, Boar, Great Eagle, and Lynx (3230 to 3233)', () => {
       expect(60 - t.u('B').hp).toBe(4 + 3 + extra);
     }
   });
+  it('tal.druid.wild-shape.wolf (3230): an ally who is Knocked Out does not count (owner, D-331)', () => {
+    const t = put(['AB', '.C'], { A: druid(), C: pal({ hp: 0, cond: { knockedOut: true } }), B: foe() }).start('A');
+    shape(t, 'wolf').dice([6, 4]).act(nat('wolf', 'bite'), 'B');
+    expect(60 - t.u('B').hp).toBe(4 + 3);
+  });
+  it('tal.druid.wild-shape.great-eagle (3232, 633): a form without room for it cannot be declared (owner, D-30)', () => {
+    const go = (rows: string[]): string | null => put(rows, { A: druid(), B: foe() }).start('A').no(act(WS, 'great-eagle'));
+    expect([go(['A...B', '.....']), go(['###..', '#A#.B', '###..'])]).toEqual([null, expect.any(String)]);
+  });
   it('tal.druid.wild-shape.boar (3231): after a Move of 3" straight at them, the Tusks Push 1"', () => {
     for (const [from, pushed] of [[0, true], [1, false]] as const) {
       const rows = ['.......', '.......'];
@@ -819,12 +828,12 @@ describe('Bear, Stag, and Lion (3234 to 3236)', () => {
     k.decide({ n: k.ask!.n, act: { k: 'shift', path: [[k.sq(1, 0), 'w'], [k.sq(2, 0), 'w']] } });
     expect([k.u('B').at === 'in', k.u('A').sq]).toEqual([false, k.sq(2, 0)]);
   });
-  it('3236: a Pounce made as a Reaction in an enemy activation is the first of that activation', () => {
+  it('3236: a Pounce made as a Reaction in an enemy activation is not the first again (owner, D-333)', () => {
     const t = great('lion', ['AB......']);
-    t.dice([8, 2], [8, 3], [8, 4]).act(nat('lion', 'pounce'), 'B').end().start('B').say('react.reflex').dice([8, 2], [8, 3]);
+    t.dice([8, 2], [8, 3], [8, 4]).act(nat('lion', 'pounce'), 'B').end().start('B').say('react.reflex').dice([8, 2], [8, 3], [8, 4]);
     t.move(4, 0);
-    // A Reflex Attack has Disadvantage (561), which the Advantage of the first Pounce in this activation cancels: two dice, both kept.
+    // The limit is renewed only by the Druid's own activation, so that the Disadvantage of a Reflex Attack (561) stands alone.
     const r = t.evs('damage.roll').at(-1)!;
-    expect([r.adv, r.dis, t.u('B').hp, t.left]).toEqual([['Lion'], ['Reflex Attack'], 60 - 10 - 8, 0]);
+    expect([r.adv, r.dis, t.u('B').hp, t.left]).toEqual([[], ['Reflex Attack'], 60 - 10 - 8, 0]);
   });
 });

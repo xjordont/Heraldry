@@ -44,9 +44,9 @@ describe('audit of divine Tier 0', () => {
     t.dice(OK, [4, 3]).act(cast('sacred-spark'), 'B');
     expect([lost(t, 'B'), t.left]).toEqual([3, 0]);
   });
-  it('pow.divine.oathspark (5939): 1" does not reach a diagonal neighbour', () => {
+  it('pow.divine.oathspark (5939): 1" reaches a diagonal neighbour (2.6, owner)', () => {
     const t = put(['A..', '.B.', '...'], { A: priest('oathspark'), B: foe() }).start('A');
-    expect(t.no(cast('oathspark'), 'B')).not.toBeNull();
+    expect(t.no(cast('oathspark'), 'B')).toBeNull();
   });
   it('pow.divine.steadfast-word (5945): the caster can use it on themselves, and other conditions stay', () => {
     const t = put(['A.B'], { A: priest('steadfast-word'), B: foe() });
@@ -134,7 +134,10 @@ describe('audit of divine Tier 1', () => {
     expect([p.u('A').ap, lost(p, 'B')]).toEqual([9, 3]);
   });
   it('pow.divine.purify (6020): Stunned ends, no enemy can be chosen, and nothing ends that is not negative', () => {
-    const t = put(['AB......C'], { A: priest('purify'), B: pal({ rules: [SHADE] }), C: foe() });
+    // Owner, D-39: allies cannot target somebody Hidden either, unless they can see them.
+    const EYES = 'fx.audit-divine-1.eyes';
+    C.addRule(EYES, EYES, { name: 'Eyes', mods: [{ q: 'seeHidden' }] });
+    const t = put(['AB......C'], { A: priest('purify', { rules: [EYES] }), B: pal({ rules: [SHADE] }), C: foe() });
     hidden(afflict(t, 'B', 'stunned'), 'B').start('A');
     expect(t.no(cast('purify'), 'C')).not.toBeNull();
     t.dice(OK).act(cast('purify'), 'B');

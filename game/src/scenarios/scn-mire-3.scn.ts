@@ -2,7 +2,7 @@
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { distHalf } from '../engine/geom.ts';
+import { distHalf, near2 } from '../engine/geom.ts';
 import { moved, touch } from '../engine/query.ts';
 import { adj, dist, on } from '../engine/space.ts';
 import { TAG, type Frame, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
@@ -79,7 +79,7 @@ export default {
     // 14602: "opposite long battlefield edges".
     deploy: { zones: ['A', 'B'], word: 'long edge' },
     // 14566: solo and cooperative play extracts by any edge. 14616: in competitive play only whoever carries the Counting Stone escapes.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'stone') ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 14570, 14572, and 10.6.9 for the Effigies.
     objects: (a) => [
       ...a.scaledMarks('ef').map((at) => ({ at, kind: 'effigy', name: 'Cursed Effigy', primary: true, hp: '12 + 2 * apl', av: '1 + apl / 4' })),
@@ -211,16 +211,21 @@ export default {
       g.emit('note', { k: 'text', text: "Salttide's Pact is in force." });
       return g.pop();
     },
-    /** 14670: Random Determination among the places in Deep Water of the pool where the whole Serpent fits. */
-    mire6Lair(g: G) {
-      const s = g.s, w = s.map.w, cells = new Set(pool(s));
+    /** 14670, D-1016: a place in Deep Water of the pool where the whole Serpent fits, chosen by the party that lost the Setup Roll-off. Without a rival, by Random Determination (14776). */
+    mire6Lair(g: G, f: Frame) {
+      const s = g.s, w = s.map.w, cells = new Set(pool(s)), go = (q: Sq): void => g.pop({ names: { go: 1, lair: placeAt(q), at: q } });
+      if (f.step === 1) return go(Number(String((take(f) as string[])[0]).split(':')[1]));
       if (s.scen.lair) return g.pop({ names: { go: 0 } });
       const taken = new Set(s.units.filter(on).flatMap((u) => foot(s, u.id)));
       const l = [...cells].filter((q) => (q % w) < w - 1 && [q, q + 1, q + w, q + w + 1].every((x) => cells.has(x) && !taken.has(x)));
       if (!l.length) return g.pop({ names: { go: 0 } });
       s.scen.lair = 1; touch(s);
-      const q = l[g.rd(l.length, 'Lurker in the Deep: where the Serpent rises')];
-      return g.pop({ names: { go: 1, lair: placeAt(q), at: q } });
+      const loser = s.parties[1] ? s.parties[1 - Number(s.scen.winner ?? 0)] : null;
+      if (loser && l.length > 1) {
+        f.step = 1;
+        return g.ask((1 - Number(s.scen.winner ?? 0)) as Side, 'pick', loser.leader, 'Where does the Great Swamp Serpent rise?', l.map((q) => ({ id: `sq:${q}`, label: `Column ${(q % w) + 1}, row ${((q / w) | 0) + 1}`, sq: q })), { ent: SERP });
+      }
+      return go(l[g.rd(l.length, 'Lurker in the Deep: where the Serpent rises')]);
     },
     /** The arrival takes any space that covers the square that was drawn: the whole Serpent goes onto the drawn space, which is all Deep Water. */
     mire6Settle(g: G, f: Frame) {
@@ -266,7 +271,7 @@ export default {
     /** 14612 and R-245: a Party B Hero, after two whole rounds without damage by their party. */
     mire5PactOpen: (c: ECtx, u: Uid) => (u >= 0 && c.s.units[u].side === roleSide(c.s, B) && !c.s.scen.pact && c.s.round - Number(c.s.scen.hurtRound ?? 0) >= 3 ? 1 : 0),
     mire6InPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 0) ? 1 : 0),
-    mire6ByPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 2) ? 1 : 0),
+    mire6ByPool: (c: ECtx, u: Uid) => (byPool(c.s, u, near2(1)) ? 1 : 0),
     mire6Stirs: (c: ECtx, u: Uid) => (!c.s.scen.lair && (byPool(c.s, u, 12) || (u >= 0 && wayOf(c.s.units[u], c.e).slice(1).some((sq) => poolWithin(c.s, sq, c.s.units[u].sz, 12)))) ? 1 : 0),
     mire6Gripped: (c: ECtx, u: Uid, t: Uid) => (t >= 0 && c.s.units[t].x?.gripBy === u && c.s.units[t].x?.grip === Number(c.s.units[u].x?.coils ?? 0) - 1 && ((c.s.units[u].x?.began as Uid[] | undefined) ?? []).includes(t) ? 1 : 0),
   },

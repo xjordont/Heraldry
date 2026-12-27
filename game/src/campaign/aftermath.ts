@@ -38,6 +38,7 @@ defOps({
         let i = p.boons.findIndex((b) => b.r === r && b.hero === h.id);
         if (i < 0 && !shared.has(r)) { i = p.boons.findIndex((b) => b.r === r && !b.hero); shared.add(r); }
         if (i >= 0) p.boons.splice(i, 1);
+        else { const n = p.goods.findIndex((x) => x.r === r && x.hero === h.id); if (n >= 0) k.log(p.side, { k: 'item', n: -1, hero: h.id, name: p.goods.splice(n, 1)[0].name, why: 'Used up', ent: source(r, v.scenario) }); }
       }
       if (dead) { k.die(p.side, h.id, `Died in ${where}`, v.scenario, { round: e.died ?? k.c.adv!.result!.round, sq: e.sq }); continue; }
       m.now = { hp: e.hp, nrg: e.nrg, luck: e.luck };

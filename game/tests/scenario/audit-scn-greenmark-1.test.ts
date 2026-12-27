@@ -400,9 +400,9 @@ describe('scn.greenmark-1 and 2: the closer', () => {
     // INT 0: a Casting Check, and 1d4 + 2 for each missile.
     const t = salvo(['A.....B..', '........C'], ['B', 'B', 'B'], [20, 15], [4, 2], [4, 2], [4, 2]);
     expect([t.u('B').hp, t.u('C').hp, t.left]).toEqual([20, 20 - 3 * 4, 0]);
-    // Two at B and one at C: this Power may choose one combatant more than once, so C is valid, and suffers all three.
+    // Two at B and one at C: more than one target, so nothing changes (D-867).
     const u = salvo(['A.....B..', '........C'], ['B', 'C', 'B'], [20, 15], [4, 2], [4, 2], [4, 2]);
-    expect([u.u('B').hp, u.u('C').hp, u.left]).toEqual([20, 8, 0]);
+    expect([u.u('B').hp, u.u('C').hp, u.left]).toEqual([12, 16, 0]);
   });
   it('scn.greenmark-2.wild-magic-flux (12151): the closer: where every choice must be another combatant, one who is chosen already cannot stand in', () => {
     const foe = { ...plain, side: 1 }, t = field(['A.....B.C'], { A: { plain: [0, 0, 3, 3], rec: { powers: ['pow.arcane.chain-spark'] } }, B: foe, C: foe });

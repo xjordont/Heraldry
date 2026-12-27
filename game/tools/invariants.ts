@@ -5,8 +5,8 @@ import type { Sq, State, Uid, Unit } from '../src/engine/types.ts';
 
 /** Does it stand in nobody's way (`buildOcc`)? An inert Monster (14126), and the body of an object that may be stood on, such as an Egg Sac. The body of any other marker may not be shared (1321). */
 const yields = (s: State, u: Unit): boolean => (u.kind === 'thing' && u.x?.obj !== undefined ? !s.objs[Number(u.x.obj)] || !markerBlocks(s.objs[Number(u.x.obj)]) : !!(u.still || u.x?.nospace || u.x?.inert || u.x?.on));
-/** Is this square of a body the Blocking Terrain that its own object is, such as a Wall of Ice with HP (13781) or a door that can be broken? In any other wall it is misplaced like anybody else. */
-const ownWall = (s: State, u: Unit, q: Sq): boolean => u.kind === 'thing' && s.patches.some((p) => p.obj !== undefined && p.obj === u.x?.obj && p.type === 3 && p.cells.includes(q));
+/** Is this square of a body the Blocking Terrain that its own object is, such as a Wall of Ice with HP (13781) or a door that can be broken, or one that the text puts into a wall (`inWall`: a Binding Point in its door, D-912)? In any other wall it is misplaced like anybody else. */
+const ownWall = (s: State, u: Unit, q: Sq): boolean => u.kind === 'thing' && (!!s.objs[Number(u.x?.obj)]?.x?.inWall || s.patches.some((p) => p.obj !== undefined && p.obj === u.x?.obj && p.type === 3 && p.cells.includes(q)));
 /** Plain facts of numbers and places. An empty list means that all is well. */
 export function invariants(s: State): string[] {
   const out: string[] = [], seen = new Map<Sq, Uid>(), moving = s.stack.some((f) => f.op === 'move' || f.op === 'forced' || f.op === 'fall');

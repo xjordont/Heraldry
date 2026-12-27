@@ -105,6 +105,8 @@ export function adapt(raw: Raw): Adapted {
     const e = it.e;
     if (e.startsWith('wpn.') || e.startsWith('shd.')) return 'hands';
     if (e.startsWith('arm.')) return 'chest';
+    // Applied to a Scroll before the adventure begins, and never held (4977, D-511).
+    if (e === 'itm.vanes-marginal-notes') return null;
     if (e.startsWith('itm.')) return SLOT[special.get(e)?.slot as string] ?? null;
     if (e.startsWith('gear.')) return SLOT[gear.get(e)?.slot as string] ?? null;
     return e === 'trinket.8' ? 'ring' : e === 'trinket.10' ? 'hands' : null;

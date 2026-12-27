@@ -111,7 +111,7 @@ describe('single targets', () => {
   });
   it('pow.sorcery.rift-jab (6515): the caster teleports to a chosen square within 1" of the target, then deals 2d6 + SPI arcane', () => {
     const t = put(['ABC.........', ...open(4, 12)], { A: mage(['rift-jab']), B: foe(), C: foe() }).set((s) => { s.units[1].sq = 2 * s.map.w + 8; s.units[2].sq = 2 * s.map.w + 9; }).start('A');
-    expect(no(t, 'rift-jab', 'B', [7, 1])).not.toBeNull();   // diagonal: not within 1" (R-218)
+    expect(no(t, 'rift-jab', 'B', [7, 1])).toBeNull();   // diagonal: within 1" (2.6, owner)
     expect(no(t, 'rift-jab', 'B', [6, 2])).not.toBeNull();
     expect(no(t, 'rift-jab', 'B', [9, 2])).not.toBeNull();   // occupied
     act(t.dice(PASS, [6, 3], [6, 4]), 'rift-jab', 'B', [8, 1]);
@@ -265,7 +265,7 @@ describe('ground, movement, and help', () => {
     expect([dmg(t, 'B'), dmg(t, 'C')]).toEqual([6, 0]);
   });
   it('pow.sorcery.gravity-lash (6568): a Pull of 4" toward the caster, and then 1d6 + SPI arcane to them and one adjacent combatant of choice', () => {
-    const t = put(['A.........B', '#####K#Q###'], { A: mage(['gravity-lash']), B: foe(), K: foe(), Q: foe() }).start('A').say('West, 4', 'Q');
+    const t = put(['A.........B', '#####K#Q###'], { A: mage(['gravity-lash']), B: foe(), K: foe(), Q: foe() }).start('A').say('4"', 'Q');
     act(t.dice(PASS, [6, 4]), 'gravity-lash', 'B');
     expect(at(t, 'B')).toEqual([6, 0]);
     expect([dmg(t, 'B'), dmg(t, 'K'), dmg(t, 'Q'), t.u('A').nrg]).toEqual([6, 0, 6, 18]);

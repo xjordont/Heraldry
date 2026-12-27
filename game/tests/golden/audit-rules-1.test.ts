@@ -1011,7 +1011,7 @@ describe('Audit of the goal of a campaign and the three Fates (425 to 433)', () 
   });
   it('rule.1-5-1 (427): the Finale that the campaign rolled, played: neither the objective alone nor the way out alone is Triumph, and both together are', () => {
     // 427: "completes the rolled objective and extraction requirement". The Arcane Anchors (15885): two Pillars for two Heroes, then the Boss, and
-    // then half the party, one Hero, leaves by the North edge. Whoever leaves before that has only withdrawn.
+    // then half the party, one Hero, leaves by the North edge. Nobody leaves before that (14820, R-58).
     const t = Camp.at('solo', [9, 9], (c) => { c.parties[0].comps = comps.slice(0, 5); }).go('h1', 'h2').say('yes')
       .dice([20, 3, 'Triumph Boss'], [10, 1, 'Triumph Objective']).say('greenmark', 'scn.greenmark-1').to('battle');
     const b = battleOf(t.c);
@@ -1038,9 +1038,9 @@ describe('Audit of the goal of a campaign and the three Fates (425 to 433)', () 
     const bodies = s.objs.filter((o) => o.kind === 'pillar').map((o) => o.body![0]), boss = s.units.find((u) => u.mon?.boss)!.id;
     expect(bodies).toHaveLength(2);
     const back = (x: Table): Camp => { const c = new Camp(structuredClone(t.c)); return c.took(report(c.c, x.s)); };
-    // The way out alone.
-    const fled = start(); leave(fled, 'A'); if (!fled.s.over) { fled.free().end(); leave(fled, 'B'); }
-    if (!fled.s.over) fled.free().end();
+    // The way out alone: it is not open before the objective is done (14820, R-58), and to give up is no Triumph.
+    const fled = start(); expect(() => leave(fled, 'A')).toThrow();
+    fled.s = start().s; fled.s = concede(fled.s, 0).state;
     expect([fled.s.over?.winner, back(fled).c.over!.winners, fates(back(fled))]).toEqual([-1, [], []]);
     // The objective alone, and then a concession.
     const done = start(); for (const u of [...bodies, boss]) slay(done, u);

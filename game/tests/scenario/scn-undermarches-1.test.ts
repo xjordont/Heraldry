@@ -45,7 +45,7 @@ describe('scn.undermarches-1: the board', () => {
         expect(fu.map((o) => o.x?.light)).toEqual(fu.map(() => 2));
         expect(t.s.map.dark).toBe(true);
         // 12968: Awake, within 1" of the central Node.
-        expect(t.gap('lurker', 'n0')).toBeLessThanOrEqual(1);
+        expect(t.gap('lurker', 'n0')).toBeLessThanOrEqual(1.5);
         expect(t.s.groups[t.u('lurker').group - 1].awake).toBe(true);
         // 12972 to 12974.
         const rnd = t.s.groups.filter((g) => g.x?.rnd);

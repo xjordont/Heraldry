@@ -234,10 +234,10 @@ describe('potions that change the drinker', () => {
     // R-94 (owner): becoming Immune ends the condition.
     expect(conds(u, 'A')).toEqual([]);
   });
-  it('pot.t1.oil-of-light (4196): the holder is a light with Aura 3" until the end of the round', () => {
-    const t = drink([P('t1.oil-of-light')], {}, ['A.....B.....'], { dark: true });
+  it('pot.t1.oil-of-light (4196, D-364): the holder of the item is a light with Aura 3" until the end of the round', () => {
+    const t = drink([P('t1.oil-of-light'), 'wpn.dagger'], {}, ['A.....B.....'], { dark: true });
     expect(inDark(t.s, t.u('A'))).toBe(true);
-    t.act('item:0');
+    t.act('item:0', { o: [1] } as never);
     expect([inDark(t.s, t.u('A')), inDark(t.s, t.u('B'))]).toEqual([false, true]);
     expect([darkAt(t.s, t.sq(3, 0)), darkAt(t.s, t.sq(4, 0))]).toEqual([0, 1]);
     t.end().round();

@@ -29,7 +29,7 @@ describe('The Crystal Harvest', () => {
       for (const k of ['n0', 'n3', 'n4']) expect(['mc1', 'mc2'].some((c) => cave(c, t.obj(k).sq))).toBe(false);
       const home = (k: string) => t.s.map.features.find((f) => f.name === 'Side alcove' && f.cells.includes(t.obj(k).sq))?.id;
       expect(home('c1')).toBeTruthy(); expect(home('c2')).toBeTruthy(); expect(home('c1')).not.toBe(home('c2'));
-      expect(t.gap('lurker', 'n0'), `seed ${seed}`).toBeLessThanOrEqual(1);
+      expect(t.gap('lurker', 'n0'), `seed ${seed}`).toBeLessThanOrEqual(1.5);
       const occ = t.s.units.filter((u) => u.at === 'in' && u.key !== 'mon.vaultfang').flatMap((u) => t.cells(String(u.x?.key ?? '') === 'lurker' ? 'lurker' : u.sq));
       expect(new Set(occ).size).toBe(occ.length);
     }
@@ -68,7 +68,7 @@ describe('The Crystal Harvest', () => {
     stand(t, 'A1', x + far[0], y + far[1]); fresh(t, 'A1').start('A1');
     expect(t.no(b)).toBeTruthy();
   });
-  it('scn.undermarches-1.unstable-formations (12984): a Monster passes its DEX Check without a die (529), an ally at 0 HP is hit too, cornerwise is not within 1", and Reactions work again afterwards', () => {
+  it('scn.undermarches-1.unstable-formations (12984): a Monster passes its DEX Check without a die (529), an ally at 0 HP is hit too, cornerwise is within 1" (2.6, owner), and Reactions work again afterwards', () => {
     const t = scene(H, { size: 4 }).clear(), [x, y] = xy(t, t.obj('n0').sq);
     bald(t, 'A1', 'A2', 'A3', 'A4');
     // A1 on the Node; A2 (Knocked Out) and the Lurker beside them; A3 cornerwise. The hollow is wide enough for all.
@@ -82,7 +82,7 @@ describe('The Crystal Harvest', () => {
     t.set((s) => { s.units[t.id('A1')].hp = 10; s.units[t.id('A3')].hp = 10; s.units[t.id('lurker')].hp = 20; s.units[t.id('lurker')].av = 0; });
     fresh(t, 'A1').start('A1');
     // INT 19, the cave-in, A1 passes DEX, A2 fails; then one 1d8 for A2 (R-267). The Lurker succeeds: the Crystal Node that the scenario places brings the ceiling down (529, R-333).
-    t.dice([20, 19], [6, 1], [20, 18, 'DEX'], [20, 1, 'DEX'], [8, 5]);
+    t.dice([20, 19], [6, 1], [20, 18, 'DEX'], [20, 1, 'DEX'], [20, 18, 'DEX'], [8, 5]);
     t.act(t.way('n0', 'harvest'));
     expect([t.left, t.u('A1').hp, t.u('A3').hp, t.u('lurker').hp, t.u('A2').wounds]).toEqual([0, 10, 10, 20, w + 1]);
     expect(flag(t.s, 'noReact', t.id('A3'), {})).toBe(false);
@@ -258,9 +258,9 @@ describe('The Chasm Crossing', () => {
     const t = clawed(16, 0, { z: 1 });
     expect([t.u('A1').hp < 16, t.evs('forced').length, t.u('A1').at]).toEqual([true, 0, 'in']);
   });
-  it('mon.chasm-stalker.clinging-claws (13031), chasm-fall (13052): a Hero whom the claws bring to 0 HP goes over the edge too, with one Wound for one reduction to 0 HP', () => {
+  it('mon.chasm-stalker.clinging-claws (13031), chasm-fall (13052): a Hero whom the claws bring to 0 HP goes over the edge too, and marks a second Wound there (D-926)', () => {
     const t = clawed(1, 0);
-    expect([t.u('A1').at, t.u('A1').wounds, t.u('A1').hp]).toEqual(['gone', 1, 0]);
+    expect([t.u('A1').at, t.u('A1').wounds, t.u('A1').hp]).toEqual(['gone', 2, 0]);
   });
   it('scn.undermarches-2.chasm-fall (13052): Temporary HP does not help, an Injuries Roll that restores HP does not either, and a third Wound is death', () => {
     const t = bare({ size: 2 }); bald(t, 'A1', 'A2');

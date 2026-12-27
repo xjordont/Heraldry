@@ -420,7 +420,7 @@ describe('what an action does, before it is done', () => {
   const t = (): ReturnType<typeof table> => table({ rows: ['AB..', '....'], who: { A: { hero: 'hero.basic.blackknife', name: 'Wren' }, B: { hero: 'hero.basic.ironscar', name: 'Oswin', side: 1 } } } as never);
   it('names who is pushed, tripped, or hidden, and how far (1216 to 1223)', () => {
     const y = t(), u = y.u('A'), b = y.id('B');
-    expect(purpose(y.s, u, { id: 'push' }, b)).toBe('On a success, Oswin is Pushed 2" directly away from Wren. On a failure, nothing happens.');
+    expect(purpose(y.s, u, { id: 'push' }, b)).toBe('On a success, Oswin is Pushed up to 2" directly away from Wren. On a failure, nothing happens.');
     expect(purpose(y.s, u, { id: 'trip:0' }, b)).toContain('Oswin becomes Prone');
     expect(purpose(y.s, u, { id: 'hide' })).toMatch(/nobody who needs Line of Sight can target them.*an enemy who comes within 2"/);
     expect(purpose(y.s, u, { id: 'attack:0' }, b)).toBeNull();

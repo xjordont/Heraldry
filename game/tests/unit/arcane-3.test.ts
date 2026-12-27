@@ -188,8 +188,8 @@ describe('arcane Tier 3', () => {
   });
   it('pow.arcane.storm-of-annihilation (5846): no way but the right angle is offered, and a line along the edge of the board is no different', () => {
     const t = put(['A...B.....', '..........', '..........'], { A: mage('storm-of-annihilation'), B: foe() }).start('A').say('South').dice([20, 15], [6, 1], [6, 2], [6, 3], [6, 1], [6, 2], [6, 3]).act(cast('storm-of-annihilation'), { at: [0, 0], dir: 9 } as never, emp);
-    // R-108 (owner): how far is a choice, and the way is not.
-    expect([t.u('B').sq, t.asked.filter((a) => a.title.includes('which way')).flatMap((a) => a.options.map((o) => o.label.split(',')[0])).filter((l) => l !== 'South')]).toEqual([t.sq(4, 2), []]);
+    // How far is a choice all the same (owner, D-322).
+    expect([t.u('B').sq, t.asked.filter((a) => a.title.includes('which way')).flatMap((a) => a.options).filter((o) => o.id !== 'stay' && !o.label.startsWith('South,'))]).toEqual([t.sq(4, 2), []]);
   });
   it('pow.arcane.storm-of-annihilation (5846): an enemy that the Power did not damage is not Pushed', () => {
     C.addRule('fx.arcane-3.grounded', 'fx.arcane-3.grounded', { name: 'Grounded', mods: [{ q: 'immune', v: 'lightning' }] });

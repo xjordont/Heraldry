@@ -6,9 +6,9 @@ import { bothHands } from './actors.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, human, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy } from './unit.ts';
 import { dent } from './object.ts';
-import { PHYSICAL, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
+import { PHYSICAL, type Choice, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
 
 export interface DmgArgs {
   u: Uid;
@@ -16,6 +16,8 @@ export interface DmgArgs {
   by: Uid;
   /** The roll that causes it. Totals are taken from it for this target. */
   r: Rolled;
+  /** Everybody whom that one roll is shared by. */
+  tgs?: Uid[];
   /** Additions for this target only (Stormcaller, Volatile Gift, ...). */
   plus?: { type: DmgType; n: number; dice?: DieR[]; why?: string }[];
   /** Halved after the target passed a Check. */
@@ -42,15 +44,15 @@ export function calmed(g: G, src: Src, tg: Uid[], by: Uid): Uid[] {
 
 /** A roll reduced to what a combatant that cannot be critically hit would suffer. */
 function uncrit(r: Rolled): Rolled { const x: Rolled = { ...r, dice: r.dice.filter((d) => d.k !== 'explode' && d.why !== 'Deadly'), crit: false, by: [], total: 0 }; tally(x); return x; }
-/** Exploding dice that this combatant ignores in a Critical Hit against it (3733, 4725). */
-export function dropOf(s: State, u: Unit, src: Src | null, by: Uid): { n: number; first: boolean; used: Applied[] } | null {
-  const l = mods(s, 'dropExplode', u.id, { src, tgt: by, by });
+/** Exploding dice that this combatant ignores in a Critical Hit against it (3733, 4725). In a shared roll, what one of its targets ignores is lost for all (744, D-469). */
+export function dropOf(s: State, u: Unit, src: Src | null, by: Uid, tgs?: readonly Uid[]): { n: number; first: boolean; used: Applied[] } | null {
+  const own = mods(s, 'dropExplode', u.id, { src, tgt: by, by }), l = own.length || !tgs ? own : tgs.map((t) => mods(s, 'dropExplode', t, { src, tgt: by, by })).find((x) => x.length) ?? own;
   return l.length ? { n: l.reduce((n, m) => n + amount(m), 0), first: l.some((m) => m.m.type === 'first'), used: l } : null;
 }
 export const noFatal = (s: State, u: Unit, src: Src | null, by: Uid): boolean => flag(s, 'custom', u.id, { src, tgt: by, by, e: { k: 'noFatalDeadly' } });
 /** A Critical Hit without the dice that this one target ignores. A roll shared with others was built with them. */
-function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
-  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), calm = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && !!(src?.v?.calm as Uid[] | undefined)?.includes(u.id), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
+function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled, tgs?: readonly Uid[]): Rolled {
+  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), calm = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && !!(src?.v?.calm as Uid[] | undefined)?.includes(u.id), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by, tgs) : null;
   if (!plain && !drop && !calm) return r;
   let ds = r.dice.slice();
   // Without Fatal (the Aegis, or Stalwart: D-644) an exploding die has the size of the die that earned it.
@@ -182,6 +184,8 @@ const parryCounts = (m: Applied): boolean => /martial-supremacy/.test(m.en.r.ent
 /** What whoever applied a poison, or caused a Poisoned condition, does with its dice (2890). */
 export const poisonDice = (s: State, by: Uid, tgt: Uid, src: Src | null): { burst: boolean; ones: boolean } => { const q = (k: string): boolean => by >= 0 && flag(s, 'custom', by, { src, tgt, e: { k } }); return { burst: q('poisonExplodes'), ones: q('poisonOnes') }; };
 const venomOk = (g: G, a: Record<string, any>, u: Unit, p: string): boolean => { const t = C.trigs.get(p.slice(0, -3)); return !t?.if || !!t.if({ s: g.s, self: a.by, tgt: u.id, by: a.by, own: a.by, it: u.id, src: g.srcOpt(a.sid), e: { n: a.venom.n, poison: a.venom.poison, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 } }); };
+/** Will a coating on the weapon of this attack join the damage to them, if there is any? */
+const coats = (s: State, u: Unit, src: Src, by: Uid): boolean => { const k = src.weapon === undefined ? undefined : s.units[by].weapons[src.weapon]?.coat; return !!k && (src.v?.coatOn === undefined || src.v.coatOn === u.id) && !!C.rules.get(k.r)?.venom; };
 /** The coating on the attacker's weapon joins the damage of an attack that still deals at least 1 (7.14.1). */
 function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
   const s = g.s, by = s.units[a.by], w = src.weapon === undefined ? undefined : by.weapons[src.weapon], k = w?.coat;
@@ -265,7 +269,7 @@ defOps({
         let r = a.r;
         if (r.crit && flag(s, 'defNoCrit', u.id, { src, tgt: a.by, by: a.by })) { r = uncrit(r); g.emit('note', { u: u.id, k: 'noCrit', src: a.sid }); }
         if (r.crit && !a.plain && asks(s, 'defNoRider')) { const l = mods(s, 'defNoRider', u.id, { src, tgt: a.by, by: a.by }); if (l.length) { a.calm = true; if (l.some((m) => m.m.raw === 'all')) a.quiet = true; spend(g, l, src); g.emit('note', { u: u.id, k: 'noRider', src: a.sid, ent: l[0].en.r.ent, name: l[0].en.r.name }); } }
-        if (r.crit) r = spared(g, u, src, a.by, r);
+        if (r.crit) r = spared(g, u, src, a.by, r, a.tgs);
         const by = r.by.map((x) => [...x] as [DmgType, number]);
         for (const p of a.plus ?? []) { const y = by.find((x) => x[0] === p.type); if (y) y[1] += p.n; else by.push([p.type, p.n]); }
         if (a.half) for (const x of by) x[1] = Math.floor(x[1] / 2);
@@ -318,28 +322,35 @@ defOps({
           const most = sure > 0 ? Math.max(0, Math.min(n, phys.reduce((x, p) => x + p.n, 0) - sure)) : n;
           let left = most;
           for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
-          // Armour goes first. Of the shield, as much is spent as the damage stopped has taken, with what a Critical Hit or the attacker took off it.
-          if (blk && !none) { let k = 0; while (k < av.sh && avNet(s, u, src, a.by, Math.max(0, av.own + k), prim, how).n < most - left) k++; (blk.v ??= {}).left = av.sh - k; }
+          // The other AV counts first, and of the shield as much is spent as it has prevented itself (1439).
+          if (blk) { const own = Math.min(most, avNet(s, u, src, a.by, av.own, prim, how).n); (blk.v ??= {}).left = Math.max(0, av.sh - Math.max(0, most - left - own)); }
           spend(g, past, src);
           g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, ...(av.adv ? { adv: av.adv } : {}), full, n, why, used: most - left });
           if (now) g.emit('block', { u: u.id, src: a.sid });
-          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: most - left, kind: now ? 'block' : 'av' } });
-        } else if (now) { g.emit('block', { u: u.id, src: a.sid }); g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: 0, kind: 'block' } }); }
-        // Other flat reductions, of rules and of Reactions alike. The order is free (1509): what fits the fewest of these types goes first, which leaves the least damage.
+          if (full) a.stopped = { u: u.id, by: a.by, src: a.sid, e: { n: most - left, kind: now ? 'block' : 'av' } };
+        } else if (now) { g.emit('block', { u: u.id, src: a.sid }); a.stopped = { u: u.id, by: a.by, src: a.sid, e: { n: 0, kind: 'block' } }; }
+        a.parts = parts; a.rawAll = raw.reduce((x, y) => x + y, 0);
+        f.step = 10;
+        return;
+      }
+      case 10: {
+        const parts = a.parts as { type: DmgType; raw: number; av: number; red: number; mult: number; n: number }[];
+        // Other flat reductions, of rules and of Reactions alike, in the order that the controller of the combatant chooses (1509). A player is asked when the order can change what is left. Otherwise what fits the fewest of these types goes first, which leaves the least damage.
         const fits = (p: { type: DmgType }, types: string[] | null): boolean => !types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type));
         const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && fits(p, types)) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
+        const kinds = (types: string[] | null): string => parts.map((p) => (p.n > 0 && fits(p, types) ? 1 : 0)).join('');
         const width = (types: string[] | null): number => (types ? parts.filter((p) => p.n > 0 && fits(p, types)).length : 99);
-        const used: Applied[] = [], kept: Record<string, number> = {}, reds: { w: number; f: () => void }[] = [];
+        const used: Applied[] = [], kept: Record<string, number> = {}, reds: { w: number; k: string; name: string; fit: string; f: () => void }[] = [];
         const what = src ? whatOf(src.ent, src) : 'rule';
         for (const m of mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { what } })) {
           const types = m.m.type ? m.m.type.split(' ') : null;
-          reds.push({ w: width(types), f: () => { if (!parts.some((p) => p.n > 0)) return; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, types, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } } });
+          reds.push({ w: width(types), k: m.m.path + (m.en.inst?.id ?? ''), name: m.en.r.name, fit: kinds(types), f: () => { if (!parts.some((p) => p.n > 0)) return; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, types, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } } });
         }
         a.reds = [];
         if (src) src.rx.forEach((d, i) => {
           if (!covers(d, u.id) || lost(s, u, C.reacts.get(d.r)!.rule.ent)) return;
           const rr = C.reacts.get(d.r)!, types = (d.v?.types as string[] | null) ?? null;
-          reds.push({ w: width(types), f: () => {
+          reds.push({ w: width(types), k: `rx${i}`, name: rr.name, fit: kinds(types), f: () => {
             // One roll for everybody whom it protects (8.2), and a pool of that much for each.
             if (src.pool[u.id] === undefined) src.pool[u.id] = Number((d.v!.n ??= d.v!.roll === 'all' ? 9999 : rollNumber(g, String(d.v!.roll), rr.name, { s, self: d.u, tgt: u.id, by: a.by, own: d.u, it: -1, src, v: undefined, names: d.v!.names as any }, { u: d.u, ent: rr.rule.ent }) + Number(d.v!.more ?? 0)));
             const k = cut(src.pool[u.id], types, rr.name);
@@ -348,7 +359,16 @@ defOps({
             if (d.v.todo && src.k === 'attack' && d.for === u.id) a.reds.push({ i, n: k });
           } });
         });
-        for (const x of reds.sort((x, y) => x.w - y.w)) x.f();
+        reds.sort((x, y) => x.w - y.w);
+        // Which comes next, one after the other, as long as two that are left share a type but do not fit the same ones.
+        const first = (a.first ??= []) as string[], left = reds.filter((x) => !first.includes(x.k)), share = (x: string, y: string): boolean => x !== y && [...x].some((c, i) => c === '1' && y[i] === '1');
+        if (a.asking) { delete a.asking; first.push((take(f) as string[])[0]); return; }
+        const open = left.filter((x) => left.some((y) => share(x.fit, y.fit)));
+        if (open.length > 1 && human(u.side)) {
+          a.asking = 1;
+          return g.ask(u.side, 'order', u.id, `${src?.name ?? 'Damage'}: which reduction of ${u.name} applies first?`, open.map((x): Choice => ({ id: x.k, label: x.name, u: u.id })), { ent: 'rule.5-1-1', ctx: { u: u.id, ...(src && src.id >= 0 ? { sid: src.id } : {}) } });
+        }
+        for (const x of [...first.map((k) => reds.find((y) => y.k === k)!), ...left]) x?.f();
         for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by, used); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
         spend(g, used, src);
         const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half', what } }).filter((m) => m.m.type === 'half');
@@ -357,9 +377,11 @@ defOps({
         if (half.length || halved.includes(u.id)) { for (const p of parts) p.n = Math.floor(p.n / 2); a.halved = true; if (src && !halved.includes(u.id) && half.some((m) => m.m.once)) (src.v ??= {}).halved = [...halved, u.id]; spend(g, half, src); }
         // What the one who deals it changes last of all, for each target (2482). It is used up when the Source ends.
         const why: Part[] = [], last = a.by >= 0 && !a.rider && parts.some((p) => p.n > 0) ? sum(s, 'finalDmg', a.by, { src, tgt: u.id }, why) : 0;
-        if (last > 0) parts.find((p) => p.n > 0)!.n += last; else if (last < 0) cut(-last, null, why[0].why);
-        a.kept = kept; a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
+        // A coating is a part of the final damage as well, and joins it first.
+        if (last && src?.k === 'attack' && !a.plain && coats(s, u, src, a.by)) { a.last = last; a.lastWhy = why[0].why; } else if (last > 0) parts.find((p) => p.n > 0)!.n += last; else if (last < 0) cut(-last, null, why[0].why);
+        a.kept = kept; a.final = parts.reduce((n, p) => n + p.n, 0);
         f.step = 4;
+        if (a.stopped) { g.fire('blocked', a.stopped as HookCtx); delete a.stopped; }
         if (a.final > 0) g.fire('incoming', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e: { ...told(a), n: a.final, amount: a.final } });
         for (const x of [...a.reds].reverse()) reduced(g, src!, x.i, x.n, a.final);
         return;
@@ -367,6 +389,11 @@ defOps({
       case 4: {
         take(f);
         if (a.final > 0 && src?.k === 'attack' && a.by >= 0 && !a.plain) coating(g, u, src, a);
+        if (a.last) {
+          const l = a.parts as { n: number; red: number }[], n = Math.max(-(a.final as number), a.last as number);
+          if (n > 0) { const p = l.find((x) => x.n > 0); if (p) p.n += n; } else soften(g, a, -n, a.lastWhy as string);
+          a.final = l.reduce((x, p) => x + p.n, 0);
+        }
         const n = a.final as number;
         if (src) src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n;
         g.emit('damage', { u: u.id, by: a.by, src: a.sid, n, raw: a.rawAll, parts: a.parts, crit: a.crit, type: a.parts[0]?.type, ent: src?.ent });

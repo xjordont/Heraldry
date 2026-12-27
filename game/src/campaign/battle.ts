@@ -30,6 +30,7 @@ function starts(k: K, p: Party, all: readonly Next[]): Start[] {
     if (m.injuryMod) out.push({ k: 'injury', u, n: m.injuryMod });
   });
   for (const b of p.boons) { const u = at(b.hero); if (!b.hero || u >= 0) out.push({ k: 'rule', ...(b.hero ? { u } : {}), r: known(b.r, b.ent) }); }
+  for (const g of p.goods) if (g.r && at(g.hero) >= 0) out.push({ k: 'rule', u: at(g.hero), r: known(g.r, g.ent) });
   for (const g of p.goods) if (g.luck && at(g.hero) >= 0) { const n = luck(at(g.hero), g.luck); if (n) out.push({ k: 'luck', u: at(g.hero), n }); }
   for (const n of all) {
     const x = n.x, u = at(n.hero);
@@ -116,7 +117,7 @@ export function read(c: Campaign, s: State, died: Readonly<Record<string, number
       coins: a?.coins ?? 0, cut: a?.cut ?? 0, lines: copyData(a?.lines ?? []),
       heroes: mine.filter((u) => u.key.startsWith('hero:')).map((u): HeroEnd => ({
         id: id(u), at: u.at, hp: u.hp, nrg: u.nrg, luck: u.luck, wounds: u.wounds, injuries: [...u.injuries], items: u.items.map((it) => clean(it as Gear, u.at === 'escaped')).filter((x) => x !== null), injuryMod: Number(u.x?.injuryMod ?? 0), sq: u.sq, ...(died[id(u)] ? { died: died[id(u)] } : {}),
-        used: p.boons.filter((b) => (!b.hero || b.hero === id(u)) && spent(s, u, b.r)).map((b) => b.r),
+        used: [...p.boons.filter((b) => (!b.hero || b.hero === id(u)) && spent(s, u, b.r)).map((b) => b.r), ...p.goods.filter((x) => x.r && x.hero === id(u) && spent(s, u, x.r)).map((x) => x.r!)],
         marks: (d.lasting ?? []).filter((x) => x.u === u.id).map((x) => ({ r: x.rule, ...(x.v ? { v: { ...x.v } } : {}) })),
       })),
       // 15293: a Hireling at 0 HP is gone. One who only left the battlefield is not (3252).
