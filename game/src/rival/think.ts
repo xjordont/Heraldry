@@ -4,12 +4,13 @@
 import { cloneState } from '../engine/clone.ts';
 import { advance } from '../engine/index.ts';
 import * as legal from '../engine/legal.ts';
-import type { ActionDecl, Ask, Decision, Side, State, Uid } from '../engine/types.ts';
+import type { ActionDecl, Ask, Decision, Side, State, Uid, Unit } from '../engine/types.ts';
 import { next32 } from '../engine/rng.ts';
+import { freeAp } from '../engine/unit.ts';
 import { preview } from '../engine/preview.ts';
 import { sampleState } from '../engine/view.ts';
 import { picker } from '../ai/random.ts';
-import { inMood, look } from './look.ts';
+import { falls, inMood, look, type Look } from './look.ts';
 import { Turn, type Point, type Step } from './plan.ts';
 import { fancy } from './intent.ts';
 import { reason } from './reason.ts';
@@ -250,7 +251,20 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (goal >= 0) { const [p] = some.splice(goal, 1); x.errand(p, u.id); some.splice(1, 0, p); }
   const best = x.sift(some);
   tell(m, some);
-  return best[0];
+  return atHand(l, u, best[0], some) ?? best[0];
+}
+/** From this chance to be felled where they stand, a walk that lowers it by so much is worth more than what lies at hand. */
+const DARES = 0.35, SAFER = 0.1;
+/**
+ * With the last AP, nobody walks away from a chest, or from whatever else pays, that they could have now: a walk brings nothing more in this activation, and they
+ * would only have to come back for it. The games that are played out do not see that, for the thing still lies there at their end. Blows and ways out go first.
+ */
+function atHand(l: Look, u: Unit, best: Plan, all: Plan[]): Plan | null {
+  const a = best.acts[0].act;
+  if (!l.contest || !a || (a.k !== 'move' && a.k !== 'shift') || a.exit || freeAp(u) !== 1) return null;
+  const fall = (sq: number): number => falls(l.danger(u, sq).all, u.hp + u.thp), here = fall(u.sq);
+  if (here >= DARES && fall(a.path.at(-1)?.[0] ?? u.sq) <= here - SAFER) return null;
+  return all.find((p) => p.why.startsWith('take ') && p.acts[0].act?.k === 'interact') ?? null;
 }
 /** One of the options that a question lists. `far`: 1 if it is about a whole activation. */
 function among(x: Search, s: State, m: Mind, far: 0 | 1): Decision {

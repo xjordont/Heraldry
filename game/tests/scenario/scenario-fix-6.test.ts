@@ -20,7 +20,7 @@ const told = (evs: Ev[], s: State): string[] => { const l = new Log({ name: (e) 
 
 describe('The Trial of the Gateway: the way out is the Gateway', () => {
   const G2 = 'scn.ashlands-2', EDGE = 36 * 4;
-  const gate = (size: number, open = true, points = 3): Scene => (scene(G2, { size }).clear(true) as Scene).set((s) => { if (open) s.scen.opened = 1; s.scen.$tally = tally(points) as never; });
+  const gate = (size: number, open = true, points = 3): Scene => { const t = (scene(G2, { size }).clear(true) as Scene).set((s) => { s.scen.$tally = tally(points) as never; }); return open ? t.set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; }).use('A1', 'gateway').free().end() as Scene : t; };
   /** What the op `tally` leaves after so many Trials: made by the real thing, so that nothing here depends on how it is kept. */
   const tally = (n: number): unknown => { const t = scene(G2, { size: 1 }).clear(true) as Scene; for (const k of ['pe1', 'pe2', 'pe3'].slice(0, n)) { t.set((s) => { const u = s.units[t.id('A1')]; u.ap = 3; u.acted = false; }).put('A1', k).start('A1').dice([20, 20]).act(t.way(k)); t.free().end(); } return (t.s.scen as Record<string, unknown>).$tally; };
   const row = (t: Scene): { now?: number; of?: number; done?: boolean } => { const plan = makePlan(db, { from: 'skirmish', seed: 7, scenario: G2, mode: 'pve', size: 2, variants: ['auto-setup'] }); return briefing(db, t.s, plan, []).goals.find((g) => /leaves? the battlefield$/.test(g.name))!; };

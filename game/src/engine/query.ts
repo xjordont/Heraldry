@@ -255,6 +255,12 @@ export const bossScale = (s: State, side: Side, group: number): number => {
   const x = { id: -1, kind: 'monster', side, group } as Unit;
   return Math.max(1, s.opts.mode === 'pve' ? s.opts.size : s.parties.reduce((n, p) => n + (p?.heroes.filter((h) => !allied(s, x, s.units[h])).length ?? 0), 0));
 };
+/** Is `other` an enemy for a rule of `holder`? What a rule of scenery itself says of an enemy, such as whose coming wakes it or whom it attacks, holds while it is scenery (R-171, R-08). */
+export const hostile = (s: State, holder: Unit, other: Unit): boolean => {
+  if (asking || holder.side !== 2 || !scenery(s, holder)) return !allied(s, holder, other);
+  asking = true;
+  try { return !allied(s, holder, other); } finally { asking = false; }
+};
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   if ((holder.still || other.still) && holder.id !== other.id) return false;
   switch (who) {
@@ -262,8 +268,7 @@ const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
     case 'other': return holder.id !== other.id;
     case 'ally': return holder.id !== other.id && allied(s, holder, other) && !neutral(s, holder, other);
     case 'allyOrSelf': return allied(s, holder, other) && !neutral(s, holder, other);
-    // What a rule of scenery itself says of an enemy, such as whose coming wakes it, holds while it is scenery (R-171).
-    case 'enemy': if (!asking && holder.side === 2 && scenery(s, holder)) { asking = true; try { return !allied(s, holder, other); } finally { asking = false; } } return !allied(s, holder, other);
+    case 'enemy': return hostile(s, holder, other);
     default: return holder.id === other.id;
   }
 };

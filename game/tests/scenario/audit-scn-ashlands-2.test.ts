@@ -55,13 +55,15 @@ describe('audit: scn.ashlands-3', () => {
     expect(num(t.s.patches.filter((p) => p.name === 'Shifted sand').flatMap((p) => p.cells))).toEqual(l);
     expect(chests(t)).toHaveLength(0);
   });
-  it('scn.ashlands-3.temporal-instability (12663): failed in two rounds before one activation, the Hero loses 1 AP in that activation only', () => {
+  it('scn.ashlands-3.temporal-instability (12663): failed in two rounds before one activation, the Hero loses 1 AP in that activation, and the effect that waited takes 1 AP in the one after it, and no more (R-271)', () => {
     const t = scene(A3, { size: 1 }).clear(true) as Scene;
     // The order beside the Pressure Clock, the SPI Check, and the effect.
     for (let i = 0; i < 2; i++) t.dice([2, 1], [20, 1], [2, 1]).fire('roundEnd').free();
 
     const max = t.u('A1').apMax;
     full(t, 'A1').start('A1');
+    expect(t.u('A1').ap).toBe(max - 1);
+    full(t.end() as Scene, 'A1').start('A1');
     expect(t.u('A1').ap).toBe(max - 1);
     full(t.end() as Scene, 'A1').start('A1');
     expect(t.u('A1').ap).toBe(max);

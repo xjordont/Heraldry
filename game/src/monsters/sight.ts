@@ -1,6 +1,6 @@
 // What a Monster perceives (9.5, part B): perception range, visible enemies, and Hidden enemies within 12".
 import { C } from '../engine/content.ts';
-import { flag, mods, amount } from '../engine/query.ts';
+import { flag, mods, amount, hostile } from '../engine/query.ts';
 import { dist, on, pastNo, unseen, view } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
 import type { Half, Sq, State, Uid, Unit } from '../engine/types.ts';
@@ -21,13 +21,15 @@ export const senses = (s: State, u: Unit, x: Unit): boolean => { for (const m of
 
 /** An enemy that the script may consider at all, seen or not. Knocked Out Heroes stay on the board and stay legal (7673), except in the learning adventure. */
 export const foe = (s: State, u: Unit, x: Unit): boolean => on(x) && !x.x?.inert && isEnemy(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut);
+/** The same for an attack that `u` makes: one that a rule grants to scenery finds its enemies too (R-08, R-171). */
+export const struck = (s: State, u: Unit, x: Unit): boolean => foe(s, u, x) || (on(x) && x.id !== u.id && !x.x?.inert && hostile(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut));
 
 /**
  * A visible enemy (7641): within the perception range, in LOS, and not Hidden or Invisible to this Monster. A step with a printed range has that
  * range for itself (7665): give it in half inches.
  */
 export function sees(s: State, u: Unit, x: Unit, range?: Half): boolean {
-  if (!foe(s, u, x)) return false;
+  if (!struck(s, u, x)) return false;
   const d = dist(s, u, x), far = range ?? (d <= DEFAULT ? DEFAULT : perception(s, u, x.id));
   if (d > far) return false;
   if (senses(s, u, x)) return !flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id }) && !pastNo(s, u, x);

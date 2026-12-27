@@ -1,7 +1,7 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
 import { type ItemInst, TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
 import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
-import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
+import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { KINDS, type Near } from './who.ts';
@@ -474,10 +474,10 @@ export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {})
   return s.units.filter((x) => {
     if (x.at !== 'in' || x.still) return false;
     // Only a Hero stays at 0 HP, and is whoever they were before (461, 1791). Anyone else there is on the way out.
-    const al = !!u && allied(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
+    const foe = !!u && hostile(s, u, x), al = !!u && !foe && allied(s, u, x) && !neutral(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
     switch (kind) {
-      case 'enemies': if (al || out) return false; break;
-      case 'enemiesUp': if (al || x.hp <= 0) return false; break;
+      case 'enemies': if (!foe || out) return false; break;
+      case 'enemiesUp': if (!foe || x.hp <= 0) return false; break;
       case 'allies': if (!al || self || out) return false; break;
       case 'alliesUp': if (!al || self || x.hp <= 0) return false; break;
       case 'alliesOrSelf': if (!al || out) return false; break;

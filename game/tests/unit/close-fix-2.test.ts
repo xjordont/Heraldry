@@ -44,7 +44,8 @@ describe('close-fix-2, 4289 and R-342: whoever is in the air', () => {
   it('Large, above the rim of a pit with one half, stays until the end of the round, and then falls from their height', () => {
     const t = lay({ h: '', k: '......pppp', x: 5, z: 3, sz: 2 as SizeCode }); t.run((g) => g.push('ground', { cells: [3 * W + 5] }));
     expect(is(t)).toEqual({ z: 3, hp: 40, falls: 0 });
-    t.end().round(); expect(is(t)).toEqual({ z: 0, hp: 38, falls: 1 }); expect(hasCond(t.u('A'), 'prone')).toBe(true);
+    // R-336: the rim and the floor of the pit are equally near, and no preference decides between them. Each fall is as deep as the place where it ends.
+    t.end().round(); const u = t.u('A'), x = u.sq % W, pit = x >= 6; expect([x, is(t)]).toEqual([pit ? 6 : 4, pit ? { z: -3, hp: 35, falls: 1 } : { z: 0, hp: 38, falls: 1 }]); expect(hasCond(t.u('A'), 'prone')).toBe(true);
   });
   it('from the air onto ground at their height: the water there puts out Burning, and the water below on the way does not (1874)', () => {
     const wet = (h: string, k: string): boolean => {

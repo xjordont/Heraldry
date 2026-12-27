@@ -390,20 +390,25 @@ describe('the Vault Presence', () => {
     pass.dice([20, 20, 'STR'], [20, 20, 'STR']).start('P');
     expect([pass.u('A').sq % pass.s.map.w, pass.u('A').cond.length]).toEqual([2, 0]);
   });
-  it('mon.vault-presence.leaking-touch (12876): Reach of 2 squares, 1d10 + APL/2 necrotic, and a failed SPI Check costs 1 SPI', () => {
+  it('mon.vault-presence.leaking-touch (12876): Reach of 2 squares for a Knocked Out target, and from beside any other (Q10), 1d10 + APL/2 necrotic, and a failed SPI Check costs 1 SPI', () => {
     const t = who(['P.A.......', '.........B']);
     const spi = (): number => ability(t.s, t.u('A'), 'SPI');
     expect(spi()).toBe(0);
-    // The Wave first, and spared. It does not Recharge on a 1, so the Touch follows, from where they stand: Reach.
+    // The Wave first, and spared. It does not Recharge on a 1, so the Touch follows, once they are Engaged (Q10).
     t.dice([20, 20, 'STR']).start('P').free().round();
     const hp = t.u('A').hp, sq = t.u('P').sq;
     t.dice([6, 1, 'Recharge'], [10, 6], [20, 1, 'SPI']).start('P');
     expect(hp - t.u('A').hp).toBe(6 + Math.floor(t.s.apl / 2));
     expect(t.evs('damage').at(-1)).toMatchObject({ type: 'necrotic' });
-    expect(t.u('P').sq).toBe(sq);
+    expect([sq, t.u('P').sq]).toEqual([0, 1]);
     expect(spi()).toBe(-1);
     t.free().round().round();
     expect(spi()).toBeLessThanOrEqual(-1);
+    const far = who(['P.A.......', '.........B']);
+    far.dice([20, 20, 'STR']).start('P').free().round();
+    far.set((s) => { Object.assign(s.units[far.id('A')], { hp: 0, cond: [{ c: 'knockedOut' }, { c: 'prone' }] }); });
+    far.dice([6, 1, 'Recharge'], [10, 6], [10, 5], [20, 20, 'SPI']).start('P');
+    expect([far.u('P').sq, far.evs('attack').map((e) => e.name)]).toEqual([0, ['Leaking Touch']]);
   });
   it('mon.vault-presence.undead (12880): the universal ability holds', () => {
     expect(presence(breakAll(solo6(), 'A1'))!.tags).toContain('undead');
