@@ -290,7 +290,8 @@ export function advise(db: Db, m: Making, q: Ask, lvl = 1, rough = false): strin
     case 'choice': return ok(lvl === 6 ? ['general', 'scores'] : ['scores', 'general']);
     case 'gen.weapon-specialist': return now ? ok([category(db, now)]) : [];
     case 'pkg': {
-      const l = ok(b.pkg);
+      // The package of the die may hold what the Hero cannot equip (2063). It stays open, but nobody would be advised to choose it.
+      const { pkg: _, ...dice } = m.draft.dice, own = asks(db, { ...m.draft, dice }, formatOf(m)).find((x) => x.id === 'pkg')!.options, l = ok(b.pkg).filter((x) => !own.find((o) => o.id === x)?.no);
       if (rough || !now) return l;
       const odd = new Map(l.map((x) => { const h = view(db, filled(db, { ...m, draft: choose(db, m.draft, 'pkg', [x], formatOf(m)) })).hero; return [x, h ? misfits(db, h).length : 99]; })), least = Math.min(...odd.values());
       return l.filter((x) => odd.get(x) === least);

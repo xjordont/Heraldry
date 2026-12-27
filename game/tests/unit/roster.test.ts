@@ -86,6 +86,22 @@ describe('one Hero', () => {
 });
 
 describe('dice (6.5)', () => {
+  it('2063: a package of the die that the Hero cannot equip breaks no advice, for any class, ancestry, and face, also after another one was taken', () => {
+    let odd = 0;
+    for (const c of db.classes.all) for (const a of db.ancestries.all) for (const x of [1, 3, 5]) {
+      let m = R.chooseRest(db, step(R.start('t.9'), [['anc', a.id], ['bg', 'bg.noble'], ['cls', c.id]]), picker(x * 7 + 1), (q) => q.id !== 'pkg');
+      m = R.rollFor(db, m, 'pkg', faces(x));
+      const all = (): void => { for (const q of R.questions(db, m)) { const free = new Set(q.options.filter((o) => !o.no).map((o) => o.id)); for (const id of R.advise(db, m, q)) expect(free.has(id) || q.picked.includes(id), `${c.id} ${a.id} ${x}: ${q.id} ${id}`).toBe(true); } };
+      all();
+      const q = R.questions(db, m).find((y) => y.id === 'pkg')!, got = q.picked[0], other = q.options.find((o) => !o.no && o.id !== got);
+      if (!R.advise(db, m, q).includes(got)) odd++;
+      if (!other) continue;
+      m = R.answer(db, m, 'pkg', [other.id]); all();
+      m = R.answer(db, m, 'pkg', [got]); all();
+      expect(R.questions(db, m).find((y) => y.id === 'pkg')!.picked).toEqual([got]);
+    }
+    expect(odd).toBeGreaterThan(5);
+  }, 120_000);
   it('2110: each category is rolled once, and its bonus comes with it', () => {
     let m = R.rollFor(db, R.start('t.3'), 'anc', faces(5));
     expect(m.draft.a.anc).toEqual(['anc.halfling']);
