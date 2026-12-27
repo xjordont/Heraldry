@@ -44,7 +44,7 @@ async function place(name: BrowserName, where: 'disk' | 'http' | 'no storage' | 
       // The save waits for nothing, so give it a moment to land.
       await p.waitForTimeout(1500);
       await p.evaluate(() => { location.hash = ''; }); await p.reload(); await p.waitForSelector('h1');
-      await p.goto(`${p.url().split('#')[0]}#settings`); await p.reload();
+      await p.goto(`${p.url().split('#')[0]}#settings`); await p.locator('.saves').waitFor(); await p.reload();
       const row = p.locator('.saves li').first();
       await row.getByRole('button', { name: 'Export' }).click();
       const code = await p.getByLabel('Code for this game').inputValue();

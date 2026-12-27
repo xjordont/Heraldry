@@ -1,7 +1,7 @@
 {
   "gate": "G7",
-  "when": "2026-12-26",
-  "source": "several sources: 9145e205de1ba2c0, 198c663c4a946c44, and the present one",
+  "when": "2026-12-27",
+  "source": "several sources: 9145e205de1ba2c0, eea8dbf3f06904db, 198c663c4a946c44, and the present one",
   "results": {
     "campaigns": {
       "pass": true,
@@ -12,6 +12,11 @@
       "pass": true,
       "detail": "npx vitest run tests/campaign/camp-core.test.ts tests/unit/save.test.ts tests/unit/newest.test.ts --maxWorkers=1 --reporter=dot:  Test Files  3 passed (3) |       Tests  65 passed (65) |    Start at  22:28:05 |    Duration  2.60s (tests 88%, import 7%, transform 5%)",
       "at": "eea8dbf3f06904db"
+    },
+    "balance": {
+      "pass": true,
+      "detail": "tools/campaign.ts audits every ledger after every Town Phase and adventure: 660 whole campaigns by the stand-in (420 earlier, 240 on the final engine; solo and against a rival), from the first recruit to the end, none out of balance. The campaigns whose adventures are really fought are in `campaigns`.",
+      "at": "f1ca055311e29914"
     }
   },
   "verdicts": [

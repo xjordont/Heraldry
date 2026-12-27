@@ -1,0 +1,47 @@
+{
+  "gate": "G10",
+  "when": "2026-12-27",
+  "source": "source f1ca055311e29914",
+  "results": {
+    "done-1": {
+      "pass": true,
+      "detail": "dist/heraldry.html, one file of 14,063,580 bytes, sha256 4fc2cdbb8d888b04... It opens from disk and plays without a request or a console error in Chromium, Firefox, and WebKit at 360x640, 390x844, 820x1180, 1180x820, and 1440x900: G9 `browsers` and `offline`.",
+      "at": "f1ca055311e29914"
+    },
+    "done-2": {
+      "pass": true,
+      "detail": "Played on the final file in a browser: Learn to Play (learn.ts), Basic Mode (play.ts and the Critic), a Skirmish against the wilds (Hunt the Wild Beast) and one against rivals (The Fallen Observatory) from the menu to the report, the solo and the rival campaign to Triumph (campaign.ts; its adventures are ended by the test hook), the Heroes, and the Codex. All 36 Core Scenarios, solo and against rivals, with 1 to 4 Heroes, to their real end: G9 `simulation` and G5 `outcomes`. Whole campaigns with every battle fought: G7 `campaigns`.",
+      "at": "f1ca055311e29914"
+    },
+    "done-3": {
+      "pass": true,
+      "detail": "node tools/coverage.ts --gate 10: 3,764 of 3,764 entries implemented, tested, and audited. The audit was made by separate readers, with the open rulings in docs/OWNER_RULINGS.md.",
+      "at": "f1ca055311e29914"
+    },
+    "done-4": {
+      "pass": true,
+      "detail": "tests/golden, part of the whole suite: 18,071 tests, 0 failed, among them the worked two-round example of the manuscript, roll by roll.",
+      "at": "f1ca055311e29914"
+    },
+    "done-5": {
+      "pass": true,
+      "detail": "G9 `simulation` and `replay`: 20,198 distinct seeded battles without a crash, a stall, or an illegal state, and the same end from the log in Node and in three browsers.",
+      "at": "f1ca055311e29914"
+    },
+    "done-6": {
+      "pass": true,
+      "detail": "G6: each level beats the one below it (Veteran 68%, Captain 63%, Warlord 60%), though the upper two miss the aim for their margin, which is an exception on record. A blind reader told the styles apart. The fairness tests pass: the rival sees no hidden information and no dice to come.",
+      "at": "f1ca055311e29914"
+    },
+    "done-7": {
+      "pass": true,
+      "detail": "G8 `screens` and `codex`, and the verdicts of the Critic in G8 and G9: the art, typefaces, heraldry, and words of the book.",
+      "at": "f1ca055311e29914"
+    },
+    "done-8": {
+      "pass": true,
+      "detail": "G8 `tutorial` and the verdict of the Newcomer: every number is worked out and explained by the game. One minor of the last Critic touches this: in the Monster Phase the caption can run ahead of the map.",
+      "at": "f1ca055311e29914"
+    }
+  }
+}

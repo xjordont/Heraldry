@@ -1,7 +1,7 @@
 {
   "gate": "G6",
   "when": "2026-12-27",
-  "source": "several sources: ae5d17472d828085, 536df4d32affc28c, and the present one",
+  "source": "several sources: 23acdffb8b29afc4, ae5d17472d828085, 536df4d32affc28c, and the present one",
   "results": {
     "levels": {
       "pass": true,
@@ -27,6 +27,11 @@
       "pass": true,
       "detail": "npx vitest run tests/unit/rival.test.ts -t fairness --reporter=dot:  Test Files  1 passed (1) |       Tests  2 passed | 76 skipped (78) |    Start at  14:52:45 |    Duration  16.85s (tests 79%, import 18%, transform 3%)",
       "at": "23acdffb8b29afc4"
+    },
+    "time": {
+      "pass": true,
+      "detail": "EXCEPTION, recorded as section 2 of the brief allows for a speed target. Missed: a Warlord takes 268 ms of work for an action on average over 60,939 actions on a busy machine, and 317 ms over 376 actions on a quiet one; the aim is 250 ms, a second on a processor four times slower. 95 in 100 stay within the aim of 1,024 ms. The other three levels are well within. It thinks in a worker, so the page never waits for it, and it thinks by a fixed number of positions, so a game replays exactly on any device. Attempts: fewer positions (LEVELS), dearer positions on larger maps, and kept floods, dangers, and laden Speeds between questions. recruit: an action takes 16 ms of work and 0 positions on average, and 95 in 100 take at most 64 ms (74256 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; veteran: an action takes 15 ms of work and 0 positions on average, and 95 in 100 take at most 64 ms (336347 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; captain: an action takes 66 ms of work and 13 positions on average, and 95 in 100 take at most 256 ms (107570 actions). Aim: 250 ms and 1024 ms, for a processor four times slower; warlord: an action takes 268 ms of work and 64 positions on average, and 95 in 100 take at most 1024 ms (60939 actions). Aim: 250 ms and 1024 ms, for a processor four times slower. Source 3b74be2c3f9c09fa, node tools/rivalstudy.ts --report",
+      "at": "33e121fab8131202"
     }
   },
   "verdicts": [
