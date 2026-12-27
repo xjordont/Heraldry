@@ -85,3 +85,19 @@ Each figure was compared against every RC530 patch that lands in its own source 
 - **What was read:** each figure’s drawing (rendered from its SVG), every visible label, its printed caption, and the RC530 text around each patch.
 - **Rendering limit:** the renders used a stand-in font, so some text looked clipped or overlapped. Labels were checked against the SVG text, not the picture. The real check is the next book render.
 - **Source:** branch rc530-rules-clarifications at commit ed11e0e, 430 patches (editorial/history/RC530.json), against RC529.
+
+## Addendum, 27 December: maps touched by the game build follow-ups
+
+RC530 then gained 59 more patches from the game build's printed oddities and design notes (ids ODD-, GA-, GB-, GC-). These change scenario text that a deployment map may draw. Check each map against its new text:
+
+- **The Chasm Crossing (FIG-15):** the Chest alcoves are rock and the rest of the board is Open Terrain (ODD-b-01); a combatant with no Ledge space goes Prone beside the Chasm (GA-06).
+- **The Quake:** each Collapsed Tunnel edge is a 1" strip of Blocking Terrain until opened, and no other edge is an Exit (ODD-b-02).
+- **The Shadowed Under Passage (FIG-37):** Party A's edge no longer depends on the Heart (ODD-b-05).
+- **Frozen Laboratory:** the buildings have Blocking walls, open doorways, and Open floors (ODD-b-06).
+- **Obsidian Dais (Sun-Drowned 6):** the Dais is 6"×6" and 2" high (ODD-b-10).
+- **The Mire 1:** Group 2 starts in Shallow Water outside the mound (ODD-b-11).
+- **The Bandit's Toll:** the Barricade is as long as the Trail is wide, and the Monsters deploy on Wagon 2's side (ODD-a-21, ODD-a-22).
+- **The Fallen Observatory:** Unstable Floor sections are 2"×2" (ODD-a-23).
+- **The Whispering Grove:** Group 1 starts near one Standing Stone (ODD-a-20).
+- **Courier's Strongbox (B.6) and the Chest Hunt Finale:** "midline" is the line halfway between the deployment edges (ODD-b-16, ODD-c-01).
+- **The Shifting Sands of Time:** the game build reports that the figure draws the Unstable Ground zones 8" to 9" from the Ruin, while the text puts them within 3" ("near"). Redraw the zones.
