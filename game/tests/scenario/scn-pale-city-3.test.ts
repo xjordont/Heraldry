@@ -1,5 +1,6 @@
 // The Ice Wyrm's Hoard (13663) and The Icebound Court (13739), with their Monsters.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { EXITS } from '../../src/engine/move.ts';
 import { everySize, load, scene, type Scene } from './kit.ts';
 import { C, table, type Table } from '../kit.ts';
 
@@ -279,9 +280,9 @@ describe(`scn.pale-city-6: the Magistrate's items and endings`, () => {
     expect(scene(C6, { size: 2 }).clear().fell('magistrate', 'A1').leave('A1').leave('A2').end_).toMatchObject({ grade: 'withdrawal' });
     expect(scene(C6).clear().until(9).end_).toMatchObject({ grade: 'catastrophe' });
   });
-  it(`scn.pale-city-6 (13805): competitive, only a Hero with an item may leave`, () => {
+  it(`scn.pale-city-6 (13805): competitive, a Hero may leave with an item or without (X1)`, () => {
     const t = scene(C6, { mode: 'pvpve' }).clear();
-    expect(() => t.leave('A1')).toThrow(/no way out/);
+    expect(EXITS.of(t.s, t.u('A1'))!.cells).toEqual(t.s.map.zones.x);
     t.fell('magistrate', 'A1').use('B1', 'shard').end().leave('B1');
     expect(t.u('B1').at).toBe('escaped');
   });
@@ -349,14 +350,14 @@ describe('further limits', () => {
     expect(t.no('attack:0', 'M')).toMatch(/Blocking/);
     expect(t.no('attack:0', body.id)).toBeNull();
   });
-  it('mon.ice-mephit.death-burst (13797): a diagonal neighbour is not within 1"', () => {
+  it('mon.ice-mephit.death-burst (13797): a diagonal neighbour is within 1" (2.6, owner)', () => {
     const s = scene(C6, { rec: { A1: { items: [] } } }).clear(true), m = s.s.units.find((u) => u.key === MEPHIT)!, w = s.s.map.w;
     s.set((st) => { st.units[m.id].at = 'in'; st.units[m.id].hp = 1; });
     s.put('A1', m.sq + w + 1);
     const before = hp(s, 'A1');
     expect(s.gap('A1', m.sq)).toBeGreaterThan(1);
     s.ops('A2', [{ op: 'damage', to: '$x', roll: '9', type: 'fire' }], { x: m.id });
-    expect([s.s.units[m.id].at, hp(s, 'A1')]).toEqual(['dead', before]);
+    expect([s.s.units[m.id].at, hp(s, 'A1') < before]).toEqual(['dead', true]);
   });
   it(`scn.pale-city-5.wyrms-lair-effects (13721): in Round 2 the winner of the Setup Roll-off chooses, and picks the frozen ground`, () => {
     const t = scene(C5, { mode: 'pvpve', size: 2 }).clear(true);

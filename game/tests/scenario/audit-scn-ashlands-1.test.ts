@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
 import { table, type Table, type Who } from '../kit.ts';
 import { placeAt } from '../../src/engine/place.ts';
-import { lightOf } from '../../src/engine/space.ts';
+import { G2, lightOf } from '../../src/engine/space.ts';
 import { picker, useOf } from '../../src/ai/random.ts';
 import { actions } from '../../src/engine/legal.ts';
 
@@ -131,7 +131,7 @@ describe("The Guardian's Test", () => {
       expect(yes).toBeGreaterThanOrEqual(6); expect(no).toBeGreaterThan(6);
     }
   });
-  it('scn.ashlands-2 (12562): on every layout the Gateway is a 4 to 6" section of a long edge with Open Terrain in it, and the parties deploy on the two other, opposite edges (12593)', () => {
+  it('scn.ashlands-2 (12562): on every layout the Gateway is a 4 to 6" section of a long edge with an archway in it that is Blocking Terrain until it opens (owner), and the parties deploy on the two other, opposite edges (12593)', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const t = gate('pvpve', { seed }), w = t.s.map.w, h = t.s.map.h, wall = piece(t, 'gate').map((q) => xy(t, q)), rows = wall.map(([, y]) => y), long = Math.max(...rows) - Math.min(...rows) + 1;
       expect([w, h]).toEqual([36, 36]);
@@ -140,11 +140,7 @@ describe("The Guardian's Test", () => {
       expect([0, w - 1]).toContain(wall[0][0]);
       const cells = t.cells('gateway');
       for (const q of [...piece(t, 'gate'), ...t.s.map.marks.arch]) expect(cells).toContain(q);
-      // R-260: anybody can stand in the archway, also while the Gateway is closed, but nobody leaves through it.
-      stand(t, 'A1', t.s.map.marks.arch[0]);
-      fresh(t, 'A1').start('A1');
-      expect(actions(t.s, t.id('A1')).some((b) => b.id === 'leave' && !b.no)).toBe(false);
-      t.end();
+      for (const q of t.s.map.marks.arch) expect(G2(t.s).type[q]).toBe(3);
       const t2 = gate('pvpve', { seed }), y = (k: string): number => xy(t2, t2.u(k).sq)[1], north = (k: string): boolean => y(k) < 6, south = (k: string): boolean => y(k) >= h - 6;
       expect((['A1', 'A2'].every(north) && ['B1', 'B2'].every(south)) || (['A1', 'A2'].every(south) && ['B1', 'B2'].every(north)), `seed ${seed}`).toBe(true);
     }
@@ -186,6 +182,7 @@ describe("The Guardian's Test", () => {
     stand(t, 'K', mid - 7 * dx);
     fresh(t, 'A1').put('A1', 'gateway').start('A1').act(t.way('gateway'));
     t.end();
+    t.put('A1', arch);
     t.put('K', t.u('A1').sq - 4 * dx); t.put('A2', t.u('K').sq - 2 * dx);
     expect(t.gap('A2', t.u('K').sq)).toBeLessThan(t.gap('A1', t.u('K').sq));
     t.free().start('K');

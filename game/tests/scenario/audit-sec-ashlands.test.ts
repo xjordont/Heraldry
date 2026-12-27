@@ -131,11 +131,11 @@ describe('5: the Prophecy against Powers and abilities', () => {
   });
 });
 
-it('sec.ashlands.rigged-offering-urn (11349): 1" is orthogonal: a Hero 1.5" away is not hurt, a Monster 1" away is', () => {
+it('sec.ashlands.rigged-offering-urn (11349): a Hero 2" away is not hurt (a diagonal neighbour would be: 2.6, owner), a Monster 1" away is', () => {
   const room = (x: Scene): boolean => { const c = obj(x, 'urn')!.sq; return [1, -1, x.s.map.w, -x.s.map.w].filter((d) => free(x, c + d, x.s.map.elev[c])).length > 2; };
   const t = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((seed) => go('rigged-offering-urn', { seed })).find(room)!, o = obj(t, 'urn')!, z = t.s.map.elev[o.sq], w = t.s.map.w;
   const m = bring(t, 'mon.dire-wolf', at(t, 'urn', 4, 60)), side = [1, -1, w, -w].filter((d) => free(t, o.sq + d, z));
-  stand(t, m, o.sq + side[0]); stand(t, 'A2', at(t, 'urn', 1.5, 1.5)); stand(t, 'A1', o.sq + side[1]);
+  stand(t, m, o.sq + side[0]); stand(t, 'A2', at(t, 'urn', 2, 2)); stand(t, 'A1', o.sq + side[1]);
   const hp = t.u(m).hp;
   t.start('A1').dice([20, 1], [6, 6], [4, 2]).act(t.way('urn', 'neutralize'));
   // The amounts before anybody's resistance: the Hero of this seed is an Ashborn.
@@ -183,10 +183,12 @@ const faces = (t: Scene, n: number): Scene => {
   t.ops('', Array.from({ length: n }, (_, i) => ({ op: 'object', how: 'place', at: `$m${i}`, kind: 'chest', key: `m${i}`, name: `Marker ${i}`, pass: true })) as never, Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i}`, placeAt(i)])));
   return t.set((s) => { for (const o of s.objs) if (/^m\d$/.test(o.key ?? '')) { o.secret = `face of ${o.name}`; o.known = []; } }) as Scene;
 };
-it('sec.ashlands.oracle-heads-cryptic-clue (11193, R-221): asked again it shows another marker, but the Coins are paid once', () => {
+it('sec.ashlands.oracle-heads-cryptic-clue (11362, R-221): it shows one marker, once per party (D-780)', () => {
   const t = faces(go('oracle-heads-cryptic-clue'), 2);
-  act(t.free(), 'A1', 'oracle', 'ask'); act(t, 'A2', 'oracle', 'ask');
-  expect([0, 1].map((i) => obj(t, `m${i}`)!.known)).toEqual([[0], [0]]);
+  act(t.free(), 'A1', 'oracle', 'ask'); t.free().end();
+  t.put('A2', 'oracle').start('A2');
+  expect(t.no(t.way('oracle', 'ask'))).toBeTruthy();
+  expect([0, 1].map((i) => obj(t, `m${i}`)!.known)).toEqual([[0], []]);
   expect(paid(t, 'oracle-heads-cryptic-clue')).toBe(6);
 });
 

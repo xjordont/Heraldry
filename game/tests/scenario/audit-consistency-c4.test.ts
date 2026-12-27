@@ -12,7 +12,7 @@ import type { Op, Side } from '../../src/engine/types.ts';
 
 beforeAll(async () => { await load(); await ready('monsters-basic'); });
 const bare = { A1: { items: [], talents: [] }, A2: { items: [], talents: [] } };
-const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; });
+const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; /* No objective marker blocks the way (1333). */ for (const o of s.objs) (o.x ??= {}).pass = true; });
 /** Level and bare ground round `q`, with these squares at these heights. */
 const flat = (t: Scene, q: number, high: Record<number, number> = {}): Scene => t.set((s) => { const w = s.map.w, type = s.map.type.slice(), tags = s.map.tags.slice(), elev = s.map.elev.slice(); for (let i = 0; i < type.length; i++) if (Math.abs(i % w - q % w) <= 8 && Math.abs(((i / w) | 0) - ((q / w) | 0)) <= 8) { type[i] = 0; tags[i] = 0; elev[i] = high[i] ?? 0; } s.map = { ...s.map, type, tags, elev }; s.patches = []; for (const u of s.units) if (u.kind !== 'thing') u.sq = 0; s.terrKey = `c4${q}:${JSON.stringify(high)}`; });
 const sit = (t: Scene, q: number, up = 0, id = t.id('A1')): Scene => t.set((s) => { Object.assign(s.units[id], { sq: q, at: 'in', z: grid(s).elev[q] + up }); });
@@ -90,8 +90,8 @@ describe('areas that ask or do something once somebody enters', () => {
   for (const [id, line, scn, name] of LIST) for (const above of [false, true]) it(above ? `c4 ${id} (${line}, 836, R-327): whoever is in the air above it, and is pushed onto a ledge that is part of it, enters it there` : `c4 ${id} (${line}, 1355, 1325): a teleport, a flight, and a fall into it count, and a flight above it does not`, () => {
     const by = (f: (t: Scene, q: number, n: number) => void): boolean => {
       const t = go(scn, id), w = t.s.map.w, z = t.s.zones.find((x) => name.test(x.name))!.cells, q = Math.min(...z), n = z.filter((c) => ((c / w) | 0) === ((q / w) | 0)).length; flat(t, q);
-      t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: q + 7 * w }); }); f(t, q, n);
-      return /lizardfolk|crocodiles/.test(id) ? t.s.units.some((u) => u.rules.some((r) => r.r === 'fx.sec-mire.hunted')) || t.evs('attack').length > 0 : t.evs('check').length + t.evs('damage').length + Number(t.u('A1').x?.leeches ?? 0) > 0;
+      t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) { g.awake = false; for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: s.map.type.length - 3 } /* D-845: far off, so that nothing but the water wakes them */); } }); f(t, q, n);
+      return /lizardfolk|crocodiles/.test(id) ? t.evs('wake').some((e) => /Hoard|Lily|Lizardfolk/.test(String((e as { why?: string }).why))) /* D-845: the water wakes them, to strike once */ || t.evs('attack').length > 0 : t.evs('check').length + t.evs('damage').length + Number(t.u('A1').x?.leeches ?? 0) > 0;
     };
     const fly = (t: Scene, q: number, d: number): void => { move(sit(wings(t, false), q - 1), Array.from({ length: d }, (_, i) => [q + i, 'f']), 'fly'); if (t.u('A1').sq !== q + d - 1) throw new Error('did not fly'); };
     if (above) return void expect(by((t, q) => { flat(t, q, { [q + 1]: 4 }); shove(sit(wings(t), q, 4), 1); if (t.u('A1').z !== 4) throw new Error('not on the ledge'); })).toBe(true);

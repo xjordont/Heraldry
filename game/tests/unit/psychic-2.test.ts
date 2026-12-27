@@ -141,7 +141,9 @@ describe('psychic-2', () => {
   });
   it('pow.psychic.temporal-skew (7354): a Boss makes no Check, uses no AI Step, and rolls its first attack damage with Disadvantage', () => {
     const t = put(['A.....B...', '..........', '..........'], { A: mage(['temporal-skew']), B: BOSS }).start('A');
-    act(t.dice(PASS), 'temporal-skew', 'B');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS), 'temporal-skew', 'B');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     expect(t.u('B').acted).toBeFalsy();
     expect(names(t, 'B').filter((n) => n.startsWith('Temporal'))).toEqual(['Temporal Skew', 'Temporal Skew (attack)']);
     expect(t.evs('check').filter((e: any) => e.u === t.id('B'))).toHaveLength(0);
@@ -170,10 +172,10 @@ describe('psychic-2', () => {
     expect([dmg(t, 'A'), dmg(t, 'B'), t.u('B').sq]).toEqual([0, 9, t.sq(3, 0)]);
     expect([t.u('A').ap, t.u('A').nrg]).toEqual([1, 18]);
   });
-  it('pow.psychic.counterthrust (7372): a diagonal stop is not within 1", and an ally never sets it off', () => {
+  it('pow.psychic.counterthrust (7372): a diagonal stop is within 1" (2.6, owner), and an ally never sets it off', () => {
     const t = put(['A.....', '.....B'], { A: mage(['counterthrust'], { ap: 2 }), B: foe({ ap: 3 }) }).start('B');
-    t.say('counterthrust').move(1, 1);
-    expect([dmg(t, 'B'), t.u('A').ap]).toEqual([0, 2]);
+    t.say('counterthrust', 'Counterthrust').dice(PASS, [6, 3], [6, 4]).move(1, 1);
+    expect([dmg(t, 'B'), t.u('A').ap]).toEqual([9, 1]);
     const u = put(['A.....B'], { A: mage(['counterthrust'], { ap: 2 }), B: pal() }).start('B');
     u.say('counterthrust').move(1, 0);
     expect([dmg(u, 'B'), u.u('A').ap]).toEqual([0, 2]);
@@ -219,7 +221,9 @@ describe('psychic-2', () => {
   });
   it('pow.psychic.mind-control (7384): a Boss makes no Check, and loses its AI Steps and one damage roll\'s edge', () => {
     const t = put(['A.....B...', '..........', '..........'], { A: mage(['mind-control']), B: BOSS }).start('A');
-    act(t.dice(PASS), 'mind-control', 'B');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS), 'mind-control', 'B');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     expect(names(t, 'B').filter((n) => n.startsWith('Mind'))).toEqual(['Mind Control', 'Mind Control (attack)']);
   });
   it('pow.psychic.kinetic-barrier (7390): the first damage is less by 2d8 + the caster\'s INT, and the second is not', () => {

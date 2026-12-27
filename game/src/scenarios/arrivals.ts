@@ -5,7 +5,7 @@ import type { ECtx } from '../engine/expr.ts';
 import { actor, enlist } from '../engine/actors.ts';
 import { D } from '../engine/data.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { adjacent, distHalf, level, nearestPlaces, canPlace } from '../engine/geom.ts';
+import { adjacent, distHalf, level, near2, nearestPlaces, canPlace } from '../engine/geom.ts';
 import { putAt } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { group, stand } from '../engine/setup.ts';
@@ -29,7 +29,7 @@ export function roomNear(s: State, at: Sq, sz: SizeCode, r: number, mates: Unit[
 /** Every free place within `r` inches, nearest first; `of`: the size of what stands at `at`, whose nearest square counts. */
 export function placesWithin(s: State, at: Sq, sz: SizeCode, r: number, of: SizeCode = 1): Sq[] {
   const g = G2(s), o = occ(s), out: { q: Sq; d: number }[] = [];
-  for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, of); if (d <= r * 2 && canPlace(g, o, q, sz)) out.push({ q, d }); }
+  for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, of); if (d <= near2(r) && canPlace(g, o, q, sz)) out.push({ q, d }); }
   return out.sort((a, b) => a.d - b.d || a.q - b.q).map((x) => x.q);
 }
 /** Somebody who has room goes first, so that a Large Monster without room holds back nobody else: "delay that placement" (11037). */

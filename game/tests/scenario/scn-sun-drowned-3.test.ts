@@ -50,11 +50,11 @@ describe('scn.sun-drowned-5: the board', () => {
     const count = (seed: number) => scene(C5, { size: 2, seed }).s.units.filter((u) => u.kind === 'monster' && u.mon?.cv !== undefined && u.key !== COL).length;
     expect([1, 2, 3, 4, 5].some((n) => count(n) >= 4)).toBe(true);
   });
-  it('scn.sun-drowned-5 (14147): in competitive play only the bearer of the Heartstone escapes, and in solo anybody', () => {
+  it('scn.sun-drowned-5 (14147): in competitive play as in solo anybody may leave (X1)', () => {
     const p = five({ mode: 'pvpve' }), s = five();
     p.put('A1', p.s.map.zones.x[0]); s.put('A1', s.s.map.zones.x[0]);
     p.start('A1'); s.start('A1');
-    expect(p.no('leave', [...xy(p, p.u('A1').sq)])).not.toBeNull();
+    expect(p.no('leave', [...xy(p, p.u('A1').sq)])).toBeNull();
     expect(s.no('leave', [...xy(s, s.u('A1').sq)])).toBeNull();
   });
 });
@@ -431,13 +431,13 @@ describe('the Cinder Lord', () => {
   });
   it('scn.sun-drowned-6.cinder-lords-release (14228): a Liberator who attacks them forfeits the Boon, and they are hostile to all', () => {
     const t = freed(six({ rec: SWORD }));
-    t.hurt(lord(t)!.id as never, 'A1', 1);
+    t.attacked(lord(t)!.id as never, 'A1');
     expect([t.s.scen.forfeit, t.s.groups[lord(t)!.group - 1].hostileToAll]).toEqual([1, true]);
     expect(t.judge().end_).toMatchObject({ grade: 'catastrophe' });
   });
   it('scn.sun-drowned-6.cinder-lords-release (14228): attacked by the other side, they are hostile to all but the Liberators, and still grant the Boon', () => {
     const t = freed(six({ mode: 'pvpve' })), j = jail(t), who = lib(t);
-    t.hurt(lord(t)!.id as never, `${j}1`, 1);
+    t.attacked(lord(t)!.id as never, `${j}1`);
     const g = t.s.groups[lord(t)!.group - 1];
     expect([g.hostileToAll, g.mild]).toEqual([true, who === 'A' ? ['all', ''] : ['', 'all']]);
     t.say(`${who}1`).start(lord(t)!.id);

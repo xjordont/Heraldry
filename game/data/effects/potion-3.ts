@@ -104,15 +104,15 @@ export default {
       { q: 'noWeather', type: 'aim' },
       { q: 'seeHidden' },
       { q: 'seeInvisible' },
-      { q: 'dmgAdv', if: `atk.attack && (tgt.hiddenOrInvisible || has(tgt, '${SEEN}', self))` },
+      { q: 'dmgAdv', if: `atk.attack && (tgt.hiddenOrInvisible || has(tgt, '${SEEN}', self) || fn('potionCover', self, tgt, 1))` },
     ], [{ op: 'grant', to: 'enemies(self, 99, it.hidden)', rule: SEEN, until: 'roundEnd' }]),
     'pot.t5.potion-of-ultimate-resilience': self('Potion of Ultimate Resilience', [
       { q: 'resist', v: 'all' },
       { q: 'condImmune', v: 'bleeding burning frightened immobilized prone silenced stunned weakened' },
     ], [{ op: 'uncond', to: 'self', c: 'negative' }]),
-    // Cursed has to go before the HP return, and Prone cannot go before the target is up (1938).
+    // Question 29 (owner): in the printed order, so a Cursed target regains no HP, but is freed.
     'pot.t5.potion-of-vitality': use(
-      [{ op: 'uncond', to: 't0', c: 'negative' }, { op: 'wound', to: 't0', n: '0 - tgt.wounds' }, { op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'prone' }],
+      [{ op: 'wound', to: 't0', n: '0 - tgt.wounds' }, { op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'negative' }],
       [PATIENT], { harmful: false },
     ),
     'pot.t5.oil-of-supreme-sharpness': coat,

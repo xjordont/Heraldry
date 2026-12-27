@@ -45,7 +45,8 @@ export default {
     'pot.t1.fortifying-powder': self('Fortifying Powder', [{ q: 'noForced', if: "e('kind') == 'push'" }, { q: 'noProne' }, { q: 'condImmune', v: 'prone immobilized' }]),
     'pot.t1.liquid-courage': self('Liquid Courage', [{ q: 'condImmune', v: 'frightened' }]),
     'pot.t1.oil-of-lesser-sharpness': use([coat()], [HELD]),
-    'pot.t1.oil-of-light': self('Oil of Light', [{ q: 'light', v: 3 }]),
+    // The light stays with the item, whoever holds it and wherever it lies (D-364).
+    'pot.t1.oil-of-light': use([{ op: 'custom', fn: 'potionLight', a: { r: 3 } }], [{ t: 'item', if: "$ikey != 'pot.t1.oil-of-light'", label: 'Choose the item or weapon to light' }]),
     'pot.t1.oil-of-arcane-stones': use([coat({ until: 'adventure', uses: 3 })], [held("wpn(n('item'), 'wpn.sling')")]),
     'pot.t1.potion-of-aggression': self('Potion of Aggression', [{ q: 'dmg', v: '1d4', once: 'next', if: 'atk.attack && atk.melee' }]),
     'pot.t1.potion-of-climbing': self('Potion of Climbing', [{ q: 'climbFree', v: 'cheap' }, { q: 'checkAdv', if: "kind == 'climb' && ab == 'STR'" }]),
@@ -63,8 +64,8 @@ export default {
     'pot.t2.acid': thrown(1, [hurt('1d8', 'acid')]),
     'pot.t2.gunpowder': thrown(1, [
       hurt('1d6', 'fire'),
-      // Carts, tables, and stakes are the wooden things that the maps name. A living tree is no such thing, and what has rules of its own (a barricade, a support beam) keeps to them.
-      { op: 'terrain', at: 'area', where: "terrain($sq, 'wood cart furniture stakes')", type: 0, h: 0, clear: ['difficult', 'climbable', 'flammable', 'breakable'] },
+      // What is plainly made of wood (D-368). A living tree is no such thing, an iron door is none, and what has rules of its own (a barricade, a support beam) keeps to them.
+      { op: 'terrain', at: 'area', where: "terrain($sq, 'wood cart wagon furniture stakes workbench shelving') || (terrain($sq, 'door') && !terrain($sq, 'iron-door'))", type: 0, h: 0, clear: ['difficult', 'climbable', 'flammable', 'breakable', 'door'] },
       // Wooden objects have an op of their own: they seldom lie on a wooden square, and the ground beneath them does not change.
       { op: 'terrain', at: 'area', where: "fn('potionWood', $sq)", objects: "o('wood')" },
     ]),
@@ -104,7 +105,7 @@ export default {
       { q: 'dmg', v: 2, type: 'arcane', once: 'next', if: 'atk.attack && atk.weapon' },
     ]),
     'pot.t2.potion-of-rampage': use(
-      [{ op: 'attack', who: 'self', at: 't0', how: 'melee', with: 'atk.weapon', chain: false, free: true }],
+      [{ op: 'attack', who: 'self', at: 't0', how: 'melee', with: 'atk.weapon', chain: false }],
       [{ t: 'unit', who: 'enemy', attack: { how: 'melee', with: 'atk.weapon' } }],
     ),
     'pot.t2.potion-of-recklessness': self('Potion of Recklessness', [{ q: 'dmg', v: 2, if: 'atk.attack' }, { q: 'av', v: -2 }]),

@@ -56,10 +56,10 @@ export default {
     // 14302: "opposite short battlefield edges ... within 6" of their edge".
     deploy: { zones: ['A', 'B'], word: 'short edge' },
     // 14310: in competitive play the bearer of the Reliquary. 14261: in solo and cooperative play, any battlefield edge.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'reliquary') ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: () => [
       // 14267. A Hero who takes it uses the Interact of 14308.
-      { at: 'rel', key: 'reliquary', kind: 'objective', name: 'Reliquary of Edrava Salttide', carry: `${CLAIM}#act.claim`, cv: '8 * coin', primary: true, bear: `${FX}.reliquary`, x: { pass: true } },
+      { at: 'rel', key: 'reliquary', kind: 'objective', name: 'Reliquary of Edrava Salttide', carry: `${CLAIM}#act.claim`, cv: '8 * coin', primary: true, bear: `${FX}.reliquary` },
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // 14293: one swarm in the Barrow water, and with a 2 a second, Resting, outside the Sanctum.
@@ -260,10 +260,8 @@ export default {
       name: 'The Encampment',
       on: [
         { at: 'attackDeclared', who: 'any', if: "!self.monster && !scen('camp') && fn('mire2Camp', tgt)", do: RAID },
-        { at: 'castDeclared', who: 'any', if: "!self.monster && atk.harmful && !scen('camp') && fn('mire2Camp', tgt)", do: RAID },
-        // Every other target, and whoever stands in the area.
-        { at: 'aimed', who: 'any', if: "by >= 0 && !by.monster && atk.harmful && !scen('camp') && fn('mire2Camp', self)", do: RAID },
-        { at: 'damaged', who: 'any', if: "by >= 0 && !by.monster && !scen('camp') && fn('mire2Camp', self)", do: RAID },
+        // Every other target. D-998: only a real attack counts, not a harmful Power or other damage.
+        { at: 'aimed', who: 'any', if: "by >= 0 && !by.monster && atk.attack && !scen('camp') && fn('mire2Camp', self)", do: RAID },
         { at: 'monsterPhaseStart', who: 'any', if: "scen('camp') > 0 && round >= scen('camp')", once: 'adventure', do: [{ op: 'wake', who: 'group:camp' }] },
         { at: 'pickedUp', who: 'any', do: [{ op: 'custom', fn: 'mire2Price' }] },
       ],

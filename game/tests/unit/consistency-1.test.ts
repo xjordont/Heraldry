@@ -127,10 +127,12 @@ describe('7. What a Knocked Out Hero wears goes on (R-285, 1938)', () => {
     const t = put(['A.....B'], { A: wear('itm.cloak-of-divine-life', {}, 'cloak'), B: foe() }).round();
     expect([t.u('A').hp, t.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([0, true]);
   });
-  it('R-285, itm.last-tithe-cord (4841): the cord of a Knocked Out wearer still holds an ally at 1 HP, once', () => {
-    const t = put(['AB.C'], { A: wear('itm.last-tithe-cord', {}, 'waist'), B: hero({ hp: 1 }), C: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longbow', q: 1, slot: 'both' }] } as never }) }).free();
-    t.start('C').act('attack:0', 'B');
-    expect(t.u('B').hp).toBe(1);
+  it('R-285, itm.last-tithe-cord (4841): the cord of a Knocked Out wearer does not trigger for an ally, and that of a standing one does', () => {
+    for (const [hp, wounds] of [[0, 1], [10, 0]]) {
+    const t = put(['AB.C'], { A: wear('itm.last-tithe-cord', hp ? { hp, cond: {} } : {}, 'waist'), B: hero({ hp: 1 }), C: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longbow', q: 1, slot: 'both' }] } as never }) }).free();
+    t.start('C').dice([8, 7], ...(hp ? [] : [[20, 12] as [number, number]])).act('attack:0', 'B');
+    expect(t.u('B').wounds).toBe(wounds);
+    }
   });
   it('R-285: retaliation and what they would have to choose stop all the same (R-115, 5160)', () => {
     const t = put(['A...M...'], { A: wear('itm.bell-shard-charm', {}, 'neck'), M: { m: 'mon.zombie', asleep: true } });

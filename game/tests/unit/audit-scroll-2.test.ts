@@ -172,9 +172,10 @@ describe('Tier 3', () => {
     t.end();
     expect(t.u('A').ap).toBe(0);
   });
-  it(`${S3('teleport')} (4540): without an ally as well, not out of LOS or onto somebody, and no Knocked Out or enemy companion`, () => {
+  it(`${S3('teleport')} (4540): without an ally as well, not out of LOS or onto somebody, and a Knocked Out ally may come along (D-432, owner)`, () => {
     const t = open([S3('teleport')], { C: hero([], { hp: 0, cond: { knockedOut: true } }) }, ['AC......B', '..........'.slice(0, 9)]);
-    expect(t.no('item:0', [5, 1], 'C')).toBeTruthy();
+    expect(t.no('item:0', [5, 1], 'C')).toBeNull();
+    expect(t.no('item:0', [5, 1], 'B')).toBeTruthy();
     expect(t.no('item:0', [8, 0])).toBeTruthy();
     t.dice(...OK).act('item:0', [5, 1]);
     expect([t.u('A').sq, t.u('C').sq]).toEqual([t.sq(5, 1), t.sq(1, 0)]);

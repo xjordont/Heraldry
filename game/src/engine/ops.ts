@@ -5,7 +5,7 @@ import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, makeSrc, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { aboutObj, risksOf, whatOf } from './facts.ts';
 import { copyData } from './clone.ts';
-import { cellsOf, inPit, nearestPlaces, sunk, terrKeyOf } from './geom.ts';
+import { cellsOf, inPit, near2, nearestPlaces, sunk, terrKeyOf } from './geom.ts';
 import { inGroup } from './object.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
 import { D, itemKey, type PowerProfile } from './data.ts';
@@ -14,7 +14,7 @@ import { ability, amount, asks, best, burden, flag, hasCond, mods, named, paid, 
 import { rollNumber, terms } from './roll.ts';
 import { adj, area, dist, G2, moved, occFor, on, squaresBeside, zoneCells } from './space.ts';
 import { bodyOf, isPlace, placeAt, sqOf } from './place.ts';
-import { AUTO, keepsTgt, lookCtx, maxOf, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
+import { AUTO, keepsTgt, lookCtx, maxOf, rangeOfSpec, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
 import { addCond, FORCE, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, sideOrder, stays, steered, unhold, until, weaponsOf } from './unit.ts';
 import { attackNo, fits, pairsOf, sweepAll } from './attack.ts';
 import { wound } from './hp.ts';
@@ -167,7 +167,7 @@ export const HIDE: { no: (s: State, u: Unit) => string | null; now: (g: G, u: Un
 
 /**
  * R-333: what a scenario, a Secondary Objective, or a Pressure Clock puts on the board asks for a Terrain Check (529), so a rule of theirs does, unless its Check says
- * `terrain: false`: a rule of the adventure that no placed thing causes. The Check of an act is no such thing, so what goes wrong inside one says `terrain: true`, and neither are the rules of a Boss, which have ids of their own.
+ * `terrain: false`: a rule of the adventure that no placed thing causes. The Check of an act is no such thing, so what goes wrong inside one says `terrain: true`, or `terrain: false` where a combatant forces it (D-1126, owner: only the Check that the action calls for is an Interact Check), and neither are the rules of a Boss, which have ids of their own.
  */
 export const PLACED = /^(fx\.)?(sec|scn|clock)[.-]/;
 /** Who makes the Check that a program asks for, against whom, and every fact about it. The roll and the preview use the same one. */
@@ -176,7 +176,7 @@ export function checkOf(g: G, c: Ctx, path: string, o: Extract<Op, { op: 'check'
   // It is made against whoever asks for it, and the user's own against the one enemy that the source is aimed at (969, 1884). A Casting Check is made against 12.
   const at = src && !cast && src.by === u && src.tg.length === 1 ? src.tg[0] : -1, vs = by >= 0 && by !== u ? by : at >= 0 && isEnemy(s, s.units[u], s.units[at]) ? at : -1;
   const ab = cast ? (src?.trad === 'arcane' || src?.trad === 'psychic' ? 'INT' : 'SPI') : o.ab === 'best' ? ['STR' as const, 'DEX' as const, 'INT' as const, 'SPI' as const] : o.ab as Ability | Ability[];
-  const n = c.names, act = C.acts.get(path.replace(/\.do(\.[^#]*)?$/, '')), ground = o.terrain ?? (!cast && !act && PLACED.test(path)), handled = !cast && !ground && !c.ev && ((n?.obj !== undefined && !n.aimed) || !!act?.spec.interact);
+  const n = c.names, act = C.acts.get(path.replace(/\.do(\.[^#]*)?$/, '')), ground = o.terrain ?? (!cast && !act && PLACED.test(path)), handled = !cast && !ground && o.terrain !== false && !c.ev && ((n?.obj !== undefined && !n.aimed) || !!act?.spec.interact);
   const obj = n?.obj === undefined ? undefined : s.objs.find((y) => y.id === n.obj);
   const about = [...(o.about?.split(' ') ?? []), ...(handled || (obj && (c.ev || n!.aimed)) ? aboutObj(obj) : [])];
   // An Interact Check is no resistance to what goes wrong when it fails, unless the entry says so.
@@ -236,10 +236,10 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const src = r.g.srcOpt(r.c.src);
     if (!src) return;
     for (const u of targets(r, o.to, o.if)) {
-      let type = o.type, roll: string = String(o.roll);
-      // Its size and its type are those of the first base damage die that the roll lists (3078, 7965).
+      let type = o.type === 'exploded' ? ((src.v?.burst ?? undefined) as DmgType | undefined) : o.type, roll: string = String(o.roll);
+      // Its size and its type are those of the first base damage die that the roll lists (3078, 7965). With `base` it is a base die itself, so it explodes (R-36).
       if (o.roll === 'baseDie') { const d = src.v?.die as { d: number; type: DmgType } | undefined; if (!d) continue; roll = `1d${d.d}`; type ??= d.type; }
-      const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', low ? { low } : {});
+      const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', { ...(low ? { low } : {}), ...(o.base ? { explode: true } : {}) });
       const all = ((src.v ??= {}).extra ??= {}) as Record<number, { n: number; type: DmgType; why: string }[]>, t = (type ?? src.types[0]) as DmgType;
       if (t && !src.types.includes(t)) src.types = [...src.types, t];
       (all[u] ??= []).push({ n, type: (type ?? src.types[0]) as DmgType, why: name(r) });
@@ -346,10 +346,12 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       const d = num(o.d, ex(r, u.id)) + (bonusOnce(r, 'critMove') ? 2 : 0), of = o.of ? aim(r, o.of, u.id) : undefined;
       let to = -1;
       if (o.to) { to = squareOf(r, o.to); if (to < 0) return r.st + 2; r.f.v.$ = [String(to)]; return r.st + 1; }
-      const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: num(o.near[1], ex(r, u.id)) * 2 } : undefined;
-      const by = chooser(r);
+      const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: near2(num(o.near[1], ex(r, u.id))) } : undefined;
+      const by = chooser(r), far = by && by.id !== u.id && on(by) && entOf(r).startsWith('pow.') ? D.power(entOf(r)).range : undefined;
+      // R-198: the place must also be within the Range of the Power that teleports somebody else.
+      const reach = far === undefined ? null : rangeOfSpec(s, by!, { t: 'unit', range: far }, r.c), hold = near ?? (typeof reach === 'number' ? { u: by!, d: reach } : undefined);
       // Only a player sends a flyer into empty air (1355): whoever has no controller takes a place that holds them.
-      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
+      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near: hold, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
       if (o.near && !near) qs = qs.filter(beside(r, u, o.near));
       if (o.where) { const f = compile(o.where), e = ex(r, u.id); qs = qs.filter((q) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } })); }
       if (!qs.length) { r.f.v.$ = ['no']; return r.st + 1; }
@@ -501,7 +503,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     if (!u) return;
     const b = o.at === undefined ? u : aim(r, o.at, u.id), f = o.where ? compile(o.where) : null, e = ex(r, u.id);
     const at = b ? nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) && inPit(G2(s), b.sq, b.sz), ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
-    if (at.length) { const q = at[at.length > 1 ? r.g.rd(at.length, `${u.name}: nearest legal space`, at.map((x) => sqName(s.map.w, x))) : 0]; if (q !== u.sq) r.g.push('place', { u: u.id, sq: q, by: dealer(r.c), k: 'place' }); }
+    if (at.length) r.g.push('settle', { u: u.id, l: at, then: { k: 'place', by: dealer(r.c) } });
     return r.st + 1;
   },
   if(r, o) { if (r.st) return; sub(r, `${r.path}.${test(o.if, ex(r)) ? 'then' : 'else'}`); return 1; },
@@ -627,7 +629,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const e = r.st === 1 ? (take(r.f) as string[])[0] : l[0], made = { ...(o.qual ? { qual: [...o.qual] } : {}), ...(o.plus ? { plus: o.plus } : {}) }, key = itemKey({ e, q: 1, ...made });
     if (o.carried) { const u = resolveWho(r.g, r.c, o.to)[0]; return u === undefined ? undefined : haul(r, u, { n: 0, items: [{ e, q: o.n === undefined ? 1 : num(o.n, ex(r)), ...made }] }, 2); }
     for (const u of targets(r, o.to, undefined, true)) {
-      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => (o.take ? y.e === e : itemKey(y) === key) && (!y.slot || y.slot === 'consumable'));
+      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => (o.take ? y.e === e && y.q > 0 : itemKey(y) === key && !y.loot) && (!y.slot || y.slot === 'consumable'));
       if (x.at === 'dead' || x.at === 'gone' || x.at === 'reserve') continue;
       if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e, q: n, ...made, ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}) });
       touch(r.g.s);
@@ -770,7 +772,7 @@ function walkOp(r: Run, o: Extract<Op, { op: 'shift' | 'move' }>): number | void
 }
 /** Places next to somebody, or by the squares of a zone that its user is not beside ('there'). */
 function beside(r: Run, u: Unit, [who, d]: [string, string | number]): (q: Sq) => boolean {
-  const s = r.g.s, there = who === 'there' ? ((r.c.names?.there as Sq[] | undefined) ?? []) : null, x = there ? undefined : aim(r, who, u.id), n = d === 'adj' ? 0 : num(d, ex(r, u.id)) * 2;
+  const s = r.g.s, there = who === 'there' ? ((r.c.names?.there as Sq[] | undefined) ?? []) : null, x = there ? undefined : aim(r, who, u.id), n = d === 'adj' ? 0 : near2(num(d, ex(r, u.id)));
   // Adjacent is beside it, and not in it.
   const own = there ?? (x ? cellsOf(s.map.w, x.sq, x.sz) : []), clear = (q: Sq): boolean => !cellsOf(s.map.w, q, u.sz).some((c) => own.includes(c));
   return (q) => { const b = bodyOf(s, placeAt(q, u.sz)); return there ? (n ? there.some((c) => dist(s, b, bodyOf(s, placeAt(c))) <= n) : clear(q) && squaresBeside(s, b, there).length > 0) : !!x && clear(q) && adj(s, b, x); };

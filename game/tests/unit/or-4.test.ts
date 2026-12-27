@@ -5,7 +5,7 @@ import { cellsOf, grid, los } from '../../src/engine/geom.ts';
 import { addCond, isEnemy, isFoe } from '../../src/engine/unit.ts';
 import { ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 
-beforeAll(async () => { await ready('poison-2', 'monsters-1', 'monsters-7', 'monsters-9', 'monsters-15', 'monsters-3', 'monsters-basic', 'universal-1', 'universal-2'); });
+beforeAll(async () => { await ready('divine-2', 'poison-2', 'monsters-1', 'monsters-7', 'monsters-9', 'monsters-15', 'monsters-3', 'monsters-basic', 'universal-1', 'universal-2'); });
 
 const MIND = 'mon.thought-eater', WOLF = 'mon.werewolf', GEL = 'mon.gelid-fiend', FALLEN = 'mon.fallen-paladin', VOID = 'mon.the-ancient-void-dragon', GARG = 'mon.gargoyle';
 const hero = (x: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], hp: 60, ...x });
@@ -105,5 +105,13 @@ describe('R-168 and R-103: Wallcrawler (7776, 7844) and Leviathan Ink (4394)', (
     const t = cliff(), was = t.u('W').hp;
     t.run((g) => { g.push('x:poison2.unhand', { c: ctx({ self: t.id('A'), tgt: t.id('W') }) }); });
     expect([t.u('W').z, t.u('W').cond.some((c) => c.c === 'prone'), t.u('W').hp < was]).toEqual([0, true, true]);
+  });
+});
+
+describe('R-198: teleporting someone else (1355)', () => {
+  it('Holy Stride (6143): 8" from the ally, and within the 12" Range of its caster', () => {
+    const t = field(['A.........B...................'], {}, { A: { ap: 9, nrg: 9, rec: { powers: ['pow.divine.holy-stride'] }, plain: [0, 0, 0, 2] } as Partial<Who> }).start('A').dice([20, 19]).act('power:pow.divine.holy-stride', 'B');
+    const l = t.asked.at(-1)!.options.map((o) => o.sq!).filter((q) => q < t.s.map.w);
+    expect([Math.min(...l), Math.max(...l)]).toEqual([2, 12]);
   });
 });

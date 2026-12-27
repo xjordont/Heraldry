@@ -421,11 +421,12 @@ describe('Tier 3 poisons', () => {
     c.start('B');
     expect(u(c).sq).not.toBe(was);
   });
-  it('psn.t3.hollowheart-oil (4397): a Boss is spared the bar on movement, and is shaken instead (10165)', () => {
+  it('psn.t3.hollowheart-oil (4397): a Boss has the bar on movement given by abilities as written, and is not shaken for it (10165, D-403, owner)', () => {
     const t = duel('psn.t3.hollowheart-oil', { m: 'mon.the-ancient-void-dragon', plain: undefined, av: 0 }, ['.AB........', '...........', '...........', '...........']);
     t.free().act('attack:0', 'B');
-    expect(u(t).mon?.shaken || u(t).mon?.shakenNow).toBeTruthy();
-    expect(moveNo(t.s, u(t), 'walk', { granted: 1, by: t.id('B') })).toBe(null);
+    expect(u(t).mon?.shaken || u(t).mon?.shakenNow).toBeFalsy();
+    expect(moveNo(t.s, u(t), 'walk', { granted: 1, by: t.id('B') })).not.toBe(null);
+    expect(moveNo(t.s, u(t), 'walk', {})).toBe(null);
   });
   it('psn.t3.widow-queen-venom (4398): 3d6, and nothing gained from an ally until the round ends', () => {
     const t = struck('psn.t3.widow-queen-venom', d6(3), { hp: 30 });

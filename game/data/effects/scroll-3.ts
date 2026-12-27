@@ -3,9 +3,10 @@
 import type { EffectFile, Mod, Op, PowerSpec, RuleSpec, TargetSpec } from '../../src/engine/types.ts';
 
 type Spec = Omit<PowerSpec, 'id'>;
-type Who = 'any' | 'allyOrSelf' | 'enemy';
+type Who = 'any' | 'ally' | 'allyOrSelf' | 'enemy';
 const one = (range: number, who: Who = 'any', more: Partial<TargetSpec> = {}): TargetSpec => ({ t: 'unit', who, range, ...more });
-const hero = (range: number, n?: number): TargetSpec => one(range, 'any', { if: 'tgt.hero', ...(n ? { n, upTo: true } : {}) });
+/** In a scroll entry, Hero means you or an allied Hero (D-437, D-438, D-442). */
+const hero = (range: number, n?: number): TargetSpec => one(range, 'allyOrSelf', { if: 'tgt.hero', ...(n ? { n, upTo: true } : {}) });
 const SELF: TargetSpec[] = [{ t: 'self' }];
 /** A placed area without a Range has its centre within 6" and LOS of the user, and a line starts at them (4474). */
 const square = (n: number, hits: 'any' | 'enemy' = 'any', range = 6): TargetSpec[] => [{ t: 'area', shape: { rect: [n, n] }, range, hits }];
@@ -35,7 +36,7 @@ const veil = (name: string, r: string, far: string): RuleSpec => ({
 });
 const sanctuaryAura = (name: string, r: string, range: number): Spec => ({
   target: SELF,
-  do: [give(`allies(self, ${range})`, name, { mods: [{ q: 'av', v: 3 }] }), { op: 'grant', to: `allies(self, ${range})`, rule: r, until: 'roundEnd' }],
+  do: [give(`alliesOrSelf(self, ${range})`, name, { mods: [{ q: 'av', v: 3 }] }), { op: 'grant', to: `alliesOrSelf(self, ${range})`, rule: r, until: 'roundEnd' }],
 });
 /** Only the disguises of Powers, scrolls, and special items (4594). */
 const unmask = (to: string): Op => ({ op: 'dispel', of: 'disguise', to, all: true, with: "e('made') == 'power' || e('made') == 'scroll' || e('made') == 'item'" });
@@ -82,11 +83,19 @@ export default {
     // A line of up to 6" from the user reaches anything within 6" (4474). The water itself has no effect.
     [`${T1}create-water`]: {
       // With the reader first, so that the object may be none.
-      target: [{ t: 'self' }, { t: 'object', range: 6, upTo: true, if: "o('fire') || o('vessel')", label: 'A fire to put out or a vessel to fill' }],
+      // A fire is a fire marker or a lit flame Light Source, on the ground or in somebody's hand, and the line must cross its space (D-436).
+      target: [
+        { t: 'self' },
+        { t: 'object', range: 6, upTo: true, if: "(o('fire') || o('vessel') || fn('scroll3.flame', n('obj'))) && fn('scroll3.wets', self, at('obj'))", label: 'A fire to put out or a vessel to fill' },
+        { t: 'unit', who: 'any', range: 6, upTo: true, if: "at('t1') < 0 && (lit(tgt) == 'gear.torch' || lit(tgt) == 'gear.lantern') && fn('scroll3.wets', self, at(tgt))", label: 'Or a flame in hand to put out' },
+      ],
       harmful: false,
       do: [
         { op: 'object', how: 'set', of: 't1', x: { fire: 0, lit: 0 }, if: "o('fire')" },
         { op: 'object', how: 'set', of: 't1', x: { full: 1 }, if: "o('vessel')" },
+        { op: 'object', how: 'set', of: 't1', x: { out: 1 }, if: "fn('scroll3.flame', n('obj'))" },
+        { op: 'grant', to: 't2', rule: 'fx.gear.torch-out', until: 'adventure', if: "lit(tgt) == 'gear.torch'" },
+        { op: 'grant', to: 't2', rule: 'fx.gear.lantern-hooded', until: 'adventure', if: "lit(tgt) == 'gear.lantern'" },
       ],
     },
     [`${T1}detect-evil-and-good`]: {
@@ -123,8 +132,8 @@ export default {
     [`${T1}calm-emotions`]: {
       target: SELF, harmful: false,
       do: [
-        { op: 'uncond', to: 'heroes(self, 8)', c: 'frightened' },
-        give('heroes(self, 8)', 'Calm Emotions', { mods: [{ q: 'condImmune', v: 'frightened' }] }),
+        { op: 'uncond', to: 'alliesOrSelf(self, 8, it.hero)', c: 'frightened' },
+        give('alliesOrSelf(self, 8, it.hero)', 'Calm Emotions', { mods: [{ q: 'condImmune', v: 'frightened' }] }),
       ],
     },
     [`${T1}command`]: { target: [one(6)], do: [{ op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'slide', to: 'tgt', d: 3, upTo: true }] }] },
@@ -179,14 +188,14 @@ export default {
       ],
     },
     [`${T2}dispel-evil-and-good`]: {
-      target: [{ t: 'self' }, one(10, 'any', { upTo: true, los: false, if: 'tgt.frightened', label: 'Also end Frightened on' })], harmful: false,
+      target: [{ t: 'self' }, one(10, 'any', { n: 99, upTo: true, los: false, if: 'tgt.frightened', label: 'Also end Frightened on' })], harmful: false,
       do: [
         { op: 'dispel', of: 'curse control cursed', within: 10, n: 1 },
-        { op: 'uncond', to: 't1', c: 'frightened', of: '(by.undead || by.fiend || by.cursed) && enemy(self, by) && dist(self, by) <= 10' },
+        { op: 'uncond', to: 't1', c: 'frightened', of: '(by.undead || by.fiend || by.cursed) && enemy(self, by)' },
       ],
     },
     [`${T2}life-transference`]: {
-      target: [hero(6)],
+      target: [one(6, 'ally', { if: 'tgt.hero' })],
       do: [{ op: 'choose', title: 'Life Transference: how much HP do you lose?', opts: [5, 4, 3, 2, 1].map((k) => ({
         label: `Lose ${k} HP`, if: `self.hp >= ${k}`, // 1582
         do: [{ op: 'lose', to: 'self', roll: `${k}`, sure: true }, { op: 'heal', to: 't0', roll: `${k} * 2` }] as Op[],
@@ -199,7 +208,7 @@ export default {
       target: line(4),
       do: [{ ...dmg('area', '2d6'), if: '!tgt.undead' } as Op, { ...dmg('area', '4d6'), if: 'tgt.undead' } as Op],
     },
-    [`${T2}cleansing-light`]: { target: SELF, harmful: false, do: [{ op: 'uncond', to: 'heroes(self, 6)', c: 'negative' }] },
+    [`${T2}cleansing-light`]: { target: SELF, harmful: false, do: [{ op: 'uncond', to: 'alliesOrSelf(self, 6, it.hero)', c: 'negative' }] },
     [`${T2}planar-ally`]: summon(`${T2}planar-ally`),
     [`${T2}magic-circle`]: {
       target: square(4),
@@ -238,7 +247,7 @@ export default {
     [`${T3}supreme-flame-strike`]: { target: square(4, 'enemy'), do: [dmg('area', '7d6')] },
     [`${T3}resurrection`]: resurrect('tgt.died > 0', 'max(1, tgt.maxHp / 2)', 1),
     [`${T3}mass-sanctuary`]: sanctuaryAura('Mass Sanctuary Ward', VEIL6, 6),
-    [`${T3}mass-cure-wounds`]: { target: SELF, harmful: false, do: [{ op: 'heal', to: 'heroes(self, 6)', roll: '4d6' }] },
+    [`${T3}mass-cure-wounds`]: { target: SELF, harmful: false, do: [{ op: 'heal', to: 'alliesOrSelf(self, 6, it.hero)', roll: '4d6' }] },
     [`${T3}divine-retribution`]: {
       target: SELF,
       do: [give('self', 'Divine Retribution', { on: [{
@@ -305,6 +314,7 @@ export default {
     },
   }),
   numbers: {
+    [`${T2}dispel-evil-and-good`]: '99 is no number of the text: any of the combatants within range (D-441)',
     [`${T3}mass-revivify`]: 'No range is printed, so the whole battlefield (R-113)',
     [`${T2}life-transference`]: '"up to 5 HP" (4596) is offered as 1 to 5',
     [`${T1}silence`]: '6 is the default placement of an area without a Range (4474)',

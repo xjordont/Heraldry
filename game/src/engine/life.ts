@@ -7,6 +7,7 @@ import { D } from './data.ts';
 import { nearestPlaces, sunk } from './geom.ts';
 import { LEAVE, wound } from './hp.ts';
 import { chooser, dealer, entOf, ex, MORE, name, targets, untilOf, values, type Run } from './ops.ts';
+import { settle } from './move.ts';
 import { flag, maxHp, moved, sum, touch } from './query.ts';
 import { G2, occ } from './space.ts';
 import type { Choice, Expiry, Op, SizeCode, State, Unit } from './types.ts';
@@ -51,15 +52,23 @@ function over(s: State, e: Expiry): boolean {
 /** The dead return to play. */
 MORE.raise = (r: Run, o: O<'raise'>) => {
   const g = r.g, s = g.s;
-  for (const u of targets(r, o.to, o.if, true)) {
-    const x = s.units[u];
+  // One after the other: a step looks for the space and may ask, and the next one puts them there.
+  const us = (r.x.l ??= targets(r, o.to, o.if, true)) as number[], pick = r.x.ask ? Number((take(r.f) as string[])[0]) : undefined;
+  r.x.ask = 0;
+  for (let i = r.x.i ?? 0; i < us.length; i++) {
+    r.x.i = i;
+    const u = us[i], x = s.units[u];
     if (x.at !== 'dead' || x.kind !== 'hero') continue;
-    detach(g, x, (i) => !!i.until && over(s, i.until));
+    if (pick === undefined || i !== r.x.at) detach(g, x, (i) => !!i.until && over(s, i.until));
     if (flag(s, 'noRise', u)) { g.emit('note', { u, k: 'noRise', why: name(r) }); continue; }
     const l = nearestPlaces(G2(s), occ(s), x.sz, { sq: x.sq, sz: x.sz }, { pit: sunk(G2(s), x.sq, x.sz, x.z) });
     if (!l.length) continue;
+    if (l.length > 1 && (pick === undefined || i !== r.x.at)) { r.x.ask = 1; r.x.at = i; settle(g, x, l); return r.st + 1; }
     const was = x.wounds, k = g.srcOpt(r.c.src)?.k;
     x.at = 'in'; x.hp = 1; x.lock = [];
+    // No AP until the next refresh, and no ongoing effect (4481, D-416, D-417).
+    x.ap = 0; x.apHeld = 0; delete x.purse;
+    detach(g, x, (i) => !!i.until && i.until.t !== 'lasting');
     for (const n of ['died', 'cut', 'artery', ...(k === 'power' || k === 'scroll' ? ['bowel'] : [])]) delete x.x?.[n];
     touch(s); moved(s);
     for (const c of [...x.cond]) endCond(g, x, c.c, { why: 'returns to life' });
@@ -68,7 +77,7 @@ MORE.raise = (r: Run, o: O<'raise'>) => {
     g.emit('heal', { u, by: dealer(r.c), n: x.hp, was: 0, now: x.hp, max: maxHp(s, x), ent: entOf(r) });
     if (x.wounds !== was) g.emit('wound', { u, n: x.wounds, was });
     addCond(g, x, 'prone', { by: dealer(r.c), ent: entOf(r), calm: true });
-    putAt(g, x, l[g.rd(l.length, `where ${x.name} returns`)], 'raised');
+    putAt(g, x, l.length > 1 ? pick! : l[0], 'raised');
   }
 };
 

@@ -355,10 +355,10 @@ describe('Tier 2 divine scrolls', () => {
     const g = t.s.units.at(-1)!;
     expect([g.name, g.hpMax, g.av, g.side, g.sz]).toEqual(['Guardian Summon', 10, 3, t.u('A').side, 1]);
   });
-  it('scr.divine.t2.scroll-of-sanctuary-aura (4599): allies within 4" gain +3 AV, and enemies farther than 4" cannot choose them until they attack', () => {
+  it('scr.divine.t2.scroll-of-sanctuary-aura (4599): the reader and allies within 4" gain +3 AV, and enemies farther than 4" cannot choose them until they attack', () => {
     const t = open([S('sanctuary-aura', 2)], { C: hero(['wpn.dagger']), D: hero(), B: foe({}, ['wpn.shortbow']), E: foe({}, ['wpn.shortsword']) }, [at(14, { 0: 'A', 4: 'C', 5: 'D', 12: 'B', 3: 'E' })]);
     t.dice(...OK).act('item:0');
-    expect(['A', 'C', 'D'].map((k) => av(t, k))).toEqual([0, 3, 0]);
+    expect(['A', 'C', 'D'].map((k) => av(t, k))).toEqual([3, 3, 0]);
     t.free().end().start('B');
     expect([t.no('attack:0', 'C'), t.no('attack:0', 'D')].map(Boolean)).toEqual([true, false]);
     t.end().start('E');
@@ -456,21 +456,21 @@ describe('Tier 3 divine scrolls', () => {
     t.dice(...OK).act('item:0', 'C');
     expect([hp(t, 'C'), t.u('C').wounds, conds(t, 'C').includes('prone')]).toEqual([10, 1, true]);
   });
-  it('scr.divine.t3.scroll-of-mass-sanctuary (4615): +3 AV to allies within 6", and no enemy farther than 6" can choose them until they cast', () => {
+  it('scr.divine.t3.scroll-of-mass-sanctuary (4615): +3 AV to the reader and allies within 6", and no enemy farther than 6" can choose them until they cast', () => {
     const t = open([S('mass-sanctuary', 3)], { C: hero([], { rec: { powers: ['pow.arcane.arcane-dart'] }, nrg: 9 }), D: hero(), B: foe({}, ['wpn.shortbow']), E: foe({}, ['wpn.shortsword']) }, [at(16, { 0: 'A', 6: 'C', 7: 'D', 14: 'B', 5: 'E' })]);
     t.dice(...OK).act('item:0');
-    expect(['A', 'C', 'D'].map((k) => av(t, k))).toEqual([0, 3, 0]);
+    expect(['A', 'C', 'D'].map((k) => av(t, k))).toEqual([3, 3, 0]);
     t.free().end().start('B');
     expect([t.no('attack:0', 'C'), t.no('attack:0', 'D')].map(Boolean)).toEqual([true, false]);
     t.end().start('C').act('power:pow.arcane.arcane-dart', 'E');
     t.end().start('B');
     expect([t.no('attack:0', 'C'), av(t, 'C')]).toEqual([null, 3]);
   });
-  it('scr.divine.t3.scroll-of-mass-cure-wounds (4616): all Heroes within 6" regain 4d6 HP', () => {
+  it('scr.divine.t3.scroll-of-mass-cure-wounds (4616): all allied Heroes within 6" regain 4d6 HP', () => {
     const t = open([S('mass-cure-wounds', 3)], { C: hero([], { hp: 1 }), D: hero([], { hp: 1 }), B: foe({ hp: 1 }) }, [at(12, { 0: 'A', 6: 'C', 7: 'D', 2: 'B' })], { hp: 2 });
     t.dice(...OK, [6, 1], [6, 2], [6, 3], [6, 4]).act('item:0');
-    // "All Heroes": one of another party is a Hero too.
-    expect([hp(t, 'A'), hp(t, 'C'), hp(t, 'D'), hp(t, 'B'), t.left]).toEqual([12, 11, 1, 11, 0]);
+    // "All Heroes" are the reader and allied Heroes (D-438, owner).
+    expect([hp(t, 'A'), hp(t, 'C'), hp(t, 'D'), hp(t, 'B'), t.left]).toEqual([12, 11, 1, 1, 0]);
   });
   it('scr.divine.t3.scroll-of-divine-retribution (4617): the next enemy damage this round is 0 and its source suffers 4d6 holy; the one after is not', () => {
     const t = open([S('divine-retribution', 3)], { B: foe({ hp: 40 }, ['wpn.shortsword']) }, ['AB......'], { hp: 20 });

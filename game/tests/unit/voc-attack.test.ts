@@ -215,13 +215,13 @@ describe('what is on a weapon', () => {
     }
     expect(t.u('A').weapons[0].coat ?? null).toBe(null);
   });
-  it('4318: a new coating replaces the old one, and a poison is used up by the attack that it joins', () => {
+  it('4318 (R-90): a new coating is used first, the poison is used up by the attack that it joins, and the oil stays', () => {
     oils();
     const t = put(['.AB.....'], { A: { ...hero(['wpn.dagger', 'pot.t1.oil-of-lesser-sharpness', 'psn.t1.basic-venom'], {}, [0, 3, 0, 0]), ap: 6 }, B: foe() }).start('A');
     t.act('item:1', { o: [0] }).act('item:2', { o: [0] });
     t.dice([4, 2], [4, 3, 'Basic Venom']).act('attack:0', 'B');
     expect(lost(t, 'B')).toBe(2 + 3 + 3);
-    expect(t.u('A').weapons[0].coat ?? null).toBe(null);
+    expect(t.u('A').weapons[0].coat?.r).toBe('pot.t1.oil-of-lesser-sharpness');
   });
   it('psn.t5.dream-eater-venom (4439) and psn.t4.leviathan-black (4423): the coating still speaks while its own dice are counted', () => {
     own('psn.t5.dream-eater-venom', { name: 'Dream Eater Venom', mods: [{ q: 'venom', v: '4d6', type: 'poison' }, { q: 'custom', if: "e('k') == 'venomAdv' && tgt.sleeping" }] });

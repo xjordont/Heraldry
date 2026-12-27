@@ -6,7 +6,7 @@ import { grid } from '../../src/engine/geom.ts';
 
 beforeAll(async () => { await load(); });
 const bare = { A1: { items: [], talents: [] }, A2: { items: [], talents: [] } };
-const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; });
+const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; /* No objective marker blocks the way (1333). */ for (const o of s.objs) (o.x ??= {}).pass = true; });
 const sit = (t: Scene, id: number, q: number, up = 0): Scene => t.set((s) => { Object.assign(s.units[id], { sq: q, at: 'in', z: grid(s).elev[q] + up }); });
 const shove = (t: Scene, id: number, d: number, dir = 3): Scene => t.ops('', [{ op: 'slide', to: '$x', d, dir } as never], { x: id });
 const port = (t: Scene, id: number, sq: number): Scene => t.run((g) => { g.push('place', { u: id, sq, k: 'teleport' }); });
@@ -166,7 +166,7 @@ describe('Flight above other ground hazards (1325, R-327)', () => {
     return [how, hit(t)];
   })) as Record<Way, boolean>;
   const RIGHT = { over: false, above: false, land: true, push: true };
-  const checked = (t: Scene): boolean => t.evs('check').length > 0, hunted = (t: Scene): boolean => t.s.units.some((u) => u.rules.some((r) => r.r === 'fx.sec-mire.hunted'));
+  const checked = (t: Scene): boolean => t.evs('check').length > 0, hunted = (t: Scene): boolean => t.evs('wake').some((e) => /Hoard|Lily|Lizardfolk/.test(String((e as { why?: string }).why))) /* D-845: the water wakes them, to strike once */;
   const ROWS: [string, number, string, RegExp, (t: Scene) => boolean][] = [
     ['sec.undermarches.cavern-fungus-grove-hazard-and-boon', 11467, 'scn.undermarches-3', /Fungus Grove/, checked],
     ['sec.greenmark.fey-circle-of-illusions', 11277, 'scn.greenmark-1', /Mushroom Ring/, checked],
@@ -175,7 +175,7 @@ describe('Flight above other ground hazards (1325, R-327)', () => {
     ['sec.mire.ancient-crocodiles-hoard', 11918, 'scn.mire-1', /Hoard/, hunted],
   ];
   for (const [id, line, scn, name, hit] of ROWS) it(`c2 ${id} (${line}): whoever flies over it, or is pushed through the air above it, has not entered it; whoever lands in it or is pushed through it has`, () => {
-    expect(ways(() => { const [t, q, n] = zone(scn, id, name); t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: q + 6 * s.map.w }); }); return [t, q, n]; }, hit)).toEqual(RIGHT);
+    expect(ways(() => { const [t, q, n] = zone(scn, id, name); t.set((s) => { for (const g of s.groups) if (g.x?.sec === id) { g.awake = false; for (const i of g.units) Object.assign(s.units[i], { at: 'in', sq: s.map.type.length - 3 } /* D-845: far off, so that nothing but the water wakes them */); } }); return [t, q, n]; }, hit)).toEqual(RIGHT);
   });
   for (const [id, line, rule] of [['scn.greenmark-4.webbed-sections-movement-penalty', 12289, 'fx.scn-greenmark-2.web'], ['scn.ashlands-3.shifting-terrain-and-hidden-treasure', 12658, 'fx.scn-ashlands-2.sand'], ['clock.collapse', 14793, 'fx.clock.rubble']] as const) it(`c2 ${id} (${line}): whoever flies over it, or is pushed through the air above it, has not entered it; whoever lands in it or is pushed through it has`, () => {
     expect(ways(() => {

@@ -73,7 +73,7 @@ export default {
     exits: (s) => (s.opts.mode === 'pve' ? s.map.zones.x : null),
     // 13839.
     objects: () => [
-      { at: 'wel', key: 'well', kind: 'marker', name: 'Wellspring', primary: true, x: { pass: true } },
+      { at: 'wel', key: 'well', kind: 'marker', name: 'Wellspring', primary: true },
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // 13857.
@@ -240,8 +240,7 @@ export default {
     [`${GU}.cinder-burst`]: {
       name: 'Cinder Burst',
       on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemies(self, 8, los, sees(self, it)))', do: [
-        { op: 'area', at: 'tgt', shape: { aura: 1 }, hits: 'any' },
-        { op: 'damage', to: 'tgt + area', roll: '1d4 + apl / 2', type: 'fire', sep: false },
+        { op: 'damage', to: 'tgt + any(sq:tgt, 1, !same(it, tgt))', roll: '1d4 + apl / 2', type: 'fire', sep: false },
       ] }] }],
     },
     // 13921: the leash is given when they are placed, with their own Locus (`guardians`).

@@ -69,11 +69,13 @@ describe('9.1 Monster Stat Profile', () => {
     slay(t, 'A', 'W');
     expect([coins(t, 0), coins(t, 1)]).toEqual([0, 3]);
   });
-  it('rule.9-1 (7564): defeated "otherwise" counts too, and a Summon earns it for its party', () => {
+  it('rule.9-1 (7564): defeated "otherwise" counts too, and a Summon earns nothing (R-323)', () => {
     const t = ops(field(['A..W'], { W: 'wolf' }), 'A', [{ op: 'remove', who: 'tgt', how: 'defeated' }], 'W');
     expect([t.u('W').at, coins(t)]).toEqual(['dead', 3]);
     const s = field(['S..W', 'A'], { W: 'wolf', S: { m: 'mon.summon.dire-wolf', side: 0 } });
-    expect(coins(slay(s, 'S', 'W'))).toBe(3);
+    // The owner (R-323): 590 beats 7564.
+    slay(s, 'S', 'W');
+    expect([s.u('W').at, coins(s)]).toEqual(['dead', 0]);
   });
   it('rule.9-1 (7564): when another Monster or nobody defeats them, no party collects', () => {
     const t = slay(field(['X..W', 'A'], { W: 'wolf', X: { m: 'wolf', group: 2 } }), 'X', 'W');

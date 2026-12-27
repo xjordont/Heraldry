@@ -1,5 +1,7 @@
 # Readings of single entries
 
+> Where this file and `OWNER_RULINGS.md` differ, the owner's ruling holds.
+
 `RULINGS.md` holds the settled readings, and it wins over this file. This list is the working record beneath it: each reading of a line of the manuscript that an author or an auditor reported while an entry was built, in the order of the manuscript. A later audit can have replaced one. Where two disagree, the entry's test and its ledger row say what the game does.
 
 | No. | Lines | Question | Reading |

@@ -238,11 +238,11 @@ describe('scn.mire-3: how it ends', () => {
     t.use('B2', 'ge2').end().leave('B2');
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win' });
   });
-  it('scn.mire-3 (14456): in competitive play only a Hero with a Geode may leave', () => {
+  it('scn.mire-3 (14456): in competitive play a Hero may leave without a Geode too (X1)', () => {
     const t = comp();
     t.put('B1', t.s.map.zones.x[0]).start('B1');
     const w = t.s.map.w, q = t.u('B1').sq;
-    expect(t.no('leave', [q % w, (q / w) | 0])).not.toBeNull();
+    expect(t.no('leave', [q % w, (q / w) | 0])).toBeNull();
   });
   it('scn.mire-3 (14462): The Heist kills the Titan, so nobody met their objective and Coin Value decides', () => {
     const t = comp();

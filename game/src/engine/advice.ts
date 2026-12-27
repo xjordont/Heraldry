@@ -109,7 +109,7 @@ const pct = (p: number): string => (p > HAIR && p < 0.01 ? 'under 1%' : p < 1 - 
 const dec = (n: number): string => String(Math.round(n * 10) / 10);
 const NOTHING = Float64Array.of(1);
 /** Chance that this Dodge succeeds. A Hidden user of a Power or ability gives it Disadvantage, once (1900). */
-const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
+const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !(src.v.hbd as Uid[] | undefined)?.includes(u.id) && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
 
 /** What stands between a Source and one combatant: the Reactions that have been declared, and what rules have added to the damage. */
 function stand(s: State, src: Src, u: Unit): { guard: SoakOpts; dodge: number } {
@@ -248,10 +248,10 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
     else if (o.path === CORE.block) { see(plus({ k: 'block' })); notes.push(shielded(z0, y0, src)); }
     else if (o.path === CORE.parry) { const d = plus({ k: 'parry', v: { w: w0 } }); works = d?.foiled; see(d); notes.push(w0 < 0 ? `The ${gear(z0, y0).shield?.name ?? 'Buckler'} rolls no dice: the parry total is the higher of STR and DEX.` : parries(profile(z0, y0, w0, undefined, 'melee'))); }
     else if (o.path === CORE.reflex) {
-      const e = s.units[foe], k = e && o.grip === undefined ? attackOdds(s, x, { w: o.w ?? -1, ...(o.w2 === undefined ? {} : { w2: o.w2 }), ...(o.nat ? { nat: o.nat } : {}), how: 'melee', t: [foe], reflex: 1, via: 1 }, e) : null;
+      const e = z0.units[foe], w = o.grip === undefined ? o.w ?? -1 : w0, by = { w, ...(o.w2 === undefined ? {} : { w2: o.w2 }), ...(o.nat ? { nat: o.nat } : {}), how: 'melee' as const, t: [foe], reflex: 1 as const, via: 1 as const }, k = e ? attackOdds(z0, y0, by, e) : null;
       if (k) notes.push(`${dec(k.avg)} damage to ${e.name} on average, and ${pct(k.ko)} to reduce it to 0 HP.`);
       idle = !!k && k.none > 1 - HAIR;
-      if (e) { const d = { w: o.w ?? -1, ...(o.nat ? { nat: o.nat } : {}), how: 'melee' as const, t: [foe], reflex: 1 as const, via: 1 as const }, y = mockSrc(s, x, d, d.w); mode = pool(s, attackRoll(s, x, { ...d, u: x.id }, y, d.w), y).mode; }
+      if (e) { const y = mockSrc(z0, y0, by, w); mode = pool(z0, attackRoll(z0, y0, { ...by, u: x.id }, y, w), y).mode; }
       if (t >= 0) notes.push('It comes after the attack, and does not prevent it.');
     } else {
       const r = C.reacts.get(o.path), sp = r?.spec;

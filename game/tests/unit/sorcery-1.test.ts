@@ -171,21 +171,23 @@ describe('control and protection', () => {
     expect(['B', 'C', 'D'].map((w) => dmg(t, w))).toEqual([4, 4, 0]);
     expect(t.evs('damage')[0]).toMatchObject({ type: 'fire' });
   });
-  it('pow.sorcery.scorch-step (6391): a diagonal neighbour is not within 1", and the teleport is at most 6"', () => {
+  it('pow.sorcery.scorch-step (6391): a diagonal neighbour is within 1" (2.6, owner), and the teleport is at most 6"', () => {
     const t = put(['B.........', '.A........'], { A: mage(['scorch-step']), B: foe() }).start('A');
-    expect(t.no(`power:${P}scorch-step`, [5, 1], ['B'])).not.toBeNull();
+    expect(t.no(`power:${P}scorch-step`, [5, 1], ['B'])).toBeNull();
     expect(t.no(`power:${P}scorch-step`, [8, 1], [])).not.toBeNull();
     expect(t.no(`power:${P}scorch-step`, [5, 1], [])).toBeNull();
   });
-  it('pow.sorcery.warp-nudge (6402): after a failed SPI Check the target is teleported up to 3", beside none of its enemies', () => {
-    const t = put(['.......', 'A.B....', '.......'], { A: mage(['warp-nudge']), B: foe({ ap: 0 }) }).start('A');
+  it('pow.sorcery.warp-nudge (6402): after a failed SPI Check the target is teleported up to 3", beside no enemy of the caster (R-208)', () => {
+    const t = put(['.......', 'A.B....', '.......', '.......', '...C...'], { A: mage(['warp-nudge']), B: foe({ ap: 0 }), C: foe({ ap: 0 }) }).start('A');
     act(t.dice(PASS, [20, 18]), 'warp-nudge', 'B');
     expect(t.u('B').sq).toBe(t.sq(2, 1));
     t.stop = true;
     act(t.dice(PASS, [20, 2]), 'warp-nudge', 'B');
     const ids = t.ask!.options.map((o) => o.id);
     expect(ids).toContain(String(t.sq(5, 1)));
-    for (const [x, y] of [[1, 1], [1, 0], [6, 1]]) expect(ids).not.toContain(String(t.sq(x, y)));
+    // Beside the caster it may be put, but not beside another enemy of the caster, or too far.
+    for (const [x, y] of [[1, 1], [1, 0]]) expect(ids).toContain(String(t.sq(x, y)));
+    for (const [x, y] of [[2, 3], [3, 3], [4, 3], [6, 1]]) expect(ids).not.toContain(String(t.sq(x, y)));
     expect(t.ask!.side).toBe(0);
   });
   it('pow.sorcery.ember-net (6430): Immobilized until the end of the round, with no Check', () => {

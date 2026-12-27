@@ -247,7 +247,8 @@ describe('Tier 5 potions', () => {
     const make = (row: string, cond: Cond = {}, o: Partial<TableOpts> = {}): Table => drink([P('potion-of-truesight'), 'wpn.longbow'], { B: foe({ cond }) }, [row], o, { ap: 9 }).act('item:0');
     const t = make('A....cB');
     t.act('attack:0', 'B');
-    expect([last(t).dis, last(t).adv]).toEqual([[], []]);
+    // The Cover that it ignores gives Advantage (D-383, owner).
+    expect([last(t).dis, last(t).adv]).toEqual([[], ['Potion of Truesight']]);
     for (const c of ['hidden', 'invisible']) {
       // The square of Cover beside them keeps a Hidden combatant Hidden.
       const u = drink([P('potion-of-truesight'), 'wpn.longbow'], { B: foe({ cond: all(c) }) }, ['A....B', '.....c'], {}, { ap: 9 }).act('item:0');

@@ -69,7 +69,9 @@ describe('A Resting Group (7618 to 7631)', () => {
   });
   it('audit3 rule.9-4 (7623): behind a wall the 6" need no LOS on the way either, and any Monster of the Group will do', () => {
     const t = blind(put(rows(14, { W: [12, 1], A: [11, 7] }, (_, y) => y === 4), { W: { m: 'mon.goblin', asleep: true }, A: hero() }).free());
-    expect(forced(t, 'A', 2, 2).s.groups[0].awake).toBe(true);
+    // R-207 (owner): an own Shift, for a Push moves nobody within a distance.
+    t.run((g) => { g.push('move', { u: t.id('A'), mode: 'shift', path: [[t.sq(12, 7), 'w'], [t.sq(13, 7), 'w']], max: 99, granted: 1, by: -1 } as never); });
+    expect(t.s.groups[0].awake).toBe(true);
   });
   it('audit3 rule.9-4 (7623, 1353): a teleport from one side to the other moves through nothing, and neither does a friend of the Group who is pushed past', () => {
     const make = (m: string | null): Table => blind(put(rows(14, { W: [12, 1], A: [11, 7] }), { W: { m: 'mon.goblin', asleep: true }, A: m ? { m, asleep: true } as never : hero() }).free());

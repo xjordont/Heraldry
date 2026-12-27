@@ -29,12 +29,12 @@ describe('the Swarm clock and the inert Cursed Colossus (14126, 14794, R-340)', 
       expect([c[0].k, c[0].group === t.u('colossus').group, colossus(t).awake, t.u('colossus').still], `seed ${seed}`).toEqual(['wakes', false, false, 1]);
     }
   });
-  it('alone on the board it takes no advance of the clock, and does not hold off the loss at the end of Round 8', () => {
+  it('alone on the board it takes no advance of the clock, and with no other Group left the Swarm is beaten (Q21)', () => {
     const t = end(five().clear() as Scene, 3);
     expect([clocks(t).length, t.evs('wake').length, colossus(t).awake, t.end_]).toEqual([0, 0, false, null]);
     end(t, 8).judge();
     expect([colossus(t).awake, t.evs('wake').length]).toEqual([false, 0]);
-    expect(t.end_).toMatchObject({ grade: 'catastrophe', why: 'Every Monster Group is Awake, and the objective is not complete.' });
+    expect(t.end_).toBeNull();
   });
   it('animated by its own rule, its Group is Awake, and the clock gives it the bonus', () => {
     const t = five().clear() as Scene;
@@ -64,6 +64,8 @@ describe('no scenario object is the enemy of a Monster (7612, 15883, R-341)', ()
     t.put('A1', 0).ops('', [{ op: 'arrive', units: [{ m: mon }], at: `obj:${key}`, key: 'foe' }] as unknown as Op[]);
     const m = t.s.units.find((u) => u.mon?.m === mon && on(u))!;
     if (!m) throw new Error(JSON.stringify([t.s.units.filter((u) => u.kind === 'monster' && u.at !== 'gone').map((u) => [u.name, u.at, u.mon?.m]), t.ev.slice(-6)]));
+    // R-224 (13331): no Monster sees a Hero without a light in the Deep Darkness, whatever its Darkvision, so that is lifted here.
+    t.set((s) => { s.zones = s.zones.filter((z) => z.name !== 'Deep Darkness'); });
     if (hero) {
       // The nearest square from 3.5" to 5.5" away, in sight, with the object nearer to the Monster than the Hero.
       const spot = Array.from({ length: w * t.s.map.h }, (_, q) => q).filter((q) => { const d = distHalf(w, q, 1, m.sq, m.sz); return d >= 7 && d <= 11 && distHalf(w, near, 1, m.sq, m.sz) < d; });

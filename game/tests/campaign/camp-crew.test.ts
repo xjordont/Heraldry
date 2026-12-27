@@ -248,7 +248,8 @@ describe('Specialist Hirelings in battle', () => {
     expect(t.no(d, 'C')).not.toBeNull();
     expect(t.no(d, 'S')).not.toBeNull();
     const was = t.u('A').sq;
-    t.act(d, 'A');
+    // D-1073 (owner): up to 2", so the Porter chooses how far.
+    t.stop = true; t.act(d, 'A'); expect(t.s.ask!.options.some((o) => o.id === 'no')).toBe(true); t.answer(t.s.ask!.options.find((o) => o.id !== 'no')!.id); t.stop = false;
     const at = t.u('A').sq, w = t.s.map.w;
     expect(Math.max(Math.abs((at % w) - (was % w)), Math.abs(Math.floor(at / w) - Math.floor(was / w)))).toBeGreaterThan(0);
     expect(t.u('H').ap).toBe(1);

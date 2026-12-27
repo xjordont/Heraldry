@@ -18,7 +18,7 @@ type Ab = [number, number, number, number];
 const items = (l: string[]): ItemInst[] => l.map((x) => { const [e, slot] = x.split('@'); return { e, q: 1, ...(slot ? { slot: slot as 'main' } : {}) }; });
 const hero = (l: string[] = [], x: Partial<Who> = {}, ab: Ab = [0, 0, 0, 0]): Who => ({ plain: ab, rec: { items: items(l) }, ...x });
 const foe = (x: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], side: 1, ...x });
-const put = (rows: string[], who: Record<string, Who>): Table => table({ rows, who });
+const put = (rows: string[], who: Record<string, Who>, x: object = {}): Table => table({ rows, who, ...x } as never);
 const xy = (t: Table, who: string): [number, number] => { const u = t.u(who); return [u.sq % t.s.map.w, Math.floor(u.sq / t.s.map.w)]; };
 const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
 const qty = (t: Table, who: string, e: string): number => t.u(who).items.filter((x) => x.e === e).reduce((k, x) => k + x.q, 0);
@@ -26,10 +26,10 @@ const awake = (t: Table, group: number): boolean => t.s.groups[group - 1].awake;
 const lightOf = (t: Table, who = 'A'): number => shine(t.s, t.u(who));
 const rule = (spec: RuleSpec): string => { const id = `fx.agear.r${n++}`; C.addRule(id, id, spec); return id; };
 /** One piece of terrain on these squares. */
-const paint = (t: Table, cells: [number, number][], type: 0 | 1 | 2 | 3, tags: number): Table => t.set((s) => {
+const paint = (t: Table, cells: [number, number][], type: 0 | 1 | 2 | 3, tags: number, sem: string[] = []): Table => t.set((s) => {
   const m = { ...s.map, type: s.map.type.slice(), tags: s.map.tags.slice(), feat: s.map.feat.slice(), features: [...s.map.features] }, l = cells.map(([x, y]) => y * s.map.w + x);
   for (const q of l) { m.type[q] = type; m.tags[q] = tags; m.feat[q] = m.features.length; }
-  m.features.push({ id: `p${l[0]}`, name: 'Piece', type, tags: [], cells: l } as never);
+  m.features.push({ id: `p${l[0]}`, name: 'Piece', type, tags: [], cells: l, sem } as never);
   s.map = m;
 });
 const run = (t: Table, ent: string, on: string, ops: unknown[], by = 'A'): Table => {
@@ -250,7 +250,7 @@ describe('audit: adventuring gear', () => {
   });
   it('audit gear.bell (4639): opening the closed door on which it hangs rings it', () => {
     const t = put(['A#' + '.'.repeat(16) + 'S'], { A: hero(['gear.bell', 'gear.lockpicks'], { ap: 4 }), S: sleeper() });
-    paint(t, [[1, 0]], 3, TAG.door).start('A').act('ability:gear.bell#act.solid', [1, 0]);
+    paint(t, [[1, 0]], 3, TAG.door, ['locked']).start('A').act('ability:gear.bell#act.solid', [1, 0]);
     expect(qty(t, 'A', 'gear.bell')).toBe(0);
     t.dice([20, 2]).act('ability:gear.lockpicks#act.door', [1, 0]);
     expect(awake(t, 1)).toBe(false);
@@ -290,11 +290,11 @@ describe('audit: adventuring gear', () => {
     const t = put(['A...B'], { A: hero(['gear.crowbar']), B: foe() }).start('A');
     expect([total(t, { ab: 'DEX', about: 'force door' }), total(t, { about: 'force lever' }), total(t, { about: 'force lock' })]).toEqual([10, 10, 12]);
   });
-  it('audit gear.grappling-hook (4645): not where LOS is blocked, and the Rope is not used up', () => {
+  it('audit gear.grappling-hook (4645): not where LOS is blocked, and the hook and the Rope are used up (R-37)', () => {
     const t = put(['A.#.w'], { A: hero(['gear.grappling-hook', 'gear.rope'], {}, [2, 0, 0, 0]) }).start('A');
     expect(t.no('item:0', [4, 0])).toBeTruthy();
     const u = put(['A...w'], { A: hero(['gear.grappling-hook', 'gear.rope']) }).start('A').act('item:0', [4, 0]);
-    expect([qty(u, 'A', 'gear.rope'), qty(u, 'A', 'gear.grappling-hook')]).toEqual([1, 1]);
+    expect([qty(u, 'A', 'gear.rope'), qty(u, 'A', 'gear.grappling-hook')]).toEqual([0, 0]);
   });
   it('audit gear.hammer (4646): 11 fails and 12 breaks, and a reach weapon in hand does not lengthen the arm', () => {
     const t = put(['A#.B'], { A: hero(['gear.hammer']), B: foe() });
@@ -354,7 +354,7 @@ describe('audit: adventuring gear', () => {
   });
   it('audit gear.lockpicks (4654): they break on a natural 1 at a door too, whatever the DEX, and the door stays shut', () => {
     const t = put(['A#..B'], { A: hero(['gear.lockpicks'], {}, [0, 20, 0, 0]), B: foe() });
-    paint(t, [[1, 0]], 3, TAG.door).start('A').dice([20, 1]).act('ability:gear.lockpicks#act.door', [1, 0]);
+    paint(t, [[1, 0]], 3, TAG.door, ['locked']).start('A').dice([20, 1]).act('ability:gear.lockpicks#act.door', [1, 0]);
     expect([qty(t, 'A', 'gear.lockpicks'), type(t, 1, 0)]).toEqual([0, 3]);
   });
   it('audit gear.tinkers-tools (4655): they change no Check of their own', () => {
@@ -587,12 +587,12 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     // From 5 to 4 is 1", and the climb of 2" costs 2", with the step onto the ledge 1" more.
     expect([go(9, [3, 0], true), go(9, [3, 0], false), go(9, [7, 0], true)]).toEqual([true, false, false]);
   });
-  it('closing gear.rope (4659), gear.grappling-hook (4645): one Rope is in one place, by hand or by the hook, and two Ropes in two', () => {
+  it('closing gear.rope (4659), gear.grappling-hook (4645): a Rope that hangs stays there and is expended (R-37), and two Ropes hang in two places', () => {
     const ropes = (t: Table): number => t.s.zones.filter((z) => /Rope/.test(z.name)).length / 2;
-    const t = put(['.wA..w.B'], { A: hero(['gear.rope', 'gear.grappling-hook'], { ap: 9 }), B: foe() }).start('A').act('item:0', [1, 0]).act('item:1', [5, 0]);
-    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(1, 0)))]).toEqual([1, false]);
-    t.act('item:0', [1, 0]);
-    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(5, 0)))]).toEqual([1, false]);
+    const t = put(['.wA..w.B'], { A: hero(['gear.rope', 'gear.grappling-hook'], { ap: 9 }), B: foe() }).start('A').act('item:0', [1, 0]);
+    expect([ropes(t), t.s.zones.some((z) => z.cells.includes(t.sq(1, 0)))]).toEqual([1, true]);
+    // The hook needs a Rope, and none is left.
+    expect(t.no('item:1', [5, 0])).toBeTruthy();
     const u = put(['.wA..w.B'], { A: { plain: [0, 0, 0, 0], ap: 9, rec: { items: [{ e: 'gear.rope', q: 2 }, { e: 'gear.grappling-hook', q: 1 }] } }, B: foe() }).start('A').act('item:0', [1, 0]).act('item:1', [5, 0]);
     expect(ropes(u)).toBe(2);
   });
@@ -683,7 +683,7 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     expect(at(['gear.rope', 'gear.spikes-iron']).no('item:0', [1, 0])).toBeTruthy();
     const t = at(['gear.rope', 'gear.spikes-iron']).act('ability:gear.spikes-iron#act.anchor', [1, 0]).dice().move(1, 0);
     // 4662: "Spikes, Iron (10)": one of the ten is used, and the bag stays.
-    expect([xy(t, 'A'), t.u('A').items.find((x) => x.e === 'gear.spikes-iron')?.charges, qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 9, 1]);
+    expect([xy(t, 'A'), t.u('A').items.find((x) => x.e === 'gear.spikes-iron')?.charges, qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 9, 0]);
   });
   it('closing gear.arctic-gear (4665): fire of a climate, 2 ice, and the wearer\'s companions are not covered', () => {
     const lost = (type: string, roll: string, tag: string): number[] => {
@@ -768,7 +768,7 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     expect([t.u('A').items[1].charges, qty(t, 'A', 'gear.spikes-iron')]).toEqual([9, 1]);
     t.act('ability:gear.spikes-iron#act.door', { o: [t.s.objs.length - 1] });
     expect([t.u('A').items[1].charges, t.u('A').ap]).toEqual([8, 7]);
-    t.set((s) => { s.units[t.id('A')].items[1].charges = 1; }).act('ability:gear.spikes-iron#act.anchor', [1, 0]);
+    t.set((s) => { s.units[t.id('A')].items[1].charges = 1; s.units[t.id('A')].items[0].q = 1; }).act('ability:gear.spikes-iron#act.anchor', [1, 0]);
     expect(qty(t, 'A', 'gear.spikes-iron')).toBe(0);
   });
 });

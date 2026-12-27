@@ -11,10 +11,30 @@ function trim(t: string): string {
   const x = t.slice(Math.max(0, at), end > at ? end : undefined).trim(), only = /^"([^"]*(?:\d" [^"]*)*)"$/.exec(x);
   return only ? only[1] : x.replace(/^Add(?: the same)?: ?/, '').replace(/^"(.*)"$/, (all, y: string) => (/" with "/.test(all) ? all : y));
 }
+const book = readFileSync(join(root, '../source/Heraldry_RC529.md'), 'utf8').split('\n').map(plain);
+const said = JSON.parse(readFileSync(join(root, 'docs/owner/notes.json'), 'utf8')) as Record<string, string>;
+const capital = (t: string): string => t.replace(/^[a-z]/, (c) => c.toUpperCase()), stop = (t: string): string => (/[.!?]"?$/.test(t) ? t : `${t}.`);
+/** The sentence of the book that holds `old`, with `fresh` in its place. */
+function sentence(n: number, old: string, fresh: string): string | null {
+  const l = book.slice(n - 1, n + 1).find((x) => x.includes(old)); if (!l) return null;
+  const line = l.replace(/^\s*(?:[-*]|\d+\.)\s+/, ''), at = line.indexOf(old); if (at < 0) return null;
+  const before = line.slice(0, at), after = line.slice(at + old.length), from = Math.max(before.lastIndexOf('. ') + 1, before.lastIndexOf('| ') + 1, before.lastIndexOf(': ') + 1, 0), done = /[.]$/.test(fresh) && !/^,/.test(after), to = done ? 0 : after.search(/\.(?: |$)| \|/);
+  return capital(stop(`${before.slice(from)}${fresh}${to < 0 ? after : after.slice(0, to)}`.replace(/\s+/g, ' ').trim()));
+}
+/** What a player reads: the rule as it now stands, not what an editor is to do. The odd ones are written out in docs/owner/notes.json. */
+export function player(id: string, n: number, t: string): string {
+  if (said[`${id} ${n}`]) return said[`${id} ${n}`];
+  const swap = /^Replace "(.*?)" with:? "?(.*?)"?\.?$/.exec(t); if (swap && !/" and |^Replace .*" with .*" with /.test(t)) return sentence(n, swap[1], swap[2]) ?? `? ${t}`;
+  const add = /^Add (?:after|at) .*?: "(.*)"$/.exec(t); if (add) return capital(stop(add[1]));
+  const whole = /^(?:Replace|Add)[^"]*?:? ?"(.*)"\.?$/.exec(t) ?? /^Replace [^"]*? with:? ([A-Z][^"]*(?:\d"[^"]*)*)$/.exec(t); if (whole) return capital(stop(whole[1]));
+  const drop = /^Delete "(.*)"\.?$/.exec(t); if (drop) return `This no longer applies: "${drop[1]}"`;
+  const part = /^"(.*)"\.?$/.exec(t) ?? (/^[a-z]/.test(t) ? [t, t] : null); if (part) return `Here the rule reads: "${part[1].replace(/[.,;]+$/, '')}."`;
+  return /^(?:Replace|Add|Write|Delete|In 3475)\b|\bR-\d|\bD-\d|\b\d{4,5}\b/.test(t) ? `? ${t}` : t;
+}
 export interface Ruling { id: string; n: number; text: string }
 export function read(md: string): Ruling[] {
   const list: Ruling[] = [], rows = md.split('\n'); let sec = 0, now: { id: string; n: number; text: string[] } | null = null;
-  const close = (): void => { if (now) { const t = trim(plain(now.text.join(' '))); if (t.length > 12 && now.id !== 'Q1' && !/^No change|^Covered by|^Settled by/.test(t)) list.push({ id: now.id, n: now.n, text: t }); } now = null; };
+  const close = (): void => { if (now) { const t = trim(plain(now.text.join(' '))); if (t.length > 12 && now.id !== 'Q1' && !/^No change|^Covered by|^Settled by/.test(t)) list.push({ id: now.id, n: now.n, text: player(now.id, now.n, t) }); } now = null; };
   for (const row of rows) {
     const h = /^## (\d+)\./.exec(row); if (h) { close(); sec = Number(h[1]); continue; }
     if (/^#/.test(row)) { close(); if (/built otherwise|More errata/.test(row)) sec = 0; continue; }
@@ -27,7 +47,8 @@ export function read(md: string): Ruling[] {
     } else if (now && sec <= 6 && !/^(Why|Note|Result|This replaces|And |Then |Consolation|If you)/.test(row)) (now as { text: string[] }).text.push(row);
   }
   close();
-  return list.sort((a, b) => a.n - b.n);
+  // Two rows of the document say the same in nearly the same words: one note is enough.
+  return list.sort((a, b) => a.n - b.n).filter((x, i, l) => !i || l[i - 1].id !== x.id || l[i - 1].n !== x.n || l[i - 1].text.slice(0, 40) !== x.text.slice(0, 40));
 }
 if (import.meta.main ?? process.argv[1]?.endsWith('rulings.ts')) {
   const l = read(readFileSync(join(root, 'docs/owner/open-rulings.md'), 'utf8'));

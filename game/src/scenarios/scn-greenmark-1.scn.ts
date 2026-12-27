@@ -1,13 +1,15 @@
 // Hunt the Wild Beast (12021), the model for the other Core Scenarios (docs/SCENARIOS.md explains every field), and The Whispering Grove (12089).
 import { C } from '../engine/content.ts';
 import type { G } from '../engine/core.ts';
-import { specsOf } from '../engine/cast.ts';
+import { isScroll, specsOf } from '../engine/cast.ts';
+import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
 import { touch } from '../engine/query.ts';
 import { selNo } from '../engine/target.ts';
 import type { Obj, Sel, Side } from '../engine/types.ts';
 import type { J } from './judge.ts';
+import { startNear } from './placing.ts';
 import type { ScenarioFile } from './types.ts';
 
 const S = 'scn.greenmark-1', BOAR = 'mon.great-forest-boar', FX = 'fx.scn-greenmark-1';
@@ -27,8 +29,8 @@ export default {
     rules: [`${S}.claiming-the-pelt`, `${FX}.hunters`],
     // 12072: "opposite long battlefield edges, within 6" of their edge".
     deploy: { zones: ['A', 'B'], word: 'long edge' },
-    // 12078: in competitive play only the Hero with the Pelt. 12035: in solo and cooperative play "any battlefield edge".
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'pelt') ? s.map.zones.x : null),
+    // 12078, X1: in competitive play the way of the Hero with the Pelt is open to everybody. 12035: in solo and cooperative play "any battlefield edge".
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 12043: "3 Treasure Chests (1 Treasure roll with Disadvantage each)".
     objects: () => ['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     groups: () => [{ name: 'Great Forest Boar', awake: true, guard: 'wal', units: [{ m: BOAR, at: 'boar', key: 'boar', primary: true }] }],
@@ -68,10 +70,10 @@ export default {
     deploy: { zones: ['A', 'B'], word: 'corner', edges: true },
     // 12153: none in competitive play.
     exits: (s) => (s.opts.mode === 'pve' ? s.map.zones.x : null),
-    // 12111, and 10.6.9 for the Stones. Those that are placed are the ones nearest to Group 1, which stands within 3" of one of them (12139).
+    // 12111, and 10.6.9 for the Stones. D-864: they are placed before the Monsters (11112, 11113), so Group 1 comes to one of them (12139).
     objects: (a) => {
-      const all = a.marks('s'), w = a.s.map.w, g1 = a.mark('g1'), d = (m: string): number => distHalf(w, a.mark(m), 1, g1, 1);
-      const used = [...all].sort((x, y) => d(x) - d(y)).slice(0, a.scaled(all.length));
+      const all = a.marks('s'), used = all.slice(0, a.scaled(all.length));
+      startNear(a.s, 'g1', used.map((m) => a.mark(m)), 3);
       return [
         ...all.flatMap((at, i) => (used.includes(at) ? [{ at, key: `s${i + 1}`, kind: 'stone', name: 'Standing Stone', primary: true, acts: [`${FX}.stone#act.activate`] }] : [])),
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
@@ -130,12 +132,12 @@ export default {
       g.emit('note', { k: 'text', text: `${u.name} claims a Standing Stone.` });
       return g.pop();
     },
-    /** 12151, a 2 on the 1d3: another combatant within 3" of the first target, who is legal for the Power beside its other targets, takes their place wherever the Power chose them (each missile of an Arcane Salvo). */
+    /** 12151, a 2 on the 1d3, and D-867: only for a Power that targets exactly one combatant. Another within 3" of them, who is legal for the Power beside its other targets, takes their place wherever the Power chose them (each missile of an Arcane Salvo). */
     greenmark2Flux(g, f) {
       const c = f.v.c as Ctx, s = g.s, cast = s.stack.find((x) => x.op === 'cast' && x.v.sid === c.src), src = g.srcOpt(c.src!);
       const v = cast?.v as { p: string; emp?: number; sel: Sel[]; c: Ctx } | undefined, specs = v ? specsOf(C.powers.get(v.p)!.spec, v.emp ?? -1) : [];
       const i = v ? specs.findIndex((t, k) => t.t === 'unit' && !!v.sel[k]?.u?.length) : -1;
-      if (!v || !src || i < 0) return g.pop();
+      if (!v || !src || i < 0 || new Set(v.sel.flatMap((q) => q.u ?? [])).size !== 1) return g.pop();
       const from = v.sel[i].u![0], o = s.units[from];
       // Nobody twice in one choice. Whether two choices may name the same one is for the Power to say (`distinct`).
       const twice = (x: number): boolean => x === from || v.sel.some((q) => q.u?.includes(from) && q.u.includes(x));
@@ -150,13 +152,14 @@ export default {
       return g.pop();
     },
   },
+  fns: { greenmark2Power: (_c: ECtx, id: unknown) => (isScroll(String(id)) ? 0 : 1) },
   specs: {
     // 12147: "A Hero adjacent to a Standing Stone uses Interact [2 AP] and makes a SPI Check." 12135: the first Interact brings the Warden, beside the Stone, or where there is no room to the nearest legal space within 2" (11037).
     [`${FX}.stone`]: {
       name: 'Standing Stone',
       acts: [{ id: 'activate', name: 'Activate the Standing Stone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('claim')", needs: [["!o('claim')", "This Stone is claimed already."]], do: [
         { op: 'custom', fn: 'greenmark2Touch' },
-        { op: 'arrive', if: "n('first')", units: [{ m: WARDEN }], at: 'obj', awake: true, key: 'warden', name: 'Antlered Warden', cv: true },
+        { op: 'arrive', if: "n('first')", units: [{ m: WARDEN }], at: 'obj', within: 'adj', awake: true, key: 'warden', name: 'Antlered Warden', cv: true },
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'greenmark2Claim' }, { op: 'tally', key: CLAIM }] },
       ] }],
     },
@@ -174,8 +177,9 @@ export default {
       ] }] }],
     },
     [`${S2}.wild-magic-flux`]: {
+      // D-867: a Power, not a scroll.
       name: 'Wild Magic Flux',
-      on: [{ at: 'castDeclared', who: 'any', if: "self.hero && nearObj(self, 'stone', 6)", do: [{ op: 'table', die: 6, rows: [[1, 1, [{ op: 'table', die: 3, rows: [
+      on: [{ at: 'castDeclared', who: 'any', if: "self.hero && fn('greenmark2Power', kind) && nearObj(self, 'stone', 6)", do: [{ op: 'table', die: 6, rows: [[1, 1, [{ op: 'table', die: 3, rows: [
         [1, 1, [{ op: 'lose', to: 'self', roll: '1d4' }]],
         [2, 2, [{ op: 'custom', fn: 'greenmark2Flux' }]],
         [3, 3, [{ op: 'nrg', to: 'self', n: -1 }]],

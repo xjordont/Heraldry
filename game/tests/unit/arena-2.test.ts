@@ -96,9 +96,9 @@ describe('whoever may end in the air (4289, 1321)', () => {
     go(t, east(0, 6, 1), 'fly');
     expect(at(t)).toEqual([5, 1]); expect(legalNow(t)).toBe(true);
   });
-  it('may still stop above a chasm', () => {
+  it('may not stop above a chasm, which is Impassable Terrain (937, R-255): they are back at the last legal position', () => {
     const t = lay(put(['.....', 'A.o..', '.....'], { A: hero({ rules: [wings([HOVER])] }) }), [[2, 1]]).start('A');
     go(t, east(0, 4, 1), 'fly');
-    expect([at(t), t.u('A').z, prone(t)]).toEqual([[2, 1], 0, false]);
+    expect([at(t), t.u('A').z, prone(t)]).toEqual([[1, 1], 0, false]);
   });
 });

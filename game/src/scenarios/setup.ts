@@ -138,10 +138,10 @@ const noWinner = (s: State): boolean => s.opts.mode === 'pve' && factsFor(s, 'no
 /** Squares of a party's zone where this combatant may start. */
 function deployAt(s: State, def: ScenarioDef, u: Unit, k: number): Sq[] {
   const core = s.map.zones[String((s.scen.zone as string[])[u.side])] ?? [], far = u.kind === 'hero' ? factsFor(s, 'outside').reduce((n, x) => (x.side === u.side ? Math.max(n, x.n) : n), 0) : 0;
-  // 15312, 15381: farther forward, toward the middle of the battlefield. For one Hero by name, or for up to `v` of the party.
-  const w = s.map.w, mid = (s.map.h >> 1) * w + (w >> 1), gone = s.units.filter((x) => x.side === u.side && x.kind === 'hero' && x.at === 'in' && !core.includes(x.sq)).length;
+  // 15312, 15375: up to 2" outside the zone, on any side of it (D-1043, owner). For one Hero by name, or for up to `v` of the party.
+  const w = s.map.w, gone = s.units.filter((x) => x.side === u.side && x.kind === 'hero' && x.at === 'in' && !core.includes(x.sq)).length;
   const ahead = u.kind === 'hero' ? (factsFor(s, 'forward') as { side: Side; n: number; hero?: string; v?: number }[]).reduce((n, x) => (x.side === u.side && (x.hero ? `hero:${x.hero}` === u.key : gone < (x.v ?? 1)) ? Math.max(n, x.n) : n), 0) : 0;
-  const onward = (q: Sq): boolean => { let d = 1e9, m = 0; for (const z of core) { const x = distHalf(w, q, 1, z, 1); if (x < d || (x === d && distHalf(w, z, 1, mid, 1) < m)) { d = x; m = distHalf(w, z, 1, mid, 1); } } return d <= ahead * 2 && distHalf(w, q, 1, mid, 1) < m; };
+  const onward = (q: Sq): boolean => core.some((z) => distHalf(w, q, 1, z, 1) <= ahead * 2);
   const wide = far ? s.map.type.reduce<Sq[]>((l, _, q) => (core.some((z) => distHalf(s.map.w, q, 1, z, 1) <= far * 2) ? [...l, q] : l), []) : core, zone = ahead ? [...wide, ...s.map.type.reduce<Sq[]>((l, _, q) => (!wide.includes(q) && onward(q) ? [...l, q] : l), [])] : wide, own = u.kind === 'hero' ? def.deploy.slot?.(s, u.side, k) ?? null : null;
   const g = G2(s), o = occ(s), foes = def.deploy.gap ? s.units.filter((x) => x.at === 'in' && x.kind === 'hero' && x.side !== u.side) : [];
   const set = new Set(zone), ok = (q: Sq, z: Set<Sq>): boolean => z.has(q) && canPlace(g, o, q, u.sz) && !foes.some((x) => distHalf(s.map.w, q, u.sz, x.sq, x.sz) < def.deploy.gap! * 2);
@@ -316,13 +316,13 @@ defOps({
       case 10: {
         const q = v.q as Spot[], x = q[v.at as number];
         if (!x) { f.step = 12; break; }
-        const own = x.k === 'mark' ? def.placing![x.i].spot : null, l = x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
-        if (!l.length) { g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
-        const hint = x.k === 'mark' ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
+        const own = x.k === 'mark' ? def.placing![x.i].spot : null, names = x.k !== 'mark' ? spec(x).of : undefined, l = names ? names(s) : x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
+        if (!l.length) { if (!names) g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
+        const hint = x.k === 'mark' && l.includes(markOf(s, x.id)) ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
         f.step = 11;
         // A mark that the map has placed is as random as any choice of a missing opponent.
         if (x.k === 'mark' && !party(s, x.side)) { v.$ = [hint]; break; }
-        if (put(g, f, x.side, 'setup', -1, `Place ${x.what}.`, squares(s, l), hint, { what: x.what, k: x.k, id: x.id })) return;
+        if (put(g, f, x.side, 'setup', -1, `${names ? 'Choose' : 'Place'} ${x.what}.`, squares(s, l), hint, { what: x.what, k: x.k, id: x.id })) return;
         break;
       }
       case 11: {
@@ -332,6 +332,7 @@ defOps({
         const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
         const key = x.k === 'sec' ? `${p.key}${x.j === undefined ? '' : x.j + 1}` : '';
         if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
+        if (p.spot.of) ((s.scen as Record<string, unknown>).$named = { ...(s.scen.$named as Record<string, Sq> | undefined), [p.key]: at });
         if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);
         break;
       }
@@ -350,7 +351,7 @@ defOps({
           const p = d.fixed?.(s) ?? rollPack(g, s, s.map.climate, made, s.opts.size);
           if (!d.fixed) free.push(i);
           made.push(p);
-          const mark = !again && d.at ? d.at : `g${i + 1}`, at = s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
+          const mark = !again && d.at ? d.at : `g${i + 1}`, at = (s.scen.marks as Record<string, Sq> | undefined)?.[mark] ?? s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
           lay.push({ name: packName(p, (m) => calls(s, m)), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
         }
         v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0; v.made = made; v.free = free;

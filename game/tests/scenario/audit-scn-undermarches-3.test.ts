@@ -73,11 +73,10 @@ describe('the Under Passage', () => {
     expect([t.u('A1').hp, t.u('A2').hp, t.u('shade').hp]).toEqual([hp[0] - 1, hp[1], hp[2]]);
     expect(t.evs('damage')[0]).toMatchObject({ type: 'ice' });
   });
-  it('scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a penalty of 1 once, for the one who carries it, and Party B cannot leave with it', () => {
-    const t = under({ mode: 'pvpve', size: 2, variants: ROLES }), spi = ['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'));
+  it('scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a penalty of 1 once, for the one who carries it', () => {
+    const t = flood(under({ mode: 'pvpve', size: 2, variants: ROLES })), spi = ['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'));
     t.use('B1', 'heart');
     expect(['B1', 'B2'].map((k) => ability(t.s, t.u(k), 'SPI'))).toEqual([spi[0] - 1, spi[1]]);
-    expect(DEF.of(t.s)!.exits!(t.s, t.u('B1'))).toBeNull();
   });
   it('scn.undermarches-5.consecrating-fonts (13293): not with 1 AP, and a lit Font can still be stood on and shines to 3" for good', () => {
     const t = flood(under({ mode: 'pvpve', size: 1, variants: ROLES })), f = t.s.objs.find((o) => o.kind === 'font')!;
@@ -339,9 +338,9 @@ describe('the closer: Umbral Defence (13355)', () => {
   };
   const dis = (t: Scene): boolean[] => t.evs('damage.roll').map((e) => JSON.stringify((e as unknown as { dis: string[] }).dis).includes('Umbral Defence'));
   const salvo = (half: number): boolean[] => { const t = at({ powers: ['pow.arcane.arcane-salvo'] }, half).start('A1').dice([20, 15], [4, 2], [4, 2], [4, 2], [4, 2], [4, 2], [4, 2]).say('+'); t.act('power:pow.arcane.arcane-salvo', 'caller', 'caller', 'caller'); return dis(t); };
-  it('mon.shadow-caller.umbral-defence (13355): within 1" is beside the Orb, and neither its diagonal nor 2"', () => {
+  it('mon.shadow-caller.umbral-defence (13355): within 1" is beside the Orb, its diagonal too (2.6, owner), and not 2"', () => {
     const [a, b, c] = [2, 3, 4].map(salvo);
-    expect([a.length > 0 && a.every(Boolean), b.length > 0 && b.some(Boolean), c.length > 0 && c.some(Boolean)]).toEqual([true, false, false]);
+    expect([a.length > 0 && a.every(Boolean), b.length > 0 && b.some(Boolean), c.length > 0 && c.some(Boolean)]).toEqual([true, true, false]);
   });
   it('mon.shadow-caller.umbral-defence (13355): a thrown handaxe is a ranged attack, and the same handaxe in the hand is not', () => {
     const d = { items: [{ e: 'wpn.handaxe', q: 1, slot: 'main' as const }] };
@@ -373,7 +372,8 @@ describe('the closer: the Shadow Brand (13396, 13397)', () => {
     const q = spectres(t)[0]?.sq ?? -1;
     expect([spectres(t).length, t.s.map.type[q]]).toEqual([1, 0]);
     expect(view(t.s, t.u('A1'), spectres(t)[0]).ok).toBe(false);
-    expect(distHalf(t.s.map.w, q, 1, dark, 1)).toBeLessThanOrEqual(3);
+    // D-949: in the deployment zone, wherever the Hero stands.
+    expect(t.s.map.zones[(t.s.scen.zone as string[])[0]]).toContain(q);
   });
   it('scn.undermarches-6.binding-the-spirit (13396): the one free square may be a diagonal, and with that one taken the Brand is kept', () => {
     const go = (rows: string[], who: Record<string, object> = {}): Table => begin(table({ rows, who: { A: hero({ rules: [brand] }), ...who } as never }).say('yes'));

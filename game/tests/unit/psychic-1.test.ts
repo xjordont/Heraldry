@@ -149,13 +149,15 @@ describe('control', () => {
 });
 
 describe('help', () => {
-  it('pow.psychic.thought-barrier (7174): +2 on the next SPI or INT Check against a Power, and no other', () => {
+  it('pow.psychic.thought-barrier (7174): +2 on the next SPI or INT Check against a Power, and no other: of two, the second waits (R-271)', () => {
     const t = put(['A...B'], { A: mage(['thought-barrier', 'thought-snare']), B: mage(['thought-barrier'], { side: 1 }) }).start('B');
     act(t.dice(PASS), 'thought-barrier', 'B');
     // A Casting Check is no Check to resist a Power: 15 + INT 2.
     act(t.dice(PASS), 'thought-barrier', 'B');
     expect(t.evs('check').at(-1)).toMatchObject({ total: 17 });
     t.end().start('A');
+    act(t.dice(PASS, [20, 10]), 'thought-snare', 'B');
+    expect(t.evs('check').at(-1)).toMatchObject({ total: 12 });
     act(t.dice(PASS, [20, 10]), 'thought-snare', 'B');
     expect(t.evs('check').at(-1)).toMatchObject({ total: 12 });
     act(t.dice(PASS, [20, 10]), 'thought-snare', 'B');

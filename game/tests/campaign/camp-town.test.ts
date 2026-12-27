@@ -204,10 +204,11 @@ describe('the Grand Hall', () => {
     expect(no(town([1, 1]), 'town.appraise-and-fence')).toMatch(/nothing/);
     expect(no(town([1, 1], (p) => { p.storage = [{ e: 'wpn.longsword', q: 1, noSale: 1 }]; }), 'town.appraise-and-fence')).toMatch(/nothing/);
   });
-  it('town.recruit-hero (15485): 10c and 1 TAP for one recruit below 8 Heroes, and never from the Vault Reserve', () => {
+  it('town.recruit-hero (15485): 10c and 1 TAP for one recruit below 8 Heroes, and from the Vault Reserve too (D-1085, owner)', () => {
     const t = town([1, 1], (p) => { p.comps = ['comp.the-vault']; p.coins = 9; });
     expect(t.p().town!.reserve).toBe(20);
-    expect(no(t, 'town.recruit-hero')).toMatch(/costs 10c/);
+    t.say('town.recruit-hero', { draft: { quick: {} } }); expect([t.p().heroes.length, t.p().coins + t.p().town!.reserve]).toEqual([3, 19]);
+    expect(no(town([1, 1], (p) => { p.coins = 9; }), 'town.recruit-hero')).toMatch(/costs 10c/);
     const u = town([1, 1]).say('town.recruit-hero', { draft: { quick: {} } });
     expect(purse(u)).toEqual([10, 3]);
     expect(u.p().heroes.length).toBe(3);
@@ -445,12 +446,12 @@ describe('the Guild of Keys', () => {
     const c = Camp.at('rival').to('battle').c, s = new Camp(c).state(), mon = (id: number, group: number, at: string) => ({ ...s.units[0], id, key: 'mon.goblin', kind: 'monster', side: 2, group, at }) as never;
     s.units.forEach((u) => { u.sq = 30; });
     s.units.push(mon(8, 1, 'dead'), mon(9, 1, 'dead'), mon(10, 2, 'dead'), mon(11, 2, 'in'), mon(12, 3, 'dead'), mon(13, 3, 'dead'), mon(14, 4, 'dead'), mon(15, 4, 'reserve'));
-    s.scen.$kills = { 8: 0, 9: 0, 10: 0, 12: 0, 13: 1, 14: 0 };
+    s.scen.$felled = { 1: 0, 3: 1 } as never; // D-1068 (owner): a Group counts for the party that fells its last Monster.
     s.objs = [{ x: { out: 1, primary: 1 }, owner: 0 }, { x: { out: 1 }, owner: 1 }] as never;
     s.opts = { ...s.opts, scenario: 'scn.greenmark-2' };
     s.units[4].sq = 5;
-    // Group 1 is party 0's. 2 has one left, 3 was shared, and 4 has more to come. Objects of the primary objective do not count.
-    expect(contractFacts(c, s)).toEqual([{ out: false, edge: false, groups: 1, salvage: 0, survey: false }, { out: false, edge: true, groups: 0, salvage: 1, survey: false }]);
+    // Group 1 is party 0's. 2 has one left, 3 fell to the last blow of party 1, and 4 has more to come. Objects of the primary objective do not count.
+    expect(contractFacts(c, s)).toEqual([{ out: false, edge: false, groups: 1, salvage: 0, survey: false }, { out: false, edge: true, groups: 1, salvage: 1, survey: false }]);
     // 11039: nor is Group 1 defeated while one of its Monsters waits for room to join it.
     s.scen.$late = [{ t: 'group', n: 1, sq: 0, r: 1 }];
     expect(contractFacts(c, s)[0].groups).toBe(0);

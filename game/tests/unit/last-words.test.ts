@@ -75,11 +75,17 @@ describe('the Triumph Finale (15799, 15875, 15877)', () => {
   const GOAL = 'tobj.the-moving-storm';
 const p = { scenario: GOAL, mode: 'pve', size: 2, parties: [{ name: 'Last Road', heroes: [] }] } as never as Plan;
   const finale = () => ({ p, s: cloneState(newGame({ seed: 5, mode: 'pve', profile: 'core', scenario: GOAL, size: 2, weather: 'none', variants: ['ground:scn.ashlands-5', 'boss:mon.the-last-colossus', 'sec:none', 'auto-setup'] } as never, { parties: [{ side: 0, name: 'Last Road', heroes: ['hero.basic.ironscar', 'hero.basic.hearthbell'].map((h) => printed(db, h)), leader: 0 }] } as never).state) });
+  /** The Boss is slain, so the North edge is open (15871). */
+  const open = (s: State): State => { for (const u of s.units) if (u.mon?.boss) { u.hp = 0; u.at = 'dead'; } return s; };
   it('says in the briefing, and in both ways to give up, that it costs the campaign', () => {
     const f = facts(db, GOAL, 'pve').find((x) => x.head === 'If the party leaves early')!;
     expect(f.text).toMatch(/the \*\*Triumph Finale\*\* is lost, and the campaign ends in defeat/);
     expect(f.text).not.toMatch(/keeps/);
-    const { p, s } = finale(), l = leaving(s, p);
+    // Before the way out opens nobody can leave at all (14820, R-58), and to concede costs the same.
+    const { p, s } = finale(), shut = leaving(s, p);
+    expect(shut.withdraw).toEqual({ no: 'No way out is open yet', text: '' });
+    expect(shut.concede.text).toContain('the campaign ends in defeat'); expect(shut.concede.text).not.toMatch(/keep only|costs less|Catastrophe/);
+    const l = leaving(open(s), p);
     for (const t of [l.withdraw!.text, l.concede.text]) { expect(t).toContain('the campaign ends in defeat'); expect(t).not.toMatch(/keep only|costs less|Catastrophe/); }
     // An ordinary adventure keeps its own terms.
     expect(facts(db, 'scn.ashlands-5', 'pve').find((x) => x.head === 'If the party leaves early')!.text).toMatch(/keeps only what the Heroes carried/);

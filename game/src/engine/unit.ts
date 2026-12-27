@@ -6,7 +6,7 @@ import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from 
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
 import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, neutral, SPACE, spend, spurns, sum, touch, type Applied, type QCtx } from './query.ts';
-import { type MonsterState, NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
+import { type ItemInst, type MonsterState, NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone, type Coat, type WeaponInst } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
 
@@ -391,9 +391,12 @@ export function expire(g: G, m: Expiry, after?: number): void {
       if (l.length) u.purse = l; else delete u.purse;
       if (k > 0) { u.ap -= k; u.apHeld = Math.min(u.apHeld, u.ap); g.emit('ap', { u: u.id, was: u.ap + k, now: u.ap, why: 'Not spent in time', lost: true }); }
     }
-    for (const w of u.weapons) if (w.coat && ends(w.coat.until, m, after)) { w.coat = null; touch(s); }
-    for (const it of u.items) { if (it.coat && ends(it.coat.until, m, after)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m, after)) delete it.coat2; }
+    const old = (c: Coat): boolean => ends(c.until, m, after);
+    for (const w of u.weapons) if (coatsOn(w.coat).some(old)) { w.coat = stacked(coatsOn(w.coat).filter((c) => !old(c))); touch(s); }
+    for (const it of u.items) for (const k of ['coat', 'coat2'] as const) if (coatsOn(it[k]).some(old)) { const c = stacked(coatsOn(it[k]).filter((x) => !old(x))); if (c) it[k] = c; else delete it[k]; }
+    for (const it of u.items) if (it.lit && ends(it.lit.until, m, after)) { delete it.lit; touch(s); }
   }
+  for (const o of s.objs) { const it = o.x?.item as unknown as ItemInst | undefined; if (it?.lit && ends(it.lit.until, m, after)) { const { lit: _, ...rest } = it; o.x = { ...o.x, item: rest as never }; touch(s); } }
   for (const z of [...s.zones]) if (ends(z.until, m, after)) endZone(g, z);
   for (const o of s.objs) if (o.until && !o.gone && ends(o.until, m, after)) OBJECTS.end(g, o);
   if (s.global.some((r) => ends(r.until, m, after))) { s.global = s.global.filter((r) => { const x = ends(r.until, m, after); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); shifted(s); }
@@ -419,11 +422,25 @@ ENDS.inst = (g, w, id, zone) => {
   else for (const p of s.parties) if (p?.rules?.some((x) => x.id === id && x.until)) unhold(g, p.side, (x) => x.id === id, 'used up');
 };
 
-/** Puts a coating on the weapon that is item `i` of a combatant, in place of an older one. It lasts to the end of the round, unless `o` says otherwise (7.14.1). Of a pair, the weapon that has none is coated first. */
+/** All that is on a weapon, the one that its next attack uses first. */
+export const coatsOn = (c: Coat | null | undefined): Coat[] => { if (!c) return []; const { more, ...x } = c; return [x, ...(more ?? [])]; };
+/** Several coatings as one weapon holds them. */
+export const stacked = (l: Coat[]): Coat | null => (l.length > 1 ? { ...l[0], more: l.slice(1) } : l[0] ?? null);
+/** The active coating of a weapon is gone: the next one, if there is one, takes its place. */
+export const uncoat = (c: Coat | null | undefined): Coat | null => stacked(coatsOn(c).slice(1));
+/** What an attack with these weapons may use in place of the active coating (4318, R-90). The ids are `coat:`, the place of the weapon in the list, and the rule. */
+export const coatOpts = (u: Unit, a: { w: number; w2?: number; nat?: string }): { id: string; label: string; ent: string }[] => (a.nat ? [] : [a.w, a.w2].flatMap((w) => (w === undefined || w < 0 ? [] : coatsOn(u.weapons[w]?.coat).slice(1).map((c) => { const r = C.rule(c.r); return { id: `coat:${w}:${c.r}`, label: `Use ${r.name}${a.w2 === undefined ? '' : ` on ${C.name(u.weapons[w].w)}`}`, ent: r.ent }; }))));
+/** The weapons with the chosen coatings foremost. */
+export const coatedAs = (u: Unit, opts: readonly string[]): WeaponInst[] => u.weapons.map((x, w) => {
+  const o = opts.find((y) => y.startsWith(`coat:${w}:`))?.slice(`coat:${w}:`.length), l = coatsOn(x.coat), c = l.find((y) => y.r === o);
+  return c && c !== l[0] ? { ...x, coat: stacked([c, ...l.filter((y) => y !== c)]) } : x;
+});
+/** Puts a coating on the weapon that is item `i` of a combatant. Oils and a poison stay together, and each attack uses one of them, the newest unless its user says otherwise (4318, R-90). A new poison replaces the old one (4317), and so does another dose of the same thing. It lasts to the end of the round, unless `o` says otherwise (7.14.1). Of a pair, the weapon that has none is coated first. */
 export function coat(g: G, u: Unit, i: number, rule: string, by: Uid, o: { until?: 'roundEnd' | 'adventure'; uses?: number } = {}): boolean {
   const l = u.weapons.filter((x) => x.i === i), w = l.find((x) => !x.coat) ?? l[0];
   if (!w || !C.rules.has(rule)) return false;
-  w.coat = { r: rule, by, until: o.until === 'adventure' ? { t: 'adventure' } : { t: 'roundEnd', r: g.s.round }, ...(o.uses === undefined ? {} : { uses: o.uses }) };
+  const venom = !!C.rule(rule).venom, kept = coatsOn(w.coat).filter((c) => c.r !== rule && !(venom && C.rules.get(c.r)?.venom));
+  w.coat = stacked([{ r: rule, by, until: o.until === 'adventure' ? { t: 'adventure' } : { t: 'roundEnd', r: g.s.round }, ...(o.uses === undefined ? {} : { uses: o.uses }) }, ...kept]);
   touch(g.s);
   g.emit('item', { u: u.id, k: 'coated', e: C.rule(rule).ent, on: w.w });
   return true;
@@ -454,7 +471,7 @@ export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src |
   if (c === 'knockedOut') return null;
   if (u.still) return 'It is no combatant';
   if (u.mon?.boss && BOSS_IMMUNE.has(c)) return 'Immune';
-  const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src) };
+  const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src), crash: (u.x?.force as { crash?: 1 } | undefined)?.crash ?? 0 };
   if (src?.ward.includes(u.id) && c !== 'hidden' && c !== 'invisible') return 'Resist Power';
   if (named(s, 'condImmune', u.id, c, { src, by, e })) return 'Immune';
   if (c === 'prone' && (flag(s, 'noProne', u.id, { src, by, e }) || swimming(s, u) || clings(s, u))) return 'cannot be Prone';
@@ -470,22 +487,22 @@ export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 /** Set by flow.ts: does a Reaction committed against forced movement and Prone answer this source now (1433)? It is paid for with the question. */
 export const FORCE: { ignored: (g: G, src: Src, u: Unit, e?: Record<string, any>) => boolean; /** Would somebody answer it at this very moment, because no damaging Source has made them commit to it (1435)? `moment` then asks. */ due: (g: G, c: HookCtx) => boolean } = { ignored: () => false, due: () => false };
 /**
- * The way a combatant goes in the middle of a movement (915): of its own, that of the step which something has interrupted, or else of the last one. What forced
+ * The way a combatant goes in the middle of a movement (915): of its own, that of the last square they entered, or before the first one that of the step which something has interrupted. What forced
  * movement sets off, a fall over an edge or a hazard, has its direction. -1 when it goes nowhere, or only up or down, as a Climb does.
  */
-function heading(s: State, u: Unit): number {
+export function heading(s: State, u: Unit): number {
   for (let i = s.stack.length - 1; i >= 0; i--) {
     const f = s.stack[i], a = f.v;
     if (a.u !== u.id) continue;
     if (f.op === 'forced' && a.n > 0) return a.rd;
     if (f.op !== 'move' || f.step > 10 || !a.trail || a.trail[a.trail.length - 1] !== u.sq) continue;
     const [to, how] = a.info && a.info.sq !== u.sq ? [a.info.sq, a.info.how] : a.dir < 0 && a.path[0] ? a.path[0] : [-1, 'w'], d = to < 0 || how === 'c' ? -1 : dirOf(s.map.w, u.sq, to);
-    return d < 0 ? a.dir : d;
+    return a.dir >= 0 ? a.dir : d;
   }
   return -1;
 }
-/** R-168: do they hang on a wall that still stands beside them? That is legal support, and nobody is Prone there. */
-export const clings = (s: State, u: Unit): boolean => u.x?.cling !== undefined && u.x.cling === u.z && u.at === 'in' && u.sq >= 0 && u.z > level(grid(s), u.sq, u.sz) && wallBeside(grid(s), u.sq, u.sz, u.z);
+/** R-168: do they hang on a wall that still stands beside them, and does what lets them cling still last (R-98)? That is legal support, and nobody is Prone there. */
+export const clings = (s: State, u: Unit): boolean => u.x?.cling !== undefined && u.x.cling === u.z && flag(s, 'custom', u.id, { e: { k: 'cling' } }) && u.at === 'in' && u.sq >= 0 && u.z > level(grid(s), u.sq, u.sz) && wallBeside(grid(s), u.sq, u.sz, u.z);
 export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; until?: Expiry; ent?: string; src?: Src | null; of?: Uid; /** Direction of travel, for Slippery Terrain (2.9.5). */ dir?: number; /** Does not slide. */ calm?: boolean } = {}): boolean {
   const s = g.s, by = o.by ?? -1;
   if (u.at === 'dead' || u.at === 'gone' || (u.hp <= 0 && u.kind !== 'hero')) return false;
@@ -514,6 +531,9 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
     return false;
   }
   if (c === 'burning' && inWater(s, u)) return false;
+  // "The first time they would become ..., ignore that condition" (15316, 15413): it is never gained, so nothing hears of it, and no immunity follows (D-1052, owner).
+  const skip = mods(s, 'condSkip', u.id, { src: o.src, by, e: { c } }).slice(0, 1);
+  if (skip.length) { spend(g, skip, o.src); g.emit('note', { u: u.id, c, why: skip[0].en.r.name, k: 'immune', src: o.src?.id }); return false; }
   const inst: CondInst = { c, by };
   if (o.d !== undefined) inst.d = o.d;
   if (exp) inst.until = exp;

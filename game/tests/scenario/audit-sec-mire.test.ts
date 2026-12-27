@@ -316,7 +316,7 @@ describe('audit: 15 to 20', () => {
   it(`sec.mire.ancient-crocodiles-hoard (11919): two activations in a row that end exactly 2" from the Nest bring the attack`, () => {
     const t = go(HOARD), c = foes(t, 'mon.crocodile')[0];
     t.put('A1', freeSq(t, (q) => t.gap(q, 'nest') === 2)).start('A1').end().round().start('A1').end();
-    expect(t.u(c.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(true);
+    expect(t.s.groups[c.group - 1].awake).toBe(true);
   });
   it(`sec.mire.bog-beacons-curse-boon (11924): the Water Boon lasts until the end of the next round, and the Poison Boon stays`, () => {
     const t = go(BEACON);
@@ -551,12 +551,12 @@ describe('closer: the corrections', () => {
     expect(hid).toBeGreaterThan(24);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11919): two activations by two Heroes are not two in a row, and 2.5" is not within 2"`, () => {
-    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0], hunted = (): boolean => t.u(c.id).rules.some((r) => r.r === 'fx.sec-mire.hunted');
+    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0], hunted = (): boolean => t.s.groups[c.group - 1].awake;
     t.put('A1', 'nest').start('A1').end().put('A2', 'nest').start('A2').end();
     expect(hunted()).toBe(false);
     const u = go(HOARD), k = foes(u, 'mon.crocodile')[0];
     u.put('A1', freeSq(u, (q) => u.gap(q, 'nest') === 2.5)).start('A1').end().round().start('A1').end();
-    expect(u.u(k.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(false);
+    expect(u.s.groups[k.group - 1].awake).toBe(false);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11916 to 11919): once the Crocodile has fallen the Nest is searched in safety, a failure may be tried again, and only one search pays`, () => {
     const t = go(HOARD), c = foes(t, 'mon.crocodile')[0];
@@ -659,7 +659,7 @@ describe('sweep-3: the closer\'s corrections', () => {
     t.put('A1', from);
     expect([t.u('A1').sq, attacks(t, w.id)]).toEqual([from, 0]);
     t.ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$c' }], { x: t.id('A1'), c: placeAt(from + 2 * d) });
-    expect([t.u('A1').sq, attacks(t, w.id) + t.u(w.id).rules.filter((r) => r.r === 'fx.sec-mire.hunted').length > 0]).toEqual([from + d, true]);
+    expect([t.u('A1').sq, attacks(t, w.id) > 0 || t.s.groups[w.group - 1].awake]).toEqual([from + d, true]);
   });
   it(`sec.mire.territorial-lizardfolk-warrior (11893, 14852): the other party may claim the Pollen, a Withdrawal keeps none, and a Knocked Out bearer has not lost it`, () => {
     const t = go(LILY, { mode: 'pvpve' });
@@ -727,6 +727,6 @@ describe('sweep-3: the closer\'s corrections', () => {
     expect([a, b > a, d > 0]).toEqual([0, true, true]);
     const u = go(HOARD), k = foes(u, 'mon.crocodile')[0];
     u.set((s) => { s.units[u.id('A1')].kind = 'hireling'; }).put('A1', 'nest').start('A1').end().round().start('A1').end();
-    expect(u.u(k.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(false);
+    expect(u.s.groups[k.group - 1].awake).toBe(false);
   });
 });

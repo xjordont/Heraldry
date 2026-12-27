@@ -52,14 +52,13 @@ describe('Hollow Crown', () => {
     t.set((s) => { const m = s.units[t.id('M')] as unknown as { tags: string[] }; m.tags = m.tags.filter((x) => x !== 'from:ashlands'); });
     expect(t.no(b, 'M')).not.toBeNull();
   });
-  it('itm.the-hollow-crowns-writ (4892): the Construct turns on your ally, and leaves you alone, a Boss too', () => {
+  it('itm.the-hollow-crowns-writ (4892): the Construct turns on your ally, and a Boss may still choose you (D-502, owner)', () => {
     const t = put(['BM......', 'A.......'], { A: hero([['itm.the-hollow-crowns-writ', 'off']], { hp: 5 }), B: hero([], { hp: 60 }), M: mon('mon.stone-sentinel') });
     boss(t, 'M').start('A').act('ability:itm.the-hollow-crowns-writ#act.command', 'M');
-    expect([shut(t, 'A', 'M'), shut(t, 'A', 'M', 'ability'), shut(t, 'B', 'M')]).toEqual([true, false, false]);
+    expect([shut(t, 'A', 'M'), shut(t, 'A', 'M', 'ability'), shut(t, 'B', 'M')]).toEqual([false, false, false]);
     expect(names(t)).toEqual(expect.arrayContaining(['No AI Step', 'Faltering Blow']));
     t.end().start('M');
-    expect(t.u('A').hp).toBe(5);
-    expect(hurt(t, 'B')).toBeGreaterThan(0);
+    expect(hurt(t, 'A') + hurt(t, 'B')).toBeGreaterThan(0);
   });
   it('itm.the-hollow-crown (4902): "each" Construct and Undead Monster, one on your own side too, and up to 6" exactly', () => {
     const go = (rows: string[], x: One): string[] => { const t = put(rows, { A: hero([['itm.the-hollow-crown', 'head']]), M: mon('mon.zombie', x) }); return names(t.start('M')); };
@@ -79,7 +78,7 @@ describe('Hollow Crown', () => {
   it('itm.the-hollow-crown (4902): Imperial Command reaches 8", not 9", and spares the living', () => {
     const t = put(['A.......M...', 'W........N..'], { A: hero([['itm.the-hollow-crown', 'head']]), M: mon('mon.zombie'), N: mon('mon.zombie'), W: mon('mon.dire-wolf') });
     const was = [t.u('M').sq, t.u('N').sq, t.u('W').sq];
-    t.start('A').act('ability:itm.the-hollow-crown#act.command');
+    t.start('A').say('East, 2').act('ability:itm.the-hollow-crown#act.command');
     expect([t.u('M').sq > was[0], t.u('N').sq === was[1], t.u('W').sq === was[2]]).toEqual([true, true, true]);
   });
 });
@@ -153,9 +152,11 @@ describe('Vane', () => {
   const dart = 'pow.arcane.arcane-dart', salvo = 'scr.arcane.t1.scroll-of-arcane-salvo';
   const mage = (items: (string | [string, string])[], x: One = {}): One => hero(items, { nrg: 10, hp: 30, ...x }, [0, 0, 3, 0], { powers: [dart], nrgMax: 10 });
   const plus = (t: Table, i: number): number => checks(t, 'A')[i].total - checks(t, 'A')[i].nat;
+  /** Applied before the adventure begins (D-511, owner). */
+  const notes = (t: Table): Table => t.run((g) => { g.fire('battleStart', { u: -1 }); });
   it('itm.vanes-marginal-notes (4971): one Scroll only, not a second one of the same name', () => {
     const t = put(['A...B...'], { A: mage(['itm.vanes-marginal-notes', salvo, salvo]), B: foe({ hp: 90 }) });
-    t.start('A').act(item(t, 'A', 'itm.vanes-marginal-notes')).act(item(t, 'A', salvo), 'B', 'B', 'B').end().round().start('A').act(item(t, 'A', salvo), 'B', 'B', 'B');
+    notes(t).start('A').act(item(t, 'A', salvo), 'B', 'B', 'B').end().round().start('A').act(item(t, 'A', salvo), 'B', 'B', 'B');
     expect([plus(t, 0), plus(t, 1)]).toEqual([5, 3]);
   });
   const crits = (t: Table): number => t.evs('cast').concat(t.evs('check')).filter((e) => JSON.stringify(e).includes('"crit":true') || JSON.stringify(e).includes('"crit":1')).length;
@@ -235,7 +236,7 @@ describe('Salttide and Wode', () => {
   });
   it('itm.old-wodes-tithe-bundle (5062, R-134): a Power of one user does not open another user of a Bundle to that Monster', () => {
     const bolt = act('bolt', { do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }] });
-    const t = put(['cAB.M...', 'c.......'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), B: hero(['itm.old-wodes-tithe-bundle']), M: mon('mon.zombie') });
+    const t = put(['nAB.M...', 'n.......'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), B: hero(['itm.old-wodes-tithe-bundle']), M: mon('mon.zombie') });
     t.start('A').act('item:0', [0, 0]).act(press(bolt), 'M').end();
     t.set((s) => { s.units[t.id('B')].sq = t.sq(1, 1); }).start('B').act('item:0', [0, 1]);
     expect([shut(t, 'A', 'M'), shut(t, 'B', 'M'), shut(t, 'B', 'M', 'ability')]).toEqual([false, true, true]);
@@ -358,7 +359,7 @@ describe('the closer', () => {
   it('itm.the-hollow-crown (4909): under Imperial Command an Undead Hero keeps harmless abilities and Powers, and no attack, harmful Power, or harmful ability', () => {
     const hurts = act('hurts', { do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }] }), helps = act('helps', { target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 2 }] });
     const t = put(['A.B.........'], { A: hero([['itm.the-hollow-crown', 'head']]), B: foe({ rules: [hurts, helps], nrg: 9, rec: { items: [{ e: 'wpn.shortbow', q: 1, slot: 'both' }], powers: ['pow.arcane.arcane-dart', 'pow.arcane.mage-hand'], nrgMax: 9 } }) });
-    evil(t, 'B').start('A').act(CROWN).end().start('B');
+    evil(t, 'B').start('A').say('East, 2').act(CROWN).end().start('B');
     expect(t.u('B').sq).toBeGreaterThan(t.sq(2, 0));
     expect([t.no(press(hurts), 'A'), t.no('power:pow.arcane.arcane-dart', 'A'), t.no('attack:0', 'A')].map((x) => /Imperial Command|prevents|cannot/i.test(x ?? ''))).toEqual([true, true, true]);
     expect(t.no(press(helps))).toBeNull();
@@ -443,7 +444,7 @@ describe('the closer', () => {
   });
   it('itm.old-wodes-tithe-bundle (5068): a Sweep that takes in a Monster ends it, whoever is its first target, and an attack on a Hero does not', () => {
     const go = (sweep: boolean): boolean => {
-      const t = put(['cAH....N', '.M......'], { A: hero(['itm.old-wodes-tithe-bundle', ['wpn.great-falchion', 'both']], {}, [5, 0, 0, 0]), H: foe({ hp: 60 }), M: mon('mon.zombie', { hp: 60 }), N: mon('mon.zombie') });
+      const t = put(['nAH....N', '.M......'], { A: hero(['itm.old-wodes-tithe-bundle', ['wpn.great-falchion', 'both']], {}, [5, 0, 0, 0]), H: foe({ hp: 60 }), M: mon('mon.zombie', { hp: 60 }), N: mon('mon.zombie') });
       t.start('A').act('item:0', [0, 0]);
       expect(shut(t, 'A', 'M')).toBe(true);
       if (sweep) t.act('attack:0', { opts: ['sweep'] } as never); else t.act('attack:0', 'H');
@@ -454,7 +455,7 @@ describe('the closer', () => {
   });
   it('itm.old-wodes-tithe-bundle (5068, R-134): it hinders no Hero, and the mark of a Power is gone with the round', () => {
     const bolt = act('bolt2', { do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }] });
-    const t = put(['cA..M..H'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), M: mon('mon.zombie'), H: foe() });
+    const t = put(['nA..M..H'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), M: mon('mon.zombie'), H: foe() });
     t.start('A').act('item:0', [0, 0]);
     expect([shut(t, 'A', 'M'), shut(t, 'A', 'M', 'ability'), shut(t, 'A', 'H')]).toEqual([true, true, false]);
     t.act(press(bolt), 'M').end().round();
@@ -613,15 +614,16 @@ describe('sweep 2', () => {
     expect([t.no(b, [1, 0]) !== null, t.no(`${b}-shut`, [0, 1]) !== null]).toEqual([true, true]);
   });
 
-  it('sweep 2 itm.old-wodes-tithe-bundle (5068): a standing stone that nobody can enter, and one that nobody can see through, are stones', () => {
-    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['standing-stone'] } } }).start('A').no('item:0', [1, 0]), k).toBeNull();
+  const natural = (t: Table): Table => t.set((s) => { s.map = { ...s.map, tags: s.map.tags.slice() }; s.map.tags[1] |= TAG.natural; });
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068, D-519, owner): a natural piece that nobody can enter, and one that nobody can see through, will do, and one without the tag will not', () => {
+    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['standing-stone'] } } }).start('A').no('item:0', [1, 0]), k).not.toBeNull();
+    for (const k of ['i', '#']) expect(natural(put([`A${k}......`], { A: hero([TITHE]) })).start('A').no('item:0', [1, 0]), k).toBeNull();
   });
-  it('sweep 2 itm.old-wodes-tithe-bundle (5068): within 1", so not at a diagonal, and at no door, wagon, or wall', () => {
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068): within 1", also at a diagonal (2.6, owner), and at no door, wagon, or wall', () => {
     const go = (rows: string[], at: [number, number], sem: string[] = []): string | null => put(rows, { A: hero([TITHE]) }, { feature: { c: { sem }, n: { sem } } }).start('A').no('item:0', at);
     expect(go(['An......'], [1, 0])).toBeNull();
-    expect(go(['A.......', '.n......'], [1, 1])).not.toBeNull();
-    expect(go(['Ac......'], [1, 0], ['standing-stone'])).toBeNull();
-    for (const k of ['doorway', 'wagon', 'wall', 'gate', 'barricade']) expect(go(['Ac......'], [1, 0], [k]), k).not.toBeNull();
+    expect(go(['A.......', '.n......'], [1, 1])).toBeNull();
+    for (const k of ['standing-stone', 'doorway', 'wagon', 'wall', 'gate', 'barricade']) expect(go(['Ac......'], [1, 0], [k]), k).not.toBeNull();
   });
   it('sweep 2 itm.old-wodes-tithe-bundle (5068, R-134): a Reflex Attack on a Monster ends it', () => {
     const t = put(['nA.....N', '.M......'], { A: hero([TITHE, ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }), N: mon('mon.zombie') });
@@ -648,7 +650,7 @@ describe('sweep 2', () => {
     expect(n.no(b)).not.toBeNull();
   });
 
-  it('sweep 2 itm.vial-of-iron-vein-blood (5114): a wall section will do, bare ground and a diagonal will not, and it is over with the round', () => {
+  it('sweep 2 itm.vial-of-iron-vein-blood (5114): a wall section will do, as will a diagonal (2.6, owner), bare ground will not, and it is over with the round', () => {
     const go = (rows: string[], at: [number, number]): string | null => put(rows, { A: hero([VIAL]) }).start('A').no('item:0', at);
     expect([go(['Ai......'], [1, 0]), go(['A#......'], [1, 0]) !== null]).toEqual([null, true]);
     expect(put(['A.#.....'], { A: hero([VIAL]) }).start('A').no('item:0', [0, 0])).not.toBeNull();
@@ -659,7 +661,7 @@ describe('sweep 2', () => {
     d.set((s) => { s.map = { ...s.map, marks: { threshold: [0] } }; }).say('own space').start('A').act('item:0', [0, 0]);
     expect(d.s.zones[0].cells).toEqual([0]);
     expect(go(['A.......'], [1, 0])).not.toBeNull();
-    expect(go(['A.......', '.c......'], [1, 1])).not.toBeNull();
+    expect(go(['A.......', '.c......'], [1, 1])).toBeNull();
     const t = put(['Ac......'], { A: hero([VIAL]) }).start('A').act('item:0', [1, 0]);
     expect([t.s.zones.length, t.u('A').ap, t.end().round().s.zones.length]).toEqual([1, 2, 0]);
   });
@@ -695,7 +697,7 @@ describe('sweep 3', () => {
     expect([go(15), go(16)]).toEqual([[2, false], [5, true]]);
   });
   it('sweep 3 itm.old-wodes-tithe-bundle (5068): who attacks loses their own Bundle and not that of a friend, and a Power is not forbidden', () => {
-    const t = put(['cA.BnM..'], { A: hero(['itm.old-wodes-tithe-bundle'], { ap: 9 }), B: hero(['itm.old-wodes-tithe-bundle', ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }) }, { feature: { c: { sem: ['standing-stone'] } } });
+    const t = put(['nA.BnM..'], { A: hero(['itm.old-wodes-tithe-bundle'], { ap: 9 }), B: hero(['itm.old-wodes-tithe-bundle', ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }) }, {});
     t.start('A').act('item:0', [0, 0]).end().start('B').act('item:0', [4, 0]);
     expect([shut(t, 'A', 'M'), shut(t, 'B', 'M'), shut(t, 'B', 'M', 'ability'), shut(t, 'B', 'M', 'power')]).toEqual([true, true, true, false]);
     t.move(4, 0).act('attack:0', 'M');
@@ -704,7 +706,7 @@ describe('sweep 3', () => {
   it('sweep 3 itm.vial-of-iron-vein-blood (5114): not even a Monster that moves through terrain passes the sealed section', () => {
     const go = (seal: boolean): number[] => {
       const t = put(['########', '.A#S....', '########'], { A: hero(['itm.vial-of-iron-vein-blood']), S: mon('mon.spectre') }).start('A');
-      if (seal) t.act('item:0', [1, 1]);
+      if (seal) t.say('C2').act('item:0', [1, 1]);
       t.set((s) => { s.units[t.id('A')].sq = t.sq(0, 1); });
       return (legal.path(t.s, t.id('S'), 'fly', t.sq(1, 1))?.path ?? []).map(([q]) => q - t.sq(0, 1));
     };

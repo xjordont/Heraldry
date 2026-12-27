@@ -14,7 +14,7 @@ import { TAG, type Frame, type Op, type RuleSpec, type Sq, type State, type Targ
 import { placesWithin, roomNear } from './arrivals.ts';
 import type { J } from './judge.ts';
 import { addObj, value } from './objects.ts';
-import { spotsOrNear } from './placing.ts';
+import { named, spotsOrNear } from './placing.ts';
 import type { Setup } from './setup.ts';
 import type { Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
@@ -53,16 +53,10 @@ const near8 = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = q % w, y 
 const tagged = (s: State, q: Sq, tag: number): boolean => !!(grid(s).tags[q] & tag);
 /** Everything of this water that is joined to the square. */
 function body(s: State, from: Sq, tag: number): Sq[] {
-  if (!tagged(s, from, tag)) return [];
+  if (from < 0 || !tagged(s, from, tag)) return [];
   const seen = new Set<Sq>([from]);
   for (const q of seen) for (const n of near8(s, q)) if (tagged(s, n, tag)) seen.add(n);
   return [...seen];
-}
-function largest(s: State, tag: number): Sq[] {
-  const seen = new Set<Sq>();
-  let best: Sq[] = [];
-  for (let q = 0; q < s.map.w * s.map.h; q++) if (!seen.has(q) && tagged(s, q, tag)) { const b = body(s, q, tag); for (const x of b) seen.add(x); if (b.length > best.length) best = b; }
-  return best;
 }
 const zonesOf = (s: State): Set<Sq> => new Set([...(s.map.zones.A ?? []), ...(s.map.zones.B ?? [])]);
 /** A rectangle of squares that holds `at`: the first that lies on open ground and out of the deployment zones, else the one with the fewest such faults. */
@@ -86,6 +80,11 @@ function flood(a: Pick<Setup, 's' | 'g'>, sqs: Sq[], deep: boolean): void {
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
 }
 const objAt = (s: State, key: string) => s.objs.find((o) => o.key === key)!;
+/** D-835: the water in which a marker stands. A board that has none gets 2" x 2" of it. */
+function pond(a: Setup, q: Sq, deep: boolean, tag: number = deep ? TAG.deep : TAG.shallow): void {
+  const s = a.s, none = !grid(s).tags.some((t) => t & tag);
+  flood(a, none ? block(s, q, 2, 2) : [q], deep);
+}
 /** The marker takes these squares. */
 function cover(a: Setup, key: string, sqs: Sq[]): void {
   const o = objAt(a.s, key);
@@ -256,13 +255,10 @@ const BOOM: Op[] = [
 ];
 const amber = (side: string): Op => ({ op: 'party', side, if: `${side} >= 0`, do: [claim(GAS, coins(3))] });
 
-/** 11892, 11919: the guardian attacks at once if it can, and comes after them if it cannot. */
+/** 11892, 11919, D-845: the guardian makes one listed attack at once, if able, and that is all. */
 const pounce = (id: string): Op[] => [custom('guard', { id }),
-  { op: 'each', of: '$guard', do: [
-    { op: 'wake', who: 'tgt' },
-    { op: 'grant', to: 'tgt', until: 'adventure', v: { t: 'self.id' }, rule: F('hunted') },
-  ] },
-  { op: 'attack', who: '$guard', at: 'self', any: true, free: true, if: "!fn('inSec', '" + id + "', self)" },
+  { op: 'each', of: '$guard', do: [{ op: 'wake', who: 'tgt' }] },
+  { op: 'attack', who: '$guard', at: 'self', any: true, if: "!fn('inSec', '" + id + "', self)" },
 ];
 
 /** 11806. */
@@ -298,14 +294,14 @@ const specs: Record<string, RuleSpec> = {
   [WISP]: {
     name: 'Will-o\'-Wisp\'s False Light',
     on: [
-      // 11820: they drift to the Light, and go for a Hero who has come within 4" of it.
+      // 11820, D-836: they drift to the Light, and use the normal Monster AI against the nearest Hero within 4" of it.
       { at: 'actStart', who: 'any', if: `it.inGroup('${WISP}')`, do: [custom('light'),
         { op: 'if', if: "n('lured') > 0", then: [
-          { op: 'each', of: 'nearest(enemies(self, 99, in($lured, it)))', do: [{ op: 'approach', to: 'tgt' }, { op: 'attack', who: 'self', at: 'tgt', free: true }] }], else: [{ op: 'approach', to: '$light' }] },
-        { op: 'endAct', who: 'self' }] },
+          { op: 'each', of: 'nearest(enemies(self, 99, in($lured, it)))', do: [{ op: 'grant', to: 'self', until: 'curActEnd', v: { t: 'tgt.id' }, rule: F('lit') }] }], else: [{ op: 'approach', to: '$light' }, { op: 'endAct', who: 'self' }] }] },
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${WISP}') && fn('blow') >= 0`, do: [{ op: 'party', side: "fn('blow')", do: [claim(WISP, coins(2), { op: 'grant', to: 'party', until: 'adventure', rule: F('essence') })] }] },
     ],
   },
+  [F('lit')]: { name: 'Drawn to the Light', mods: [{ q: 'priority', v: 9, if: "same(tgt, v('t'))" }] },
   [F('essence')]: {
     name: 'Corpse-Light Essence',
     acts: [{ id: 'use', name: 'Loose the Corpse-Light Essence', cost: { ap: 1 }, limit: 'next', if: 'self.hero', target: [{ t: 'unit', who: 'any', range: 6 }], do: [{ op: 'check', who: 'tgt', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }] }],
@@ -419,7 +415,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'search', name: 'Drag the Bloated Corpse ashore', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [
       mark('dragged', 0),
       { op: 'check', who: 'self', ab: 'STR', pass: [mark('dragged'), { op: 'object', how: 'move', at: 'sq:self' }, claim(CORPSE, coins(1))] },
-      { op: 'table', die: 6, rows: [[1, 3, [{ op: 'area', at: 'obj', shape: { aura: 1 }, tags: ['explosion'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', terrain: true, against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }]], [4, 6, []]] },
+      { op: 'table', die: 6, rows: [[1, 3, [{ op: 'area', at: 'obj', shape: { aura: 1 }, tags: ['explosion'] }, { op: 'check', who: 'any(obj, 1, it.hero)', ab: 'STR', terrain: true, against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }]], [4, 6, []]] },
       { op: 'if', if: "scen('dragged')", then: [gone] },
     ] }],
   },
@@ -472,7 +468,6 @@ const specs: Record<string, RuleSpec> = {
     name: 'Golden Lily Pollen',
     acts: [{ id: 'eat', name: 'Consume the Golden Lily Pollen', cost: { ap: 1 }, harmful: false, if: "self.x('pollen') > 0", do: [custom('pollenEat'), { op: 'heal', to: 'self', roll: '1d8' }] }],
   },
-  [F('hunted')]: { name: 'Marked Trespasser', mods: [{ q: 'priority', v: 1, if: "same(tgt, v('t'))" }] },
 
   [WILLOW]: {
     name: 'Whispering Willows of Despair',
@@ -523,7 +518,8 @@ const specs: Record<string, RuleSpec> = {
         { label: 'Heal 2d6 HP', do: [{ op: 'heal', to: 'self', roll: '2d6' }] },
       ] }, claim(BEACON, coins(3))],
       fail: [SAPPED],
-      fumble: [{ op: 'cond', to: 'self', c: 'poisoned', d: 4 },
+      // D-847: a natural 1 is a failure too (523).
+      fumble: [SAPPED, { op: 'cond', to: 'self', c: 'poisoned', d: 4 },
         { op: 'arrive', random: { maxLvl: 'max(1, apl / 2)' }, at: 'self', within: 4, else: [{ op: 'arrive', units: [{ m: 'mon.bogling' }], at: 'self', within: 4 }] }] }, gone] }],
   },
 };
@@ -576,7 +572,7 @@ const secondaries: SecondaryDef[] = [
     prepare: (a, sq) => { const l = ground(a, 'shallows', sq.shallows, 3, 3, 'shallows'); flood(a, l, false); cover(a, 'shallows', l); }, goals: goals(LEECH, 0) },
   // 11812: in Deep Water, beside the bank.
   { id: IDOL, place: [marker(IDOL, 'idol', 'Idol', { on: 'deep', test: (s, q) => near8(s, q).some((n) => !tagged(s, n, TAG.deep | TAG.shallow) && grid(s).type[n] < 2) }, ['retrieve'])],
-    prepare: (a, sq) => flood(a, [sq.idol], true), reserve: 1, goals: goals(IDOL, 7) },
+    prepare: (a, sq) => pond(a, sq.idol, true), reserve: 1, goals: goals(IDOL, 7) },
   { id: WISP, rules: [WISP], place: [beasts('wisp', 'the Will-o\'-Wisp', { max: [['edge', 0]] }, 'mon.will-o-wisp', 'Will-o\'-Wisp', true)],
     prepare: (a, sq) => {
       const { w, h } = a.s.map, x = sq.wisp % w, y = (sq.wisp / w) | 0;
@@ -590,11 +586,12 @@ const secondaries: SecondaryDef[] = [
     prepare: (a, sq) => { ground(a, 'pack', sq.pack, 4, 6, 'maze'); }, goals: goals(MAZE, 3) },
   { id: HUT, place: [marker(HUT, 'hut', 'Hut', { on: 'open', min: [['edge', 2]] }, ['search'])],
     prepare: (a, sq) => cover(a, 'hut', block(a.s, sq.hut, 2, 2)), reserve: 1, goals: goals(HUT, 1) },
-  // 11841: the Bundle within 3" of the body of water that is designated, the largest.
-  { id: CURSE, rules: [CURSE], place: [marker(CURSE, 'bundle', 'Sacred Reed Bundle', { test: (s, q) => { const l = largest(s, TAG.shallow); return !l.length || l.some((p) => inches(s, q, p) <= 3); } }, ['find'], { carry: `${CURSE}#act.find` })],
+  // 11841, D-840: the party that rolled it designates the water (11181), and the Bundle lies within 3" of it.
+  { id: CURSE, rules: [CURSE], place: [{ key: 'drowned-water', what: 'the Shallow Water of the Drowned Spirit', spot: { of: (s) => Array.from({ length: s.map.w * s.map.h }, (_, q) => q).filter((q) => tagged(s, q, TAG.shallow)) } },
+    marker(CURSE, 'bundle', 'Sacred Reed Bundle', { test: (s, q) => { const l = body(s, named(s, 'drowned-water'), TAG.shallow); return !l.length || l.some((p) => inches(s, q, p) <= 3); } }, ['find'], { carry: `${CURSE}#act.find` })],
     prepare: (a, sq) => {
-      let l = largest(a.s, TAG.shallow);
-      if (!l.length) { l = block(a.s, sq.bundle, 3, 3); flood(a, l, false); }
+      let l = sq['drowned-water'] === undefined ? [] : body(a.s, sq['drowned-water'], TAG.shallow);
+      if (!l.length) { l = block(a.s, sq.bundle, 2, 2); flood(a, l, false); }
       facts(a.s).drowned = l;
     },
     // 11843: an ally with the Bundle, beside the cursed Hero.
@@ -612,21 +609,21 @@ const secondaries: SecondaryDef[] = [
     prepare: (a, sq) => {
       const s = a.s, q = sq.ruin;
       const second = [q + 1, q - 1, q + s.map.w, q - s.map.w].find((p) => near8(s, q).includes(p) && tagged(s, p, TAG.shallow | TAG.deep) && !s.objs.some((o) => o.sq === p)) ?? near8(s, q)[0];
-      flood(a, [q, second], false); cover(a, 'ruin', [q, second]);
+      pond(a, q, false, TAG.shallow | TAG.deep); flood(a, [q, second], false); cover(a, 'ruin', [q, second]);
     }, goals: goals(RUIN, 3) },
   { id: POLE, place: [marker(POLE, 'pole', 'Offering Pole', { min: [['edge', 4]] }, ['take', 'leave'])], goals: goals(POLE, 1) },
   { id: CORPSE, rules: [CORPSE], place: [marker(CORPSE, 'corpse', 'Bloated Corpse', { on: 'shallow deep' }, ['search'])],
-    prepare: (a, sq) => flood(a, [sq.corpse], false), goals: goals(CORPSE, 1) },
+    prepare: (a, sq) => pond(a, sq.corpse, false, TAG.shallow | TAG.deep), goals: goals(CORPSE, 1) },
   { id: FEVER, rules: [FEVER], goals: (j) => j.s.objs.filter((o) => o.x?.sec === FEVER && !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: 2 * j.coin })) },
   { id: HAG, rules: [F('false-trail')], place: ([['fetish1', 'the first Fetish', { first: 1 }], ['fetish2', 'the second Fetish', {}], ['fetish3', 'the third Fetish', {}], ['treasure', 'the Treasure', { end: 1 }]] as const).map(([key, what, x], i, l): Place => ({ key, what, spot: i ? { min: [[l[i - 1][0], 3]], max: [[l[i - 1][0], 5]] } : { min: [['edge', 6]] },
     obj: { kind: 'marker', name: key === 'treasure' ? 'Treasure' : `Fetish ${i + 1}`, rule: HAG, acts: key === 'treasure' ? [] : [`${HAG}#act.read`], x: { pass: true, ...x } } })), reserve: 1,
     late: (j) => hagWinner(j.s) >= 0, goals: goals(HAG, 1) },
-  { id: RELIC, place: [marker(RELIC, 'relic', 'Sunken Relic Chest', { on: 'deep' }, ['retrieve'])], prepare: (a, sq) => flood(a, [sq.relic], true), goals: goals(RELIC, 3) },
+  { id: RELIC, place: [marker(RELIC, 'relic', 'Sunken Relic Chest', { on: 'deep' }, ['retrieve'])], prepare: (a, sq) => pond(a, sq.relic, true), goals: goals(RELIC, 3) },
   { id: LILY, rules: [LILY], place: [marker(LILY, 'lily', 'Lily Pads', { min: [['edge', 4]] }, ['claim']), beasts('warrior', 'the Lizardfolk Warrior', { max: [['lily', 2]] }, 'mon.lizardfolk-warrior', 'Territorial Lizardfolk', true)],
     prepare: (a, sq) => { const l = ground(a, 'lily', sq.lily, 4, 4, 'lily'); cover(a, 'lily', l); }, goals: (j) => [...(j.n('lilyFree') ? goals(LILY, 5)(j) : []), ...kills(LILY, 5)(j)] },
   { id: WILLOW, rules: [WILLOW], place: [marker(WILLOW, 'willows', 'Willows', { on: 'open', min: [['edge', 3]] }, ['search'])],
     prepare: (a, sq) => { const l = ground(a, 'willows', sq.willows, 3, 3, 'willows'); cover(a, 'willows', l); }, goals: goals(WILLOW, 2) },
-  { id: GLYPH, place: [marker(GLYPH, 'glyph', 'Glyph', { on: 'shallow', min: [['edge', 2]] }, ['neutralize'], { rule: GLYPH })], prepare: (a, sq) => flood(a, [sq.glyph], false), goals: goals(GLYPH, 3) },
+  { id: GLYPH, place: [marker(GLYPH, 'glyph', 'Glyph', { on: 'shallow', min: [['edge', 2]] }, ['neutralize'], { rule: GLYPH })], prepare: (a, sq) => pond(a, sq.glyph, false), goals: goals(GLYPH, 3) },
   { id: GAS, place: [{ key: 'seep', n: 3, what: 'a Gas Seep', spot: { min: [['seep', 4]] }, obj: { kind: 'gas', name: 'Gas Seep', hp: 1, av: 0, rule: GAS } }],
     goals: (j) => (j.s.parties.some((p) => p?.coins.some((c: { ent?: string }) => c.ent === GAS)) ? [] : j.s.objs.filter((o) => o.x?.sec === GAS && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: 3 * j.coin }))) },
   // The Nest keeps its square to itself (1325), so that the Crocodile is laid in the water beside it.

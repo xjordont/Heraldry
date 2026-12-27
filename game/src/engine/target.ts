@@ -7,10 +7,10 @@ import { bodyOf, isPlace, PLACE, placeAt, sqOf } from './place.ts';
 import { near, parsePlace, parseWho, rolls, type Near, type Nearest, type Spot, type Term, type Whom } from './who.ts';
 import { SCAN, TARGETS, type Ctx } from './flow.ts';
 import { whatOf } from './facts.ts';
-import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, type Placement, type Shape } from './geom.ts';
+import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, near2, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
-import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, sightNo, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
+import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, sightNo, terrainCells, unitsAt, unseen, veiled, view, within, area, zoneCells } from './space.ts';
 import { human, isAlly, isEnemy, isFoe, meleeReach, lastOf } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
@@ -28,7 +28,7 @@ export function rangeOfSpec(s: State, u: Unit, t: TargetSpec, c: Ctx): Half | 'm
   const e = lookCtx(s, c);
   // Before it is declared there is no Source yet, and a rule may ask whether it is a loud one (11969).
   if (!e.src && asks(s, 'rangeMult')) e.src = { k: c.ent?.startsWith('pow.') ? 'power' : 'ability', by: u.id, ent: c.ent ?? '', types: [], v: { tags: c.names?.tags ?? C.powers.get(c.ent ?? '')?.spec.tags ?? C.rules.get(c.ent ?? '')?.spec.tags ?? [] } } as unknown as Src;
-  return Math.max(0, span(s, 'range', u.id, num(t.range, e), { src: e.src, e: { kind: c.ent?.startsWith('pow.') ? 'power' : 'ability', ent: c.ent } })) * 2;
+  return near2(Math.max(0, span(s, 'range', u.id, num(t.range, e), { src: e.src, e: { kind: c.ent?.startsWith('pow.') ? 'power' : 'ability', ent: c.ent } })));
 }
 export const maxOf = (s: State, t: TargetSpec, c: Ctx): number => Math.max(1, num(t.n ?? 1, lookCtx(s, c)));
 export const minOf = (s: State, t: TargetSpec, c: Ctx, index: number, before: Sel[] | undefined = c.sel): number => (t.t === 'self' ? 0 : t.upTo ? (index > 0 && !(t.due && compile(t.due)(lookCtx(s, { ...c, sel: before }))) ? 0 : 1) : Math.min(maxOf(s, t, c), 1e9));
@@ -83,7 +83,7 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
   // Who has died is measured by the space where they fell. Nothing hides them there.
   const dead = t.who === 'corpse', b = dead ? fallen(s, x) : x;
   const about = !dead && asks(s, 'untargetable') ? effectOf(c.ent) : undefined;
-  if (t.t === 'unit' && !t.unseen && !dead) { const no = unseen(s, u, x, null, about); if (no) return no; }
+  if (t.t === 'unit' && !t.unseen && !dead) { const no = unseen(s, u, x, null, about) ?? (t.los === false ? null : veiled(s, u, x)); if (no) return no; }
   if (about && !isEnemy(s, u, x) && flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id, e: { kind: x.id === u.id ? 'self' : 'ally', ...about } })) return x.id === u.id ? 'You cannot be chosen for it.' : 'Allies cannot choose them.';
   if (x.id !== u.id) {
     // For enemies `unseen` has asked already.
@@ -101,7 +101,7 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
     const k = chosen[t.near[0]], a = spotAt(s, k);
     if (!a) return EARLIER;
     if (k.u?.includes(x.id)) return 'Already chosen.';
-    if (dist(s, a, b) > num(t.near[1], lookCtx(s, c)) * 2) return 'Too far from the first choice.';
+    if (dist(s, a, b) > near2(num(t.near[1], lookCtx(s, c)))) return 'Too far from the first choice.';
   }
   if (t.if && !compile(t.if)(lookCtx(s, c1))) {
     // The commonest reasons have words of their own.
@@ -181,7 +181,7 @@ export function layNo(s: State, u: Unit, t: TargetSpec, cs: Sq[], c: Ctx, chosen
 /** Keeps the squares that lie near an earlier choice, and for which the `if` is true. The name `sq` is the square, as a place. */
 function where(s: State, t: TargetSpec, c: Ctx, out: Sq[], chosen: Sel[]): Sq[] {
   if (t.near && t.near[0] < chosen.length) {
-    const b = spotAt(s, chosen[t.near[0]]), m = num(t.near[1], lookCtx(s, c)) * 2;
+    const b = spotAt(s, chosen[t.near[0]]), m = near2(num(t.near[1], lookCtx(s, c)));
     if (!b) return [];
     const own = cellsOf(s.map.w, b.sq, b.sz);
     out = out.filter((q) => distTo(s, b, q) <= m && !own.includes(q));

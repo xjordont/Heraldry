@@ -35,7 +35,7 @@ export default {
     'anc.elf.elven-grace': { on: [{ at: 'moveEnd', once: 'round', if: "e('act') && e('done') && kind != 'shift'", do: [{ op: 'shift', who: 'self', d: 1 }] }] },
     'anc.gnome.gnome-cunning': { mods: [{ q: 'checkAdv', if: "(ab == 'INT' || ab == 'SPI') && enemy(self, by) && (resists('blinded') || resists('frightened') || resists('sleeping') || resists('weakened') || resists('move') || resists('choice'))" }] },
     'anc.gnome.artificers-touch': { mods: [{ q: 'checkAdv', type: 'INT', if: "about('mechanical')" }] },
-    'anc.goblin.nimble-escape': { on: [{ at: 'attackDone', who: 'any', once: 'round', if: "(atk.melee || atk.ranged) && atk.dealtTo(self) > 0 && self.hp > 0 && fn('ancEscape', self, by)", do: [{ op: 'shift', who: 'self', d: 1, away: 'by', straight: true, must: true }] }] },
+    'anc.goblin.nimble-escape': { on: [{ at: 'attackDone', who: 'any', once: 'round', if: "(atk.melee || atk.ranged) && atk.dealtTo(self) > 0 && self.hp > 0 && fn('ancEscape', self, by)", may: 'Nimble Escape: Shift 1" away', do: [{ op: 'shift', who: 'self', d: 1, away: 'by', straight: true, must: true }] }] },
     'anc.goblin.vicious-opportunist': plusOne('weak', ' && enemy(self, tgt)'),
     'anc.orc.aggressive': {
       // A Hidden or Invisible enemy is in LOS all the same (1265), and coming closer chooses no target.
@@ -44,11 +44,11 @@ export default {
         { op: 'move', who: 'self', d: 2, toward: '$foe', steps: true },
       ] }],
     },
-    'anc.orc.savage-attacks': { on: [{ at: 'attackRolled', if: "atk.attack && atk.melee && e('r') == 1 && atk.exploded > 0", do: [{ op: 'extra', to: 'targets', roll: '2' }] }] },
+    'anc.orc.savage-attacks': { on: [{ at: 'attackRolled', if: "atk.attack && atk.melee && e('r') == 1 && atk.exploded > 0", do: [{ op: 'extra', to: 'targets', roll: '2', type: 'exploded' }] }] },
     'anc.ratkin.pack-hunter': plusOne('beset'),
     // The Random Ancestry Bonus of a rolled Ratkin (2165). The Hero brings it as a mark.
     'rule.6-6.rare-ancestry-table': { name: 'Poisonous Bite', on: [{ at: 'attackDamaged', once: 'round', if: "atk.ent == 'anc.ratkin.teeth' && enemy(self, tgt)", do: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }] },
-    'anc.deep-elf.deep-elf-magic': { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', power: { p: "self.x('pick:anc.deep-elf.deep-elf-magic')" }, do: [] }] },
+    'anc.deep-elf.deep-elf-magic': { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', power: { p: "self.x('pick:anc.deep-elf.deep-elf-magic')", empower: true }, do: [] }] },
     'anc.demonborn.fiendish-legacy': {},
     'anc.demonborn.fiendish-legacy.ash-tongue': { mods: [{ q: 'checkAdv', if: "resists('fire') || resists('smoke')" }] },
     'anc.demonborn.fiendish-legacy.cruel-insight': { mods: [{ q: 'checkAdv', type: 'SPI', if: "resists('frightened') || (enemy(self, by) && (resists('move') || resists('choice')))" }] },
@@ -60,8 +60,8 @@ export default {
     'trinket.2': {
       // `attackRolled` comes only after a roll that is not a Total Miss, so that a Total Miss leaves the first attack to come.
       mods: [{ q: 'light', v: 3, if: `has(self, '${LIT}')` }],
-      // The first attack of the round is counted wherever it is made and whether or not the candle is lit, and two candles are one effect (500). A companion is a Hireling (R-164).
-      aura: [{ r: 99, who: 'ally', if: 'self.hireling || self.companion', on: [{ at: 'attackRolled', once: 'round', if: 'atk.attack', do: [
+      // The first attack of the round is counted wherever it is made and whether or not the candle is lit, and two candles are one effect (500). A companion is a Hireling.
+      aura: [{ r: 99, who: 'ally', if: 'self.hireling', on: [{ at: 'attackRolled', once: 'round', if: 'atk.attack', do: [
         { op: 'if', if: `has(self, '${LIT}') && dist(self, it) <= 12 && it.tally('immortal-candle', 'unit round') == 0`, then: [{ op: 'tally', key: 'immortal-candle', who: 'it' }, { op: 'extra', to: 'targets', roll: '1' }] },
       ] }] }],
     },

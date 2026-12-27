@@ -360,8 +360,8 @@ function cuts(k: K, side: Side, act: string, coins: number, hero?: string, more:
 }
 /** Something that makes this action cost 0 TAP. What costs none already does not use it up. */
 const free = (k: K, side: Side, act: string, hero?: string): number => (tapOf(act) ? k.party(side).mods.findIndex((m) => m.k === 'free' && m.uses !== 0 && m.at.some((x) => x === act || x === placeOf(act)) && (!m.hero || m.hero === hero)) : -1);
-/** 15664 and 15674: the Vault Reserve is for equipment, items, Hirelings, and services. Not for Training Costs, for Components, or for a new Hero, who is none of these. */
-const vault = (k: K, side: Side, act: string): number => (act.startsWith('comp.') || act === 'town.train' || act === 'town.recruit-hero' ? 0 : k.party(side).town!.reserve);
+/** 15674 and D-1085 (owner): the Vault Reserve pays the Coin cost of any Town action, a recruit included, but no Training Costs and no Components. */
+const vault = (k: K, side: Side, act: string): number => (act.startsWith('comp.') || act === 'town.train' ? 0 : k.party(side).town!.reserve);
 /** The Coins that a reduction with a limited use has to save before it is worth taking without a question. */
 export const WORTH = 3;
 /** What the action costs this party now, with the best reduction that it has (15151). */
@@ -481,15 +481,15 @@ export const TERMS: Term[] = [
 export const routeOf = (scenario: string, rival: boolean): boolean => !rival || !/^None\b/.test(DB.scenarios.find(scenario)?.blocks.find((b) => b.label === 'Escape Conditions')?.text ?? '');
 /** What each party has done for a contract, read from the finished battle. */
 export function contractFacts(c: { mode: Campaign['mode']; parties: readonly { side: Side }[] }, s: State): Deeds[] {
-  const kills = (s.scen.$kills ?? {}) as Record<string, number>, { w, h } = s.map, rim = (u: Unit): boolean => cellsOf(w, u.sq, u.sz).some((q) => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1);
+  const felled = (s.scen.$felled ?? {}) as Record<string, number>, { w, h } = s.map, rim = (u: Unit): boolean => cellsOf(w, u.sq, u.sz).some((q) => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1);
   // 11039: a Group is defeated while none of its Monsters is on the battlefield, waiting to deploy, or waiting for room to join it (`awaited`).
   const groups = [...new Set(s.units.filter((u) => u.kind === 'monster').map((u) => u.group))].map((n) => s.units.filter((u) => u.kind === 'monster' && u.group === n)).filter((l) => l.every((u) => u.at === 'dead' || u.at === 'gone') && !awaited(s, l[0].group));
   return c.parties.map((p) => {
     const heroes = s.units.filter((u) => u.side === p.side && u.kind === 'hero');
     return {
       out: heroes.some((u) => u.at === 'escaped'), edge: !routeOf(s.opts.scenario, c.mode === 'rival') && heroes.some((u) => u.at === 'in' && u.hp > 0 && rim(u)),
-      // Defeated by this party: some of it by their hand, and none by the hand of the other.
-      groups: groups.filter((l) => l.some((u) => kills[u.id] === p.side) && !l.some((u) => kills[u.id] !== undefined && kills[u.id] !== p.side)).length,
+      // D-1068 (owner): the party that defeated its last Monster has defeated the Group.
+      groups: groups.filter((l) => felled[l[0].group] === p.side).length,
       salvage: s.objs.filter((o) => o.x?.out && o.owner === p.side && !o.x.primary).length + s.units.filter((u) => u.kind === 'npc' && u.x?.saved === p.side + 1 && u.x.sec).length,
       survey: !!s.parties[p.side]?.x['contract.survey'],
     };

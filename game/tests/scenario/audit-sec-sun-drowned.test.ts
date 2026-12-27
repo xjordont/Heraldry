@@ -276,18 +276,18 @@ describe('11-20', () => {
     }
     throw new Error('never a 1');
   });
-  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2" away and sets nothing off; a Monster sets it off and passes (529), and the burst takes in those 3" away and nobody at 4"`, () => {
+  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783): 2" away sets nothing off; a Monster on a diagonal sets it off (2.6, owner) and passes (529), and the burst takes in those 3" away and nobody at 4"`, () => {
     const t = flat(go(GLYPH, { mode: 'pvpve' })), q = mid(t), w = t.s.map.w;
     bare(t, 'A1', 'A2', 'B1', 'B2');
     shift(t, 'glyph', q);
     exactly(t, 'A1', q - 3); exactly(t, 'A2', q - 4); exactly(t, 'B1', q + 3 * w); exactly(t, 'B2', 0);
-    const m = goblin(t, q + 2 + w);
+    const m = goblin(t, q + 3 + w);
     const go1 = (dir: number): Scene => t.glide(m, 1, dir); // R-207 (owner): an own Shift
     go1(7);
-    expect([t.s.units[m].sq, t.obj('glyph').x!.spent ?? 0]).toEqual([q + 1 + w, 0]);
-    go1(1);
+    expect([t.s.units[m].sq, t.obj('glyph').x!.spent ?? 0]).toEqual([q + 2 + w, 0]);
+    go1(7);
     // 529 and R-333: a Monster succeeds on the Check of the glyph.
-    expect([t.s.units[m].sq, t.obj('glyph').x!.spent, conds(t, m).includes('weakened'), conds(t, 'A2').includes('weakened')]).toEqual([q + 1, 1, false, false]);
+    expect([t.s.units[m].sq, t.obj('glyph').x!.spent, conds(t, m).includes('weakened'), conds(t, 'A2').includes('weakened')]).toEqual([q + 1 + w, 1, false, false]);
     expect(goals(t, GLYPH)).toHaveLength(0);
   });
   it(`sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph`, () => { expect(goals(go(GLYPH), GLYPH)).toHaveLength(1); });
@@ -448,7 +448,7 @@ describe('the second audit', () => {
     bare(t, 'A1', 'A2');
     const top = Math.round(cs.reduce((n, q) => n + y(q), 0) / cs.length) * w + Math.round(cs.reduce((n, q) => n + (q % w), 0) / cs.length);
     const d = (q: number): number => Math.max(Math.abs(q % w - top % w), Math.abs(y(q) - y(top)));
-    const from = cs.find((q) => y(q) === y(top) && q % w === top % w + 1)!;
+    const from = cs.find((q) => y(q) === y(top) && q % w === top % w - 1)!;
     exactly(t, 'A1', from); exactly(t, 'A2', cs.find((q) => q !== from)!);
     t.set((s) => { const u = s.units[t.id('A2')]; u.z = 6; (u.x ??= {}).flying = 1; });
     const hp = t.u('A2').hp;
@@ -532,7 +532,7 @@ describe('the second audit', () => {
     expect([t.left, hp[0] - t.u('A1').hp, hp[1] - t.u('A2').hp, conds(t, 'A2')]).toEqual([0, 3, 0, []]);
     t.free().move(q % w + 1, Math.floor(q / w));
     expect(hp[0] - t.u('A1').hp).toBe(3);
-    const p = flat(go(GLYPH)); shift(p, 'glyph', q); bare(p, 'A1'); exactly(p, 'A2', 0); exactly(p, 'A1', q - w - 2);
+    const p = flat(go(GLYPH)); shift(p, 'glyph', q); bare(p, 'A1'); exactly(p, 'A2', 0); exactly(p, 'A1', q - w - 3);
     push(p, 'A1', 1, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
     push(p, 'A1', 2, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
     p.glide('A1', 1, 7); expect(p.obj('glyph').x!.spent).toBe(1);

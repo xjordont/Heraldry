@@ -255,6 +255,12 @@ export const bossScale = (s: State, side: Side, group: number): number => {
   const x = { id: -1, kind: 'monster', side, group } as Unit;
   return Math.max(1, s.opts.mode === 'pve' ? s.opts.size : s.parties.reduce((n, p) => n + (p?.heroes.filter((h) => !allied(s, x, s.units[h])).length ?? 0), 0));
 };
+/** Is `other` an enemy for a rule of `holder`? What a rule of scenery itself says of an enemy, such as whose coming wakes it or whom it attacks, holds while it is scenery (R-171, R-08). */
+export const hostile = (s: State, holder: Unit, other: Unit): boolean => {
+  if (asking || holder.side !== 2 || !scenery(s, holder)) return !allied(s, holder, other);
+  asking = true;
+  try { return !allied(s, holder, other); } finally { asking = false; }
+};
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   if ((holder.still || other.still) && holder.id !== other.id) return false;
   switch (who) {
@@ -262,8 +268,7 @@ const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
     case 'other': return holder.id !== other.id;
     case 'ally': return holder.id !== other.id && allied(s, holder, other) && !neutral(s, holder, other);
     case 'allyOrSelf': return allied(s, holder, other) && !neutral(s, holder, other);
-    // What a rule of scenery itself says of an enemy, such as whose coming wakes it, holds while it is scenery (R-171).
-    case 'enemy': if (!asking && holder.side === 2 && scenery(s, holder)) { asking = true; try { return !allied(s, holder, other); } finally { asking = false; } } return !allied(s, holder, other);
+    case 'enemy': return hostile(s, holder, other);
     default: return holder.id === other.id;
   }
 };
@@ -315,9 +320,9 @@ const PER_WEAPON = new Set<QKey>(['sightFree', 'ignoreImmune', 'rerollLow', 'sur
 const OF_CHECKS: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, 'checkDis', 'castDis']);
 /** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
 const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noPast', 'noRaze', 'noTeleport', 'allDifficult', 'noRise', 'steer']);
-/** What no enemy effect does to a Boss: it pays the penalty of 10165 instead (`shake`). A Speed that only drops, and attacks that are only limited, still count. */
+/** What no enemy effect does to a Boss: it pays the penalty of 10165 instead (`shake`). A Speed that only drops, and attacks or movement that are only limited, still count (D-403). */
 const CURBS: ReadonlySet<QKey> = new Set<QKey>(['noAct', 'noMove', 'noAttack', 'speedMax', 'priority', 'steer']);
-const curbs = (m: CMod): boolean => (m.q === 'speedMax' ? !m.if && Number(m.raw) === 0 : m.q === 'noAttack' ? !m.if : CURBS.has(m.q));
+const curbs = (m: CMod): boolean => (m.q === 'speedMax' ? !m.if && Number(m.raw) === 0 : m.q === 'noAttack' || m.q === 'noMove' ? !m.if : CURBS.has(m.q));
 /** Does this rule hold a restriction that a Boss is spared? 'all': nothing is left of it then. */
 export function restrains(r: CRule): boolean | 'all' {
   const l = Object.values(r.mods).flat(), n = l.filter(curbs).length;
@@ -348,7 +353,7 @@ function asked(s: State): Set<string> {
 }
 /** For questions that few battles ever ask: does any rule in play have this key, whoever it speaks for? */
 export const asks = (s: State, q: QKey): boolean => asked(s).has(q);
-export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
+export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}, raw = false): Applied[] {
   const out: Applied[] = [];
   // What the Power in question says of itself (PowerSpec.mods) is no rule in play.
   const mine = c.src && c.src.by === id && id >= 0 && (c.src.k === 'power' || c.src.k === 'scroll') ? C.powers.get(c.src.ent)?.own : null, self = mine?.mods[q] ? mine : null;
@@ -387,8 +392,8 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   for (const ref of near) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u >= 0 ? ref.en.u : ref.en.own);
   for (const en of globals(s)) visit(en, en.own);
   for (const en of zoneEntries(s)) if (en.r.mods[q] && SPACE.inZone(s, u, en.z!)) visit(en, en.own);
-  if (out.length > 1) return ONE_POTION.has(q) ? onePotion(dedupeApplied(s, id, out)) : dedupeApplied(s, id, out);
-  return out;
+  const l = out.length > 1 ? dedupeApplied(s, id, out) : out;
+  return !raw && l.length && ONE_POTION.has(q) ? onePotion(s, q, id, c, l) : l;
 }
 /** Auras, zones, and held rules with the same name count once: the best instance as a whole, for every key alike, and nothing of the others (500). */
 function dedupeApplied(s: State, u: Uid, xs: Applied[]): Applied[] {
@@ -408,16 +413,18 @@ function dedupeApplied(s: State, u: Uid, xs: Applied[]): Applied[] {
   }
   return out;
 }
-/** Of two potion effects with the same type of bonus only the higher counts (4177). `sum` sees to it for what it adds up. */
+/** Of two potion effects that raise the same value only the higher counts, and the lower limited one is used up with it (4177, D-359). Damage is one value, whatever its type. `sum` sees to it for what it adds up. */
 const ONE_POTION: ReadonlySet<QKey> = new Set<QKey>(['dmg', 'bonusDice', 'baseDice', 'dieStep', 'critOn', 'ignoreAv', 'reduce']);
-function onePotion(xs: Applied[]): Applied[] {
-  const pot = (a: Applied): boolean => a.en.r.ent.startsWith('pot.');
-  if (xs.filter(pot).length < 2) return xs;
-  const top = new Map<string, Applied>(), worth = (a: Applied): number => force(a.m, a.c) ?? 1e9;
-  for (const a of xs) if (pot(a)) { const k = a.m.type ?? a.c.src?.types?.[0] ?? '', b = top.get(k); if (!b || worth(a) > worth(b)) top.set(k, a); }
-  const out = xs.filter((a) => !pot(a) || top.get(a.m.type ?? a.c.src?.types?.[0] ?? '') === a);
-  for (const a of xs) if (pot(a) && !out.includes(a)) (top.get(a.m.type ?? a.c.src?.types?.[0] ?? '')!.lost ??= []).push(a);
-  return out;
+const TWO: Partial<Record<QKey, QKey>> = { dmg: 'bonusDice', bonusDice: 'dmg' };
+function onePotion(s: State, q: QKey, id: Uid, c: QCtx, xs: Applied[]): Applied[] {
+  const pot = (a: Applied): boolean => a.en.r.ent.startsWith('pot.'), worth = (a: Applied): number => force(a.m, a.c) ?? 1e9, mine = xs.filter(pot);
+  if (!mine.length) return xs;
+  // A flat bonus and one in dice are both bonuses to damage. A malus is none.
+  const more = TWO[q] ? mods(s, TWO[q]!, id, c, true).filter(pot) : [], all = (q === 'bonusDice' ? [...more, ...mine] : [...mine, ...more]).filter((a) => !TWO[q] || a.m.dice || amount(a) > 0);
+  if (all.length < 2) return xs;
+  const top = all.reduce((a, b) => (worth(b) > worth(a) ? b : a)), less = all.filter((a) => a !== top);
+  if (mine.includes(top)) top.lost = less;
+  return xs.filter((a) => !less.includes(a));
 }
 /** The value of one modifier, with the +1 that a Critical Cast may have added to it (8.2). */
 export const amount = (a: Applied): number => (a.m.v ? Number(a.m.v(a.c)) || 0 : a.m.raw === undefined ? 1 : 0) + (a.en.inst?.v ? a.en.inst.v[`+${a.m.q}`] ?? 0 : 0);
@@ -500,7 +507,7 @@ function count(s: State, l: Led): number {
   return u ? u.used[l.k] ?? 0 : holderOf(s, l)?.v?.[tick(s, l)] ?? 0;
 }
 /** What it changes about one attack or Power holds until that has ended. Everything else is used up at its first answer. */
-const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
+const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'condSkip', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
 const marks = (src: Src | null | undefined, l: Led): string[] | undefined => (src?.v?.used as Record<string, string[]> | undefined)?.[`${l.w}|${l.k}`];
 /** Is nothing left of this limit? One attack or Power is one use: what else the rule says about it still holds. */
 function shut(s: State, l: Led, src: Src | null | undefined, what: string): boolean {
@@ -683,7 +690,7 @@ Object.assign(VOC.member, {
   ap: (c, u) => c.s.units[u].ap - c.s.units[u].apHeld, nrg: (c, u) => c.s.units[u].nrg - c.s.units[u].nrgHeld, luck: (c, u) => c.s.units[u].luck,
   lvl: (c, u) => c.s.units[u].lvl, died: (c, u) => (c.s.units[u].at === 'dead' ? Number(c.s.units[u].x?.died ?? 0) : 0), wounds: (c, u) => c.s.units[u].wounds, cv: (c, u) => (c.s.units[u].mon && !c.s.units[u].mon!.noCv ? c.s.units[u].mon!.cv : 0), sz: (c, u) => c.s.units[u].sz,
   STR: (c, u) => ability(c.s, c.s.units[u], 'STR'), DEX: (c, u) => ability(c.s, c.s.units[u], 'DEX'), INT: (c, u) => ability(c.s, c.s.units[u], 'INT'), SPI: (c, u) => ability(c.s, c.s.units[u], 'SPI'),
-  hero: (c, u) => c.s.units[u].kind === 'hero', hireling: (c, u) => c.s.units[u].kind === 'hireling', summon: (c, u) => c.s.units[u].kind === 'summon', companion: (c, u) => c.s.units[u].kind === 'companion',
+  hero: (c, u) => c.s.units[u].kind === 'hero', hireling: (c, u) => c.s.units[u].kind === 'hireling' || c.s.units[u].kind === 'companion', summon: (c, u) => c.s.units[u].kind === 'summon', companion: (c, u) => c.s.units[u].kind === 'companion',
   monster: (c, u) => c.s.units[u].kind === 'monster', npc: (c, u) => c.s.units[u].kind === 'npc', thing: (c, u) => c.s.units[u].kind === 'thing', still: (c, u) => !!c.s.units[u].still, boss: (c, u) => !!c.s.units[u].mon?.boss,
   living: (c, u) => !c.s.units[u].tags.includes('undead') && !c.s.units[u].tags.includes('construct'),
   undead: (c, u) => c.s.units[u].tags.includes('undead'), construct: (c, u) => c.s.units[u].tags.includes('construct'), fiend: (c, u) => c.s.units[u].tags.includes('fiend'),

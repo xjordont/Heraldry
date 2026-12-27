@@ -107,13 +107,15 @@ describe('the others', () => {
     t.say('react.dodge').dice([6, 4], [10, 5], [20, 20]).act('attack:0', 'B');
     expect([dmg(t, 'B'), t.left]).toEqual([6, 0]);
   });
-  it('pow.sorcery.rift-jab (6519): a Large target is measured from its nearest square, on every side', () => {
+  it('pow.sorcery.rift-jab (6519): a Large target is measured from its nearest square, on every side, and a diagonal neighbour is within 1" (2.6, owner)', () => {
     const t = place(put(['AW..........', ...open(7)], { A: mage(['rift-jab']), W: { m: 'mon.ogre', hp: 60 } }), [0, 0], [5, 3]).start('A');
     expect(t.u('W').sz).toBe(2);
     expect(no(t, 'rift-jab', 'W', [7, 4])).toBeNull();
     expect(no(t, 'rift-jab', 'W', [6, 5])).toBeNull();
     expect(no(t, 'rift-jab', 'W', [4, 3])).toBeNull();
-    expect(no(t, 'rift-jab', 'W', [7, 5])).not.toBeNull();
+    expect(no(t, 'rift-jab', 'W', [7, 5])).toBeNull();
+    expect(no(t, 'rift-jab', 'W', [7, 6])).not.toBeNull();
+    expect(no(t, 'rift-jab', 'W', [8, 5])).not.toBeNull();
     expect(no(t, 'rift-jab', 'W', [8, 4])).not.toBeNull();
   });
   it('pow.sorcery.rift-jab (6518): the destination has to be in LOS', () => {
@@ -135,7 +137,9 @@ describe('the others', () => {
   });
   it('pow.sorcery.black-flame (6542): a Boss loses its AI Steps as well', () => {
     const t = put(['A.......W', ...open(3, 9)], { A: mage(['black-flame']), W: { m: 'mon.the-ancient-void-dragon' } }).start('A');
-    act(t.dice(PASS, ...dice(3, 6, 3)), 'black-flame', 'W');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS, ...dice(3, 6, 3)), 'black-flame', 'W');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     expect(flag(t.s, 'noAiSteps', t.id('W'))).toBe(true);
   });
   it('pow.sorcery.spite-barrier (6549): from an area, only what the caster suffers is reduced, and the retaliation comes once', () => {

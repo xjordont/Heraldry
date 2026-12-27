@@ -9,7 +9,7 @@ import { hasCond, touch } from '../engine/query.ts';
 import { adj, dist, engages, revealed } from '../engine/space.ts';
 import { attacksOf, helpless, profile, reachOf, steered } from '../engine/unit.ts';
 import type { Choice, MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { foe, from, sees } from './sight.ts';
+import { foe, from, sees, struck } from './sight.ts';
 import { choose, look, settle, valid, type Pick } from './target.ts';
 
 type AtkHow = 'melee' | 'ranged' | 'thrown';
@@ -59,7 +59,7 @@ export function open(s: State, u: Unit, l: Form[], range?: number): Unit[] {
   let near = 0, far = 0;
   for (const f of l) { const p = profile(s, u, f.w, f.nat, f.how); if (f.how === 'melee') near = Math.max(near, reachOf(s, u, p)); else far = Math.max(far, range === undefined ? rangeOf(s, u, p) : range * 2); }
   const w = s.map.w;
-  return valid(s, u, s.units.filter((x) => foe(s, u, x) && ((near > 0 && bandsFlat(w, u.sq, u.sz, x.sq, x.sz) <= near) || (far > 0 && dist(s, u, x) <= far)))).filter((x) => l.some((f) => can(s, u, f, x, range)));
+  return valid(s, u, s.units.filter((x) => struck(s, u, x) && ((near > 0 && bandsFlat(w, u.sq, u.sz, x.sq, x.sz) <= near) || (far > 0 && dist(s, u, x) <= far)))).filter((x) => l.some((f) => can(s, u, f, x, range)));
 }
 
 /** Whom one attack goes to, among those it can reach. */

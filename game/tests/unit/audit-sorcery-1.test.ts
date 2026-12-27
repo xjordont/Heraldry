@@ -96,8 +96,8 @@ describe('the audit of the Sorceries', () => {
     const t = put(['A......E..', 'DB.##.....', '..........'], { A: mage(['scorch-step']), B: foe(), D: mage([], { side: 0 }), E: foe() }).start('A');
     expect(no(t, 'scorch-step', [6, 0], ['D'])).not.toBeNull();
     expect(no(t, 'scorch-step', [5, 2], [])).not.toBeNull();
-    // B at (1,1) is a diagonal neighbour of the start, 1.5" away, and E is 1" from the destination.
-    expect(no(t, 'scorch-step', [6, 0], ['B'])).not.toBeNull();
+    // B at (1,1) is a diagonal neighbour of the start, which is within 1" (2.6, owner), and E is 1" from the destination.
+    expect(no(t, 'scorch-step', [6, 0], ['B'])).toBeNull();
     expect(no(t, 'scorch-step', [6, 0], ['E'])).toBeNull();
     act(t.dice(FAIL, [4, 3]), 'scorch-step', [6, 0], ['E']);
     expect([dmg(t, 'E'), dmg(t, 'B'), t.u('A').hp, t.u('A').sq]).toEqual([5, 0, 19, t.sq(6, 0)]);

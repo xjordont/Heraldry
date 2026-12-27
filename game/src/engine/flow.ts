@@ -513,7 +513,9 @@ const answers = (h: Hook, u: Uid, hold: Unit, round: boolean, last = false): boo
  * Auras of a Knocked Out Hero go on, unasked and at no cost, and so do the modifiers of worn items (R-285). Their Special Abilities and item effects trigger nothing.
  */
 const FELL: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'battleEnd', 'treasure']);
-const silent = (h: Hook, hold: Unit, en: Entry): boolean => hold.kind === 'hero' && hold.hp <= 0 && !FELL.has(h) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
+/** Those that speak of one combatant's fall: the holder's own, never an ally's. */
+const SELF: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died']);
+const silent = (h: Hook, u: Uid, hold: Unit, en: Entry): boolean => hold.kind === 'hero' && hold.hp <= 0 && !(FELL.has(h) && (u === hold.id || !SELF.has(h))) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
 const goesOn = (u: Uid, hold: Unit, { t, aura }: HookRef): boolean => hold.kind === 'hero' && hold.hp <= 0 && hold.at === 'in' && hold.id !== u && !t.may && !t.spec.cost && !!aura;
 /** May the holder choose to use an ability now? Not while Stunned, Sleeping, or swallowed (1972, 1986, 7766), and Knocked Out only what speaks of that very moment (1938). */
 const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !helpless(s, hold));
@@ -615,7 +617,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // Nor does anything else of its own resolve during its own activation (R-101). Auras and what is triggered at other times go on.
     if (hold && !ref.aura && h !== 'actStart' && hold.acting && hold.kind === 'monster' && hold.hp > 0 && /^(mon|sa)\./.test(en.r.ent) && !en.inst?.until && mute(s, hold, SCAN.of(t.prog).harmful)) continue;
     // 1938: what a Knocked Out Hero wears and has learned triggers nothing, but for what speaks of that very moment (R-285).
-    if (hold && !ref.aura && silent(h, hold, en)) continue;
+    if (hold && !ref.aura && silent(h, c.u, hold, en)) continue;
     if (hold) {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
@@ -646,7 +648,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // No rule answers the damage that it has dealt itself, however long the way round.
     if (chain?.includes(`${en.u >= 0 ? en.u : `#${en.inst?.id}`}|${t.prog}`) || barred(s, t, en)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
-    if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
+    if (OWN_ATTACK.has(h) && !t.spec.byAny && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
     if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
     const cc = trigCtx(t, en, en.wi >= 0 ? { ...c, e: { ...c.e, wi: en.wi } } : c);
     const ex: ECtx = { ...ectx(g, cc), src, ...(en.z === undefined ? {} : { z: en.z }) };
@@ -762,10 +764,10 @@ defOps({
           return g.pop({ ok, nat: 0, total: 0, crit: false, fumble: false, mon: true });
         }
         {
-          // The one Check that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
+          // The one Check of the user, or the first of each target, that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
           const src = g.srcOpt(a.sid), hb = src?.v?.hb;
           if (hb === 2 && a.u === src!.by && !src!.tg.some((t) => t !== a.u && flag(s, 'noHiddenAdv', t, { src, by: a.u, tgt: a.u }))) { (a.adv ??= []).push('Hidden'); src!.v!.hb = 0; }
-          if (hb === 3 && a.u !== src!.by && (src!.tg.includes(a.u) || src!.aff.includes(a.u)) && !flag(s, 'noHiddenAdv', a.u, { src, by: src!.by, tgt: src!.by })) { (a.dis ??= []).push('Hidden'); src!.v!.hb = 0; }
+          if (hb === 3 && a.u !== src!.by && !(src!.v!.hbd as Uid[] | undefined)?.includes(a.u) && (src!.tg.includes(a.u) || src!.aff.includes(a.u)) && !flag(s, 'noHiddenAdv', a.u, { src, by: src!.by, tgt: src!.by })) { (a.dis ??= []).push('Hidden'); (src!.v!.hbd ??= [] as any, (src!.v!.hbd as Uid[]).push(a.u)); }
         }
       // falls through
       case 10: {
@@ -955,8 +957,8 @@ defOps({
       f.v.told = 1;
       const loud = g.s.groups.some((x) => !x.awake) && !!(src.v?.tags as string[] | undefined)?.some((t) => t === 'explosion' || t === 'sound'), hook = g.listens('resolved');
       if (loud || hook) {
-        const cells = touched(g.s, src);
-        if (loud) NOISE.heard(g, source(g.s, src), src.by);
+        const tags = src.v?.tags as string[] | undefined, cells = tags?.some((t) => t === 'explosion' || t === 'sound') ? source(g.s, src) : touched(g.s, src);
+        if (loud) NOISE.heard(g, cells, src.by);
         if (hook) g.fire('resolved', { u: src.by, src: src.id, e: { kind: src.k, cells } });
         return;
       }

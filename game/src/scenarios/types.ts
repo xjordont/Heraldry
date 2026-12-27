@@ -102,6 +102,8 @@ export interface SpotSpec {
   by?: string;
   /** Footprint in squares. Default 1. */
   size?: number;
+  /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */
+  of?: (s: State) => Sq[];
   test?: (s: State, q: Sq) => boolean;
 }
 
@@ -140,6 +142,10 @@ export interface Goal {
   worth: number;
   /** For whom only. */
   who?: Uid;
+  /** Nothing is done from beside it: a Hero has to step onto one of these squares. */
+  enter?: Sq[];
+  /** It is done from beside these squares, and not from beside the object. */
+  by?: Sq[];
 }
 
 /** One instruction to place terrain: pieces of the map by their ids, whose size and usual place come from there. */
@@ -256,5 +262,7 @@ export interface Coin {
   items?: { e: string; q: number; qual?: string[]; plus?: number }[];
   /** List price of those things. */
   worth?: number;
+  /** Who found it, and would lose it with a fall into the Chasm (13052). */
+  by?: Uid;
 }
 export type { Mode, Obj };

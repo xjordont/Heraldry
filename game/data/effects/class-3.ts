@@ -20,7 +20,7 @@ const firstAgainst = (k: string, who: (x: string) => string): NonNullable<RuleSp
   const more = (to: 'targets' | 'affected'): Op => ({ op: 'extra', to, roll: '2', if: who('tgt') });
   return [
     { at: 'attackDeclared', if: `atk.attack && ${due('tg')}`, do: [more('targets'), spent(k)] },
-    { at: 'attackRolled', if: `atk.power && atk.damaging && ${due('aff')}`, do: [more('affected'), spent(k)] },
+    { at: 'attackRolled', if: `(atk.power || atk.scroll) && atk.damaging && ${due('aff')}`, do: [more('affected'), spent(k)] },
   ];
 };
 
@@ -48,6 +48,7 @@ export default {
   batch: 'class-3',
   source: '2894-2966',
   numbers: {
+    'tal.ranger.hazard-setter': '3 squares a side are those within 1" of the marker',
     'tal.ranger.hunters-mark': FAR, 'tal.ranger.monster-hunter': FAR, 'tal.ranger.twin-hunt': FAR,
     'tal.ranger.trailblazer': '2" is only the reach of the Aura, which has to take in diagonal neighbours. Who is adjacent is asked by adj.',
     'tal.cleric.radiant-rebuke': FAR, 'tal.cleric.blessed-weapon': `${FAR} The other 2 is that of Wrath of Faith (2951).`, 'tal.cleric.sacred-champion': 'The 2 is that of Wrath of Faith (2951).',
@@ -102,7 +103,7 @@ export default {
       acts: [{
         id: 'snare', name: 'Hazard Setter', cost: { ap: 1 }, harmful: false,
         target: [{ t: 'point', range: 'melee' }],
-        do: [{ op: 'endZone', zone: 'mine' }, { op: 'zone', at: 't0', shape: { aura: 1 }, name: 'Snare', until: 'adventure', v: { spi: 'self.SPI' }, rule: SNARE }],
+        do: [{ op: 'endZone', zone: 'mine' }, { op: 'zone', at: 't0', shape: { rect: [3, 3] }, name: 'Snare', until: 'adventure', v: { spi: 'self.SPI' }, rule: SNARE }],
       }],
     },
     'tal.ranger.twin-hunt': {
@@ -135,7 +136,7 @@ export default {
     // Added once the dice are rolled, when every type of damage is known, and once for each combatant (R-77), also when a zone of the Power hurts them round after round.
     'tal.cleric.wrath-of-faith': {
       on: [{
-        at: 'attackRolled', if: "(atk.weapon || atk.of('power')) && atk.hasType('holy')",
+        at: 'attackRolled', if: "(atk.weapon || atk.of('power') || atk.of('scroll')) && atk.hasType('holy')",
         do: [wrath('affected', `!has(self, '${WRATHED}') && fn('class3Wrath', tgt) > 0`), graced(`atk.attack && !has(self, '${WRATHED}')`), now(WRATHED, 'atk.attack'), { op: 'custom', fn: 'class3Wrathed' }],
       }, { at: 'castDone', if: "e('ok')", do: [{ op: 'custom', fn: 'class3WrathZones' }] }],
     },
@@ -143,7 +144,7 @@ export default {
     [GRACED]: { name: 'Wrath of Faith', stack: true },
     'tal.cleric.protective-prayer': {
       // A Dodge is not a Check made to resist (R-78).
-      aura: [{ r: 6, who: 'ally', mods: [{ q: 'av', v: 1 }, { q: 'check', v: 1, if: "resists('power')" }] }],
+      aura: [{ r: 6, who: 'ally', mods: [{ q: 'av', v: 1 }, { q: 'check', v: 1, if: "resists('power') || resists('scroll')" }] }],
     },
     'tal.cleric.turn-undead': {
       acts: [{

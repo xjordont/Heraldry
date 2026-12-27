@@ -328,8 +328,8 @@ it('bg.shepherd (2547, R-150): the other may not be Hidden, Invisible, out of si
 });
 it('bg.shepherd (2547): of two Shepherds as far from the Monster, both can still be chosen', () => {
   expect(flock(['.....A', 'W.....', '.....C'], { C: hero(['bg.shepherd']) })).toEqual(['A', 'C']);
-  // Of two at different distances, the nearer one can be chosen.
-  expect(flock(['W...CA'], { C: hero(['bg.shepherd']) })).toEqual(['C']);
+  // Owner, D-235: another combatant with this rule does not count, so that the farther one can be chosen as well.
+  expect(flock(['W...CA'], { C: hero(['bg.shepherd']) })).toEqual(['A', 'C']);
 });
 
 /* ------------------------------------------------ Noble, Pauper, Vagabond, Alchemist */
@@ -408,7 +408,8 @@ it('bg.alchemist (2515): the first potions that the party finds, one more of one
   find(t, 'C', HEAL, 'gear.rope', ACID);
   expect(pack(t)).toEqual([`${ACID} 1`]);
   find(t, 'A', HEAL);
-  expect(pack(t)).toEqual([`${ACID} 1`]);
+  // The finder has the find itself in hand (R-54), and nothing more.
+  expect(pack(t)).toEqual([`${ACID} 1`, `${HEAL} 1`]);
 });
 it('bg.alchemist (2515): not for the finds of the rivals, and also while Knocked Out in the Active Party', () => {
   const t = put(['AC..B'], { A: hero(['bg.alchemist'], {}, []), C: hero([], {}, []), B: foe() }).set((s) => { s.units[0].hp = 0; });

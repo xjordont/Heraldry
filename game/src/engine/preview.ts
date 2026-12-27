@@ -270,7 +270,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       const harmful = P.spec.harmful ?? src.harmful, k = castOdds(s1, u1, pid, { ...src1, harmful }, { emp, c, specs, sel: a.sel, aff: out.hits, hidden: hiddenHelp(s, u, harmful, [P.prog, P.emp[emp]?.prog], true) === 2 }), free = x.trad === 'sorcery';
       out.check = k.pass;
       const tests: NonNullable<Preview['tests']> = [];
-      if (free) { const n = bloodPrice(s1, u1, pid, c, src1); out.blood = { n, p: P.spec.blood?.always ? 1 : 1 - k.pass, back: k.ones }; }
+      if (free) { const n = bloodPrice(s1, u1, pid, c, src1); out.blood = { n, p: P.spec.blood?.always ? 1 : 1 - k.pass, back: k.ones, crit: k.crit }; }
       for (const d of k.dis) warn(`${d}: Disadvantage on the Casting Check.`);
       // If it takes effect, which a Sorcery does whatever the Check shows.
       for (const [t, h] of powerHarm(s1, u1, pid, emp, c, src1, free || !k.pass ? k.crit : k.crit / k.pass, undefined, 1 - k.pass, tests)) { out.odds.push(row(t, summary(h.dist, needOf(s.units[t]), h.crit, h.ko), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }

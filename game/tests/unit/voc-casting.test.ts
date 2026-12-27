@@ -212,9 +212,9 @@ describe('treasure (heroes.22)', () => {
     t.say(SWIFT);
     find(t, 'C', HEAL, 'gear.rope', SWIFT);
     expect(pack(t)).toEqual([`${SWIFT} 1`]);
-    // Once each adventure.
+    // Once each adventure: the second is the find itself, which its finder may use (R-54).
     find(t, 'A', HEAL);
-    expect(pack(t)).toEqual([`${SWIFT} 1`]);
+    expect(pack(t)).toEqual([`${SWIFT} 1`, `${HEAL} 1`]);
   });
   it('2514: also while the Hero is Knocked Out or extracted, but not for the finds of the rivals', () => {
     for (const at of ['in', 'escaped'] as const) {

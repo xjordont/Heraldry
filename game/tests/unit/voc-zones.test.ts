@@ -593,7 +593,7 @@ describe('when an effect has resolved, and loud ones', () => {
   it('an Explosion or a loud effect within 6" wakes a Resting group, and nothing else does from afar (7626, scenarios.29)', () => {
     const horn = act('horn3', { cost: { ap: 1 }, tags: ['sound'], target: [{ t: 'area', range: 24, shape: { burst: 1 } }], do: [{ op: 'lose', to: 'area', roll: '1' }] });
     const T = (b: string, x: number): boolean => put([`A${'.'.repeat(26)}M`, ''], { A: hero({ ap: 3, rules: [boom().r, quiet().r, horn.r] }), M: { m: 'mon.goblin', asleep: true } }).start('A').act(b, { at: [x, 0] }).s.groups[0].awake;
-    expect([T(boom().go, 20), T(horn.go, 20), T(quiet().go, 20), T(boom().go, 19)]).toEqual([true, true, false, false]);
+    expect([T(boom().go, 20), T(horn.go, 20), T(quiet().go, 20), T(boom().go, 19)]).toEqual([true, false, false, false]); // R-313: a loud effect is measured from its maker.
   });
   it('rangeMult doubles the listed range of what makes a sound (11969)', () => {
     const horn = act('horn2', { cost: { ap: 1 }, tags: ['sound'], target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 't0', roll: '1' }] }), dart = act('dart2', { cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 't0', roll: '1' }] });

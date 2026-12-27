@@ -503,3 +503,19 @@ describe('why a square cannot be chosen', () => {
     expect(no(2, 3, near)).toBe('That square is out of range.'); expect(no(0, 0, near)).toBe('Somebody stands in that square.'); expect(no(1, 1, near)).toBeNull();
   });
 });
+
+describe('a Reflex Attack with a weapon that is not in hand yet (16172)', () => {
+  it('has its odds in Learn to Play too, for every way that is offered', async () => {
+    const { begin } = await import('../../src/game/battle.ts'), { makePlan } = await import('../../src/game/plan.ts'), { scripted } = await import('../../src/rival/scripted.ts');
+    let seen = 0;
+    for (let seed = 1; seed < 40 && seen < 3; seed++) {
+      let s = begin(makePlan(db, { seed, mode: 'pvpve', scenario: 'scn.learn-1', size: 2, level: 1 })).state;
+      for (let i = 0; i < 4000 && !s.over; i++) {
+        const q = s.ask!, taken = q.point === 'react' ? q.options.findIndex((o) => o.id.includes('react.reflex-attack:g')) : -1;
+        if (taken >= 0) { const o = advice.react(viewFor(s, q.side), q)!; seen++; expect(o.options.length).toBe(q.options.length - 1); expect(o.options[taken].note ?? '').toMatch(/damage to .* on average/); }
+        s = step(s, scripted(viewFor(s, q.side), q, picker(seed + i), { react: 1 })).state;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

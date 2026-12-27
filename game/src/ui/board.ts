@@ -74,8 +74,8 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
         // The others who are offered, and the reach of the weapon with its name, as long as there is room for them without a smaller map.
         const want = [...both], px = b.camera.px, fits = (l: Sq[]): boolean => { const x = l.map((c) => c % port.view.peek().map.w), y = l.map((c) => Math.floor(c / port.view.peek().map.w)); return (Math.max(...x) - Math.min(...x) + 1) * px <= el.clientWidth - i.left - i.right - RULE - 8 && (Math.max(...y) - Math.min(...y) + 1) * px <= el.clientHeight - i.top - i.bottom - RULE - 16; };
         if (both !== mine && q.also?.length) for (const l of [q.also.flatMap((u) => cells(u)), port.marks.peek().range?.cells ?? []]) if (l.length && fits([...want, ...l])) want.push(...l);
-        // Only those two move the map under the finger. The rest is brought along when it has to move.
-        if (mine.length && !both.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && y > (both === mine ? 0 : i.top + 4) && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame([...new Set([...all, ...want])], { min: 14, max: b.camera.px }); }
+        // Only what was chosen moves the map under the finger. The rest is brought along when it has to move.
+        if (mine.length && !mine.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && y > (both === mine ? 0 : i.top + 4) && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom; })) { b.follow(true); b.frame([...new Set([...all, ...want])], { min: 14, max: b.camera.px }); }
         return;
       }
       if (b.camera.taken) { given = true; b.follow(true); }

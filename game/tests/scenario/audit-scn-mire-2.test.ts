@@ -42,14 +42,17 @@ describe('the Mire Titan', () => {
     run(t, 'A1', [{ op: 'thp', to: 'self', n: 5, if: "fn('mire2InFen', self)" }]);
     expect(t.u('A1').thp).toBe(5);
   });
-  it('mon.mire-titan-mire-3.bite (14431): not at 2", where only the Slams reach (14432)', () => {
-    // Held in place, with one empty square between.
-    const t = field(TITAN, 'M...A......', { A: plain });
-    t.set((s) => { const u = s.units[t.id('M')]; u.rules = u.rules.filter((r) => r.r !== `${TITAN}.sticky-tongue`); });
-    t.run((g) => { void g; });
-    run(t, 'M', [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }]);
-    t.dice([8, 3], [8, 4]).start('M');
-    expect([40 - t.u('A').hp, t.left]).toEqual([7, 0]);
+  it('mon.mire-titan-mire-3.bite (14431): not at 2", where only the Slams reach (14432), and they only somebody Knocked Out (Q10)', () => {
+    // Held in place, with one empty square between. Whoever cannot be Engaged is not attacked, and a Knocked Out one is, by the Slams alone.
+    const go = (a: object): Table => {
+      const t = field(TITAN, 'M...A......', { A: { ...plain, ...a } });
+      t.set((s) => { const u = s.units[t.id('M')]; u.rules = u.rules.filter((r) => r.r !== `${TITAN}.sticky-tongue`); });
+      run(t, 'M', [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }]);
+      return t.start('M');
+    };
+    const names = (t: Table): unknown[] => t.evs('attack').map((e) => e.name);
+    expect(names(go({}))).toEqual([]);
+    expect(names(go({ hp: 0, cond: { knockedOut: true, prone: true } }))).toEqual(['Tentacle Slam', 'Tentacle Slam']);
   });
   it('mon.mire-titan-mire-3.tentacle-slam, multi-attack (14432, 14438): when the Bite has felled the only enemy beside it, both Slams go to one 2" away', () => {
     const t = field(TITAN, 'M..AB......', { A: { ...plain, hp: 2 }, B: plain }, '...........');
@@ -414,7 +417,7 @@ describe('closing', () => {
     const here = (): number => g.units.filter((i) => t.s.units[i].at === 'in').length;
     expect([t.u('A1').at, here()]).toEqual(['swallowed', 0]);
     t.free().set((s) => { s.phase = 'party'; s.units[t.id('A1')].ap = 3; }).start('A1');
-    t.dice([20, 20], [12, 1, 'returns']).say('STR').act('ability:core.swallowed#act.escape');
+    t.dice([20, 20]).say('STR').act('ability:core.swallowed#act.escape');
     expect(t.u('A1').at).toBe('in');
     expect(here()).toBeGreaterThan(0);
   });
@@ -437,7 +440,7 @@ describe('closing', () => {
   });
   it('mon.mire-titan-mire-3.sticky-tongue (14439, 7766): after the escape from inside, the tongue still holds, and 1 AP and a DEX Check end it', () => {
     const t = field(TITAN, 'M..A......B', { A: { ...plain, hp: 5, ap: 3 }, B: plain }).dice([12, 8, 'Bite'], [20, 10, 'Injuries']).start('M').end().round().start('A');
-    t.dice([20, 20], [6, 1, 'returns']).say('STR').act('ability:core.swallowed#act.escape');
+    t.dice([20, 20]).say('STR').act('ability:core.swallowed#act.escape');
     const ap = t.u('A').ap;
     expect(t.no(tongue)).toBeNull();
     t.dice([20, 19], [20, 18]).say('DEX').act(tongue);

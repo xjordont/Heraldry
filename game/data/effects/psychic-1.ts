@@ -43,7 +43,7 @@ const specs: Record<string, Printed> = {
       ],
     }],
   },
-  [`${P}thought-barrier`]: { target: one(6, 'allyOrSelf'), do: [give('t0', { name: 'Thought Barrier', mods: [{ q: 'check', v: 2, once: 'next', if: "(ab == 'SPI' || ab == 'INT') && resists('power')" }] })] },
+  [`${P}thought-barrier`]: { target: one(6, 'allyOrSelf'), do: [give('t0', { name: 'Thought Barrier', mods: [{ q: 'check', v: 2, once: 'next', if: "(ab == 'SPI' || ab == 'INT') && (resists('power') || resists('scroll'))" }] })] },
   [`${P}mind-spike`]: bolt(18, '1d10 + INT'),
   [`${P}telekinetic-push`]: { target: one(12), do: [{ op: 'push', to: 't0', d: 4, collide: [{ op: 'damage', to: 'tgt', roll: '1d8 + INT', type: 'psychic' }] }] },
   [`${P}telekinetic-pull`]: { target: one(12), do: [{ op: 'pull', to: 't0', d: 3 }] },

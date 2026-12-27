@@ -6,7 +6,7 @@ import { EXITS } from '../engine/move.ts';
 import { controls, tallied } from '../engine/object.ts';
 import { cells, on } from '../engine/space.ts';
 import type { Json, Obj, Outcome, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { credit, obj, objs, whereIs } from './objects.ts';
+import { credit, obj, objs, tallyLoot, whereIs } from './objects.ts';
 import { DEF, SCN } from './registry.ts';
 import { priceOf } from './treasure.ts';
 import type { Coin, ScenarioDef } from './types.ts';
@@ -123,6 +123,7 @@ export type How = 'objective' | 'count' | 'tie';
 export function finishWith(g: G, winner: Side | -1, grade: string, why: string, how: { by?: How; count?: number[] } = {}): void {
   const s = g.s;
   if (s.scen.$over) return;
+  tallyLoot(s);
   const pve = s.opts.mode === 'pve';
   const acc = SIDES.map((x) => {
     if (!party(s, x)) return null;
@@ -144,6 +145,7 @@ function evacuate(g: G): void {
 export function verdict(g: G, atEnd: boolean): void {
   const s = g.s, def = DEF.of(s);
   if (!def || s.scen.$over || s.phase === 'setup' || !s.parties[0]) return;
+  tallyLoot(s);
   const j = new J(s, def, atEnd, g), fail = s.scen.$fail as string | undefined;
   if (j.pve) {
     if (fail) return finishWith(g, -1, 'catastrophe', fail);
@@ -152,6 +154,8 @@ export function verdict(g: G, atEnd: boolean): void {
     if (done && out >= j.need) {
       evacuate(g); def.judge.pay?.(j); def.judge.prize?.(j, 0); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => completed(s, id, 0)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
     if (j.left(0).length === 0) {
+      // D-1140 (owner): in the Triumph Finale the party concedes, which is a Defeat (15868).
+      if (j.escaped(0).length > 0 && def.id.startsWith('tobj.')) return finishWith(g, -1, 'catastrophe', 'No Hero remains on the battlefield, so the party concedes.');
       if (j.escaped(0).length > 0) return finishWith(g, -1, 'withdrawal', done ? 'Too few Heroes left by the scenario\'s own route.' : 'Every Hero who still stood has left the battlefield.');
       // 14833, R-44: every allied Hero is Defeated.
       return finishWith(g, -1, 'catastrophe', 'Every Hero has fallen.');
@@ -192,7 +196,7 @@ export function leavingEnds(s: State, u: Uid): string | null {
   const g = new G(cloneState(s)), x = EXITS.of(g.s, g.s.units[u]);
   if (x) EXITS.go(g, g.s.units[u], x.kind);
   const j = new J(g.s, def), rest = j.left(0).filter((y) => y.id !== u), won = !!x && def.judge.done(j) && j.out(0).length >= j.need;
-  if (!rest.length) return won ? null : 'The adventure ends as a Withdrawal.';
+  if (!rest.length) return won ? null : def.id.startsWith('tobj.') ? 'The party concedes, and the campaign ends in defeat.' : 'The adventure ends as a Withdrawal.';
   return won ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
 }
 /** Is there a way out of the battlefield now, for any Hero who gets to it? A route that opens later is none yet (14820, R-58). */

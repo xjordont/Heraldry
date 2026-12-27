@@ -237,13 +237,15 @@ describe('Tier 4', () => {
     t.move(4, 0).act('item:0').dice([8, 5]).act('attack:0', 'B');
     expect(dealt(t)).toBe(10);
   });
-  it('pot.t4.potion-of-immunity (4270): a condition that is already there ends (R-94, owner), against Prone no Trip works, and poison damage takes Poisoned with it', () => {
+  it('pot.t4.potion-of-immunity (4270): a condition that is already there ends (R-94, owner), against Prone a Trip has no effect (owner, D-157), and poison damage takes Poisoned with it', () => {
     const t = open([], {}, ['AB'], {}, hero([E('potion-of-immunity')], { cond: { slowed: true } }));
     t.say('The Slowed condition').act('item:0');
     expect(conds(t, 'A')).toEqual([]);
     const u = open([E('potion-of-immunity')]);
     u.say('The Prone condition').act('item:0').end().start('B');
-    expect(u.no('trip:-1', 'A')).toMatch(/Immune/);
+    expect(u.no('trip:-1', 'A')).toBeNull();
+    u.dice([20, 20], [20, 19]).act('trip:-1', 'A', { opts: ['STR'] });
+    expect(conds(u, 'A')).toEqual([]);
     const w = open([E('potion-of-immunity')]);
     w.say('Poison damage').act('item:0');
     give(w, 'A', 'poisoned', 'slowed');
@@ -376,10 +378,10 @@ describe('Tier 4', () => {
     t.move(4, 0).act('attack:0', 'B');
     expect([last(t).adv.length > 0, last(t).dis]).toEqual([true, []]);
   });
-  it('pot.t4.potion-of-superior-blindsight (4277): who has given themselves away by an attack is no longer one of "those combatants"', () => {
+  it('pot.t4.potion-of-superior-blindsight (4277): who has given themselves away by an attack still has the Cover of Darkness that it ignores (D-383, owner)', () => {
     const t = open([E('potion-of-superior-blindsight'), LB], { B: foe([LB], { cond: { hidden: true } }) }, ['A......B'], { dark: true });
     t.act('item:0').end().start('B').act('attack:0', 'A').end().start('A').act('attack:0', 'B');
-    expect(last(t).adv).toEqual([]);
+    expect(last(t).adv).toEqual(['Potion of Superior Blindsight']);
   });
   it('pot.t4.potion-of-superior-blindsight (4277): Hidden behind Cover Terrain, with Advantage against Disadvantage, and over with the round', () => {
     const t = open([E('potion-of-superior-blindsight'), LB], { B: foe([], { cond: { hidden: true } }) }, ['A.....cB']);
@@ -390,7 +392,7 @@ describe('Tier 4', () => {
     u.act('item:0').end().round().start('A');
     expect(u.no('attack:0', 'B')).toBeTruthy();
   });
-  it('pot.t4.potion-of-superior-blindsight (4277): the Cover of smoke is ignored, who is Hidden in it gives Advantage, and other Cover stays', () => {
+  it('pot.t4.potion-of-superior-blindsight (4277): the Cover of smoke is ignored, and gives Advantage, Hidden or not (D-383, owner), and other Cover stays', () => {
     const SMOKE = 'pot.t1.smokestick';
     const smoky = (gap: number): Table => {
       const t = open([E('potion-of-superior-blindsight'), LB], { B: foe([SMOKE]) }, ['A' + '.'.repeat(gap - 1) + 'B' + '.'.repeat(5)]);
@@ -401,13 +403,13 @@ describe('Tier 4', () => {
     expect(last(plain).dis.join()).toMatch(/Cover/i);
     const t = smoky(8);
     t.act('item:0').act('attack:0', 'B');
-    expect([last(t).dis, last(t).adv]).toEqual([[], []]);
+    expect([last(t).dis, last(t).adv]).toEqual([[], ['Potion of Superior Blindsight']]);
     const u = smoky(8);
     give(u, 'B', 'hidden').act('item:0').act('attack:0', 'B');
     expect([last(u).dis, last(u).adv.length > 0]).toEqual([[], true]);
-    // The damage has ended Hidden, so the second attack gains nothing.
+    // The damage has ended Hidden, and the smoke is still there.
     u.act('attack:0', 'B');
-    expect(last(u).adv).toEqual([]);
+    expect(last(u).adv).toEqual(['Potion of Superior Blindsight']);
   });
   it('pot.t4.potion-of-superior-blindsight (4277): the smoke round a target is ignored, but not Cover Terrain or a combatant in the way', () => {
     const dis = (row: string, drunk = true): string => {

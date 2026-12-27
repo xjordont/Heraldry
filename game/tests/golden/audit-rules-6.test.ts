@@ -1043,9 +1043,10 @@ describe('5.9, audited again', () => {
     expect([a.left, a.u('B').hp, c.left, c.u('B').hp]).toEqual([0, 12, 0, 20]);
   });
 
-  it('cond.hidden (1890, 479): Hidden is Hidden from enemies: an ally may still choose them, and an enemy may not', () => {
-    const go = (side: 0 | 1): string | null => table({ rows: ['A..iB'], who: { A: BARE, B: { ...BARE, side, hidden: true }, C: foe() } }).start('A').no(lab(side ? 'look' : 'bless'), 'B');
-    expect([go(0) === null, go(1) === null]).toEqual([true, false]);
+  it('cond.hidden (1890, 479): an enemy may not choose somebody Hidden, and an ally may not either (D-39)', () => {
+    // The owner (D-39): "allies cannot target a Hidden ally either". Without Hidden both may be chosen there.
+    const go = (side: 0 | 1, hidden: boolean): string | null => table({ rows: ['A..iB'], who: { A: BARE, B: { ...BARE, side, hidden }, C: foe() } }).start('A').no(lab(side ? 'look' : 'bless'), 'B');
+    expect([go(0, true), go(1, true) === null, go(0, false), go(1, false)]).toEqual(['B is Hidden.', false, null, null]);
   });
   it('cond.hidden (1916): a Reaction in the middle of an enemy\'s Move is no moment to lose Hidden, if the line is closed again when the Move ends', () => {
     // A walks out to where nothing covers B from them and back again. C strikes at them out there, and that Reaction resolves before the Move does.

@@ -301,7 +301,7 @@ describe('the Forest-Road Reeve', () => {
   it('mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6" moves first, once', () => {
     const t = open();
     t.set((s) => { const g = s.groups.find((x) => x.x?.rnd)!; for (const i of g.units) s.units[i].at = 'gone'; });
-    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 30, 8);
+    at(t, reeve(t).id, 8, 8); at(t, t.id('A1'), 18, 8);
     t.run((gg) => { void gg; });
     t.ops('', [{ op: 'arrive', units: [{ m: 'mon.bandit', n: 2 }], at: 'sq:$r', within: 3, key: 'b' }], { r: reeve(t).id });
     const bandits = t.s.units.filter((u) => u.key === 'mon.bandit' && u.at === 'in'), was = bandits.map((u) => u.sq);
@@ -423,10 +423,10 @@ describe('the Old Growth Treant', () => {
   it('mon.old-growth-treant.target-priority (12422): in Fury, whoever carries the Totem comes before the nearer', () => {
     const t = grove();
     t.set((s) => { s.scen.g6fury = 1; for (const h of ['A1', 'B1']) s.units[t.id(h)].cond = [{ c: 'immobilized' } as never]; });
-    at(t, t.id('A1'), 26, 16); at(t, t.id('B1'), 27, 20);
+    at(t, t.id('A1'), 24, 16); at(t, t.id('B1'), 26, 20);
     t.run((g) => { const o = g.s.objs.find((x) => x.key === 'totem')!; o.held = t.id('B1'); o.sq = -1; g.s.units[t.id('B1')].carry.push(o.id); });
     fresh(t, treant(t).name); t.start(treant(t).name);
-    // B1 is 3 squares farther from the Treant than A1, and is the Primary Target all the same.
+    // B1 is 2 squares farther from the Treant than A1, near enough to be Engaged (Q10), and is the Primary Target all the same.
     expect(t.evs('ai')[0]).toMatchObject({ prim: t.id('B1'), why: 'priority' });
   });
   it('mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there', () => {

@@ -67,12 +67,12 @@ describe('the Summon Power Standard (5340)', () => {
 });
 
 describe('attacks', () => {
-  it('mon.summon.infernal-imp (3161): the Bolt reaches 8" and not 9", and a companion neither checks nor burns', () => {
+  it('mon.summon.infernal-imp (3161): the Bolt reaches 8" and not 9", and a companion makes the Check like a Hireling (owner, D-319)', () => {
     const BOLT = nat('infernal-imp', 'infernal-bolt');
     const t = field('infernal-imp', ['A........B', '........H.'], { A: caster(), B: foe(), H: { hire: 'hire.sellsword', side: 1, hp: 30, av: 0 } }, [1, 0]).set((s) => { s.units[t0(s)].kind = 'companion'; });
     expect(t.no(BOLT, 'B')).toBeNull();
-    t.dice([6, 3]).act(BOLT, 'H');
-    expect([30 - t.u('H').hp, t.u('H').cond.some((c) => c.c === 'burning'), t.left]).toEqual([7, false, 0]);
+    t.dice([6, 3], [20, 2]).act(BOLT, 'H');
+    expect([30 - t.u('H').hp, t.u('H').cond.some((c) => c.c === 'burning'), t.left]).toEqual([7, true, 0]);
     expect(field('infernal-imp', ['A.........B'], { A: caster(), B: foe() }, [1, 0]).no(BOLT, 'B')).toBeTruthy();
   });
   const t0 = (s: { units: { name: string; kind: string; id: number }[] }): number => s.units.find((u) => u.kind === 'hireling')!.id;
@@ -137,11 +137,11 @@ describe('attacks', () => {
     t.set((s) => { s.units[t.s.active].ap = 3; }).move(3, 0).dice([8, 2], [8, 3], [8, 5]).act(nat('bear-guardian', 'maul'), 'B');
     expect(t.u('B').sq).toBe(t.sq(6, 0));
   });
-  it('mon.summon.treant (7099): the AV goes with the Treant, and a companion has none of it', () => {
+  it('mon.summon.treant (7099): the AV goes with the Treant, and a companion has it like a Hireling (owner, D-205)', () => {
     const av = (t: Table, w: string): number => t.u(w).av + sum(t.s, 'av', t.id(w));
     const t = put(['AD.......', 'H........', '.........'], { A: caster(), D: pal(), H: { hire: 'hire.sellsword' } }).set((s) => { s.units[2].kind = 'companion'; });
     const was = [av(t, 'D'), av(t, 'H')], tree = summon(t, 'treant', [2, 0]);
-    expect([av(t, 'D') - was[0], av(t, 'H') - was[1]]).toEqual([2, 0]);
+    expect([av(t, 'D') - was[0], av(t, 'H') - was[1]]).toEqual([2, 2]);
     t.run((g) => { g.push('lose', { u: tree, n: 99, by: -1, sid: -1, ent: 'rule.5' }); });
     expect(av(t, 'D')).toBe(was[0]);
   });

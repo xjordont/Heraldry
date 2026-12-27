@@ -415,7 +415,8 @@ describe('13-16: the Ritual, the Platform, the Warning, and the Lodestone', () =
   it(`sec.undermarches.the-lodestone-anomaly (11531): a Monster beside it is held until the end of its next activation`, () => {
     const t = scene(S, { size: 2, sec: LODE, lvl: 1 });
     const m = t.s.units.find((u) => u.kind === 'monster' && u.at === 'in')!, id = m.id as never;
-    t.put(id, 'lodestone').fire('roundStart');
+    // D-1128 (owner): by any means, being put there too.
+    t.put(id, 'lodestone').run((g) => { g.fire('placed', { u: m.id, e: { kind: 'swap' } } as never); });
     expect(conds(t, id)).toContain('immobilized');
     t.set((s) => { s.groups[m.group - 1].awake = true; }).start(id);
     if (t.s.ask?.u === m.id) t.end();
@@ -467,20 +468,19 @@ describe('17-20: the Guardians, the Flood, the Prophecy, and the Rumbling', () =
     expect([paid(t, EMBER), a.mon!.noCv ? 0 : 1]).toEqual([5 * 14, 1]);
   });
   const flood = (t: Scene) => { const l = t.s.scen.flood as unknown as number[]; return { x: l[0] % W(t), y: (l[0] / W(t)) | 0 }; };
-  it(`sec.undermarches.flooded-section-with-hidden-current (11545): a success moves through undisplaced, and the first party through without a failure finds 3 x the unit`, () => {
+  it(`sec.undermarches.flooded-section-with-hidden-current (11545): a success moves through undisplaced, and two movements with a stop inside find nothing (D-802)`, () => {
     const t = go(FLOOD), { x, y } = flood(t);
     const row = y;
     set(t, 'A1', at(t, x - 1, row)).start('A1').dice([20, 18], [20, 17]).move(x + 1, row).free();
     expect(paid(t, FLOOD)).toBe(0);
     t.end().round().start('A1').move(x + 3, row).move(x + 4, row);
-    expect(paid(t, FLOOD)).toBe(18);
+    expect(paid(t, FLOOD)).toBe(0);
   });
-  it(`sec.undermarches.flooded-section-with-hidden-current (11546): a failure Pulls 1d4" toward the nearest hazard or edge, and that party finds no pouch`, () => {
+  it(`sec.undermarches.flooded-section-with-hidden-current (11546): a failure Pulls 1d4" toward the nearest hazard or edge, and finds no pouch`, () => {
     const t = go(FLOOD), { x, y } = flood(t);
     const row = y;
     set(t, 'A1', at(t, x - 1, row)).start('A1').dice([20, 1], [4, 2]).move(x, row);
     expect(t.u('A1').sq).not.toBe(at(t, x, row));
-    expect(t.s.scen.floodFail as unknown as number[]).toEqual([0]);
     expect(paid(t, FLOOD)).toBe(0);
   });
   it(`sec.undermarches.geode-of-minor-prophecy (11551): a success gives the Boon and 1 x the unit and the Geode crumbles; a failure gives nothing`, () => {
@@ -540,7 +540,7 @@ describe('the clauses at their edges', () => {
   });
   const scavenger = (t: Scene) => { t.until(3); const [k, ...rest] = live(t, 'mon.kobold'); t.set((s) => { for (const u of rest) s.units[u.id].at = 'gone'; }); for (const h of ['A1', 'A2']) set(t, h, free(t, (a, b) => Math.abs(a - (k.sq % W(t))) + Math.abs(b - ((k.sq / W(t)) | 0)) >= 30)); return k; };
   const chest = (t: Scene, q: number): Scene => t.run((g) => { const s = g.s; s.objs.push({ id: s.objs.length, kind: 'chest', key: 'box', name: 'Treasure Chest', sq: q, held: -1, x: { n: 1 } }); });
-  it(`sec.undermarches.kobold-scavenger-warren-exit (11484): a Kobold takes an unattended Treasure Chest, drops it where it falls, and leaves alone one that a Hero stands beside`, () => {
+  it(`sec.undermarches.kobold-scavenger-warren-exit (11484, D-796): a Kobold takes the nearest unlooted Treasure Chest, also one that a Hero stands beside, and drops it where it falls`, () => {
     const t = go(KOBOLD), k = scavenger(t), [kx, ky] = xy(t, k.sq);
     t.set((s) => { for (const o of s.objs) if (o.kind === 'chest') o.gone = true; });
     const q = free(t, (a, b) => Math.abs(a - kx) + Math.abs(b - ky) === 3);
@@ -556,7 +556,7 @@ describe('the clauses at their edges', () => {
     chest(u, p);
     set(u, 'A1', free(u, (a, b) => Math.abs(a - (p % W(u))) + Math.abs(b - ((p / W(u)) | 0)) === 1));
     u.start(j.id as never);
-    expect([obj(u, 'box')!.held, u.u(j.id as never).sq]).toEqual([-1, j.sq]);
+    expect(obj(u, 'box')!.held).toBe(j.id);
   });
   it(`sec.undermarches.kobold-scavenger-warren-exit (11484): Kobolds attack only while Engaged`, () => {
     const t = go(KOBOLD), k = scavenger(t);

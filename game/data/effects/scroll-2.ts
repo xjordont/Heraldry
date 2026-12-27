@@ -98,7 +98,7 @@ export default {
     [`${T3}teleport`]: {
       target: [
         { t: 'square', range: 24, los: true, if: "count('any', at($sq), 0) == 0", label: 'Where to appear' },
-        { t: 'unit', who: 'ally', range: 'melee', upTo: true, if: 'adj(self, tgt) && !tgt.knockedOut', label: 'An adjacent ally to bring (optional)' },
+        { t: 'unit', who: 'ally', range: 'melee', upTo: true, if: 'adj(self, tgt)', label: 'An adjacent ally to bring (optional)' },
       ],
       harmful: false,
       do: [
@@ -184,7 +184,7 @@ export default {
       ],
     },
     [`${T3}arcane-mass-healing`]: {
-      target: [{ t: 'unit', who: 'any', range: 6, n: 3, upTo: true, if: 'tgt.hero' }], harmful: false,
+      target: [{ t: 'unit', who: 'allyOrSelf', range: 6, n: 3, upTo: true, if: 'tgt.hero' }], harmful: false,
       do: [{ op: 'heal', to: 't0', roll: '3d6' }, { op: 'uncond', to: 't0', c: 'negative', n: 1 }],
     },
   }),

@@ -337,7 +337,7 @@ describe('Swallow Whole (monsters.11, monsters.12)', () => {
     expect(legal.actions(t.s, 0).filter((a) => !a.no).map((a) => a.id).sort()).toEqual(['ability:core.swallowed#act.escape', 'wait']);
     t.say('STR').dice([20, 2]).act('ability:core.swallowed#act.escape');
     expect(t.u('A')).toMatchObject({ at: 'swallowed', ap: 8 });
-    t.say('STR').dice([20, 9], [4, 1, 'where A returns']).act('ability:core.swallowed#act.escape');
+    t.say('STR').dice([20, 9]).act('ability:core.swallowed#act.escape');
     expect(t.u('A')).toMatchObject({ at: 'in', ap: 7 });
     expect(has(t, 'A', 'prone')).toBe(true);
     const [x, y] = xy(t, 'A');

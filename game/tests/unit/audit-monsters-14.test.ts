@@ -107,8 +107,8 @@ describe('audit: Mire Titan', () => {
   it('audit mon.mire-titan.swim (10128) and amphibious (10129): 6" in Deep Water and 4" on land, and the Tentacles strike from it without Disadvantage', () => {
     const t = flood(lay(TITAN, [0, 0], { A: [9, 1] }));
     expect([speed(t, 'swim'), speed(t, 'walk')]).toEqual([6, 4]);
-    t.dice(T, ok, T, ok, T, ok, [10, 1, 'Bite']).start('X');
-    expect([at(t, 'X')[0], lost(t, 'A'), base(t)]).toEqual([6, 10, [1, 1, 1, 1]]);
+    t.dice(T, ok, ok, T, ok, ok, T, ok, ok, [10, 5, 'Bite']).start('X');
+    expect([at(t, 'X')[0], lost(t, 'A'), base(t)]).toEqual([6, 14, [1, 1, 1, 1]]);
   });
   it('audit mon.mire-titan.unyielding-form (10131): neither moved nor Prone by an ability of a Hero, though a Slide is not named', () => {
     const t = lay(TITAN, [5, 0], { A: [4, 1] });

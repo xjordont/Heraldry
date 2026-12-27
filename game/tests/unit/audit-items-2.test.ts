@@ -137,9 +137,9 @@ describe('audit items-2', () => {
     expect([at(0), at(3), at(7)]).toEqual([5, 5, 7]);
   });
 
-  it('itm.meteor-flail (4769): it burns those beside a target that the Critical Hit defeated, and not at a diagonal', () => {
+  it('itm.meteor-flail (4769): it burns those beside a target that the Critical Hit defeated, also at a diagonal (2.6, owner)', () => {
     const t = put(['.CE..', 'AB...'], { A: hero(['itm.meteor-flail'], {}, Z), B: mon('mon.ghoul', { hp: 3 }), C: foe(), E: foe() }).start('A').dice([8, 8], [8, 1], [6, 4]).act('attack:0', 'B');
-    expect([lost(t, 'C'), lost(t, 'E'), t.left]).toEqual([4, 0, 0]);
+    expect([lost(t, 'C'), lost(t, 'E'), t.left]).toEqual([4, 4, 0]);
   });
 
   it('itm.blink-dagger (4770): beside any side of a Large target, and beside the place of one that fell', () => {
@@ -292,13 +292,13 @@ describe('audit items-2', () => {
     expect(rolls(p).dis).toHaveLength(1);
   });
 
-  it('itm.meteor-flail (4769): every side of a Large target that fell counts, its diagonals do not, and an ordinary hit burns nobody', () => {
+  it('itm.meteor-flail (4769): every side of a Large target that fell counts, its diagonals too (2.6, owner), and an ordinary hit burns nobody', () => {
     const at = (r: number, more: [number, number][]): number[] => {
       const t = put(['AB.C.', '.....', '.E.D.'], { A: hero(['itm.meteor-flail'], {}, Z), B: mon('mon.ogre', { hp: 1 }), C: foe(), D: foe(), E: foe() }).start('A').dice([8, r], ...more).act('attack:0', 'B');
       return [t.u('B').hp, lost(t, 'C'), lost(t, 'D'), lost(t, 'E'), t.left];
     };
     // R-267 and 750: "all enemies within 1"" share one roll.
-    expect(at(8, [[8, 1], [6, 4]])).toEqual([0, 4, 0, 4, 0]);
+    expect(at(8, [[8, 1], [6, 4]])).toEqual([0, 4, 4, 4, 0]);
     expect(at(7, [])).toEqual([0, 0, 0, 0, 0]);
   });
   it('itm.meteor-flail (4769): a Knocked Out enemy burns too, and nobody burns when the target Dodges', () => {

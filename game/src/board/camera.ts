@@ -81,7 +81,8 @@ export class Camera implements Spot {
   /** The same point of the board stays under (x, y). */
   zoomAt(px: number, x: number, y: number): Spot {
     const p = this.clampPx(px), [a, b] = this.toBoard(x, y), [mx, my] = this.mid;
-    return this.clamp({ x: a - (x - mx) / p, y: b - (y - my) / p, px: p });
+    // The whole board stands in the middle of the view, wherever the fingers were.
+    return this.clamp({ x: a - (x - mx) / p, y: b - (y - my) / p, px: p }, p <= this.fitPx * 1.02 ? 0.3 : 4);
   }
   /** The view that holds a box of squares. */
   hold(box: readonly [number, number, number, number], min = 0, max = ZOOM_MAX, pad = 1): Spot {

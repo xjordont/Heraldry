@@ -33,11 +33,11 @@ export default {
         // The 6" are the Power's, whatever the Monster's Speed (12 half inches).
         const n = nav(s, u), v = s.units[tgt];
         for (const k of n.modes) k.max = 12;
-        const near = within(n, v.sq, v.sz, 2), there = toReach(n, near), go = (there.length ? there : toward(n, near))?.[0];
+        const near = within(n, v.sq, v.sz, 3), there = toReach(n, near), go = (there.length ? there : toward(n, near))?.[0];
         if (go?.path.length) { g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...(go.mode === 'shift' ? {} : { move: 1 }) }); return; }
       }
-      // 2 half inches: a diagonal step is farther than 1" (R-218). Whoever fell on the way is not there to strike.
-      const struck = x.at.filter(([m, t]) => s.units[m].at === 'in' && s.units[m].hp > 0 && dist(s, s.units[m], s.units[t]) <= 2).map(([, t]) => t);
+      // Within 1" takes in a diagonal neighbour (owner's section 9): 3 half inches. Whoever fell on the way is not there to strike.
+      const struck = x.at.filter(([m, t]) => s.units[m].at === 'in' && s.units[m].hp > 0 && dist(s, s.units[m], s.units[t]) <= 3).map(([, t]) => t);
       g.pop({ names: { struck } });
     },
   },

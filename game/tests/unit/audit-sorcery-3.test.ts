@@ -135,7 +135,9 @@ describe('single targets', () => {
   it('pow.sorcery.rift-rend (6639): the caster chooses the space, a Boss is moved as well, and the caster may leave it there', () => {
     const t = put(['A......W....', ...open(5)], { A: mage(['rift-rend']), W: { m: 'mon.the-ancient-void-dragon' } }).start('A');
     t.stop = true;
-    act(t.dice(PASS, ...dice(5, 8, 3)), 'rift-rend', 'W');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS, ...dice(5, 8, 3)), 'rift-rend', 'W');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     expect(t.ask?.side).toBe(0);
     const s = put(['A...W.......', ...open(3)], { A: mage(['rift-rend']), W: { m: 'mon.dire-wolf', hp: 60 } }).start('A');
     act(s.dice(PASS, ...dice(5, 8, 3)), 'rift-rend', 'W');

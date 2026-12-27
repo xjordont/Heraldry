@@ -288,11 +288,11 @@ describe('9-12: the Dune, the Cairns, the Vultures, and the Scorched Earth', () 
   it(`sec.sun-drowned.collapsing-dune-hazard (11738): ending an activation on the dune brings it down: DEX or Slide 3", Prone, and 1d4 blunt; then Difficult Terrain; only once`, () => {
     const t = go(DUNE);
     const cs = t.obj('dune').cells!;
-    bare(t, 'A1', 'A2').put('A1', cs[5]).put('A2', 'centre');
+    bare(t, 'A1', 'A2').put('A1', cs[3]).put('A2', 'centre');
     const q = t.u('A1').sq, hp = t.u('A1').hp, z = t.s.zones.length;
-    t.start('A1'); t.dice([20, 2], [4, 3], [8, 1]); t.end(); t.free();
+    t.start('A1'); t.dice([20, 2], [8, 1], [4, 3]); t.end(); t.free();
     expect([hp - t.u('A1').hp, conds(t, 'A1').includes('prone'), t.u('A1').sq !== q, t.s.zones.length - z]).toEqual([3, true, true, 1]);
-    t.put('A2', cs[5]).start('A2'); const h2 = t.u('A2').hp; t.end();
+    t.put('A2', cs[3]).start('A2'); const h2 = t.u('A2').hp; t.end();
     expect(t.u('A2').hp).toBe(h2);
   });
   it(`sec.sun-drowned.collapsing-dune-hazard (11738): an Explosion within 2" brings it down, a passed Check holds, and a combatant elsewhere is not touched`, () => {

@@ -1,5 +1,6 @@
 // The Secondary Objectives of the Pale City (11560-11682). Every expected value is worked out from the text: coin is 2 + (4 x APL), so 6 at APL 1.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { G2 } from '../../src/engine/space.ts';
 import { everySize, load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
 import { openSrc } from '../../src/engine/flow.ts';
@@ -55,7 +56,7 @@ describe('the Pale City objectives: every one can be laid out', () => {
 
 describe('1: the icicles', () => {
   const under = (t: Scene): Sq => sites(t).formation[0];
-  const fall = (t: Scene, who: string, ...d: [number, number, string?][]): Scene => { naked(t, who); const q = under(t), line = sites(t).line, flat = line[1] - line[0] === 1; t.put(who, at(t, q, flat ? 0 : -1, flat ? -1 : 0)).start(who); t.dice(...d); return t.move(...xy(t, q)); };
+  const fall = (t: Scene, who: string, ...d: [number, number, string?][]): Scene => { naked(t, who); const q = under(t), line = sites(t).line, flat = line[1] - line[0] === 1; const far = (n: number): Sq => at(t, q, flat ? 0 : n, flat ? n : 0); t.put(who, G2(t.s).type[far(-1)] < 2 ? far(-1) : far(1)).start(who); t.dice(...d); return t.move(...xy(t, q)); };
   it(`sec.pale-city.precarious-icicle-formation (11562): a 1" x 3" line under it; who passes under takes 1d10 piercing, a failure in full and Slowed, and a patch of Difficult Terrain is left`, () => {
     const t = go(ICICLE);
     expect(sites(t).line).toHaveLength(3);

@@ -7,7 +7,7 @@ import type { G } from './core.ts';
 import { canPlace, cellsOf, emptyOcc, markerBlocks, terrKeyOf, tierBits } from './geom.ts';
 import { G2, kept, objCells, on } from './space.ts';
 import { OBJECTS } from './unit.ts';
-import { TAG, type Cap, type Expiry, type GroupState, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
+import { TAG, type Cap, type Expiry, type GroupState, type ItemInst, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
 
 /** The object at hand: the one in use, the one whose rule runs, the one that is being chosen, or the one that the event is about. */
 export const handy = (c: { names?: Record<string, unknown>; e?: Record<string, unknown> }): number => { const x = c.names?.obj ?? c.e?.obj; return typeof x === 'number' ? x : -1; };
@@ -163,10 +163,13 @@ export function removeObj(g: G, o: Obj, why = ''): void {
   g.emit('remove', { obj: o.id, how: why || 'spent', name: o.name });
 }
 /** Puts an item that lies on the battlefield into somebody's bag. */
+export const RETAKE: { loot: (g: G, u: Unit, it: ItemInst) => void } = { loot: () => {} };
 export function pocket(g: G, u: Unit, o: Obj): void {
   unbody(g.s, o); unlay(g, o);
   o.gone = true;
-  u.items.push({ ...(o.x!.item as any) });
+  const it = o.x!.item as unknown as ItemInst;
+  // An unbanked item is a find again (R-54).
+  if (it.loot) RETAKE.loot(g, u, it); else u.items.push({ ...it });
   touch(g.s); moved(g.s);
   g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
 }

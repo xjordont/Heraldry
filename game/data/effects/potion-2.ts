@@ -84,7 +84,8 @@ export default {
       [{ op: 'teleport', who: 'self', d: 18, los: false, where: "nearTerrain($sq, 'cover', 'adj')" }],
       undefined, { if: "nearTerrain(self, 'cover', 'adj')" },
     ),
-    'pot.t3.potion-of-spider-climb': self('Potion of Spider Climb', [{ q: 'climbFree', v: 'all' }]),
+    // R-98: they may end a movement on a wall (`cling`), and fall from it when the potion ends.
+    'pot.t3.potion-of-spider-climb': self('Potion of Spider Climb', [{ q: 'climbFree', v: 'all' }, { q: 'custom', if: "e('k') == 'cling'" }]),
     'pot.t3.potion-of-superior-healing': use([heal('3d6')], [PATIENT], { harmful: false }),
 
     'pot.t4.draught-of-fine-fettle': use(
@@ -143,7 +144,7 @@ export default {
         { q: 'ignoreCover', v: 'through veil dark', if: 'dist(self, tgt) <= 18' },
         // The Cover of an area of smoke is ignored, and that of Cover Terrain is not.
         { q: 'ignoreCover', v: 'area', if: "tgt.id >= 0 && dist(self, tgt) <= 18 && fn('potionHaze', self, tgt)" },
-        { q: 'dmgAdv', if: 'atk.attack && tgt.hiddenOrInvisible && dist(self, tgt) <= 18' },
+        { q: 'dmgAdv', if: "atk.attack && dist(self, tgt) <= 18 && (tgt.hiddenOrInvisible || fn('potionCover', self, tgt, 0))" },
       ],
       aura: [{ r: 18, who: 'enemy', los: false, mods: [{ q: 'stayHidden', if: "e('kind') == 'cover' && same(by, own) && fn('potionShrouded', own, self)" }] }],
     } }]),

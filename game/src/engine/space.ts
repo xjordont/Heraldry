@@ -1,7 +1,7 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
-import { TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
-import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
+import { type ItemInst, TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
+import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
+import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { KINDS, type Near } from './who.ts';
@@ -84,9 +84,11 @@ export function darkMap(s: State): Uint8Array | null {
   return m;
 }
 /** Radius of the Light Source that a combatant carries, or 0. */
-export const lightOf = (s: State, u: Unit): number => { let r = best(s, 'light', u.id, 'max') ?? 0; for (const i of u.carry) { const o = objOf(s, i); if (o && shines(o)) r = Math.max(r, lampOf(o)); } return r; };
-const shines = (o: Obj): boolean => (o.kind === 'light' || !!o.x?.light) && !o.x?.out;
-const lampOf = (o: Obj): number => Number(o.x?.light ?? o.x?.r ?? 3);
+export const lightOf = (s: State, u: Unit): number => { let r = best(s, 'light', u.id, 'max') ?? 0; for (const it of u.items) if (it.lit && it.q > 0) r = Math.max(r, it.lit.n); for (const i of u.carry) { const o = objOf(s, i); if (o && shines(o)) r = Math.max(r, lampOf(o)); } return r; };
+/** The light of an item that lies there (4196). */
+const glow = (o: Obj): number => (o.x?.item as unknown as ItemInst | undefined)?.lit?.n ?? 0;
+const shines = (o: Obj): boolean => ((o.kind === 'light' || !!o.x?.light) && !o.x?.out) || glow(o) > 0;
+const lampOf = (o: Obj): number => Number(o.x?.light ?? o.x?.r ?? (glow(o) || 3));
 export const darkAt = (s: State, sq: Sq): 0 | 1 | 2 => (darkMap(s)?.[sq] ?? 0) as 0 | 1 | 2;
 /** In Darkness: at least one of its squares is, as Cover in the target square asks (2.8.4). */
 export const inDark = (s: State, u: Unit): boolean => { const m = darkMap(s); if (!m || !on(u)) return false; for (const d of footprint(s.map.w, u.sz)) if (m[u.sq + d]) return true; return false; };
@@ -261,6 +263,8 @@ export function unseen(s: State, a: Unit, b: Unit, src: Src | null = null, e?: R
   for (const m of mods(s, 'untargetable', b.id, { by: a.id, tgt: a.id, src, e: { kind: 'enemy', ...e } })) return `${m.en.r.name} protects ${b.name}.`;
   return pastNo(s, a, b, src, e?.ent as string | undefined);
 }
+/** 1890: allies cannot target somebody Hidden either, unless they can see or sense them. Invisible hides nobody from allies, and governs alone when both apply (824). */
+export const veiled = (s: State, a: Unit, b: Unit): string | null => (a.id !== b.id && allied(s, a, b) && hasCond(b, 'hidden') && !hasCond(b, 'invisible') && !flag(s, 'seeHidden', a.id, { by: b.id, tgt: b.id }) && !blindsees(s, a, b) && !feels(s, a, b) ? `${b.name} is Hidden.` : null);
 /** The zones whose rule holds something against this combatant (`noPast`, `noRaze`), with their squares. The `if` is asked about them, as with `barred`. */
 function against(s: State, q: 'noPast' | 'noRaze', u: Uid): { name: string; cells: Sq[] }[] {
   if (u < 0 || !asks(s, q)) return NIL;
@@ -368,7 +372,7 @@ export function nearTerrain(s: State, u: Unit, name: string, r: number | 'adj', 
   const g = grid(s), is = kindOfSq(s, name), far = r === 'adj' ? 2 : Math.ceil(r) + 1, x = u.sq % g.w, y = (u.sq / g.w) | 0, own: number[] = other ? cellsOf(g.w, u.sq, u.sz).map((q) => g.feat[q]) : [];
   for (let j = Math.max(0, y - far); j < Math.min(g.h, y + far + 3); j++) for (let i = Math.max(0, x - far); i < Math.min(g.w, x + far + 3); i++) {
     const c = j * g.w + i;
-    if (is(c) && !(other && (g.feat[c] < 0 || own.includes(g.feat[c]))) && (r === 'adj' ? touches(g, u, c) : distTo(s, u, c) <= r * 2)) return true;
+    if (is(c) && !(other && (g.feat[c] < 0 || own.includes(g.feat[c]))) && (r === 'adj' ? touches(g, u, c) : distTo(s, u, c) <= near2(r))) return true;
   }
   return false;
 }
@@ -424,14 +428,14 @@ export type { Los };
 
 /* ------------------------------------------------------------- vocabulary */
 
-SPACE.near = (s, a, b, r, los, area2, src, ent) => { if (!on(a) || !on(b)) return false; if (area2 && typeof r === 'number') return auraReaches(s, a, b, r, ent); return within(s, a, b, r, r === 'melee' ? reachNow(s, src ?? null) ?? meleeReach(s, a) : 0) && (!los || view(s, a, b, typeof r === 'number' ? r * 2 : 999, false, null, ent).ok); };
-SPACE.fromObj = (s, i, cs) => { let d = 999; const o = objOf(s, i); if (o && !o.gone) for (const a of o.held >= 0 ? [s.units[o.held].sq] : objCells(o)) for (const c of cs) d = Math.min(d, distHalf(s.map.w, a, 1, c, 1)); return d / 2; };
+SPACE.near = (s, a, b, r, los, area2, src, ent) => { if (!on(a) || !on(b)) return false; if (area2 && typeof r === 'number') return auraReaches(s, a, b, r, ent); return within(s, a, b, r, r === 'melee' ? reachNow(s, src ?? null) ?? meleeReach(s, a) : 0) && (!los || view(s, a, b, typeof r === 'number' ? near2(r) : 999, false, null, ent).ok); };
+SPACE.fromObj = (s, i, cs) => { let d = 999; const o = objOf(s, i); if (o && !o.gone) for (const a of o.held >= 0 ? [s.units[o.held].sq] : objCells(o)) for (const c of cs) d = Math.min(d, distHalf(s.map.w, a, 1, c, 1)); return inches(d); };
 SPACE.nearObj = (s, i, u, r, los, area2) => {
   const o = objOf(s, i);
   if (!on(u) || !o || o.gone) return false;
   if (o.held >= 0) return SPACE.near(s, s.units[o.held], u, r, los, area2);
   if (typeof r !== 'number') return besideObj(s, u, o);
-  for (const c of objCells(o)) if ((area2 ? auraReaches(s, bodyOf(s, placeAt(c)), u, r) : distTo(s, u, c) <= r * 2) && (!los || losToSq(s, u, c, area2 ? 999 : r * 2))) return true;
+  for (const c of objCells(o)) if ((area2 ? auraReaches(s, bodyOf(s, placeAt(c)), u, r) : distTo(s, u, c) <= near2(r)) && (!los || losToSq(s, u, c, area2 ? 999 : near2(r)))) return true;
   return false;
 };
 SPACE.inZone = (s, u, z) => inZone(s, u, s.zones[z]);
@@ -439,7 +443,7 @@ SPACE.onZone = (s, u, z) => onZone(s, u, s.zones[z]);
 SPACE.onObj = (s, i, u) => { const o = objOf(s, i); return SPACE.nearObj(s, i, u, 0, false) && (o!.held >= 0 || feet(s, u).some((c) => objCells(o!).includes(c))); };
 SPACE.inside = (s, z) => (s.zones[z].rim ? s.units.filter((u) => inZone(s, u, s.zones[z])).map((u) => u.id) : unitsAt(s, zoneCells(s, s.zones[z])));
 SPACE.holds = (s, z, cs) => { const l = zoneCells(s, s.zones[z]); return cs.some((c) => l.includes(c)); };
-SPACE.from = (s, u, cs) => { let d = 999; if (on(u)) for (const c of cs) d = Math.min(d, distTo(s, u, c)); return d / 2; };
+SPACE.from = (s, u, cs) => { let d = 999; if (on(u)) for (const c of cs) d = Math.min(d, distTo(s, u, c)); return inches(d); };
 REACHES.melee = reaches;
 REACHES.targetable = (s, a, b, melee) => {
   const no = unseen(s, a, b);
@@ -455,7 +459,7 @@ const reachNow = (s: State, src: Src | null): number | null => {
   return a ? reachOf(s, u, a.p) : meleeReach(s, u);
 };
 /** Is `x` within `r` of `a`: inches on the grid, 'adj' for adjacent, or 'melee' for the melee distance `reach`? */
-export const within = (s: State, a: Unit, x: Unit, r: Near, reach = 0): boolean => (typeof r === 'number' ? on(a) && on(x) && dist(s, a, x) <= r * 2 : r === 'adj' ? adj(s, a, x) : reaches(s, x, a, reach));
+export const within = (s: State, a: Unit, x: Unit, r: Near, reach = 0): boolean => (typeof r === 'number' ? on(a) && on(x) && dist(s, a, x) <= near2(r) : r === 'adj' ? adj(s, a, x) : reaches(s, x, a, reach));
 /** Where somebody died, as something to measure to. */
 export const fallen = (s: State, x: Unit): Unit => bodyOf(s, placeAt(x.sq, x.sz));
 /** What narrows a query: whose side it is when the centre is a place, LOS from the centre, a filter, and what 'melee' means. */
@@ -470,10 +474,10 @@ export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {})
   return s.units.filter((x) => {
     if (x.at !== 'in' || x.still) return false;
     // Only a Hero stays at 0 HP, and is whoever they were before (461, 1791). Anyone else there is on the way out.
-    const al = !!u && allied(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
+    const foe = !!u && hostile(s, u, x), al = !!u && !foe && allied(s, u, x) && !neutral(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
     switch (kind) {
-      case 'enemies': if (al || out) return false; break;
-      case 'enemiesUp': if (al || x.hp <= 0) return false; break;
+      case 'enemies': if (!foe || out) return false; break;
+      case 'enemiesUp': if (!foe || x.hp <= 0) return false; break;
       case 'allies': if (!al || self || out) return false; break;
       case 'alliesUp': if (!al || self || x.hp <= 0) return false; break;
       case 'alliesOrSelf': if (!al || out) return false; break;

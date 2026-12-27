@@ -119,7 +119,7 @@ describe('areas', () => {
     force(u, 'W', 'slide', 2, 6);
     expect([u.u('W').sq, conds(u, 'W')]).toEqual([u.sq(13, 0), ['prone']]);
     const v = open([P('t2.oil-of-slipperiness')], { B: foe() }, ['........A........B'], {}, { spd: 40 });
-    v.act('item:0').free().set((s) => { s.units[0].used['turn:slip'] = 1; }).move(12, 0).dice([20, 19]).move(11, 0);
+    v.act('item:0').free().set((s) => { s.units[0].used['act:slip'] = 1; }).move(12, 0).dice([20, 19]).move(11, 0);
     expect([v.u('A').sq, v.left]).toEqual([v.sq(13, 0), 0]);
   });
   it('pot.t2.potion-of-fire-breath (4223): the fourth inch is in the cone, the fifth is not, and nobody behind', () => {
@@ -211,8 +211,8 @@ describe('the drinker', () => {
     t.free().end().round(); give(t, 'A', 'frightened'); expect(conds(t, 'A')).toContain('frightened');
   });
   it('pot.t1.oil-of-light (4196): the light goes along, and is not Magical Darkness proof', () => {
-    const t = open([P('t1.oil-of-light')], {}, ['A..........B'], { dark: true });
-    t.act('item:0').move(4, 0);
+    const t = open([P('t1.oil-of-light'), 'wpn.dagger'], {}, ['A..........B'], { dark: true });
+    t.act('item:0', { o: [1] } as never).move(4, 0);
     expect([darkAt(t.s, t.sq(7, 0)), darkAt(t.s, t.sq(0, 0))]).toEqual([0, 1]);
   });
   it('pot.t1.potion-of-climbing (4199): the round over, climbing costs again', () => {
@@ -297,7 +297,7 @@ describe('the drinker', () => {
 });
 
 describe('the closing audit', () => {
-  it('pot.t2.gunpowder (4213): a table and marked wooden objects are destroyed in the area alone, and other objects and a workbench stand', () => {
+  it('pot.t2.gunpowder (4213): a table and marked wooden objects are destroyed in the area alone, and a workbench with them (D-368, owner), and other objects stand', () => {
     const go = (sem: string): Table => {
       const t = open([P('t2.gunpowder')], {}, ['B..A..www.'], { feature: { w: { sem: [sem] } } } as never);
       t.run((g) => {
@@ -312,7 +312,7 @@ describe('the closing audit', () => {
     expect(cleared(t)).toEqual([6, 7]);
     const left = t.s.objs.filter((o) => !o.gone).map((o) => o.key);
     expect(left).toEqual(['iron', 'far']);
-    expect(cleared(go('workbench'))).toEqual([]);
+    expect(cleared(go('workbench'))).toEqual([6, 7]);
   });
   it('pot.t2.gunpowder (4213): a wooden object is destroyed on open ground too, and the rubble beneath it stays', () => {
     const t = open([P('t2.gunpowder')], {}, ['B..A..d...']);

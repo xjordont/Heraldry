@@ -78,7 +78,9 @@ describe('Hollow Crown', () => {
     const boss = flag(t.s, 'noAiSteps' as never, t.id('M'), {} as never);
     expect(boss).toBe(false);
     t.start('A').act('ability:itm.hollow-crowns-sigil#act.display', 'M');
-    expect((t.evs('rule') as unknown as { name: string }[]).map((e) => e.name)).toEqual(expect.arrayContaining(['No AI Step', 'Faltering Blow', 'Display of the Sigil']));
+    expect((t.evs('rule') as unknown as { name: string }[]).map((e) => e.name)).toEqual(expect.arrayContaining(['No AI Step', 'Faltering Blow']));
+    // D-502, owner: a Boss may still target whoever shows it.
+    expect((t.evs('rule') as unknown as { name: string }[]).map((e) => e.name)).not.toContain('Display of the Sigil');
     expect(t.u('M').acted).toBe(false);
   });
   it('itm.the-hollow-crowns-writ (4892): any Construct, 2 AP, no AI Step, and no attacks on you until your next activation', () => {
@@ -111,7 +113,7 @@ describe('Hollow Crown', () => {
   it('itm.the-hollow-crown (4902): Imperial Command drives non-Boss Undead away, and they cannot attack until the round ends', () => {
     const t = put(['.....AM.........'], { A: hero(['itm.the-hollow-crown']), M: mon('mon.zombie') });
     const before = t.u('M').sq;
-    t.start('A').act('ability:itm.the-hollow-crown#act.command');
+    t.start('A').say('East, 2').act('ability:itm.the-hollow-crown#act.command');
     expect(t.u('A').ap).toBe(1);
     expect(t.u('M').sq).toBeGreaterThan(before);
     expect(q(t, 'noAttack', 'M', { e: { how: 'melee' } })).toBe(true);
@@ -221,7 +223,8 @@ describe('Vane', () => {
   const scroll = 'scr.arcane.t1.scroll-of-arcane-salvo';
   it('itm.vanes-marginal-notes (4971): +2 on the chosen Arcane Scroll, and consumed with it', () => {
     const t = put(['A...B...'], { A: mage(['itm.vanes-marginal-notes', scroll]), B: foe({ hp: 40 }) });
-    t.start('A').act('item:0').free().act('item:1', 'B', 'B', 'B');
+    // Applied before the adventure begins (D-511, owner).
+    t.run((g) => { g.fire('battleStart', { u: -1 }); }).start('A').act('item:1', 'B', 'B', 'B');
     expect(checks(t, 'A')[0]).toBeDefined();
     expect(checks(t, 'A')[0].total - checks(t, 'A')[0].nat).toBe(3 + 2);
     expect(t.u('A').items.find((i) => i.e === 'itm.vanes-marginal-notes')?.q ?? 0).toBe(0);
@@ -331,7 +334,7 @@ describe('Salttide and Wode', () => {
     expect(asked(t, "Tide's Price")).toBe(true);
   });
   it('itm.old-wodes-tithe-bundle (5062): Monsters do not target you until you attack one, and it is used up', () => {
-    const t = put(['cA.M....'], { A: hero(['itm.old-wodes-tithe-bundle', 'wpn.longsword']), M: mon('mon.zombie') });
+    const t = put(['nA.M....'], { A: hero(['itm.old-wodes-tithe-bundle', 'wpn.longsword']), M: mon('mon.zombie') });
     const at = (): boolean => q(t, 'untargetable', 'A', { by: t.id('M'), tgt: t.id('M'), e: { what: 'attack', kind: 'enemy' } });
     t.start('A').act('item:0', [0, 0]);
     expect(at()).toBe(true);
@@ -600,7 +603,7 @@ describe('the exceptions', () => {
 describe('more exceptions', () => {
   it('itm.old-wodes-tithe-bundle (5062): a harmful Special Ability against a Monster ends it for all of them (R-134)', () => {
     const bolt = act('bolt', { do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }] });
-    const t = put(['cA.M...N'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), M: mon('mon.zombie'), N: mon('mon.zombie') });
+    const t = put(['nA.M...N'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), M: mon('mon.zombie'), N: mon('mon.zombie') });
     const at = (w: string): boolean => q(t, 'untargetable', 'A', { by: t.id(w), tgt: t.id(w), e: { what: 'attack', kind: 'enemy' } });
     t.start('A').act('item:0', [0, 0]).act(press(bolt), 'M');
     expect([at('M'), at('N')]).toEqual([false, false]);

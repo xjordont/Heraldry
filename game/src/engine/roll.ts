@@ -134,7 +134,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   let low = 0;
   const lows = q('rerollLow');
   for (const m of lows) low = Math.max(low, amount(m));
-  const aegis = sp.tgt >= 0 && flag(s, 'custom', sp.tgt, { ...dq, e: { k: 'noFatalDeadly' } }), quiet = sp.tgt >= 0 && asks(s, 'defNoRider') && mods(s, 'defNoRider', sp.tgt, dq).some((m) => m.m.raw === 'all');
+  const aegis = (tgs ?? (sp.tgt >= 0 ? [sp.tgt] : [])).some((x) => flag(s, 'custom', x, { ...dq, e: { k: 'noFatalDeadly' } })), quiet = sp.tgt >= 0 && asks(s, 'defNoRider') && mods(s, 'defNoRider', sp.tgt, dq).some((m) => m.m.raw === 'all');
   return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis && !quiet, deadly: sp.traits.includes('deadly') && !aegis && !quiet };
 }
 

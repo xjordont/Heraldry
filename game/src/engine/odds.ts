@@ -1,7 +1,7 @@
 // The exact chances of a damage roll, worked out without rolling: what a preview, a Reaction prompt, and a bot look at.
 // It reads the same pool, armour plan, and modifiers as the roll itself, so it cannot disagree with the rules.
 import type { AtkDecl } from './attack.ts';
-import { attackRoll, withEntry } from './attack.ts';
+import { attackRoll, howOf, withEntry } from './attack.ts';
 import { cloneState } from './clone.ts';
 import { C, type CTrig } from './content.ts';
 import { defOps, G, run } from './core.ts';
@@ -12,7 +12,7 @@ import { bothHands } from './actors.ts';
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, facts, gear, hasTrait, heldAs, profile } from './unit.ts';
+import { abilityMod, facts, gear, hasTrait, heldAs, profile, coatedAs, touchUsed } from './unit.ts';
 import { keepsTgt, lookCtx, resolveWho } from './target.ts';
 import { near } from './who.ts';
 import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -208,6 +208,8 @@ export interface SoakOpts {
   plus?: { n: number; type: DmgType }[];
   /** What Reactions take off. The combatant's own reductions are counted anyway. */
   cuts?: Cut[];
+  /** A coating follows, and what changes the final damage waits for it. */
+  wet?: boolean;
   foil?: Foil;
   /** Another rule deals it, inside somebody's attack or Power: nothing answers the roll. */
   rider?: boolean;
@@ -256,7 +258,7 @@ function due(s: State, ref: HookRef, u: Unit, src: Src | null, h: { tgt?: Uid; b
   // Monsters use whatever they may use, and nobody keeps back what costs nothing and helps an ally's attack.
   if (!hold || (k.may && (hold.side !== 2 || k.spec.cost) && !lent(k, hold, u)) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
   if (aura ? !auraHas(s, ref, u) : !relates(s, k.who, hold, u) || (ofPower(en) && quelled(s, hold))) return null;
-  if (hold.id === u.id && !aura && src && OWN_ATTACK.has(k.at) && (en.nat || en.wi >= 0) && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) return null;
+  if (hold.id === u.id && !aura && src && OWN_ATTACK.has(k.at) && !k.spec.byAny && (en.nat || en.wi >= 0) && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) return null;
   if ((k.undying || en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', hold.id)) return null;
   const c = trigCtx(k, en, { u: u.id, ...h, src: src?.id ?? -1 }), x: ECtx = { ...lookCtx(s, c), src };
   if (k.within && hold.id !== u.id && !SPACE.near(s, hold, u, near(k.within(x)), false, false, src)) return null;
@@ -356,9 +358,10 @@ function answers(s: State, u: Unit, src: Src, t: Unit, targets: Uid[], die: { d:
     if (c) follow(s, y, ref.t.prog, c, (o, z, p) => {
       if (o.op !== 'extra' || !whom(s, y, z, o.to, o.if).includes(t.id) || (o.roll === 'baseDie' && !die)) return;
       const x: ECtx = { ...lookCtx(s, z), src: y, tgt: keepsTgt(o.to) ? z.tgt : t.id }, base = o.roll === 'baseDie', e = dice(base ? `1d${die!.d}` : o.roll), r = rolled(e, x, 0, e.dice.length ? best(s, 'rerollLow', u.id, 'max', { src: y, tgt: t.id }) ?? 0 : 0), m: [number, number][] = [];
-      r.forEach((q, n) => { if (q) m.push([n, q * p]); });
+      // R-36: one more base die explodes like the others.
+      r.forEach((q, n) => { if (q && o.base && base && n === die!.d && n > 1) for (const [k, w] of explosion(n, 1)) m.push([n + k, q * p * w]); else if (q) m.push([n, q * p]); });
       if (p < 1) m.push([0, 1 - p]);
-      add.push({ type: o.type ?? (base ? die!.type : y.types[0]), l: m });
+      add.push({ type: o.type === 'exploded' ? die?.type ?? y.types[0] : o.type ?? (base ? die!.type : y.types[0]), l: m });
     });
   });
   return out.some((x) => x.length) ? out : null;
@@ -534,7 +537,7 @@ export function soak(s: State, u: Unit, d0: Dist, src: Src | null, by: Uid, o: S
   // Against two Light weapons a Parry fails when the one that counts deals no physical damage (3594).
   const foil = o.foil && !(src?.v?.light && !phys.includes(true)) ? o.foil : null;
   // Of a Critical Hit, its rider may not reach them. Some damage gets past any AV, and what the attacker finally deals may change (4834, 4750, 2482).
-  const calm = asks(s, 'defNoRider') && flag(s, 'defNoRider', u.id, { src, tgt: by, by }), past = by >= 0 && !o.plain ? sum(s, 'sureDmg', by, { src, tgt: u.id }) : 0, last = by >= 0 ? sum(s, 'finalDmg', by, { src, tgt: u.id }) : 0;
+  const calm = asks(s, 'defNoRider') && flag(s, 'defNoRider', u.id, { src, tgt: by, by }), past = by >= 0 && !o.plain ? sum(s, 'sureDmg', by, { src, tgt: u.id }) : 0, last = by >= 0 && !o.wet ? sum(s, 'finalDmg', by, { src, tgt: u.id }) : 0;
   const body = phys.indexOf(true), quick = !cuts.length && !halves && !foil && !o.each && past <= 0 && !last && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
   let critP = 0, foiled = 0;
   // Types that everything here treats alike are one type.
@@ -598,7 +601,7 @@ export function known(r: Rolled): Dist {
 
 /** A Source that exists only to ask questions about an attack that has not been declared. */
 export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: number, x: { via?: boolean } = {}): Src {
-  const p = profile(s, u, w, a.nat, a.how, a.two), chained = !x.via && u.acting && u.kind !== 'monster' && u.kind !== 'summon';
+  const p = profile(s, u, w, a.nat, howOf(u, a, w), a.two), chained = !x.via && u.acting && u.kind !== 'monster' && u.kind !== 'summon';
   return {
     id: -9, k: 'attack', by: u.id, side: u.side, ent: p.ent, name: p.name, harmful: true, damaging: true, melee: p.melee, ranged: p.ranged, ...(p.thrown ? { thrown: true } : {}), ...(p.weapon >= 0 ? { weapon: p.weapon } : {}), ...(p.nat ? { nat: p.nat } : {}),
     types: [...new Set([...p.dice, ...p.flat].map((t) => t.type))], tg: [...a.t], aff: [...a.t], rx: [], reacted: [], opened: [], dodged: {}, dealt: {}, pool: {}, protectedUnits: [],
@@ -607,7 +610,7 @@ export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: 
 }
 /** The roll as it counts for one target, which may ignore some dice of a Critical Hit, or the whole of it. */
 export function guarded(s: State, sp: RollSpec, src: Src | null, t: Unit): RollSpec {
-  const drop = dropOf(s, t, src, sp.u), all = sp.tgt < 0 && !sp.noCrit && flag(s, 'defNoCrit', t.id, { src, tgt: sp.u, by: sp.u }), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) || quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
+  const drop = dropOf(s, t, src, sp.u, sp.tgt < 0 ? sp.tgs : undefined), all = sp.tgt < 0 && !sp.noCrit && flag(s, 'defNoCrit', t.id, { src, tgt: sp.u, by: sp.u }), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) || quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
   const mark = sp.tgt < 0 && asks(s, 'defDmg') ? mods(s, 'defDmg', t.id, { src, tgt: sp.u, by: sp.u }) : [], type = sp.base[0]?.type ?? sp.flat[0]?.type ?? 'blunt';
   if (mark.length) sp = { ...sp, flat: [...sp.flat, ...mark.filter((m) => !m.m.dice).map((m) => ({ n: amount(m), type: (m.m.type as DmgType | undefined) ?? type }))], bonus: [...(sp.bonus ?? []), ...mark.flatMap((m) => m.m.dice?.dice.map((d) => ({ n: Number(d.n(m.c)), sides: Number(d.sides(m.c)), type: (m.m.type as DmgType | undefined) ?? type })) ?? [])] };
   return drop || all || traits !== sp.traits ? { ...sp, traits, ...(all ? { noCrit: true } : {}), ...(drop ? { drop: { n: drop.n, first: drop.first } } : {}) } : sp;
@@ -630,10 +633,17 @@ function coated(s: State, u: Unit, w: number, t: Unit, src: Src, r: Float64Array
   for (let i = 1; i < 256; i++) if (r[i]) for (const [j, p] of m) o[Math.min(255, i + j)] += r[i] * p;
   return o;
 }
+/** The same damage with so much more or less of it wherever there is any. */
+function shifted(r: Float64Array, n: number): Float64Array {
+  if (!n) return r;
+  const o = new Float64Array(256);
+  r.forEach((p, i) => { if (p) o[i ? Math.max(0, Math.min(255, i + n)) : 0] += p; });
+  return o;
+}
 /** A Source that is under way, as it is while this one of its weapons is rolled. */
 function wielded(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, src: Src, w: number): Src {
   if (a.w2 === undefined) return src;
-  const m = mockSrc(s, u, a, w), x: Src = { ...src, melee: m.melee, ranged: m.ranged, types: m.types, v: { ...src.v, ...facts(s, u, profile(s, u, w, a.nat, a.how, a.two), true) } };
+  const m = mockSrc(s, u, a, w), x: Src = { ...src, melee: m.melee, ranged: m.ranged, types: m.types, v: { ...src.v, ...facts(s, u, profile(s, u, w, a.nat, howOf(u, a, w), a.two), true) } };
   if (m.weapon === undefined) delete x.weapon; else x.weapon = m.weapon;
   return x;
 }
@@ -663,6 +673,11 @@ export function grazed(s: State, u: Unit, src: Src | null, by: Uid): Toll {
 export const announced = (s: State, u: Unit, a: AtkDecl & { opts?: string[]; via?: 1 }): ReturnType<typeof declared> => declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
 /** Exact chances of an attack against one of its targets, if nobody reacts. Without `src` it has not been declared, and what answers the declaration comes first. */
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
+  // The coating that it would use (4318, R-90) is foremost on a copy.
+  if (a.opts?.some((x) => x.startsWith('coat:'))) {
+    const z: State = { ...s, units: s.units.map((x) => (x.id === u.id ? { ...x, weapons: coatedAs(x, a.opts!) } : x)) };
+    return attackOdds(z, z.units[u.id], { ...a, opts: a.opts.filter((x) => !x.startsWith('coat:')) }, z.units[t.id], o);
+  }
   if (!o.src && hooks(s, 'attackDeclared').length) {
     const z = announced(s, u, a);
     if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) withEntry(y, a); }
@@ -676,8 +691,9 @@ export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; re
     const h = holds(s, t, x.src, u.id), on = riders(s, x.src, t, true).length > 0;
     // Only what waits for a Critical Hit, or for damage, has to know which of the two it was.
     for (const [d, c] of on ? [[{ ...x.d, tm: 0, crit: empty }, false], [{ ...x.d, tm: 0, plain: empty }, true]] as const : [[{ ...x.d, tm: 0 }, false]] as const) {
-      const r = soak(s, t, d, x.src, u.id, o);
-      all = add(all, struck(UNHURT, coated(s, u, x.w, t, x.src, r.dist), need, h, on ? riders(s, x.src, t, c) : []));
+      // What changes the final damage comes after the coating (2482).
+      const k = x.w >= 0 ? u.weapons[x.w]?.coat : undefined, wet = !!k && !!C.rules.get(k.r)?.venom && (x.src.v?.coatOn === undefined || x.src.v.coatOn === t.id), r = soak(s, t, d, x.src, u.id, wet ? { ...o, wet } : o);
+      all = add(all, struck(UNHURT, wet ? shifted(coated(s, u, x.w, t, x.src, r.dist), sum(s, 'finalDmg', u.id, { src: x.src, tgt: t.id })) : r.dist, need, h, on ? riders(s, x.src, t, c) : []));
       crit += r.crit; foiled += r.foiled;
     }
   }

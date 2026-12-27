@@ -69,6 +69,8 @@ export default {
     },
     /** Steady Shot: a ranged attack of this round has been resolved. */
     crewShot(g: G, f) { const u = g.s.units[(f.v.c as Ctx).self]; u.used['round:crew.shot'] = 1; touch(g.s); g.pop(); },
+    /** Charge: the attack that follows the run has been resolved. */
+    crewCharged(g: G, f) { const u = g.s.units[(f.v.c as Ctx).self]; u.used['act:crew.charge'] = 1; touch(g.s); g.pop(); },
     /** Ambush Predator: whom the companion has in LOS as its activation begins. */
     crewLook(g: G, f) { const s = g.s, u = s.units[(f.v.c as Ctx).self]; (u.x ??= {}).seen = s.units.filter((t) => t.id !== u.id && t.at === 'in' && view(s, u, t).ok).map((t) => t.id); touch(s); g.pop(); },
     /** Arcane Dart, once it is declared: from here on every rule meets a Tier 0 Arcane Spell, and those who answer the casting of a Power are asked. */

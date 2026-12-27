@@ -80,7 +80,7 @@ export default {
       faceExit(a.s, a.choice('exit') as SideName);
       // 13084, and 10.6.9 for the Veins.
       return [
-        ...a.scaledMarks('v').map((at) => ({ at, kind: 'vein', name: 'Gemstone Vein', primary: true, acts: [`${FX}.vein#act.mine`], x: { pass: true } })),
+        ...a.scaledMarks('v').map((at) => ({ at, kind: 'vein', name: 'Gemstone Vein', primary: true, acts: [`${FX}.vein#act.mine`] })),
         { at: 'c1', kind: 'chest', name: 'Treasure Chest', rolls: { n: 1 } },
       ];
     },
@@ -130,12 +130,12 @@ export default {
     // 13212: opposite corner zones.
     deploy: { zones: ['A', 'B'], word: 'corner' },
     // 13222: only the Plans need to be carried out, over any edge.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'plans') ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: (a) => {
       // 13157: the faction is settled before anything is placed.
       a.s.scen.faction = a.roll('1d2', 'Outpost faction: 1 Deep Elf, 2 Dwarf Commander');
       return [
-        { at: 'pl', key: 'plans', kind: 'objective', name: 'Battle Plans', carry: `${R}.retrieving-the-battle-plans#act.take`, cv: '4 * coin', primary: true, x: { pass: true } },
+        { at: 'pl', key: 'plans', kind: 'objective', name: 'Battle Plans', carry: `${R}.retrieving-the-battle-plans#act.take`, cv: '4 * coin', primary: true },
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { n: 1, mode: 'dis' as const } })),
       ];
     },
@@ -220,12 +220,11 @@ export default {
       f.step = 1;
       g.push('ground', { cells: s.map.zones.mx });
     },
-    /** 13119: the Collapsed Tunnel edge nearest the middle of the battlefield. */
+    /** 13119, D-934: one Collapsed Tunnel edge at random. None is open when this is asked. */
     quakeClear(g: G) {
-      const s = g.s, w = s.map.w, mid = (s.map.h >> 1) * w + (w >> 1);
+      const s = g.s;
       if (exitSquares(s).length) return g.pop();
-      const d = edgeIds.map((id) => Math.min(...cellsOf(s, id).map((q) => distHalf(w, mid, 1, q, 1)))), l = edgeIds.filter((_, i) => d[i] === Math.min(...d));
-      const id = l[l.length > 1 ? g.rd(l.length, 'Emergency Clearance: which edge', l.map((x) => `The ${edgeName(s, x)} edge`)) : 0];
+      const id = edgeIds[g.rd(edgeIds.length, 'Emergency Clearance: which edge', edgeIds.map((x) => `The ${edgeName(s, x)} edge`))];
       openEdge(g, id, `Emergency Clearance: the ${edgeName(s, id)} Collapsed Tunnel edge opens.`);
       return g.pop();
     },
@@ -322,7 +321,7 @@ export default {
       name: 'Gemstone Vein',
       acts: [{ id: 'mine', name: 'Mine the Gemstone Vein', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('mined')", needs: [["!o('mined')", "This Vein is mined already."]], do: [
         { op: 'check', who: 'self', ab: 'STR', pass: [
-          { op: 'object', how: 'set', of: 'obj', x: { mined: 1, primary: 0 } },
+          { op: 'object', how: 'set', of: 'obj', pass: true, x: { mined: 1, primary: 0 } },
           { op: 'object', how: 'place', at: 'sq:self', kind: 'gem', name: 'Gemstone Cluster', carry: true, cv: '5 * coin', pass: true, x: { primary: 1 }, as: 'gem' },
           { op: 'object', how: 'take', of: '$gem', to: 'self' },
         ] },

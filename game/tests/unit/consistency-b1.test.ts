@@ -35,7 +35,9 @@ describe('The start of the Monster Phase (1104, 7623, R-02)', () => {
     const awake = (t: Table): boolean => t.s.groups[0].awake;
     const a = blind(make('W...A....'));
     expect(awake(a.run((g) => wakeCheck(g)))).toBe(false);
-    expect(awake(a.run((g) => { g.push('forced', { u: a.id('A'), k: 'push', d: 1, dir: 2, from: -1, by: -1, sid: -1 }); }))).toBe(true);
+    // R-207 (owner): a Push is no movement of their own.
+    expect(awake(a.run((g) => { g.push('forced', { u: a.id('A'), k: 'push', d: 1, dir: 2, from: -1, by: -1, sid: -1 }); }))).toBe(false);
+    expect(awake(a.run((g) => { g.push('move', { u: a.id('A'), mode: 'shift', path: [[a.u('A').sq + 1, 'w']], max: 99, granted: 1, by: -1 } as never); }))).toBe(true);
     expect(awake(make('W...A....').run((g) => wakeCheck(g)))).toBe(true);
   });
 });

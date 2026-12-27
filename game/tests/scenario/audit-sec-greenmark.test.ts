@@ -44,11 +44,11 @@ describe('1-5', () => {
     t.ops('boar', [{ op: 'attack', who: 'self', at: '$x', how: 'melee' }], { x: t.id('A1') });
     expect([t.asked.filter((q) => /Warding/.test(q.title)).length, has(t, 'A1', 'fx.sec-greenmark.warding-charm')]).toEqual([1, false]);
   });
-  it(`sec.greenmark.altar-of-the-antlered-path (11200): on an AD the bearer may choose Advantage in place of the +2`, () => {
+  it(`sec.greenmark.altar-of-the-antlered-path (11200, D-756): an AD result gains +2, and never Advantage`, () => {
     const t = token(go(ALTAR, { rec: { A1: { items: [{ e: 'arm.mail-shirt', q: 1, slot: 'chest' }] as never } } }), 'A1', 'fx.sec-greenmark.warding-charm').free();
     t.ops('A2', [{ op: 'damage', to: '$x', roll: '15', type: 'slashing' }], { x: t.id('A1') });
     expect(t.asked.some((q) => /mitigation/i.test(q.title) || q.options.some((o) => /\+2/.test(o.label)))).toBe(true);
-    expect(t.asked.flatMap((q) => q.options.map((o) => o.label)).some((l) => /Warding Charm.*Advantage/.test(l))).toBe(true);
+    expect(t.asked.flatMap((q) => q.options.map((o) => o.label)).some((l) => /Warding Charm.*Advantage/.test(l))).toBe(false);
   });
   it(`sec.greenmark.lost-hunters-secure-cache (11207): a Hero whom the Snare brings to 0 HP takes nothing, and the contents wait for another`, () => {
     const t = go(CACHE, { rec: { A1: { items: [] } } });
@@ -407,26 +407,6 @@ describe('closing', () => {
     return t.s.units.filter((u) => u.key === mon && u.at === 'in').map((u) => apart(t, u.id, t.id('A1')));
   };
 
-  it(`sec.greenmark.altar-of-the-antlered-path (11200): Advantage on a Chest AD rolls one more die, ignores the lowest, adds no +2, and spends the token`, () => {
-    const mail = { rec: { A1: { items: [{ e: 'arm.mail-shirt', q: 1, slot: 'chest' }] as never } } };
-    const hit = (t: Scene): Scene => t.ops('A2', [{ op: 'damage', to: '$x', roll: '15', type: 'slashing' }], { x: t.id('A1') });
-    const die = 6, lost = (t: Scene): number => t.u('A1').hpMax - t.u('A1').hp;
-    const one = hit(go(ALTAR, mail).dice([die, 3]));
-    const t = hit(token(go(ALTAR, mail), 'A1', CHARM).say(AD).dice([die, 1], [die, 3]));
-    expect([t.left, lost(t), has(t, 'A1', CHARM)]).toEqual([0, lost(one), false]);
-    // Spent: the next AD is an ordinary one.
-    const asked = t.asked.length; t.set((s) => { s.units[t.id('A1')].hp = s.units[t.id('A1')].hpMax; }).dice([die, 1]); hit(t);
-    expect([t.left, t.asked.slice(asked).some((q) => /Warding/.test(q.title))]).toEqual([0, false]);
-  });
-  it(`sec.greenmark.altar-of-the-antlered-path (11200): with a Chest AD and a Block at once, the bearer may give the Advantage to the AD of the Block, and only that one`, () => {
-    const t = token(go(ALTAR, { rec: { A1: { items: [{ e: 'arm.mail-shirt', q: 1, slot: 'chest' }, { e: 'shd.buckler', q: 1, slot: 'off' }] as never } } }), 'A1', CHARM);
-    boar(t.put('A1', mid(t)), mid(t) + 1).free().say('block', 'Advantage on the AD of the Block');
-    t.ops('boar', [{ op: 'attack', who: 'self', at: '$x', how: 'melee' }], { x: t.id('A1') });
-    const parts = (t.evs('av').at(-1) as never as { parts: { why: string }[] }).parts;
-    expect([has(t, 'A1', CHARM), parts.filter((p) => p.why === 'Warding Charm').length]).toEqual([false, 0]);
-    // Each AD and each benefit is asked for by itself, and the last answer is the one that took the token.
-    expect(t.asked.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /Warding/.test(l)).at(-1)).toMatch(/of the Block/);
-  });
   it(`sec.greenmark.altar-of-the-antlered-path (11201): the Dire Wolf stands adjacent by the diagonal when nothing else is free (469)`, () => {
     expect(crowd(go(ALTAR), ALTAR, 'pray', 'mon.dire-wolf', [[20, 2]])).toEqual([1.5]);
   });

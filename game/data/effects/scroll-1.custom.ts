@@ -21,7 +21,7 @@ export default {
       if (f.step === 0) {
         const m = moverOf(g.s, u);
         if (m.noSlip || m.noCheck) return g.pop();
-        u.used['turn:slip'] = 1;
+        u.used['act:slip'] = 1;
         f.step = 1;
         g.push('check', { u: u.id, ab: 'DEX', kind: 'slip', why: 'Slippery Terrain', ent: 'rule.2-9-5', against: 'slip', e: { resists: ['prone'] } });
         return;

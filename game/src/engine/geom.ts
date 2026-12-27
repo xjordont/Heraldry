@@ -77,6 +77,10 @@ export function distHalf(w: number, a: Sq, asz: SizeCode, b: Sq, bsz: SizeCode):
   const dx = gap(a % w, SIDE[asz], b % w, SIDE[bsz]); const dy = gap((a / w) | 0, SIDE[asz], (b / w) | 0, SIDE[bsz]);
   return dx > dy ? 2 * dx + dy : 2 * dy + dx;
 }
+/** "Within r inches" in half inches: a rule that says "within 1\"" includes every adjacent square, a diagonal one too (2.6, owner's section 9). */
+export const near2 = (r: number): Half => (r === 1 ? 3 : r * 2);
+/** The same the other way round, for what compares inches: a diagonal neighbour is at 1. */
+export const inches = (h: Half): number => (h === 3 ? 1 : h / 2);
 /** Square bands between two footprints on the map (1477): 0 overlaps, 1 touches, 2 is within Reach. */
 export function bandsFlat(w: number, a: Sq, asz: SizeCode, b: Sq, bsz: SizeCode): number {
   const dx = gap(a % w, SIDE[asz], b % w, SIDE[bsz]); const dy = gap((a / w) | 0, SIDE[asz], (b / w) | 0, SIDE[bsz]);
@@ -726,16 +730,13 @@ export interface Placement {
   through?: boolean;
 }
 /**
- * Does an Aura of `r` inches around a footprint cover the square `c`? One of its squares must be near enough, and one must have an unblocked line, which
- * need not be the same (735, 739). Everything that lays an Aura or asks who is inside goes by this.
+ * Does an Aura of `r` inches around a footprint cover the square `c`? One of its squares must be near enough and have an unblocked line itself (735, 739). Everything that lays an Aura or asks who is inside goes by this.
  */
 export function auraCovers(g: Grid, sq: Sq, sz: SizeCode, z: number, c: Sq, r: number, through = false): boolean {
-  const X = g.lines.x; const Y = g.lines.y; let near = false; let open = through;
+  const X = g.lines.x; const Y = g.lines.y;
   for (const o of footprint(g.w, sz)) {
     const q = sq + o; const dx = X[c] - X[q]; const dy = Y[c] - Y[q];
-    if (dx * dx + dy * dy <= r * r) near = true;
-    if (!open && (q === c || areaReaches(g, q, c, z))) open = true;
-    if (near && open) return true;
+    if (dx * dx + dy * dy <= r * r && (through || q === c || areaReaches(g, q, c, z))) return true;
   }
   return false;
 }
@@ -1159,23 +1160,14 @@ export interface Fall {
 }
 /**
  * A fall from height `z` above `sq` (1413 to 1423). `sq` is the position beyond the edge, or the same square when the surface gave way. The first
- * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Where part of the
- * footprint is over ground at that height already, as after a flight that ends above somebody on level ground, level ground counts too (R-336).
- * Then no pit is chosen while any such ground is left, however near the pit is. The same holds for a chasm that takes whoever falls into it, where nobody
- * ever stands (1321), at the end of a flight (`flown`) higher up, when part of the footprint is over ground at all. Otherwise the nearest point decides, and of equally near ones ground comes before a
- * pit. No point is ever higher than the origin (1419). Nearness is distance on the grid, so that height breaks no tie: whoever controls the fall chooses
- * among all points of ground that are equally near, the deeper ones too (1417).
+ * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point no higher than the origin
+ * (R-336, owner), the floor of a pit included. Nobody can stand in a chasm without a floor, so it takes only whoever is directly above it, or has no other
+ * place. Nearness is distance on the grid, and nothing else breaks a tie: whoever controls the fall chooses among all points that are equally near (1417).
  */
-export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1, flown = false): Fall {
-  const here = onBoard(g.w, g.h, sq, sz); let even = false; let ground = false;
-  if (here) for (const d of footprint(g.w, sz)) if (!(g.tags[sq + d] & TAG.pit)) { if (flown) ground = true; if (g.elev[sq + d] >= z) even = true; }
-  // A pit is below its rim, also where its floor is drawn at the same height.
-  const below = (c: Sq): boolean => { const e = level(g, c, sz); return e < z || (e === z && (even || inPit(g, c, sz))); };
+export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1): Fall {
+  const low = (c: Sq): boolean => level(g, c, sz) <= z;
   const at = (places: Sq[]): Fall => { const f = places.length ? level(g, places[0], sz) : z; return { places, z: f, dist: z - f, loss: fallLoss(z - f) }; };
-  if (here && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
-  let near = even || ground ? nearestPlaces(g, o, sz, { sq, sz }, { u, pit: !even, ok: (c) => below(c) && !bottomless(g, c, sz) }) : [];
-  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
-  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => level(g, c, sz) <= z });
-  const dry = near.filter((c) => !inPit(g, c, sz));
-  return at(dry.length ? dry : near);
+  if (onBoard(g.w, g.h, sq, sz) && low(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
+  const near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => low(c) && !bottomless(g, c, sz) });
+  return at(near.length ? near : nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: low }));
 }

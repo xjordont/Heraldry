@@ -1,12 +1,14 @@
 // Rules that a campaign brings into a battle. The effects of single Journeys, Components, and Veterans belong into data/effects/<batch>.ts instead.
 import { C } from '../engine/content.ts';
-import { defOps, OPS, type G } from '../engine/core.ts';
+import { defOps, OPS, take, type G } from '../engine/core.ts';
 import { distHalf } from '../engine/geom.ts';
 import type { CondName, EffectFile, ItemInst, Obj, Side, State, Unit } from '../engine/types.ts';
 import { addCond } from '../engine/unit.ts';
 import { touch } from '../engine/query.ts';
 import { credit, reveal } from '../scenarios/objects.ts';
 import { roleOf } from '../scenarios/random.ts';
+import { itemName } from '../setup/create.ts';
+import { DB } from './core.ts';
 import { FNS_1, openInjuries, OPS_1, RULES_1 } from './journey-1.ts';
 import { OPS_2, RULES_2, SONG } from './journey-2.ts';
 import { FNS_3, RULES_3 } from './journey-3.ts';
@@ -52,18 +54,6 @@ const ops: Record<string, Parameters<typeof defOps>[0][string]> = {
       addCond(g, u, x.c, { by, ...(by >= 0 ? { of: by } : {}), ...(x.d ? { d: x.d } : {}), ...(until ? { until } : {}), ...(x.ent ? { ent: x.ent } : {}) });
     }
   },
-  /**
-   * "The first time they would become ..., ignore that condition" (15413), from a trigger on `condGained`. It never was there: no immunity follows, and
-   * nothing hears of an end.
-   */
-  'x:camp.ignore'(g, f) {
-    const { self, e, ent } = f.v.c as { self: number; e?: { c?: CondName }; ent?: string }, u = g.s.units[self], i = u.cond.findIndex((x) => x.c === e?.c);
-    g.pop();
-    if (i < 0) return;
-    u.cond.splice(i, 1);
-    touch(g.s);
-    g.emit('cond.end', { u: self, c: e!.c, why: ent ? C.name(ent) : 'Ignored' });
-  },
   'x:camp.reveal'(g, _f) {
     g.pop();
     let n = 0;
@@ -79,14 +69,19 @@ const ops: Record<string, Parameters<typeof defOps>[0][string]> = {
     p.x['exp.9:done'] = 1;
     credit(g, a.side as Side, { n: 1, why: `Omen of Blood: ${b.name}`, kind: 'other', ent: 'exp.9' });
   },
-  /** 15171: everything that the dead Hero had, into the pack of the Hero who takes it. */
+  /** 15171: "any number of items": the Hero who recovers them chooses which (D-1037, owner). What stays behind can be recovered later. */
   'x:camp.recover'(g: G, f) {
-    const c = f.v.c as { self: number; tgt: number; t?: number[][] }, u = g.s.units[c.self], x = g.s.units[c.tgt >= 0 ? c.tgt : c.t?.[0]?.[0] ?? -1];
+    const c = f.v.c as { self: number; tgt: number; t?: number[][] }, u = g.s.units[c.self], x = g.s.units[c.tgt >= 0 ? c.tgt : c.t?.[0]?.[0] ?? -1], l = x.items.filter((y) => y.q > 0), ent = 'rule.11-1-5.recover-gear';
+    if (f.step === 0 && l.length > 1) {
+      f.step = 1;
+      return g.ask(u.side as Side, 'pick', u.id, `${u.name}: which items of ${x.name}?`, l.map((y, i) => ({ id: String(i), label: `${itemName(DB, y as never)}${y.q > 1 ? ` (${y.q})` : ''}` })), { min: 1, max: l.length, ent, ctx: { u: u.id, all: 1 } });
+    }
+    const got = f.step === 0 ? l : (take(f) as string[]).map((i) => l[Number(i)]).filter((y) => !!y);
     g.pop();
-    for (const it of x.items.filter((y) => y.q > 0)) { const { slot: _, ...y } = it as ItemInst & Gear; u.items.push({ ...y, from: y.from ?? x.key } as Gear); }
-    x.items = [];
+    for (const it of got) { const { slot: _, ...y } = it as ItemInst & Gear; u.items.push({ ...y, from: y.from ?? x.key } as Gear); }
+    x.items = x.items.filter((y) => y.q > 0 && !got.includes(y));
     touch(g.s);
-    g.emit('note', { k: 'text', u: u.id, text: `${u.name} takes the gear of ${x.name}.`, ent: 'rule.11-1-5.recover-gear' });
+    g.emit('note', { k: 'text', u: u.id, text: x.items.length ? `${u.name} takes some of the gear of ${x.name}.` : `${u.name} takes the gear of ${x.name}.`, ent });
   },
 };
 /** What other files of the campaign bring into a battle: rules, handlers (named 'x:...'), and functions for expressions. */

@@ -1,14 +1,14 @@
 // The round: Initiative, the two phases, activations, universal actions, and what follows when someone leaves play (chapters 3 and 4).
 import { defOps, take, type G } from './core.ts';
 import { C } from './content.ts';
-import { dropItem, hold, type Hands } from './actors.ts';
+import { dropItem, hold, keeps, type Hands } from './actors.ts';
 import { ASSAULT, offend, anyReact, closeSrc, costOf, useItems, ctx, ectx, openSrc, type CheckResult, type Ctx } from './flow.ts';
 import { LEAVE, defeat, die, leave } from './hp.ts';
 import { atkOpts, LOST, targetNo, tripSrc, unhide } from './attack.ts';
 import { actCtx, actPath, castCtx, holderOf, settleNames, specsOf } from './cast.ts';
 import { HIDE } from './ops.ts';
 import { AUTO } from './target.ts';
-import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
+import { arrive, settle, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { bandsFlat, canPlace, emptyOcc, nearestPlaces, sunk } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, adj, besideObj, dist, occ, on, view } from './space.ts';
@@ -53,7 +53,7 @@ function retarget(g: G, f: { step: number; v: Record<string, any> }, u: Unit): b
 function redone(s: State, u: Unit, f: { v: Record<string, any> }, x: string[] | Sel[] | null): void {
   const a = f.v.a as ActionDecl;
   if (!x) return;
-  if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
+  if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || o.startsWith('coat:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
 }
 
 /** 1195: a universal action that a rule makes free is a 0 AP action, once in each activation. */
@@ -127,7 +127,10 @@ export function freeNear(s: State, at: Sq, but?: Obj): Sq {
   if (canPlace(g, none, at, 1) && !taken.has(at)) return at;
   return nearestPlaces(g, none, 1, { sq: at, sz: 1 }, { ok: (q) => !taken.has(q) })[0] ?? at;
 }
-export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = o.x?.here || o.kind === 'item' ? u.sq : freeNear(g.s, u.sq, o)): void {
+/** Set by src/scenarios/objects.ts: loot that somebody has taken up or put down, and an unbanked item that is picked up from the ground again (R-54). */
+export const FOUND: { up: (g: G, u: Unit, o: Obj) => void; down: (g: G, u: Unit, o: Obj) => void } = { up: () => {}, down: () => {} };
+export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = u.kind === 'summon' || o.x?.here || o.kind === 'item' ? u.sq : freeNear(g.s, u.sq, o)): void {
+  FOUND.down(g, u, o);
   o.held = -1; o.sq = sq; o.z = u.z;
   if (u.side < 2) o.owner = u.side;
   u.carry = u.carry.filter((x) => x !== o.id);
@@ -144,6 +147,7 @@ export function takeObj(g: G, u: Unit, o: Obj): void {
   // What it was as terrain goes with it (4167).
   unlay(g, o); unbody(g.s, o);
   touch(g.s); moved(g.s);
+  FOUND.up(g, u, o);
   g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
   g.fire('pickedUp', { u: u.id, e: { obj: o.id, kind: o.kind } });
 }
@@ -509,14 +513,25 @@ defOps({
         JUDGE.check(g);
         if (s.scen.$over) return;
         if (u.kind === 'hero' && s.phase === 'party' && u.at !== 'reserve') ASSAULT.check(g, u);
-        g.push('queue', {});
+        g.push('queue', { h: u.id });
         return;
       }
       default: take(f); return g.pop(1);
     }
   },
 
-  /** What waits for the end of an activation or an effect: Summons just created, then a Boss's Relentless Assault. */
+  /** 1809: which item stays in hand when a lingering injury does not allow all of them. v: { u }. */
+  stow(g, f) {
+    const s = g.s, u = s.units[f.v.u];
+    if (f.step === 1) { hold(g, s, u, { main: Number((take(f) as string[])[0]) }); return g.drop(); }
+    const l = keeps(s, u);
+    if (!l) return g.drop();
+    if (l.length < 2) { hold(g, s, u, l.length ? { main: l[0] } : {}); return g.drop(); }
+    f.step = 1;
+    return g.ask(u.side as Side, 'pick', u.id, `${u.name} can no longer hold all of this: what stays in hand?`, l.map((i): Choice => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) })), { ent: 'rule.5-8-1', ctx: { u: u.id } });
+  },
+
+  /** What waits for the end of an activation or an effect: Summons just created, then a Boss's Relentless Assault. Inside another activation, only the Assault upon the Hero `h` whose own has just ended (10171). v: { h? }. */
   queue(g, f) {
     const s = g.s, pick = take(f), now = nowList(s).filter((x) => { const u = s.units[x.u]; return on(u) && !u.acted && u.hp > 0 && !party(s, u.side)?.passed; }), l = now.filter((x) => x.w < 0 || !s.units[x.w].acting).map((x) => s.units[x.u]);
     s.scen.$now = now as any;
@@ -528,8 +543,17 @@ defOps({
       g.push('activation', { u: u.id });
       return;
     }
-    if (s.active >= 0) return g.drop();
     const a = ra(s);
+    if (s.active >= 0) {
+      // A Boss who is in the middle of an activation answers when that one has ended.
+      if (f.v.h === undefined || !a.q.includes(f.v.h) || boss(s).some((x) => x.acting)) return g.drop();
+      const h = s.units[f.v.h], done = (f.v.now ??= []) as Uid[], b = boss(s).find((x) => !done.includes(x.id) && isEnemy(s, x, h) && s.groups[x.group - 1]?.awake !== false);
+      if (!b) { a.q = a.q.filter((x) => x !== h.id); return g.drop(); }
+      done.push(b.id);
+      if (flag(s, 'noAct', b.id)) { g.emit('note', { k: 'helpless', u: b.id }); return; }
+      g.push('activation', { u: b.id, assault: h.id });
+      return;
+    }
     while (a.q.length) {
       const h = s.units[a.q[0]], done = (a.now ??= []);
       const b = boss(s).find((x) => !done.includes(x.id) && isEnemy(s, x, h) && s.groups[x.group - 1]?.awake !== false);
@@ -678,21 +702,22 @@ defOps({
 
   /** Brings someone back to the board: after a banishment, out of a Monster, or from under the ground. v: { u, sq?, sz? }, as near as they can be to that place: where they were, or beside who swallowed them. */
   back(g, f) {
-    const s = g.s, u = s.units[f.v.u], host = f.v.sq === undefined && u.at === 'swallowed' && u.by !== undefined ? s.units[u.by] : undefined, sq = (f.v.sq ?? host?.sq ?? u.fromSq ?? u.sq) as Sq;
-    g.drop();
-    if (u.at !== 'banished' && u.at !== 'swallowed' && u.at !== 'burrowed') return;
+    const pick = take(f) as string[] | undefined, s = g.s, u = s.units[f.v.u], host = f.v.sq === undefined && u.at === 'swallowed' && u.by !== undefined ? s.units[u.by] : undefined, sq = (f.v.sq ?? host?.sq ?? u.fromSq ?? u.sq) as Sq;
+    if (u.at !== 'banished' && u.at !== 'swallowed' && u.at !== 'burrowed') return g.drop();
     // 7766: beside the Monster that swallowed them, and never where it stands or has just stood.
     const gr = G2(s), m = u.at === 'swallowed' ? s.units[u.by ?? -1] : undefined, sz = f.v.sz ?? host?.sz ?? u.sz;
     // Whoever was on the floor of a pit may come back to it, as may whoever comes out of a Monster there.
     const pit = f.v.sq === undefined && sunk(gr, sq, sz, host?.z ?? u.z);
     const l = nearestPlaces(gr, occ(s), u.sz, { sq, sz }, m ? { pit, by: 'space', ok: (q) => bandsFlat(gr.w, q, u.sz, m.sq, m.sz) > 0 } : { pit });
+    if (l.length > 1 && !pick) return settle(g, u, l);
+    g.drop();
     if (!l.length) return;
     const was = u.at;
     u.at = 'in'; delete u.by; delete u.fromSq; if (u.x) delete u.x.back;
     const held = u.x?.held;
     if (held !== undefined) { delete u.x!.held; detach(g, u, (r) => r.id === held, 'is free'); }
     if (was === 'swallowed') { detach(g, u, (r) => r.r === 'core.swallowed', 'is free'); addCond(g, u, 'prone', { by: -1, ent: 'sa.swallow-whole' }); }
-    putAt(g, u, l[g.rd(l.length, `where ${u.name} returns`)], was);
+    putAt(g, u, pick ? Number(pick[0]) : l[0], was);
   },
 
   /** After someone fell or left: Hirelings without a Hero flee (6.15), and a party may be finished. */

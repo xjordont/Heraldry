@@ -5,7 +5,7 @@ import type { ECtx } from '../engine/expr.ts';
 import { endSrc, openSrc, type CheckResult, type Ctx } from '../engine/flow.ts';
 import { cellsOf, level, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { mult } from '../engine/hp.ts';
-import { leavers, moveNo, moverOf, unsupported } from '../engine/move.ts';
+import { leavers, moveNo, moverOf, settle, unsupported } from '../engine/move.ts';
 import { make, removeObj } from '../engine/object.ts';
 import { calm, flag, mods, moved, named, touch } from '../engine/query.ts';
 import { lasting } from '../engine/setup.ts';
@@ -30,8 +30,7 @@ function drop(g: G, u: Unit, out: readonly Sq[], z: number): void {
   const s = g.s, G = G2(s), w = s.map.w;
   const l = nearestPlaces(G, occ(s), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, ok: (q) => cellsOf(w, q, u.sz).every((c) => !out.includes(c) && G.elev[c] === 0) });
   if (!l.length) return;
-  const q = l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`) : 0];
-  if (z > G.elev[q]) g.push('fall', { u: u.id, sq: q, z, by: -1 }); else g.push('place', { u: u.id, sq: q, by: -1, k: 'place' });
+  settle(g, u, l, { k: 'drop', z });
 }
 
 /* ------------------------------------------------------------- the Colossus */
@@ -183,9 +182,8 @@ const SPECS: Record<string, RuleSpec> = {
   [`${C6}.cinder-lords-release`]: {
     name: "Cinder Lord's Release",
     on: [
+      // D-992: a real attack, and not a Power or an ability that only damages them.
       { at: 'attackDeclared', who: 'any', if: `self.key != '${LORD}' && in(atk.tg, fn('sd3Lord'))`, do: [{ op: 'custom', fn: 'sd3Attacked' }] },
-      // A Power or an ability that damages them is an attack on them as well.
-      { at: 'damaged', who: 'any', if: `self.key == '${LORD}' && by >= 0 && by != self`, do: [{ op: 'custom', fn: 'sd3Attacked' }] },
       // 14238: their CV is for a Cinder Lord who has become hostile.
       { at: 'actStart', who: 'any', if: `self.key == '${LORD}'`, do: [{ op: 'custom', fn: 'sd3Boon' }, { op: 'cv', to: 'self', v: 0, if: "n('calm')" }, { op: 'endAct', who: 'self', if: "n('calm')" }] },
       ...(['actEnd', 'monsterPhaseStart'] as const).map((at) => ({ at, ...(at === 'actEnd' ? { who: 'any' as const } : {}), if: "scen('stirred') && !scen('forfeit') && !scen('boon')", do: [{ op: 'custom' as const, fn: 'sd3Spare' }] })),
@@ -209,7 +207,8 @@ const SPECS: Record<string, RuleSpec> = {
   [`${FX}.hasted-now`]: { name: 'Haste Kindles' },
   // 14193.
   [`${LORD}.cinder-wall`]: { acts: [{ id: 'step', cost: {}, if: "count('enemies', self, 8) >= 2", target: [{ t: 'area', shape: { line: [6, 1] }, range: 8, hits: 'enemy' }], do: [
-    { op: 'zone', at: 'area', name: 'Cinder Wall', until: 'roundEnd', rule: { name: 'Cinder Wall', mods: [{ q: 'barred', if: "e('how') != 'fly' && !fn('sd3Phases', self)" }], on: [
+    { op: 'zone', at: 'area', name: 'Cinder Wall', until: 'roundEnd', rule: { name: 'Cinder Wall', on: [
+      // D-989: Impassable Terrain (`sd3Line`), so a Jump or a flying Move may cross it, and burns as it does.
       { at: 'enters', who: 'any', once: 'round', do: [{ op: 'damage', to: 'self', roll: '1d8', type: 'fire', noDodge: true }] },
       ...(['leaves', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'sd3Line' }] })),
     ] } },
@@ -232,7 +231,7 @@ export default {
     // 14137: opposite battlefield edges, within 6" of their edge.
     deploy: { zones: ['A', 'B'], word: 'edge' },
     // 14147: the Hero who carries the Heartstone. 14095: in solo and cooperative play, any Hero, by any edge.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'heart') ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 14103.
     objects: () => [
       { at: 'hs', key: 'heart', kind: 'objective', name: 'Heartstone of the Colossus', carry: `${C5}.retrieving-the-heartstone#act.take`, cv: '10 * coin', primary: true, x: { pass: true } },
@@ -565,8 +564,6 @@ export default {
     sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && x.z <= surface(c.s, x) && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
     sd3Fireproof: (c: ECtx, u: Uid) => (u >= 0 && mult(c.s, c.s.units[u], 'fire', null, -1).m < 1 ? 1 : 0),
     sd3Lord: (c: ECtx) => lord(c.s)?.id ?? -1,
-    /** 14193: a rule that permits movement through otherwise impassable terrain. */
-    sd3Phases: (c: ECtx, u: Uid) => (u >= 0 && mods(c.s, 'moveThrough', u, { e: c.e }).some((x) => x.m.raw === 'all') ? 1 : 0),
     sd3Jailer: (c: ECtx, u: Uid) => (u >= 0 && roleOf(c.s, c.s.units[u].side) === 'Jailers' ? 1 : 0),
   },
   specs: SPECS,

@@ -590,8 +590,8 @@ describe('2.9 Terrain', () => {
     const t = field([], { A: friend(0, 0, { ap: 3, rules: ['a2.fly6'] }) }, { paint: [ice(box(1, 0, 4, 12))] }).start('A').dice();
     expect(at(go(t, 'fly', 6, 0), 'A')).toEqual([6, 0]);
   });
-  it('rule.2-9-5 (913): "during each activation" counts an ally\'s activation as well: a granted Shift there takes its own Check', () => {
-    // B crossed ice in their own activation. In A's activation they Shift 2" further, by their own choice: the first voluntary movement of this one.
+  it('rule.2-9-5 (913): "during each activation" is each of their own (D-333): a granted Shift in an ally\'s activation takes no second Check, and their own next activation does', () => {
+    // B crossed ice in their own activation. In A's activation they Shift 2" further, by their own choice. The owner (D-333): the limit "resets only at the start of each of that combatant's own activations".
     const t = field([], { A: friend(0, 6, { ap: 3, rules: ['a2.waltz'] }), B: friend(0, 0, { ap: 3 }) }, { paint: [ice(box(1, 0, 12, 4))] }).start('B').dice([20, 12]).move(3, 0).end().start('A');
     t.dice([20, 12]).stop = true;
     uses(t, 'a2.waltz', 'B');
@@ -599,7 +599,9 @@ describe('2.9 Terrain', () => {
     t.stop = false;
     t.decide({ n: t.ask!.n, act: { k: 'shift', path: [[t.sq(4, 0), 'w'], [t.sq(5, 0), 'w']] } });
     expect(at(t, 'B')).toEqual([5, 0]);
-    expect(t.left).toBe(0);
+    expect(t.left).toBe(1);
+    t.end().start('B').move(6, 0);
+    expect([at(t, 'B'), t.left]).toEqual([[6, 0], 0]);
   });
   it('rule.2-9-5 (915): a Hero who is Knocked Out or put to Sleep on ice becomes Prone and slides', () => {
     // Both make them Prone (1776, 1970). Neither has a direction, so whoever caused it chooses: 2" to the south.

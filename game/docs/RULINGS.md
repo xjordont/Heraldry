@@ -1,5 +1,7 @@
 # Rulings
 
+> Where this file and `OWNER_RULINGS.md` differ, the owner's ruling holds.
+
 Readings of RC529 where the text leaves a gap or an ambiguity. Each one is a single constant or function in the code, so the owner can change it in one place. Line numbers are lines of `source/Heraldry_RC529.md`.
 
 Status: **seed** came with the brief and must be checked against the text by the gate that builds it. **checked** has been compared with the text and implemented.

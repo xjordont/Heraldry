@@ -86,7 +86,7 @@ const specs: Record<string, Printed> = {
     do: [{ op: 'check', who: 'area', ab: 'SPI', fail: [give('tgt', { name: 'Synaptic Flood', mods: [{ q: 'noReact' }, { q: 'noGain', v: 'ap' }] })] }],
   },
   [`${P}command-the-moment`]: {
-    target: [{ t: 'unit', who: 'ally', range: 12, if: `(tgt.hero || tgt.hireling || tgt.summon) && !has(tgt, '${COMMANDED}')` }],
+    target: [{ t: 'unit', who: 'ally', range: 12, if: `(tgt.hero || tgt.hireling || tgt.summon) && !tgt.acting && !has(tgt, '${COMMANDED}')` }],
     do: [{ op: 'grant', to: 't0', until: 'roundEnd', rule: COMMANDED }, { op: 'extraAct', who: 't0' }],
   },
   [`${P}astral-sever`]: { target: one(18), do: [hurt('t0', '4d8 + INT'), { op: 'dispel', of: 'power scroll item marks', to: 't0' }] },

@@ -75,12 +75,13 @@ describe('learning and Basic Mode profiles', () => {
 });
 
 describe('universal abilities', () => {
-  it('sa.pack-tactics (7752): Advantage while another ally is within the melee distance of the target', () => {
+  it('sa.pack-tactics (7752): Advantage while another ally is within the melee distance of the target, a Knocked Out one too (R-172)', () => {
     const t = field(['WAX'], { W: WOLF, X: WOLF }).dice([8, 2, 'Bite'], [8, 6, 'Bite'], [20, 15, 'Takedown']).start('W');
     expect(t.u('A').hp).toBe(40 - 7);
     expect(dice(field(['WA.X'], { W: WOLF, X: WOLF }).start('W'))).toEqual([1]);
-    // A dead or Knocked Out ally does not count.
-    expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].hp = 0; }).start('W'))).toEqual([1]);
+    // A Knocked Out ally counts (R-172), and a dead one does not.
+    expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].hp = 0; }).start('W'))).toEqual([2]);
+    expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].hp = 0; s.units[2].at = 'dead'; }).start('W'))).toEqual([1]);
     // Neither does the body of an object, such as a Cursed Effigy: it is no combatant.
     expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].still = 1; }).start('W'))).toEqual([1]);
   });

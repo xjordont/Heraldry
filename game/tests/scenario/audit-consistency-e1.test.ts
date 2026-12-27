@@ -13,7 +13,7 @@ import { TAG, type Side } from '../../src/engine/types.ts';
 
 beforeAll(async () => { await load(); await ready('monsters-basic', 'druidic-2', 'druidic-3'); });
 const bare = { A1: { items: [], talents: [] }, A2: { items: [], talents: [] } };
-const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; });
+const go = (scn: string, sec: string, o: SceneOpts = {}): Scene => scene(scn, { size: 2, lvl: 1, sec, rec: bare, ...o }).clear(true).set((s) => { s.global = s.global.filter((x) => !/scn/.test(x.r)); for (const u of s.units) if (u.kind === 'hero') u.hp = u.hpMax = 60; /* No objective marker blocks the way (1333). */ for (const o of s.objs) (o.x ??= {}).pass = true; });
 const flat = (t: Scene, high: Record<number, number> = {}, walls: number[] = []): Scene => t.set((s) => { s.map = { ...s.map, type: s.map.type.map((_, i) => (walls.includes(i) ? 3 : 0)), tags: s.map.tags.map(() => 0), elev: s.map.elev.map((_, i) => high[i] ?? 0), feat: s.map.feat.map(() => -1) }; s.patches = []; for (const u of s.units) if (u.kind === 'hero') u.sq = 0; s.terrKey = `e1:${JSON.stringify([high, walls])}`; });
 const sit = (t: Scene, q: number, up = 0, id = t.id('A1')): Scene => t.set((s) => { Object.assign(s.units[id], { sq: q, at: 'in', z: grid(s).elev[q] + up }); });
 const field = (rule: unknown, high: (q: number) => Record<number, number> = () => ({}), x = {}): [Scene, number, number] => {
@@ -49,7 +49,7 @@ describe('rule.9-5.movement-priorities (7698, R-331)', () => {
 describe('clock.collapse', () => {
   const lay = (walls: (m: number, w: number) => number[], before: (t: Scene, m: number, w: number) => void = () => {}): [Scene, number, number] => {
     const t = scene('scn.ashlands-1', { size: 2 }).clear(true) as Scene, w = t.s.map.w, m = t.cells('centre')[0]; flat(t, {}, walls(m, w)); before(t, m, w);
-    t.set((s) => { for (const o of s.objs) if (o.x?.primary) { o.sq = m + 2; delete o.cells; } s.round = 4; }); return [t, m, w];
+    t.set((s) => { for (const o of s.objs) if (o.x?.primary) { o.sq = m + 2; delete o.cells; (o.x ??= {}).pass = true; } s.round = 4; }); return [t, m, w];
   };
   /** A Hero's Wall of Vines (6934) beside the centre. */
   const wall = (t: Scene, m: number): void => { t.ops('A1', [{ op: 'zone', shape: { rect: [1, 3] }, at: '$q', until: 'roundEnd', name: 'Wall', terrain: { type: 3 }, rule: { name: 'Wall' } } as never], { q: placeAt(m + 1) }); };

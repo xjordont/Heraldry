@@ -160,8 +160,8 @@ export default {
     },
   }],
   fns: {
-    /** 13454: is the Chest at hand Magically Sealed? Chests 2 and 3. A seal that has been shown is no secret, although the number of the Chest still is one: a view of the battle knows it too. */
-    paleCity1Sealed: (c: ECtx) => { const o = c.s.objs[(c as unknown as Ctx).names?.obj as number]; return o && (o.x?.shown || o.secret === 2 || o.secret === 3) ? 1 : 0; },
+    /** 13454: is the Chest at hand known to be Magically Sealed? */
+    paleCity1Sealed: (c: ECtx) => (c.s.objs[(c as unknown as Ctx).names?.obj as number]?.x?.shown ? 1 : 0),
     paleCity2Reagent: (c: ECtx, a: Uid) => (c.s.units[a]?.carry.some((i) => c.s.objs[i]?.x?.reagent) ? 1 : 0),
     /** 13526: inside a building, on its stairs too, which stand on its floor. */
     paleCity2Inside: (c: ECtx, a: Uid) => {
@@ -170,7 +170,7 @@ export default {
     },
     /** 13526: within 1" of a lit fire, lantern, burner, burning web, or fire-based magic. Being inside is asked beside this. */
     paleCity2Warm: (c: ECtx, a: Uid) => {
-      const s = c.s, u = s.units[a], mine = cellsOfUnit(s, u), near = (l: readonly number[]): boolean => mine.some((x) => l.some((y) => distHalf(s.map.w, x, 1, y, 1) <= 2));
+      const s = c.s, u = s.units[a], mine = cellsOfUnit(s, u), near = (l: readonly number[]): boolean => mine.some((x) => l.some((y) => distHalf(s.map.w, x, 1, y, 1) <= 3));
       // The Light Sources that burn, while they are lit (4651, 4652, 15571), and candles.
       const lit = (x: Unit): boolean => mods(s, 'light', x.id).some((m) => amount(m) > 0 && /^(gear\.(torch|lantern)|hire\.torchbearer)$/.test(m.en.r.ent));
       const hot = (x: Unit): boolean => x.cond.some((k) => k.c === 'burning') || lit(x) || entries(s, x.id).some((e) => !!e.inst && /^(pow|scr|pot)\./.test(e.r.ent) && fiery(e.r.spec));
@@ -180,18 +180,17 @@ export default {
     },
   },
   ops: {
-    /** 13454: the seal is shown to whoever stands beside the Chest, before they can pay. */
+    /** 13454, D-950: a Hero has declared a looting attempt at a Chest. A seal is revealed first, and the declaration taken back at no cost: they may declare the other one. */
     paleCity1Seal(g, f) {
-      const s = g.s, u = s.units[(f.v.c as Ctx).self];
-      g.drop();
-      if (u.at !== 'in') return;
-      for (const o of s.objs) {
-        if (o.gone || o.kind !== 'chest' || (o.secret !== 2 && o.secret !== 3) || o.x?.shown || bandsFlat(s.map.w, u.sq, u.sz, o.sq, 1) > 1) continue;
+      const s = g.s, c = f.v.c as Ctx, o = atHand(g, c), u = s.units[c.self], sealed = o.secret === 2 || o.secret === 3;
+      if (sealed) {
         (o.x ??= {}).shown = 1;
         o.name = 'Arcane Treasure Chest (Magically Sealed)';
+        u.ap++; u.spentAp--;
+        g.emit('note', { k: 'text', text: 'The Chest is Magically Sealed. The attempt is taken back, and the AP with it.' });
         touch(s);
-        g.emit('note', { k: 'text', text: 'The Chest is Magically Sealed.' });
       }
+      return g.pop({ names: { sealed: sealed ? 1 : 0 } });
     },
     /** 13454: the Chest is opened. Its marker says what comes next. */
     paleCity1Open(g, f) {
@@ -222,17 +221,17 @@ export default {
       bundle(g, c, `Rare Reagent ${n}`, `reagent${n}`, { reagent: n });
       return g.pop();
     },
-    /** 13520: a new Move action. The core's Slippery Terrain check of this activation (913) gives way to the one of the scenario. */
+    /** 13520, D-955: the core's Slippery Terrain check (913) gives way to the one of the scenario for a Hero, in a Shift too, which asks for none. */
     paleCity2Move(g, f) {
       const c = f.v.c as Ctx, u = g.s.units[c.self];
-      (u.x ??= {}).slipWas = u.used['turn:slip'] ?? 0;
+      (u.x ??= {}).slipWas = u.used['act:slip'] ?? 0;
       u.x.slipDone = 0;
-      u.used['turn:slip'] = 1;
+      u.used['act:slip'] = 1;
       return g.pop();
     },
     paleCity2Moved(g, f) {
       const u = g.s.units[(f.v.c as Ctx).self];
-      if (!u.x?.slipDone && !u.x?.slipWas) delete u.used['turn:slip'];
+      if (!u.x?.slipDone && !u.x?.slipWas) delete u.used['act:slip'];
       return g.pop();
     },
     /** 13520: the first step of the Move action onto exposed icy ground. */
@@ -240,9 +239,9 @@ export default {
       const c = f.v.c as Ctx, s = g.s, u = s.units[c.self];
       if (f.step === 0) {
         if (u.x?.slipDone || u.at !== 'in' || u.hp <= 0 || flag(s, 'noTerrainCheck', u.id)) return g.pop();
-        const was = u.used['turn:slip']; delete u.used['turn:slip'];
+        const was = u.used['act:slip']; delete u.used['act:slip'];
         const m = moverOf(s, u);
-        if (was) u.used['turn:slip'] = was;
+        if (was) u.used['act:slip'] = was;
         if (!cellsOfUnit(s, u).some((q) => slipSq(G2(s), q, m)) || u.z !== G2(s).elev[u.sq]) return g.pop();
         (u.x ??= {}).slipDone = 1;
         f.step = 1;
@@ -265,13 +264,12 @@ export default {
   specs: {
     [`${R}.looting-treasures`]: {
       name: 'Looting Treasures',
-      on: ['moveEnd' as const, 'actStart' as const, 'teleported' as const, 'placed' as const, 'forcedEnd' as const, 'resized' as const].map((at) => ({ at, who: 'any' as const, if: 'self.hero && self.contests', do: [{ op: 'custom' as const, fn: 'paleCity1Seal' }] })),
     },
     [`${FX}.chest`]: {
       name: 'Arcane Treasure Chest',
       acts: [
-        { id: 'loot', name: 'Loot the Chest', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('paleCity1Sealed')", needs: [["!fn('paleCity1Sealed')", "This Chest is Magically Sealed."]], do: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] },
-        { id: 'unseal', name: 'Loot the Magically Sealed Chest', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('paleCity1Sealed')", needs: [["fn('paleCity1Sealed')", "This Chest is not sealed."]], do: [
+        { id: 'loot', name: 'Loot the Chest', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('paleCity1Sealed')", needs: [["!fn('paleCity1Sealed')", "This Chest is Magically Sealed."]], do: [{ op: 'custom', fn: 'paleCity1Seal' }, { op: 'if', if: "!n('sealed')", then: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] }] },
+        { id: 'unseal', name: 'Loot the Magically Sealed Chest', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('paleCity1Sealed')", needs: [["fn('paleCity1Sealed')", "No seal has been found on this Chest."]], do: [
           { op: 'check', who: 'self', ab: 'INT', about: 'chest magical', pass: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] },
         ] },
       ],
@@ -288,9 +286,9 @@ export default {
     [`${L}.slippery-ground`]: {
       name: 'Slippery Ground',
       on: [
-        { at: 'moveStart', who: 'any', if: "self.hero && e('act') && kind != 'shift'", do: [{ op: 'custom', fn: 'paleCity2Move' }] },
+        { at: 'moveStart', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'paleCity2Move' }] },
         { at: 'moveStep', who: 'any', if: "self.hero && e('act') && kind != 'shift' && !self.flying && terrain(self, 'slippery') && !terrain(self, 'indoors')", do: [{ op: 'custom', fn: 'paleCity2Dir' }, { op: 'custom', fn: 'paleCity2Slip' }] },
-        { at: 'moveEnd', who: 'any', if: "self.hero && e('act') && kind != 'shift'", do: [{ op: 'custom', fn: 'paleCity2Moved' }] },
+        { at: 'moveEnd', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'paleCity2Moved' }] },
       ],
     },
     [`${L}.intense-cold`]: {

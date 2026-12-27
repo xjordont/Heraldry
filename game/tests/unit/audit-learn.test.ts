@@ -166,9 +166,14 @@ describe('audit: The Broken Courier', () => {
     expect([p.s.scen.$over, p.obj('sat').x!.out]).toEqual([1, 1]);
     expect(p.s.parties[0]!.coins.reduce((n, c) => n + (c as { n: number }).n, 0)).toBe(8);
   });
-  it('audit scn.learn-1.primary-objective (16231): leaving without the Satchel wins nothing and ends nothing', () => {
-    const p = exit('Edric', false);
-    expect([p.u('Edric').at, p.s.scen.$over ?? 0, coins(p, 0)]).toEqual(['escaped', 0, 0]);
+  it('audit scn.learn-1.primary-objective (16231): nobody leaves without the Satchel (D-1097)', () => {
+    // The owner (D-1097): "only the Satchel carrier may leave". On the edge there is no button for it, and the engine refuses it.
+    const p = courier().noWolves().activate('Edric').to('Edric', 12 * 24), leave = (): string[] => legal.actions(p.s, p.q.u).map((b) => b.id).filter((id) => id.startsWith('leave'));
+    expect(leave()).toEqual([]);
+    for (const id of ['leave', 'leave:shift']) expect(() => p.press(id)).toThrow();
+    expect([p.u('Edric').at, p.s.scen.$over ?? 0, coins(p, 0)]).toEqual(['in', 0, 0]);
+    carry(p, 'sat', 'Edric');
+    expect(leave()).toContain('leave');
   });
   it('audit scn.learn-1.battlefield-and-terrain (16233): the ruin covers the centre on every board', () => {
     for (let seed = 20; seed < 60; seed++) { const s = courier(seed).s, r = s.map.features.find((f) => f.id === 'ruin')!; expect(placesOf(s, 'centre').some((q) => r.cells.includes(q)), `${seed}`).toBe(true); }

@@ -84,7 +84,8 @@ describe('4289, R-342: whoever has drunk the Potion of Levitation, and is carrie
     const t = lay({ h: '222', x: 2, b: 1 });
     t.stop = true; t.ev = [];
     t.run((g) => g.push('forced', { u: t.id('A'), k: 'push', d: 4, from: t.id('B'), by: t.id('B'), sid: -1 }));
-    const ways = t.ask!.options; expect(ways.length).toBeGreaterThan(5);
+    // The last answer leaves them where they are (owner, D-322).
+    const ways = t.ask!.options.filter((o) => o.id !== 'stay'); expect(ways.length).toBeGreaterThan(5);
     for (const o of ways) {
       const y = lay({ h: '222', x: 2, b: 1 }); y.stop = true; y.ev = [];
       y.run((g) => g.push('forced', { u: y.id('A'), k: 'push', d: 4, from: y.id('B'), by: y.id('B'), sid: -1 })).answer(o.id);

@@ -2,7 +2,7 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { distHalf } from '../engine/geom.ts';
+import { cellsOf, distHalf } from '../engine/geom.ts';
 import { arrive, moverOf, speedOf } from '../engine/move.ts';
 import { reach, pathTo, verifyPath } from '../engine/path.ts';
 import { ignores, moved, touch } from '../engine/query.ts';
@@ -175,7 +175,8 @@ export default {
     exits: (s, u) => {
       const e = emissary(s);
       if (e && e.at === 'in' && e.x?.with === u.id) return escortExits(s, u, e);
-      return s.opts.mode === 'pve' || u.carry.some((i) => s.objs[i].key === 'satchel') ? s.map.zones.x : null;
+      // X1: the Satchel gives every edge to its carriers, and so to anybody.
+      return s.map.zones.x;
     },
     objects: (a) => {
       // The Camp's quarter: the same seed, with the Camp where it was chosen. The deployment corners stay where they are.
@@ -196,7 +197,8 @@ export default {
     random: [{ at: 'g1', x: { clue1: 1 } }, { at: 'g2', x: { clue2: 1 } }, { at: 'g3', x: { camp: 1 } }],
     ready: (a) => {
       // 12357 and 12358: within 4" of their Clue.
-      for (const k of [1, 2]) { const o = a.s.objs.find((x) => x.key === `k${k}`); if (o) gather(a, `clue${k}`, (q, u) => gapFrom(a.s, q, u, [o.sq]) <= 4); }
+      // D-879: with a single Clue on the board, the "different Clue" is that one.
+      for (const k of [1, 2]) { const o = a.s.objs.find((x) => x.key === `k${k}`) ?? a.s.objs.find((x) => x.key === 'k1'); if (o) gather(a, `clue${k}`, (q, u) => gapFrom(a.s, q, u, [o.sq]) <= 4); }
     },
     clock: 'clock.pursuit',
     judge: {
@@ -242,13 +244,13 @@ export default {
     // 12445: opposite long edges.
     deploy: { zones: ['A', 'B'], word: 'long edge' },
     // 12461: in competitive play only who carries an objective leaves.
-    exits: (s, u) => (s.opts.mode === 'pve' || u.carry.some((i) => ['totem', 'shard'].includes(s.objs[i].key)) ? s.map.zones.x : null),
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     objects: (a) => {
       // The Mother Tree is one marker on all of its squares, so that whoever stands beside any of them is beside it (12453).
       a.s.map = { ...a.s.map, marks: { ...a.s.map.marks, mothertree: treeCells(a.s) } };
       return [
         { at: 'mothertree', kind: 'marker', name: 'Mother Tree', acts: [`${TEND}#act.tend`] },
-        { at: 'tot', key: 'totem', kind: 'objective', name: 'Heartwood Totem', primary: true, carry: `${STEAL}#act.pry`, cv: '6 * coin', x: { pass: true } },
+        { at: 'tot', key: 'totem', kind: 'objective', name: 'Heartwood Totem', primary: true, carry: `${STEAL}#act.pry`, cv: '6 * coin' },
         ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
       ];
     },
@@ -309,7 +311,10 @@ export default {
         // 12453: whoever harms the Treant forfeits the Ward Steps, and 12466: it has to live until the ritual is complete.
         ...(!theft && !j.s.scen.g6done && !isForfeit(j.s, side) && guard?.at === 'in' ? [{ k: 'spare' as const, u: guard.id, worth: 2 * worth }] : []),
         ...(!theft && j.pve && protectedBy(j, side) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth })) : []),
-        ...(theft ? carried(totem, worth) : []),
+        // While the Totem lies at the Treant, it is taken from beside the Treant.
+        ...(theft ? carried(totem, worth).map((g) => (g.k === 'carry' && guard && totemBeside(j.s) ? { ...g, by: cellsOf(j.s.map.w, guard.sq, guard.sz) } : g)) : []),
+        // 12440: an attack on the Treant keeps the ritual from advancing in that round, and 12467: whoever deals them the most damage is paid when they fall.
+        ...(theft && !j.s.scen.g6done && guard?.at === 'in' ? [{ k: 'kill' as const, u: guard.id, worth: (4 + (j.s.scen.g6hit !== j.s.round && j.s.scen.g6touched !== j.s.round && Number(j.s.scen.g6step ?? 0) + 9 - j.s.round >= 6 ? 2 : 0)) * j.coin }] : []),
         ...carried(shard, 2 * j.coin),
         ...j.objs('chest').filter((o) => !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin / 2 })),
       ];
@@ -480,11 +485,12 @@ export default {
       on: [{ at: 'zeroAfter', if: `self.key == '${EMISSARY}'`, once: 'adventure', do: [{ op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'satchel', name: 'Diplomatic Satchel', carry: true, cv: '6 * coin', pass: true, x: { primary: 1 } }] }],
     },
     [`${REEVE}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "tgt.hero && (fn('g5escorts', tgt) || tgt.busy('g5escort') || tgt.busy('g5take'))" }] },
+    // D-881: a Group that is Resting obeys too, and all of them go toward the Reeve's own Primary Target.
     [`${REEVE}.brutal-order`]: {
       name: 'Brutal Order',
-      on: [{ at: 'actStart', once: 'adventure', if: "count('allies', self, 6, it.tag('bandit') && it.awake) > 0", do: [
-        { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, if: "tgt.tag('bandit') && tgt.awake" }, as: 'lead', title: 'Brutal Order', random: true },
-        { op: 'each', of: "allies(self, 99, it.group == $lead.group)", do: [{ op: 'move', who: 'tgt', d: 'tgt.spd', toward: 'nearest(enemies(tgt, 99))' }] },
+      on: [{ at: 'actStart', once: 'adventure', if: "self.primary >= 0 && count('allies', self, 6, it.tag('bandit')) > 0", do: [
+        { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, if: "tgt.tag('bandit')" }, as: 'lead', title: 'Brutal Order', random: true },
+        { op: 'each', of: "allies(self, 99, it.group == $lead.group)", do: [{ op: 'move', who: 'tgt', d: 'tgt.spd', toward: 'self.primary' }] },
       ] }],
     },
 
@@ -507,8 +513,8 @@ export default {
         // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
         ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
         { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
-        // 12432: attacked, or the Totem is touched.
-        { at: 'aimed', who: 'any', if: `self.key == '${TREANT}' && (atk.attack || atk.harmful)`, do: [{ op: 'custom', fn: 'g6attacked' }] },
+        // 12432, D-887: attacked with a real attack, or the Totem is touched.
+        { at: 'aimed', who: 'any', if: `self.key == '${TREANT}' && atk.attack`, do: [{ op: 'custom', fn: 'g6attacked' }] },
         { at: 'pickedUp', who: 'any', if: "self.hero && self.bears('totem')", do: [{ op: 'custom', fn: 'g6touch' }] },
       ],
     },

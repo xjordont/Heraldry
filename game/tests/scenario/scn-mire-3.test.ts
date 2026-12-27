@@ -212,12 +212,12 @@ describe("scn.mire-5: Salttide's Counting Stone", () => {
     t.use('A1', 'stone');
     expect([t.obj('stone').held, ap - t.u('A1').ap]).toEqual([t.id('A1'), 1]);
   });
-  it(`scn.mire-5 (14616): in competitive play only the carrier escapes, and the Stone alone does not end it`, () => {
+  it(`scn.mire-5 (14616): in competitive play anybody escapes by the way of the carrier (X1), and the Stone alone does not end it`, () => {
     const t = quiet(rivals());
     t.fell('sal', 'A1');
-    expect(() => t.leave('B1')).toThrow(/no way out/);
+    t.leave('A2');
+    expect(t.u('A2').at).toBe('escaped');
     t.use('B1', 'stone');
-    expect(() => t.leave('B2')).toThrow(/no way out/);
     t.leave('B1');
     expect(t.coins(1)).toBe(60);
     expect(t.end_).toBeNull();

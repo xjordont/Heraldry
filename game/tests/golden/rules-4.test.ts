@@ -135,7 +135,8 @@ const reacts = (t: Table, who: string): Ev[] => t.evs('react').filter((e) => e.u
 /** Place of the first event that fits in the list of all events, or -1. */
 const at = (t: Table, k: string, f: (e: Ev) => boolean = () => true): number => t.ev.findIndex((e) => e.t === k && f(e));
 /** The ways that the open question offers, as squares, for a Push, Pull, or Slide. */
-const ways = (t: Table): [number, number][] => t.s.ask!.options.map((o) => o.sq as number).map((q): [number, number] => [q % t.s.map.w, Math.floor(q / t.s.map.w)]);
+/** The squares of the ways. R-108 (owner): the last answer is to leave the target there, and has no square. */
+const ways = (t: Table): [number, number][] => t.s.ask!.options.filter((o) => o.id !== 'stay').map((o) => o.sq as number).map((q): [number, number] => [q % t.s.map.w, Math.floor(q / t.s.map.w)]);
 /** Answers every question until the next action: takes the named Reaction, and goes to this square with it. */
 const hop = (t: Table, name: string, x: number, y: number): void => {
   while (t.s.ask && t.s.ask.point !== 'act') { const o = t.s.ask.options.find((p) => p.id.includes(name) || p.sq === t.sq(x, y)); t.answer(o ? o.id : 'no'); }
@@ -908,6 +909,7 @@ describe('4.4.6 Forced Movement (1357 to 1381)', () => {
     expect(w).toEqual(expect.arrayContaining([[4, 2], [3, 1], [3, 3]]));
     // A diagonal square costs 1.5" and does not fit into 1".
     expect(w.length).toBe(3);
+    expect(t.s.ask!.options.map((o) => o.id)).toEqual(['0', '1', '2', 'stay']);
     t.answer(String(w.findIndex(([x, y]) => x === 3 && y === 3)));
     expect(xy(t, 'G')).toEqual([3, 3]);
   });
@@ -925,7 +927,8 @@ describe('4.4.6 Forced Movement (1357 to 1381)', () => {
   });
   it('rule.4-4-6 (1369): every square of a Pull decreases the distance', () => {
     // From (5,2), 3" from A at (2,2): west is 2", and the diagonals (4,1) and (4,3) are 2.5" and cost 1.5".
-    const w = choices(T(['......', '......', '..A..G', '......', '......'], { A: H(), G: gob() }).start('A'), ab('pull2'), 'G');
+    const t = T(['......', '......', '..A..G', '......', '......'], { A: H(), G: gob() }).start('A'), w = choices(t, ab('pull2'), 'G');
+    expect([t.s.ask!.options.length, t.s.ask!.options.at(-1)!.id]).toEqual([w.length + 1, 'stay']);
     expect(w[0]).toEqual([3, 2]);
     expect(w.every(([x]) => x < 5)).toBe(true);
   });
@@ -1127,10 +1130,11 @@ describe('4.4.10 Falling (1413 to 1423)', () => {
     const t = drop(4, { av: 9 });
     expect([t.u('G').hp, t.evs('damage').length]).toEqual([3, 0]);
   });
-  it('rule.4-4-10 (1417): the first surface below is used, or else the nearest legal point below', () => {
-    // K lies in the first square of the pit, so that G comes down in the second.
+  it('rule.4-4-10 (1417): the first surface below is used, or else the nearest legal point no higher than the origin (R-336, owner)', () => {
+    // K lies in the first square of the pit. The edge that G is on and the second square of the pit are equally near.
     const t = T(['########', '.AG.oo..', '########', 'K'], { A: H(), G: gob(), K: skel() });
-    put(t, 'K', 4, 1).start('A').act(ab('push2'), 'G');
+    put(t, 'K', 4, 1).start('A'); t.stop = true; t.act(ab('push2'), 'G'); const l = t.s.ask!.options.filter((o) => /over the edge/.test(o.label)); expect(l.map((o) => o.sq).sort()).toEqual([t.sq(3, 1), t.sq(5, 1)].sort());
+    t.answer(l.find((o) => o.sq === t.sq(5, 1))!.id);
     expect([xy(t, 'G'), t.u('G').z, t.u('G').hp]).toEqual([[5, 1], -4, 3]);
   });
   it('rule.4-4-10 (1417): among equally near points, the controller of the effect that caused the fall chooses', () => {
@@ -1140,7 +1144,9 @@ describe('4.4.10 Falling (1413 to 1423)', () => {
     t.stop = true; t.act(ab('push3'), 'G');
     expect([t.s.ask?.point, t.s.ask?.side]).toEqual(['pick', 0]);
     // R-108 (owner): 1" is a choice too, which stops short of the edge.
-    expect(ways(t).sort()).toEqual([[3, 1], [4, 0], [4, 2], [5, 1]]);
+    // And the edge itself is as near as the squares of the pit, and no higher than the origin (R-336, owner).
+    expect(ways(t).filter(([x]) => x === x).sort()).toEqual([[3, 1], [3, 1], [4, 0], [4, 2], [5, 1]]);
+    expect([t.s.ask!.options.length, t.s.ask!.options.at(-1)!.id]).toEqual([6, 'stay']);
     t.answer(t.s.ask!.options.find((x) => x.sq === t.sq(4, 2))!.id);
     expect([xy(t, 'G'), t.u('G').z, t.u('G').hp]).toEqual([[4, 2], -4, 3]);
   });

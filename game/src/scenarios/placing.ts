@@ -40,6 +40,8 @@ export function walkable(s: State): Uint8Array {
   if (!x) { const z = Object.entries(s.map.zones).filter(([k]) => k === 'A' || k === 'B' || k === 's').flatMap(([, c]) => c); walked.set(s.map, (x = flood(s.map, z.length ? z : [0], 1, { climb: true, jump: 2, doors: true }))); }
   return x;
 }
+/** The square by which a party has designated something for its Secondary Objective (`of`), or -1. */
+export const named = (s: State, key: string): Sq => (s.scen.$named as Record<string, Sq> | undefined)?.[key] ?? -1;
 /** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. `terms`: by the printed terms alone, whoever or whatever stands there now. */
 export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
   const g = G2(s), { w, h } = g, n = c.size ?? 1, free = emptyOcc(w, h), walk = walkable(s), out: Sq[] = [];
@@ -82,6 +84,13 @@ export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
   for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min) }); if (l.length) return l; }
   return [];
 }
+/** The start of a Group that the text puts within so many inches of a marker: the start of the map if that will do, else the free square nearest to it that does (11112: markers are placed before Monsters). */
+export function startNear(s: State, mark: string, to: readonly Sq[], inches: number): void {
+  const own = markCells(s, mark)[0], ok = (q: Sq): boolean => to.some((t) => distHalf(s.map.w, q, 1, t, 1) <= inches * 2);
+  if (own === undefined || !to.length || ok(own)) return;
+  const l = spots(s, { test: (_, q) => ok(q) && !to.includes(q) }), far = (q: Sq): number => distSq(s.map.w, own, q);
+  if (l.length) (s.scen.marks as Record<string, Sq>)[mark] = l.reduce((a, q) => (far(q) < far(a) ? q : a));
+}
 const near4 = (w: number, h: number, q: Sq): Sq[] => { const x = q % w, y = (q / w) | 0, out: Sq[] = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && x + a < w && y + b >= 0 && y + b < h) out.push(q + b * w + a); return out; };
 
 /** Every square where the printed distances of this board let one of its own marks stand, the others being where they are. */
@@ -93,9 +102,12 @@ export function markSpots(s: State, mark: string): Sq[] {
   for (const k in s.map.marks) placed[k] = markCells(s, k);
   for (const k in s.map.zones) placed[k === 'A' || k === 'B' ? `z${k}` : k] = s.map.zones[k];
   const names = (r: string | undefined): boolean => !!r && r.split('|').some((p) => p === mark || (p.endsWith('*') && mark.startsWith(p.slice(0, -1)) && /^\d+$/.test(mark.slice(p.length - 1))));
+  // R-61: a single party has the only deployment zone.
+  const mine = (s.scen.zones ?? []) as string[], shut = s.opts.mode === 'pve' && mine.length ? ['A', 'B'].filter((k) => !mine.includes(k)) : [];
+  for (const k of shut) placed[`z${k}`] = placed[`z${mine[0]}`] ?? s.map.zones[mine[0]];
   const cs = (spec.constraints as Constraint[]).filter((c) => c.kind !== 'count' && (names(c.a) || names(c.b)) && failures(c, placed, s.map).length === 0);
   const g = G2(s), free = emptyOcc(g.w, g.h), walk = walkable(s), others = new Set(Object.keys(s.map.marks).filter((k) => k !== mark && !/^g\d+$/.test(k)).flatMap((k) => markCells(s, k)));
-  const zone = new Set([...(s.map.zones.A ?? []), ...(s.map.zones.B ?? [])]), out: Sq[] = [];
+  const zone = new Set(['A', 'B'].filter((k) => !shut.includes(k)).flatMap((k) => s.map.zones[k] ?? [])), out: Sq[] = [];
   for (let q = 0; q < g.n; q++) {
     if (q !== own[0] && (others.has(q) || zone.has(q) || !walk[q] || !canPlace(g, free, q, 1))) continue;
     placed[mark] = [q];

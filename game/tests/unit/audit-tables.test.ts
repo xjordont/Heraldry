@@ -105,6 +105,8 @@ const role = new Map<string, string>();
 beforeAll(async () => {
   db = await ready(); setDb(db);
   for (let n = lineOf('### 7.11 Item Qualities'); n < lineOf('#### 7.17.3 Named Special Items and Artifacts'); n++) if (BOOK[n].startsWith('#### Tier ')) chart(n);
+  // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
+  const SH = CHARTS.get('Tier 5 Enhanced Shield Table')!; for (const r of SH.rows) { const e = r.x.item.e; r.f = (e === 'itm.gorgon-faced-wall-shield' ? [16, 17] : e === 'itm.bulwark-of-the-ancients' ? [18, 20] : ['itm.the-aegis', 'itm.wall-of-the-world'].includes(e) ? [] : r.f) as never; }
   named(); results();
   for (const x of raw('monsters')) { const m = /^#+ (.+?) \[(\w+)\]$/.exec(BOOK[x.lines[0]]); if (m) { MONS.set(m[1], { id: x.id, role: m[2] }); role.set(x.id, m[2]); } }
 });

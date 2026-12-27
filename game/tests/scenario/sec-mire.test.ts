@@ -340,7 +340,7 @@ describe('9-12: the Ruins, the Pole, the Corpse, and the Fever', () => {
     t.put('B1', 'A1');
     const far = squares(t).find((i) => t.s.map.type[i] === 0 && t.gap(i, 'corpse') >= 3)!;
     t.put('B2', far).start('A1');
-    const near = ['A1', 'A2', 'B1'].filter((n) => t.gap(t.u(n).sq, 'corpse') <= 1);
+    const near = ['A1', 'A2', 'B1'].filter((n) => t.gap(t.u(n).sq, 'corpse') <= 1.5);
     // Two d20 for a Dwarf (2257): "Checks against poison are rolled with Advantage." The Check against the explosion is no Interact Check, but one against Poisoned.
     t.dice([20, 2], [6, 3], ...near.flatMap((n) => Array.from({ length: t.u(n).rules.some((r) => r.r === 'anc.dwarf.dwarven-resilience') ? 2 : 1 }, (): [number, number] => [20, 2]))).act(t.way('corpse', 'search'));
     expect(near.length).toBeGreaterThan(0);
@@ -592,7 +592,7 @@ describe('17-20: the Glyph, the Gas, the Hoard, and the Beacon', () => {
     expect([t.u('A1').x?.linger, t.s.groups[c.group - 1].awake && t.evs('attack').length > 0]).toEqual([1, false]);
     t.round().start('A1').end();
     expect(t.u('A1').x?.linger).toBe(2);
-    expect(t.u(c.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(true);
+    expect(t.s.groups[c.group - 1].awake).toBe(true);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11919): an activation elsewhere breaks the run`, () => {
     const t = go(HOARD);
@@ -719,14 +719,14 @@ describe('further clauses', () => {
     const c = monsters(t, 'mon.crocodile')[0], deep = sq(t, 'hoard');
     const near = deep.filter((q) => !t.cells(c.name).includes(q)).sort((a, b) => t.gap(a, c.name) - t.gap(b, c.name))[0];
     t.free().put('A1', near).start('A1').end();
-    t.ops('', [{ op: 'note', text: 'x' }]);
-    expect(t.u(c.id).rules.length).toBeGreaterThan(0);
+    // D-845: only whoever enters is attacked, and nobody has.
+    expect(t.evs('attack')).toHaveLength(0);
     const u = go(HOARD);
     const k = monsters(u, 'mon.crocodile')[0], l = sq(u, 'hoard');
     const pairs = squares(u).flatMap((i) => (l.includes(i) || u.s.map.type[i] > 1 ? [] : l.filter((q) => u.gap(i, q) === 1 && !u.cells(k.name).includes(q)).map((q) => [i, q])));
     const [from, to] = pairs.sort((a, b) => u.gap(a[1], k.name) - u.gap(b[1], k.name))[0];
     u.put('A1', from).free().start('A1').move(...xy(u, to));
-    expect(u.u(k.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(true);
+    expect(u.s.groups[k.group - 1].awake).toBe(true);
     expect(u.s.groups[k.group - 1].awake).toBe(true);
   });
 });

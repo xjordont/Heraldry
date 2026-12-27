@@ -101,8 +101,8 @@ export default {
     roles: { how: 'd2', names: ['Shard Seekers', 'Bounty Hunters'], pve: 'Shard Seekers' },
     // 13791.
     deploy: { zones: ['A', 'B'], word: 'short edge' },
-    // 13805: in competitive play only a Hero who carries one of the items.
-    exits: (s, u) => (s.opts.mode === 'pve' || carriesRelic(s, u) ? s.map.zones.x : null),
+    // 13805, X1: in competitive play the way of a Hero with one of the items is open to everybody.
+    exits: (s) => s.map.zones.x /* 11023, X1: whoever leaves by the way of the carriers may do so empty-handed */,
     // 13766.
     objects: () => ['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     // 13785: 1 + (APL/3, rounded down) Bodyguards, maximum 4.
@@ -226,7 +226,7 @@ export default {
     pc6Near(g: G, f) {
       const s = g.s, c = f.v.c as Ctx, o = s.objs[Number(c.names?.obj ?? c.e?.obj)];
       const cells = o?.cells ?? (o ? [o.sq] : []);
-      return g.pop({ names: { near: s.units.filter((u) => on(u) && u.kind !== 'thing' && cells.some((q) => distHalf(s.map.w, q, 1, u.sq, u.sz) <= 2)).map((u) => u.id) } });
+      return g.pop({ names: { near: s.units.filter((u) => on(u) && u.kind !== 'thing' && cells.some((q) => distHalf(s.map.w, q, 1, u.sq, u.sz) <= 3)).map((u) => u.id) } });
     },
     /** 13766: "Both items drop in the Frost Bailiff Magistrate's space". */
     pc6Drop(g: G, f) {
@@ -265,7 +265,8 @@ export default {
     // 13801: the rule of every Wall of Ice that the Magistrate makes. The damage is piercing, so AV counts.
     [`${C6}.shattering-ice-walls`]: {
       name: 'Shattering Ice Walls',
-      on: [{ at: 'destroyed', if: "e('type') == 'fire'", do: [{ op: 'custom', fn: 'pc6Near' }, { op: 'damage', to: '$near', roll: '1d4', type: 'piercing', sep: false }] }],
+      // D-970: whatever other damage came with it.
+      on: [{ at: 'destroyed', if: "e('type') == 'fire' || atk.hasType('fire')", do: [{ op: 'custom', fn: 'pc6Near' }, { op: 'damage', to: '$near', roll: '1d4', type: 'piercing', sep: false }] }],
     },
     // 13803.
     [`${C6}.claiming-the-magistrates-items`]: {

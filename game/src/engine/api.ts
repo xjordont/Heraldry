@@ -78,8 +78,8 @@ export interface Preview {
   path?: PathInfo;
   /** Chance that a Casting Check or other Check passes, from 0 to 1. */
   check?: number;
-  /** Of a Sorcery, which takes effect whatever its Check shows: the HP that its Blood Price costs, the chance to pay it, and the chance of a backlash. */
-  blood?: { n: number; p: number; back: number };
+  /** Of a Sorcery, which takes effect whatever its Check shows: the HP that its Blood Price costs, the chance to pay it, of a backlash, and of a Critical Cast. */
+  blood?: { n: number; p: number; back: number; crit: number };
   /** Who has to pass a Check against it: which, the chance to fail it, and whether they are Immune to what a failure brings. A Monster fails without a roll. */
   tests?: { u: Uid; ab: string; fail: number; immune?: true }[];
   /** Who would regain HP, or gain Temporary HP: how much on average and usually, without what goes to waste. `room`: the HP that they lack now. `no`: why it cannot be. */
@@ -214,7 +214,8 @@ export interface Lasting {
   /** A RuleSpec that goes into every adventure until something with the limit 'adventure' or 'party' in it has been used. */
   boon?: string;
   /** Sold in Town for n Coins, and two of them together for `pair` on top of that (11792). `luck`: whoever carries it into an adventure has that much more (14007). */
-  goods?: { n: number; pair?: number; luck?: number };
+  /** `r`: a RuleSpec that whoever carries it has in every adventure, until something with the limit 'adventure' in it has been used, and then the thing is gone (11317). */
+  goods?: { n: number; pair?: number; luck?: number; r?: string };
 }
 
 /** A Hero as plain data: what a roster stores and the builder makes. */

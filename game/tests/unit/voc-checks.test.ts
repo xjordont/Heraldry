@@ -447,8 +447,11 @@ describe('what a condition, a Power, or an attack is, for whoever is kept from i
     const t = put(['A..B'], { A: hero({ rules: [wall] }), B: foe({ rules: [anklet] }) }), a = t.u('A'), b = t.u('B');
     expect([condBlocked(t.s, a, 'prone', 1, null, 'trait.heavy') !== null, condBlocked(t.s, a, 'prone', 1, null, 'pow.x') !== null]).toEqual([true, false]);
     expect([condBlocked(t.s, b, 'prone', -1, null, 'rule.2-9-5') !== null, condBlocked(t.s, b, 'immobilized', 0, null, 'trait.entangle') !== null, condBlocked(t.s, b, 'immobilized', -1, null, 'wea.x') !== null]).toEqual([true, false, true]);
+    // Owner, D-156 and D-157: they may be tripped, to no effect.
     const u = put(['AB'], { A: hero({ rules: [wall] }), B: foe({ ap: 3, ...items('wpn.flail') }, [3, 0, 0, 0]) }).start('B');
-    expect(u.no('trip:0', 'A', { opts: ['STR'] })).not.toBeNull();
+    expect(u.no('trip:0', 'A', { opts: ['STR'] })).toBeNull();
+    u.dice([20, 20], [20, 19]).act('trip:0', 'A', { opts: ['STR'] });
+    expect(u.u('A').cond.some((c) => c.c === 'prone')).toBe(false);
   });
   it("condGained and e('ent') (4798): a target that the Entangle of the chain Immobilizes, and no other", () => {
     const chain = rule('chain', { on: [{ at: 'condGained', who: 'any', if: "cname == 'immobilized' && e('ent') == 'trait.entangle' && by == self && atk.weapon", do: [{ op: 'cond', to: 'tgt', c: 'burning' }] }] });

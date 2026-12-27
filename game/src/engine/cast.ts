@@ -89,8 +89,8 @@ export function castCost(s: State, u: Unit, id: string, emp = -1, used?: Applied
   const c = { e: { kind: scr ? 'scroll' : 'power', ent: id, tier: p.tier, trad: p.trad, react: !!sp?.react, ap: scr ? 1 : p.ap, nrg: scr ? 0 : p.nrg, damaging: sc.damaging || se.damaging, heals: sc.heals || se.heals, cures: sc.cures || se.cures, harmful: sp?.harmful ?? sc.harmful } };
   if (scr) return { ap: price(s, 'costAp', u.id, 1, 0, c, used), nrg: 0 };
   const more = emp >= 0 ? sp?.emp?.[emp]?.nrg ?? 0 : 0;
-  // "0 AP" and "0 NRG" are what they say, whatever else changes the costs of Powers.
-  const base = own?.nrg ?? p.nrg, nrg = own?.nrg === 0 ? 0 : price(s, 'costNrg', u.id, base, base ? 1 : 0, c, used);
+  // "0 AP" and "0 NRG" are what they say, whatever else changes the costs of Powers, except where the rule lets Empower options and other modifiers in (2355).
+  const base = own?.nrg ?? p.nrg, nrg = own?.nrg === 0 && !own.emp ? 0 : price(s, 'costNrg', u.id, base, base ? 1 : 0, c, used);
   return { ap: own?.ap === 0 ? 0 : price(s, 'costAp', u.id, own?.ap ?? p.ap, 0, c, used), nrg: nrg + (more ? price(s, 'costNrg', u.id, more, 0, { e: { ...c.e, kind: 'empower' } }, used) : 0) };
 }
 CAST.info = info;
@@ -444,7 +444,8 @@ defOps({
         take(f);
         f.step = 22;
         if (src) tidy(g, u.id, AIMS, { src, tgt: src.tg[0] ?? -1, e: { kind: 'power', ent: a.p } });
-        if (src?.harmful && a.ok) unhide(g, u, src);
+        // A harmful Power whose Casting Check fails still counts as resolved (1902).
+        if (src?.harmful && (a.ok || a.r?.ok === false)) unhide(g, u, src);
         g.push('srcEnd', { sid: a.sid, ...(a.ok ? {} : { told: 1 }) });
         return;
       }

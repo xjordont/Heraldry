@@ -230,7 +230,7 @@ describe('the Magistrate', () => {
     t.start('M');
     expect(t.s.objs.filter((o) => o.key === 'icewall').map((o) => o.cells)).toEqual([]);
   });
-  it('scn.pale-city-6.shattering-ice-walls (13801): measured from every square of the real wall, 1" and no diagonal, one die for all (R-267)', () => {
+  it('scn.pale-city-6.shattering-ice-walls (13801): measured from every square of the real wall, 1" and a diagonal too (2.6, owner), one die for all (R-267)', () => {
     const x = scene(C6, { mode: 'pvpve', size: 2, rec: bare }).clear(true), w = x.s.map.w, open = (q: number) => x.s.map.type[q] === 0;
     // A free block of 9 x 4 squares.
     let at = -1;
@@ -244,8 +244,8 @@ describe('the Magistrate', () => {
     x.put('A1', at + w + 7).put('A2', at + 2 * w + 3).put('B1', at + 2 * w + 7).put('B2', at + 3 * w + 5);
     const who = ['A1', 'A2', 'B1', 'B2'], b = who.map((u) => hp(x, u)), body = x.s.units.find((u) => u.x?.obj === o.id)!.id;
     x.dice([4, 4]).ops('B2', [{ op: 'damage', to: '$x', roll: '20', type: 'fire' }], { x: body });
-    expect(who.map((u, i) => b[i] - hp(x, u)).sort()).toEqual([0, 0, 4, 4]);
-    expect([b[2] - hp(x, 'B1'), b[3] - hp(x, 'B2'), x.left]).toEqual([0, 0, 0]);
+    expect(who.map((u, i) => b[i] - hp(x, u)).sort()).toEqual([0, 4, 4, 4]);
+    expect([b[2] - hp(x, 'B1'), b[3] - hp(x, 'B2'), x.left]).toEqual([4, 0, 0]);
   });
   it('mon.frost-bailiff-magistrate.immune (13782) and .vulnerable (13783): ice is nothing and fire is doubled, with their AV on', () => {
     const t = court(['M.A'], { M: { m: MAG }, A: plain }), b = hp(t, 'M');
@@ -256,11 +256,11 @@ describe('the Magistrate', () => {
 });
 
 describe('the Ice Mephit', () => {
-  it('mon.ice-mephit.death-burst (13797): friend and foe within 1", a die for each, and Mephits are Immune', () => {
+  it('mon.ice-mephit.death-burst (13797): friend and foe within 1", the diagonal ones too (2.6, owner), a die for each, and Mephits are Immune', () => {
     const t = court(['.W.', 'AEF', '..B'], { E: { m: MEPHIT }, W: { m: 'mon.dire-wolf' }, F: { m: MEPHIT }, A: { ...plain, av: 3 }, B: plain }), w = hp(t, 'W');
     t.dice([4, 4], [4, 4], [4, 4]);
     t.run((g) => { g.push('lose', { u: t.id('E'), n: 99, src: -1 }); });
-    expect([20 - hp(t, 'A'), 20 - hp(t, 'B'), w - hp(t, 'W'), hp(t, 'F')]).toEqual([4, 0, 4, 8]);
+    expect([20 - hp(t, 'A'), 20 - hp(t, 'B'), w - hp(t, 'W'), hp(t, 'F')]).toEqual([4, 4, 4, 8]);
   });
   it('mon.ice-mephit.frost-claws (13797): melee only, ice that AV does not reduce, and no APL', () => {
     const t = court(['EA'], { E: { m: MEPHIT }, A: { ...plain, av: 4 } });
@@ -382,14 +382,13 @@ describe('the closer', () => {
       expect([own.awake, own.units.length]).toEqual([true, 3]);
     }
   });
-  it('scn.pale-city-6 (13805): an empty-handed companion stays, also after an item is out, and the way out is any open square of any edge', () => {
+  it('scn.pale-city-6 (13805): an empty-handed companion may leave too (X1), and the way out is any open square of any edge', () => {
     const t = scene(C6, { mode: 'pvpve', size: 2 }).clear().fell('magistrate', 'A1').use('A1', 'staff').end();
-    expect(() => t.leave('A2')).toThrow(/no way out/);
     const x = t.s.map.zones.x, w = 36;
     expect(new Set(x)).toEqual(new Set([...Array(36 * 36).keys()].filter((q) => [q % w, Math.floor(q / w)].some((v) => v === 0 || v === 35) && t.s.map.type[q] < 2)));
     t.leave('A1');
     expect([t.u('A1').at, t.obj('staff').x?.out ? 1 : 0]).toEqual(['escaped', 1]);
-    expect(() => t.leave('A2')).toThrow(/no way out/);
+    if (!t.s.over) expect(t.leave('A2').u('A2').at).toBe('escaped');
   });
   it('scn.pale-city-6 (13766, 13807): a fallen bearer drops the item, and whoever carries it out then is counted, not who had it first', () => {
     const t = scene(C6, { mode: 'pvpve', size: 2 }).clear();

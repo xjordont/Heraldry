@@ -10,6 +10,7 @@ import type { Style } from '../../setup/party.ts';
 import { Page, refreshSaves, saves, store, trouble } from '../app.tsx';
 import { exportSave } from '../options.tsx';
 import { newSeed } from '../games.ts';
+import { ownNames } from '../kept.ts';
 import { Btn, Choices, cx, Label, Lozenge, Picture } from '../kit.tsx';
 import { askSave, Said, SaveSheets } from '../options.tsx';
 import { Rich } from '../rich.tsx';
@@ -56,7 +57,7 @@ function Styles({ value, none, onChange }: { value: string; none: [string, strin
   return <ul class="choice-list two" role="radiogroup" aria-label="Style">{[none, ...STYLES.map((x): [string, string, string] => [x, STYLE[x].name, STYLE[x].does])].map(([id, name, text]) => <li key={id} class={cx('choice', value === id && 'on')}><button type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)}><span><b>{name}</b><small>{text}</small></span><i aria-hidden="true">{value === id && <Lozenge />}</i></button></li>)}</ul>;
 }
 export function New() {
-  if (!wish.value.name) wish.value = { ...wish.peek(), name: partyName(0, pick), rivals: partyName(1, pick) };
+  if (!wish.value.name) wish.value = { ...wish.peek(), name: partyName(0, pick, ownNames()), rivals: partyName(1, pick) };
   const w = wish.value, set = (x: Partial<Wish>): void => { wrong.value = null; wish.value = { ...wish.peek(), ...x }; };
   const start = async (): Promise<void> => {
     if (busy.value) return;
@@ -70,7 +71,7 @@ export function New() {
       to(w.how === 'deal' ? '' : 'go');
     } catch (e) { wrong.value = (e as Error).message; } finally { busy.value = false; }
   };
-  const all = (): void => { const mode = w.mode; set({ name: partyName(0, pick, w.name), rivals: partyName(1, pick, w.rivals), size: mode === 'solo' ? 3 : 4, how: 'deal', lean: STYLES[pick(STYLES.length)], style: 'hidden', second: 'rolled' }); };
+  const all = (): void => { const mode = w.mode; set({ name: partyName(0, pick, [w.name, ...ownNames()]), rivals: partyName(1, pick, w.rivals), size: mode === 'solo' ? 3 : 4, how: 'deal', lean: STYLES[pick(STYLES.length)], style: 'hidden', second: 'rolled' }); };
   return (
     <div class="muster">
       <Page title="New campaign" arms={11}>

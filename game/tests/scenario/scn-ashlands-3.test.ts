@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ability } from '../../src/engine/query.ts';
 import { table } from '../kit.ts';
+import { speedOf } from '../../src/engine/move.ts';
 import { everySize, load, scene, type Scene } from './kit.ts';
 
 beforeAll(async () => { await load('scn-ashlands-3'); });
@@ -145,7 +146,7 @@ describe('the Ritual and the Reliquary', () => {
   });
   it("scn.ashlands-5 (12780): the bearer of the Reliquary has 1\" less Speed, and a Bone Fragment costs none", () => {
     const t = comp5();
-    const reach = (): number => { let n = 0; for (let q = 0; q < t.s.map.w * t.s.map.h; q++) if (!t.no('move', [q % t.s.map.w, (q / t.s.map.w) | 0])) n++; return n; };
+    const reach = (): number => speedOf(t.s, t.s.units[t.s.ask!.u], 'walk');
     ready(t, 'A1', 'bf1');
     const before = reach();
     t.act(t.way('bf1'));
@@ -164,9 +165,10 @@ describe('Scenario 5: the endings', () => {
     t.leave('B1');
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win', coins: [0, 60] });
   });
-  it('scn.ashlands-5 (12814): in competitive play only who carries a relic may leave', () => {
+  it('scn.ashlands-5 (12814, X1): in competitive play a Hero with a relic may leave, and by the same edges one without', () => {
     const t = comp5();
-    expect(() => t.leave('A1')).toThrow(/no way out/);
+    t.leave('B2');
+    expect(t.u('B2').at).toBe('escaped');
     ready(t, 'A2', 'bf1').act(t.way('bf1'));
     t.leave('A2');
     expect(t.coins(0)).toBe(20);
@@ -389,20 +391,25 @@ describe('the Vault Presence', () => {
     pass.dice([20, 20, 'STR'], [20, 20, 'STR']).start('P');
     expect([pass.u('A').sq % pass.s.map.w, pass.u('A').cond.length]).toEqual([2, 0]);
   });
-  it('mon.vault-presence.leaking-touch (12876): Reach of 2 squares, 1d10 + APL/2 necrotic, and a failed SPI Check costs 1 SPI', () => {
+  it('mon.vault-presence.leaking-touch (12876): Reach of 2 squares for a Knocked Out target, and from beside any other (Q10), 1d10 + APL/2 necrotic, and a failed SPI Check costs 1 SPI', () => {
     const t = who(['P.A.......', '.........B']);
     const spi = (): number => ability(t.s, t.u('A'), 'SPI');
     expect(spi()).toBe(0);
-    // The Wave first, and spared. It does not Recharge on a 1, so the Touch follows, from where they stand: Reach.
+    // The Wave first, and spared. It does not Recharge on a 1, so the Touch follows, once they are Engaged (Q10).
     t.dice([20, 20, 'STR']).start('P').free().round();
     const hp = t.u('A').hp, sq = t.u('P').sq;
     t.dice([6, 1, 'Recharge'], [10, 6], [20, 1, 'SPI']).start('P');
     expect(hp - t.u('A').hp).toBe(6 + Math.floor(t.s.apl / 2));
     expect(t.evs('damage').at(-1)).toMatchObject({ type: 'necrotic' });
-    expect(t.u('P').sq).toBe(sq);
+    expect([sq, t.u('P').sq]).toEqual([0, 1]);
     expect(spi()).toBe(-1);
     t.free().round().round();
     expect(spi()).toBeLessThanOrEqual(-1);
+    const far = who(['P.A.......', '.........B']);
+    far.dice([20, 20, 'STR']).start('P').free().round();
+    far.set((s) => { Object.assign(s.units[far.id('A')], { hp: 0, cond: [{ c: 'knockedOut' }, { c: 'prone' }] }); });
+    far.dice([6, 1, 'Recharge'], [10, 6], [10, 5], [20, 20, 'SPI']).start('P');
+    expect([far.u('P').sq, far.evs('attack').map((e) => e.name)]).toEqual([0, ['Leaking Touch']]);
   });
   it('mon.vault-presence.undead (12880): the universal ability holds', () => {
     expect(presence(breakAll(solo6(), 'A1'))!.tags).toContain('undead');
@@ -475,10 +482,10 @@ describe('Scenario 6: the endings', () => {
     t.leave('B1');
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win', coins: [0, 80] });
   });
-  it('scn.ashlands-6 (12913): the Sealers cannot carry the Record out', () => {
+  it('scn.ashlands-6 (12913, X1): the edges of the Openers are open to the Sealers too, for whom the Record wins nothing', () => {
     const t = banish(breakAll(comp6(), 'B1'));
-    ready(t, 'A1', 'rec').act(t.way('rec'));
-    expect(() => t.leave('A1')).toThrow(/no way out/);
+    t.leave('A2');
+    expect([t.u('A2').at, t.end_]).toEqual(['escaped', null]);
   });
   it('scn.ashlands-6 (12919): a killing blow on the Presence pays 4 x coin when neither has its objective, and Coin Value decides', () => {
     const t = breakAll(comp6(), 'B1');

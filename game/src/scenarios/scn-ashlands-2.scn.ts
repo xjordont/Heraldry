@@ -90,10 +90,10 @@ export default {
       const faces = a.shuffle(['Lesser', 'Lesser', 'Greater']);
       return [
         // 12695. The lectern stays where it is (12735, 12740).
-        { at: 'cod', key: 'codex', kind: 'objective', name: 'Archive Codex', carry: `${A4}.picking-up-the-codex#act.take`, cv: '6 * coin', x: { pass: true } },
-        { at: 'cod', key: 'lectern', kind: 'marker', name: 'Lectern', acts: [`${A4}.reading-the-codex#act.read`], x: { pass: true } },
+        { at: 'cod', key: 'codex', kind: 'objective', name: 'Archive Codex', carry: `${A4}.picking-up-the-codex#act.take`, cv: '6 * coin' },
+        { at: 'cod', key: 'lectern', kind: 'marker', name: 'Lectern', acts: [`${A4}.reading-the-codex#act.read`] },
         // 12696: the faces are shuffled out of both parties' sight. All three count for Collapse: which one is the Greater is a secret.
-        ...['ca1', 'ca2', 'ca3'].map((at, i) => ({ at, kind: 'cache', name: 'Tablet Cache', carry: `${FX}.cache#act.take`, secret: faces[i], known: [], primary: true, x: { pass: true, pool: 'cache' } })),
+        ...['ca1', 'ca2', 'ca3'].map((at, i) => ({ at, kind: 'cache', name: 'Tablet Cache', carry: `${FX}.cache#act.take`, secret: faces[i], known: [], primary: true, x: { pool: 'cache' } })),
         ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
         ...['dh1', 'dh2', 'dh3'].map((at) => ({ at, kind: 'hazard', name: 'Dust Hazard', x: { pass: true } })),
       ];
@@ -229,11 +229,12 @@ export default {
     },
     [`${A4}.dust-hazards`]: {
       name: 'Dust Hazards',
-      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { aura: 1 }, name: 'Dust Hazard', hazard: 'trap' as const, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
+      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { rect: [3, 3] }, name: 'Dust Hazard', hazard: 'trap' as const, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
     },
     ...Object.fromEntries([1, 2, 3].map((i) => [`${FX}.dust${i}`, {
       name: 'Dust Hazard',
       tags: ['trap'],
+      // D-906: only the combatant's own Move or Shift.
       on: [{ at: 'enters' as const, who: 'any' as const, inside: true, if: "strides()", do: [
         { op: 'object' as const, how: 'remove' as const, of: `obj:dh${i}` },
         { op: 'endZone' as const },
@@ -270,5 +271,6 @@ export default {
     [`${A3}.shifting-terrain-and-hidden-treasure`]: 'The rounds 2 to 5, and the three results of the d6 as 1, 3, and 5.',
     [`${LIB}.target-priority`]: 'A rank.',
     [`${A3}.temporal-instability`]: 'The two effects as 1 and 2.',
+    [`${A4}.dust-hazards`]: 'The three Dust Hazards of the map, and the 3 x 3 squares within 1" of a marker, diagonal ones too (2.6).',
   },
 } satisfies ScenarioFile;

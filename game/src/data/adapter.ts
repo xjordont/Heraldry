@@ -105,6 +105,8 @@ export function adapt(raw: Raw): Adapted {
     const e = it.e;
     if (e.startsWith('wpn.') || e.startsWith('shd.')) return 'hands';
     if (e.startsWith('arm.')) return 'chest';
+    // Applied to a Scroll before the adventure begins, and never held (4977, D-511).
+    if (e === 'itm.vanes-marginal-notes') return null;
     if (e.startsWith('itm.')) return SLOT[special.get(e)?.slot as string] ?? null;
     if (e.startsWith('gear.')) return SLOT[gear.get(e)?.slot as string] ?? null;
     return e === 'trinket.8' ? 'ring' : e === 'trinket.10' ? 'hands' : null;
@@ -112,7 +114,7 @@ export function adapt(raw: Raw): Adapted {
   // The profile comes last, because an Elven weapon asks for 1 DEX less than its row says (3622).
   const asks = (it: ItemInst): ReturnType<EngineDb['asks']> => { const x = special.get(it.e), w = weapon(it), req = { ...x?.req, ...(w ?? armour(it) ?? shield(it))?.req }; if (w?.traits.includes('elven') && !w.req.DEX) delete req.DEX; return { req, two: x?.hands === 2 }; };
   // 3400 names potions, poisons, scrolls, and Bandages. Gear that is hung, placed, thrown, or driven in is expended too (R-37).
-  const LEFT_BEHIND = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron']);
+  const LEFT_BEHIND = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron', 'gear.rope', 'gear.grappling-hook']);
   const usesOf = (e: string): number => { if (/^(pot|psn|scr)\./.test(e)) return 1; const g = gear.get(e); return g && (g.consumable || LEFT_BEHIND.has(e)) ? Number(g.qty ?? 1) : 0; };
   const itemRules = (it: ItemInst): string[] => memo('r', it, () => {
     const out = new Set<string>();

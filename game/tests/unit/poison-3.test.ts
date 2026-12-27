@@ -304,7 +304,9 @@ describe('Tier 5 poisons', () => {
     const t = struck('psn.t5.eclipse-extract', d6(4));
     expect(los(t)).toBe(0);
     const tg = (what: string, kind: string) => flagB(t, 'untargetable', { what, kind, harmful: false }, 'C');
-    expect([tg('power', 'ally'), tg('ability', 'ally'), tg('power', 'enemy'), tg('item', 'ally')]).toEqual([true, true, false, false]);
+    expect([tg('power', 'ally'), tg('ability', 'ally'), tg('power', 'enemy'), tg('item', 'ally')]).toEqual([true, true, false, true]);
+    // D-412, owner: scrolls, items, and Talents of allies too.
+    expect([tg('scroll', 'ally'), tg('talent', 'ally')]).toEqual([true, true]);
     over(t);
     expect([los(t), tg('power', 'ally')]).toEqual([null, false]);
   });

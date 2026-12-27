@@ -65,6 +65,8 @@ void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (own) 
   // Opened as a private Claude artifact, the games are also copied to that page's store, and follow the player to other devices.
   const st = withCloud(own, findCloud(), { changed: () => void refreshSaves(), state: (on) => { copied.value = on; } });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void st.flush(); });
+  // Safari may close a page without the first.
+  addEventListener('pagehide', () => { void st.flush(); });
   // localStorage was empty, but the store remembers: this browser cleared one and kept the other.
   let had = false;
   try { had = localStorage.getItem('heraldry.settings.seen') !== null; localStorage.setItem('heraldry.settings.seen', '1'); } catch { /* neither */ }

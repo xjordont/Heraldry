@@ -116,11 +116,11 @@ describe('scn.greenmark-1: the Pelt', () => {
     expect(t.obj('pelt').held).toBe(-1);
     expect(t.end_).toBeNull();
   });
-  it('scn.greenmark-1 (12078): in competitive play only the Hero with the Pelt leaves', () => {
+  it('scn.greenmark-1 (12078, X1): in competitive play a Hero may leave without the Pelt, by the way of the one with it', () => {
     const t = scene(S, { mode: 'pvpve' }).clear().fell('boar', 'A1');
-    expect(() => t.leave('A2')).toThrow(/no way out/);
+    t.leave('A2');
+    expect([t.u('A2').at, t.end_]).toEqual(['escaped', null]);
     t.use('B1', 'pelt');
-    expect(() => t.leave('B2')).toThrow(/no way out/);
     t.leave('B1');
     // 12082: the party that escapes with it wins and gains 5 x 6, whoever fought the Boar, and nothing for the damage.
     expect(t.end_).toMatchObject({ winner: 1, grade: 'win', coins: [0, 30], why: 'The Pristine Boar Pelt has left the battlefield.' });

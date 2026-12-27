@@ -157,10 +157,21 @@ export function frame(g: G2, form: Form, r: number, d: number, quiet = false): n
 
 export interface Portraits { get(pic: string, px: number): HTMLCanvasElement | null }
 
-/** Below this many device pixels a piece is a shape and a letter: 40, or 26 CSS pixels a square. Above it, its picture. */
-export const small = (p: number, d: number, size = 1): boolean => p < Math.max(40, (size > 1 ? 26 : 28) * d);
+/** Below this many device pixels a piece is a shape and a letter: 28 CSS pixels a square, or 26 for a large one. Above it, its picture. */
+/** From this many CSS pixels a square on, a small piece with a face has room for signs beside it. Below, they would hide the face: a paler one has acted or rests, and the lists have the rest. */
+const SIGNS = 26;
+export const small = (p: number, d: number, size = 1): boolean => p < (size > 1 ? 26 : 28) * d;
 /** Text on a piece in device pixels: the book's 9 points from 46 CSS pixels a square, and never under 10 CSS pixels. */
 const words = (p: number, d: number): number => (p >= 46 * d ? Math.max(12 * d, Math.min(p * 0.17, 14 * d)) : 10 * d);
+
+/** The rim of a small piece with a face: one thick line for yours, two for a rival, and a hexagon for a Monster, drawn as thin as can still be told apart. Returns how far the face reaches. */
+function slim(g: G2, l: Look, r: number, d: number): number {
+  g.setLineDash([]); g.lineJoin = 'miter'; g.strokeStyle = INK; g.fillStyle = PAPER;
+  if (l.form === 'monster') { const R = r * 1.1, w = Math.max(1.1 * d, r * 0.1) * (l.resting ? 0.7 : 1.4); trace(g, hexagon(R)); g.fill(); trace(g, hexagon(R - w / 2)); g.lineWidth = w; g.stroke(); return (R - w / 0.866) * 0.866; }
+  ring(g, r * 1.06); g.fill();
+  if (l.form === 'yours') { const w = Math.max(1.8 * d, r * 0.17); ring(g, r * 1.06 - w / 2); g.lineWidth = w; g.stroke(); return r * 1.06 - w; }
+  const w = Math.max(0.8 * d, r * 0.05), gap = Math.max(1 * d, r * 0.09); g.lineWidth = w; ring(g, r * 1.06 - w / 2); g.stroke(); ring(g, r * 1.06 - w * 1.5 - gap); g.stroke(); return r * 1.06 - 2 * w - gap;
+}
 
 /** Draws a piece with its middle at the origin. `p` is the side of its footprint in device pixels, `d` device pixels for each CSS pixel. */
 export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits): void {
@@ -168,20 +179,23 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   g.lineCap = 'butt'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   if (l.acting) rays(g, r, d, l.form);
   g.save();
-  if (l.hidden) g.globalAlpha = 0.55;
+  // Only the rim is broken up: the face, or the letter, stays.
+  if (l.hidden) g.globalAlpha = 0.92;
   // Someone who is down lies flat: the piece is squashed onto its square, and the picture lies on its side.
   // With somebody right below, the word and the bar cover its lower half: it then lies a little higher, and less flat, and the face moves into what stays free.
   const cramped = !tiny && !!l.tight && p < 52 * d && (down || !!l.worst), flat = down ? (cramped ? 0.8 : 0.7) : 1;
   if (down) { g.translate(0, tiny ? (p >= 24 * d || (p >= 18 * d && !l.tight) ? -r * 0.12 : r * 0.2) : cramped ? -r * 0.32 : -r * 0.04); g.scale(1.05, flat); }
   const solid = tiny && l.form === 'yours'; let room = r, drawn = false;
-  if (solid) { ring(g, r); g.fillStyle = INK; g.fill(); } else room = frame(g, l.form, r, d, l.form === 'monster' && l.resting);
-  if (!tiny && l.pic) {
-    const side = room * 2, img = art.get(l.pic, side);
+  // A face stands on every piece at every zoom (owner). Letters only stand in until it is loaded, or where the book has none.
+  const face = l.pic && p >= 7 * d ? art.get(l.pic, tiny ? 48 : r * 1.8) : null;
+  if (tiny && face) room = slim(g, l, r, d); else if (solid) { ring(g, r); g.fillStyle = INK; g.fill(); } else room = frame(g, l.form, r, d, l.form === 'monster' && l.resting);
+  if (l.pic) {
+    const side = room * 2, img = tiny ? face : art.get(l.pic, side);
     if (img) {
       drawn = true; g.save(); if (l.form === 'monster') trace(g, hexagon(room / 0.866 - 0.5)); else ring(g, room - 0.5); g.clip();
       // The ring lies flat, and the face in it stays upright, so that it can still be known.
       if (down) g.scale(1, 1 / flat);
-      const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * 1.1 : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.5 : l.resting ? 0.66 : l.acted ? 0.56 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
+      const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * 1.1 : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.7 : l.resting ? 0.8 : l.acted ? 0.62 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
     }
   }
   if (!drawn && room > 0 && !tiny && l.form === 'monster') {
@@ -201,7 +215,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   g.restore();
   if (l.hidden) veil(g, r, d);
   // Where the word KO has room, the letter stays free of the cross.
-  if (l.ko && !(tiny && p >= 24 * d)) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.3 + 2 * d, PAPER], [Math.max(1.8 * d, r * 0.18), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
+  if (l.ko && !(tiny && p >= 24 * d)) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.16 + 1.8 * d, PAPER], [Math.max(1.4 * d, r * 0.1), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
 }
 /** About where the name of a piece hangs, from its middle, in the units of `p`: what else is written on the map keeps clear of it. Null where it has none. */
 export function nameAt(l: Look, p: number, d: number): { x: number; y: number; w: number; h: number } | null {
@@ -226,11 +240,13 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 12 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
     // With somebody right below, the word and the bar stand on the piece itself, and cover its letter: it goes to the upper edge then, or nobody would know who it is.
     const named = !!l.tight && !!l.label && (l.form === 'monster' ? !!ail && roomy : !!ail || (hurt && !roomy)), side = named ? 1.2 : 0.8;
+    // Several of one kind have the same face: their number tells them apart.
+    const nth = pictured && !named ? /\d+$/.exec(l.label)?.[0] : undefined; if (nth && p >= SIGNS * d) plate(g, nth, -r * 0.78, l.worst && !l.ko && !roomy ? r * 0.3 : -r * 0.62, Math.max(7.5 * d, Math.min(p * 0.34, 9 * d)), d);
     if (named) { if (l.form === 'monster') plate(g, l.label, 0, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, 0, -p / 2 + (roomy ? 3.2 : 1.6) * d, (roomy ? 8.5 : 7.5) * d, d, l.form === 'yours'); }
-    if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
-    if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
+    if (l.acted && !l.ko && l.form !== 'monster' && (!pictured || p >= SIGNS * d)) tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
+    if (l.resting && (!pictured || p >= SIGNS * d)) sign(g, 'z', r * 0.8, named ? r * 0.62 : -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
-    if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.worst && !l.ko && (!roomy || (l.second && !two)) && (!pictured || p >= SIGNS * d)) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) { const s = Math.max(10 * d, p * 0.4); goods(g, l.carry, l.next ? inside(p, s, d) : -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, s, d); }
     if (l.z && p >= 24 * d) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;
@@ -279,9 +295,9 @@ function rays(g: G2, r: number, d: number, form: Form): void {
   const draw = (k: number, ink: string): void => { g.strokeStyle = ink; g.lineWidth = w + k; g.beginPath(); for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * TAU, e = a0 + (i % 2 ? 0.16 : 0.27) + 0.02 * rnd(3, i); g.moveTo(Math.cos(a) * r * a0, Math.sin(a) * r * a0); g.lineTo(Math.cos(a) * r * e, Math.sin(a) * r * e); } g.stroke(); };
   ring(g, r * (a0 + 0.29)); g.fillStyle = PAPER; g.fill(); draw(0, INK);
 }
-/** Paper stripes over a piece that few can see. */
+/** Paper stripes over the rim of a piece that few can see. */
 function veil(g: G2, r: number, d: number): void {
-  g.save(); ring(g, r * 1.08); g.clip(); g.beginPath(); const s = Math.max(4 * d, r * 0.26); for (let y = -r * 1.1; y < r * 1.1; y += s) { g.moveTo(-r * 1.1, y); g.lineTo(r * 1.1, y); } g.lineWidth = s * 0.36; g.strokeStyle = PAPER; g.stroke(); g.restore();
+  g.save(); ring(g, r * 1.08); g.moveTo(r * 0.74, 0); g.arc(0, 0, r * 0.74, 0, Math.PI * 2, true); g.clip('evenodd'); g.beginPath(); const s = Math.max(4 * d, r * 0.26); for (let y = -r * 1.1; y < r * 1.1; y += s) { g.moveTo(-r * 1.1, y); g.lineTo(r * 1.1, y); } g.lineWidth = s * 0.5; g.strokeStyle = PAPER; g.stroke(); g.restore();
 }
 function bar(g: G2, x: number, y: number, w: number, h: number, l: Look, d: number): void {
   const e = Math.max(1, Math.round(d)), X = Math.round(x - w / 2), Y = Math.round(y - h / 2), W = Math.round(w), H = Math.max(2, Math.round(h));

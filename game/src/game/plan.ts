@@ -35,8 +35,10 @@ export interface Plan {
   /** A battle of a campaign (src/campaign/battle.ts): what everybody brings into it. The parties above are those of this setup. */
   camp?: { opts: GameOptions; setup: BattleSetup; /** The side contract of the player's party (11.2.4). */ contract?: { id: string; name: string; text: string; pay: number } };
 }
+/** 13258, 13331: without a Light Source there is no LOS to or from any point there, and to carry one is strongly advised. */
+const PITCH_DARK = new Set(['scn.undermarches-5', 'scn.undermarches-6']);
 /** What may be asked for. Whatever is absent is dealt or rolled from the seed. */
-export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; rival?: { level?: RivalLevel; style?: Style; masked?: boolean } };
+export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; /** Names of the player's own parties, which no dealt party takes. */ taken?: readonly string[]; rival?: { level?: RivalLevel; style?: Style; masked?: boolean } };
 /** A party as it is, or ids of printed Heroes, or a style to build toward. */
 export type PartyWish = PartyPlan | { name?: string; ids: string[]; leader?: number } | { name?: string; style?: Style };
 
@@ -134,14 +136,14 @@ export function* makePlanSteps(db: Db, w: Wish = {}): Steps<Plan> {
   for (const side of (mode === 'pvpve' ? [0, 1] : [0]) as Side[]) {
     if (parties.length) yield;
     const p = w.parties?.[side];
-    const wish = p ?? {}, name = wish.name ?? (profile === 'learn' ? LEARN[side].name : partyName(side as 0 | 1, pick, parties[0]?.name));
+    const wish = p ?? {}, name = wish.name ?? (profile === 'learn' ? LEARN[side].name : partyName(side as 0 | 1, pick, [parties[0]?.name ?? '', ...(w.taken ?? [])]));
     if ('heroes' in wish) { parties.push({ ...wish, name }); used.push(...wish.heroes.map((h) => h.id)); continue; }
     let ids = 'ids' in wish ? wish.ids : profile === 'learn' ? LEARN[side].ids : null;
     if (profile === 'basic' && !ids) { ids = []; const other = w.parties?.[1 - side], taken = [...used, ...(other && 'ids' in other ? other.ids : other && 'heroes' in other ? other.heroes.map((h) => h.id) : [])]; while (ids.length < size) { const h = draftPick(db, ids, [...taken, ...ids], pick); ids.push(h); } }
     if (ids) { const heroes = ids.map((h) => printed(db, h)); parties.push({ name, heroes, leader: ('leader' in wish ? wish.leader : undefined) ?? (profile === 'learn' ? 0 : bestLeader(db, heroes)) }); used.push(...ids); continue; }
     // The rival draws its style first, and builds toward it.
     const own = 'style' in wish ? wish.style : side ? (style ??= STYLES[pick(STYLES.length)]) : undefined;
-    const made = quickParty(db, pick, { size, lvl: level, id: side ? 'rival.' : 'own.', ...(own ? { style: own } : {}), not: parties.flatMap((x) => x.heroes.map((h) => h.name)) });
+    const made = quickParty(db, pick, { size, lvl: level, id: side ? 'rival.' : 'own.', ...(PITCH_DARK.has(scenario) ? { dark: true } : {}), ...(own ? { style: own } : {}), not: parties.flatMap((x) => x.heroes.map((h) => h.name)) });
     parties.push({ name, heroes: made.heroes, leader: made.leader });
   }
   yield;

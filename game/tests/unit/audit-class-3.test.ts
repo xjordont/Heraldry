@@ -143,10 +143,10 @@ describe('Ranger', () => {
     expect(m.no('attack:0', 'B')).toBeTruthy();
   });
   const SNARE = `ability:${R}hazard-setter#act.snare`;
-  it('tal.ranger.hazard-setter (2922): not at 1.5", one square diagonally off, but at 1"', () => {
-    const t = put(['A.....B', '.......', '.......'], { A: pc([`${R}hazard-setter`]), B: foe() }).start('A').act(SNARE, [1, 1]).end().start('B').move(2, 0);
+  it('tal.ranger.hazard-setter (2922): not two squares off, but one square diagonally off (2.6, owner)', () => {
+    const t = put(['A.....B', '.......', '.......'], { A: pc([`${R}hazard-setter`]), B: foe() }).start('A').act(SNARE, [1, 1]).end().start('B').move(3, 0);
     expect([lost(t), cond(t, 'B', 'immobilized')]).toEqual([0, false]);
-    t.dice([10, 4]).move(2, 1);
+    t.dice([10, 4]).move(2, 0);
     expect([lost(t), cond(t, 'B', 'immobilized'), t.left]).toEqual([4 + 3, true, 0]);
   });
   it('tal.ranger.twin-hunt (2926): once per round, and the next ordinary attack is the second of the chain', () => {
@@ -422,7 +422,7 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     expect([row(3, []), row(3, [], 'blessed')]).toEqual([[6, 'blunt'], [6, 'holy']]);
   });
   it('tal.cleric.sacred-champion (2966): Q1: "once during each of your activations": not with a Reflex Attack in an enemy\'s', () => {
-    const t = put(['.AB...'], { A: pc([`${S}sacred-champion`], {}, ['wpn.mace'], P2), B: foe() }).start('B').say('reflex', 'Sacred Champion').dice([6, 3]).move(3, 0);
+    const t = put(['.AB...'], { A: pc([`${S}sacred-champion`], {}, ['wpn.mace'], P2), B: foe() }).start('B').say('reflex', 'Sacred Champion').dice([6, 3], [6, 4]).move(3, 0);
     expect([lost(t, 'B'), t.left]).toEqual([6, 0]);
     t.end().start('A').free().move(2, 0).say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
     expect([lost(t, 'B'), t.left]).toEqual([6 + 3 + 3 + 4, 0]);

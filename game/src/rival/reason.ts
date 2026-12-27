@@ -24,6 +24,8 @@ function blow(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'attack' }>): string
   const a = aims(l, u).find((y) => y.k === 'focus' && y.u === t.id);
   return `${at} for ${about(o.avg)} damage${a ? ', because the whole party wants them down first' : ', which is the best blow from here'}.`;
 }
+/** Some names have their article already. */
+const the = (n: string): string => (/^the |^(Kest|Salttide)'s /i.test(n) ? n : `the ${n}`);
 function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, is?: Point): string {
   const to = x.path[x.path.length - 1]?.[0] ?? u.sq, does = x.k === 'shift' ? 'shifts' : 'moves', s = l.s, was = l.danger(u, u.sq).all, now = l.danger(u, to).all;
   if (x.exit !== undefined) return u.carry.length ? `${u.name} leaves with the treasure while it is safe.` : `${u.name} leaves the battlefield, because there is nothing left to win by staying.`;
@@ -35,16 +37,16 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
     if (d < distHalf(l.w, u.sq, u.sz, t.sq, t.sz)) return `${u.name} closes in on ${t.name}, ${d <= 3 ? 'and stands beside them' : `now ${inches(d)} away`}.`;
   }
   if (o && off >= 0) {
-    if (off <= 3) return is!.k === 'take' ? `${u.name} goes to stand by the ${o.name}, where it can be taken.` : `${u.name} goes up to the ${o.name}.`;
-    if (is!.k === 'take' || off < flood(l.g, o.cells ?? [o.sq])[u.sq]) return `${u.name} heads for the ${o.name}, now ${inches(off)} away.`;
+    if (off <= 3) return is!.k === 'take' ? `${u.name} goes to stand by ${the(o.name)}, where it can be taken.` : `${u.name} goes up to ${the(o.name)}.`;
+    if (is!.k === 'take' || off < flood(l.g, o.cells ?? [o.sq])[u.sq]) return `${u.name} heads for ${the(o.name)}, now ${inches(off)} away.`;
   }
   if (is?.k === 'exit') return u.carry.length ? `${u.name} carries the treasure toward the way out.` : `${u.name} makes for the way out.`;
-  const safer = `${u.name} ${does} to safer ground, where ${about(now)} damage threatens and not ${about(was)}.`;
+  const safer = about(now) === about(was) ? `${u.name} ${does} to safer ground.` : `${u.name} ${does} to safer ground, where ${about(now)} damage threatens and not ${about(was)}.`;
   if (is?.k === 'safe' && Math.round(now) < Math.round(was)) return safer;
   // What draws them there, by the way that is really left.
   const near = l.lead(u, to), thing = near.o !== undefined ? s.objs[near.o] : null, whom = near.u !== undefined ? s.units[near.u] : null, left = thing ? flood(l.g, thing.cells ?? [thing.sq]) : null;
   if (near.v > l.draw(u, u.sq) + 0.05 && now <= was + 1) {
-    if (left && left[to] >= 0 && left[to] < left[u.sq]) return left[to] <= 3 ? `${u.name} goes up to the ${thing!.name}.` : `${u.name} heads for the ${thing!.name}, now ${inches(left[to])} away.`;
+    if (left && left[to] >= 0 && left[to] < left[u.sq]) return left[to] <= 3 ? `${u.name} goes up to ${the(thing!.name)}.` : `${u.name} heads for ${the(thing!.name)}, now ${inches(left[to])} away.`;
     if (whom && whom.sq >= 0) { const d = distHalf(l.w, to, u.sz, whom.sq, whom.sz); if (d < distHalf(l.w, u.sq, u.sz, whom.sq, whom.sz)) return `${u.name} closes in on ${whom.name}, ${d <= 3 ? 'and stands beside them' : `now ${inches(d)} away`}.`; }
   }
   // Monsters turn to somebody else only if they are near enough to come at all.
@@ -53,9 +55,9 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
   for (const a of aims(l, u)) { if (a.k === 'hold' || (a.k === 'lure' && !hunted)) continue; const v = serves(l, u, a, x) * Math.sqrt(Math.max(0.1, a.v)); if (v > top) { top = v; best = a; } }
   const who = best?.u !== undefined ? s.units[best.u] : null;
   if (best) switch (best.k) {
-    case 'carry': return `${u.name} carries ${best.obj?.name ? `the ${best.obj.name}` : 'the treasure'} toward the way out.`;
+    case 'carry': return `${u.name} carries ${best.obj?.name ? the(best.obj.name) : 'the treasure'} toward the way out.`;
     case 'extract': return `${u.name} makes for the way out.`;
-    case 'grab': { if (!best.obj) return `${u.name} goes to ${who!.name}, because the scenario rewards it.`; const f = flood(l.g, best.obj!.cells ?? [best.obj!.sq])[to]; return f >= 0 && f <= 3 ? `${u.name} goes to the ${best.obj!.name} to take it.` : `${u.name} heads for the ${best.obj!.name}, now ${inches(f)} away.`; }
+    case 'grab': { if (!best.obj) return `${u.name} goes to ${who!.name}, because the scenario rewards it.`; const f = flood(l.g, best.obj!.cells ?? [best.obj!.sq])[to]; return f >= 0 && f <= 3 ? `${u.name} goes to ${the(best.obj!.name)} to take it.` : `${u.name} heads for ${the(best.obj!.name)}, now ${inches(f)} away.`; }
     case 'focus': return `${u.name} closes in on ${who!.name}, ${distHalf(l.w, to, u.sz, who!.sq, who!.sz) <= 3 ? 'and stands beside them' : `now ${inches(distHalf(l.w, to, u.sz, who!.sq, who!.sz))} away`}.`;
     case 'intercept': return `${u.name} cuts off ${who!.name}, who carries treasure.`;
     case 'kite': return `${u.name} steps away from ${who!.name} to keep the distance.`;
@@ -79,7 +81,7 @@ function aim(l: Look, u: Unit, ops: readonly Op[], sel: readonly number[], hits:
     const who = friend ?? u, sick = who.cond.some((c) => NEGATIVE.has(c.c));
     if (who.hp < who.hpMax || !has.has('heal') && !has.has('raise') && sick) return who !== u ? (who.hp < who.hpMax ? `because ${who.name} needs help and has ${Math.max(0, who.hp)} HP left` : `to rid ${who.name} of what ails them`) : u.hp < u.hpMax ? 'to recover before the next blow' : 'to be rid of what ails them';
   }
-  if (foe && (has.has('curse') || has.has('push') || has.has('pull') || has.has('slide') || has.has('halt'))) return `to keep ${foe.name} from doing worse`;
+  if (foe && foe.kind !== 'thing' && (has.has('curse') || has.has('push') || has.has('pull') || has.has('slide') || has.has('halt'))) return `to keep ${foe.name} from doing worse`;
   if (foe && (has.has('grant') || has.has('note') || has.has('coat'))) return `to make ${foe.name} easier to bring down`;
   if (has.has('teleport') || has.has('shift') || has.has('move')) return 'to get to a better place at once';
   if (has.has('attack')) return 'to strike once more';
@@ -108,7 +110,7 @@ function deed(l: Look, u: Unit, x: ActionDecl, is?: Point): string {
     case 'push': return `${u.name} pushes ${s.units[x.t].name} out of the way.`;
     case 'trip': return `${u.name} trips ${s.units[x.t].name} to make them easier to hit.`;
     case 'gear': return `${u.name} changes weapons, because others serve better here.`;
-    case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); if (o?.cv && o.held < 0) return `${u.name} takes the ${o.name}, worth ${o.cv} coins to whoever brings it out.`; return `${u.name} uses an AP on the ${o?.name ?? 'thing at hand'}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
+    case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); if (o?.cv && o.held < 0) return `${u.name} takes ${the(o.name)}, worth ${o.cv} coins to whoever brings it out.`; return `${u.name} uses an AP on ${the(o?.name ?? 'thing at hand')}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
     case 'power': case 'scroll': case 'item': { const id = x.k === 'power' ? x.p : u.items[x.i]?.e ?? ''; return `${u.name} uses ${C.name(id)}${on}, ${aim(l, u, C.powers.get(id)?.spec.do ?? C.uses.get(id)?.spec.do ?? [], sel, hits)}.`; }
     case 'ability': { const a = C.acts.get(actPath(x.r)); if (a?.spec.interact) return `${u.name} uses ${a.name}, because the scenario rewards it.`; return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, hits)}.`; }
     default: return `${u.name} takes the best that is on offer.`;

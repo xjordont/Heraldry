@@ -280,8 +280,9 @@ describe('common traits (6.8)', () => {
     t.stop = true;
     t.dice([10, 5]).act('attack:0', 'A');
     expect(t.ask!.title).toMatch(/Nimble Escape/);
-    // R-159 (owner): it asks no yes or no, only which way.
-    expect(t.ask!.options.some((o) => o.id === 'no')).toBe(false);
+    // R-141 (owner): "you may Shift 1".
+    expect(t.ask!.options.some((o) => o.id === 'no')).toBe(true);
+    t.answer('yes');
     // From an attacker to the west: every square of a Push. Each increases the grid distance (1369), as a diagonal counts 1.5" (604).
     expect(t.ask!.options.flatMap((o) => (o.sq === undefined ? [] : [o.sq])).sort((x, y) => x - y)).toEqual([t.sq(5, 0), t.sq(4, 1), t.sq(5, 1)]);
     t.answer(t.ask!.options.find((o) => o.sq === t.sq(5, 0))!.id);
@@ -446,11 +447,13 @@ describe('common traits (6.8)', () => {
     const far = (d: number): boolean => put([`A${'.'.repeat(d - 1)}B`], { A: drow('arcane-bolt'), B: foe() }).start('A').no(MAGIC, 'B') === null;
     expect([far(20), far(21)]).toEqual([true, false]);
   });
-  it('anc.deep-elf.deep-elf-magic (2355): a spell on oneself, and no Empower option, because it spends no NRG (5360)', () => {
+  it('anc.deep-elf.deep-elf-magic (2355): a spell on oneself, and Empower options at their own cost', () => {
     const t = put(['A...B...'], { A: drow('mage-armour'), B: foe() }).start('A').dice([20, 10, 'Casting']).act(MAGIC.replace('arcane-bolt', 'mage-armour'));
     expect(t.u('A').rules.some((r) => r.r.includes('mage-armour'))).toBe(true);
-    // 5360: "A scroll, item, or rule that grants a Power without spending NRG does not allow that Power's Empower options unless the rule explicitly says so."
-    expect(put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A').no(MAGIC, 'B', { opts: ['emp:0'] })).toMatch(/without spending NRG/);
+    // Owner, D-223: Empower options and other cost modifiers apply to these costs normally.
+    const e = put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A');
+    expect(e.no(MAGIC, 'B', { opts: ['emp:0'] })).toBeNull();
+    expect(put(['A...B...'], { A: drow('arcane-bolt', { nrg: 0 }), B: foe() }).start('A').no(MAGIC, 'B', { opts: ['emp:0'] })).toMatch(/NRG/);
     expect(traitPicks(db, 'anc.deep-elf')[0].options).toHaveLength(20);
   });
   it('anc.deep-elf.deep-elf-magic (2355): a chosen Reaction is offered at its trigger for 1 AP, 1 Luck, and 0 NRG, and shares the use of the round', () => {
@@ -554,8 +557,9 @@ describe('Human Trinkets (6.7)', () => {
     expect(t.u('B')).toMatchObject({ at: 'in', hp: 1, wounds: 2 });
     expect([has(t, 'B', 'prone'), has(t, 'B', 'knockedOut'), at(t, 'B')]).toEqual([true, false, [1, 0]]);
     expect([t.u('A').ap, count(t, 'A', 'trinket.1')]).toEqual([1, 0]);
-    // On their feet again, they act, and another fall is a third Wound.
-    t.end().start('B').act('stand').end();
+    // No AP before the next refresh (4481, D-416, owner). With some they act, and another fall is a third Wound.
+    expect(t.u('B').ap).toBe(0);
+    t.end().set((s) => { s.units[t.id('B')].ap = 3; }).start('B').act('stand').end();
     expect(cause(t, 'D', DIE, 'B').u('B').at).toBe('dead');
   });
   it('trinket.1 (2178): not from 2" away, not for the living, the Knocked Out, or an enemy, and beside whoever stands there now', () => {

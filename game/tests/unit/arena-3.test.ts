@@ -47,13 +47,13 @@ describe('the nearest legal space of somebody on the floor of a pit (1321, 4263)
       const [x, y, z] = at(t); expect([Math.abs(x - 3) + Math.abs(y - 3), z]).toEqual([1, -4]);
     }
   });
-  it('a flight that comes from the ground above is not put down in the pit', () => {
+  it('a flight that comes from the ground above may be put down in the pit, which is as near (R-337)', () => {
     for (const mode of ['walk', 'fly'] as const) {
       const y = put(['.........', '.........', '..#oooo..', '.........', '.........'], { A: hero({ rules: [oil()] }), B: hero({ side: 1 }) });
       seat(seat(y, 'A', 0, 2, 0), 'B', 8, 4, 0); lay(y, 2, 2); y.stop = true;
       send(y, [[1, 2], [2, 2], [3, 1]], mode);
       expect(y.s.ask!.title).toContain('nearest legal space');
-      expect([mode, y.s.ask!.options.map((o) => o.sq).sort((a, b) => a! - b!)]).toEqual([mode, [y.sq(2, 1), y.sq(1, 2), y.sq(2, 3)]]);
+      expect([mode, y.s.ask!.options.map((o) => o.sq).sort((a, b) => a! - b!)]).toEqual([mode, [y.sq(2, 1), y.sq(1, 2), y.sq(3, 2), y.sq(2, 3)]]);
     }
   });
   it('a rule that puts them in the nearest legal space (op `place`) leaves them on the floor', () => {

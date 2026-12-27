@@ -116,13 +116,13 @@ describe('what the setup sequence reads', () => {
   };
   const squares = (s: State): number[] => s.ask!.options.filter((o) => o.sq !== undefined).map((o) => o.sq!);
   const beyond = (s: State): number[] => { const zone = s.map.zones[(s.scen.zone as string[])[0]]; return squares(s).filter((q) => !zone.includes(q)); };
-  it('audit forward (15375, 15415, 15449): both Heroes may stand 2" ahead, never behind their zone, and nobody may without it', () => {
+  it('audit forward (15375, 15415, 15449): both Heroes may stand 2" outside their zone in any direction (D-1043, owner), and nobody may without it', () => {
     for (const [land, n] of [['undermarches', 17], ['sun-drowned', 7], ['mire', 16]] as [Land, number][]) {
       const g = seat(again(home(land, n)).c);
       g.to(/^Place (Ash|Birch)/);
-      const w = g.s.map.w, zone = g.s.map.zones[(g.s.scen.zone as string[])[0]], mid = (g.s.map.h >> 1) * w + (w >> 1), near = (q: number): number => distHalf(w, q, 1, mid, 1), out = beyond(g.s);
+      const w = g.s.map.w, zone = g.s.map.zones[(g.s.scen.zone as string[])[0]], out = beyond(g.s);
       expect(out.length).toBeGreaterThan(0);
-      for (const q of out) { expect(Math.min(...zone.map((z) => distHalf(w, q, 1, z, 1)))).toBeLessThanOrEqual(4); expect(near(q)).toBeLessThan(Math.max(...zone.map(near))); }
+      for (const q of out) { expect(Math.min(...zone.map((z) => distHalf(w, q, 1, z, 1)))).toBeLessThanOrEqual(4); }
       g.pick(`sq:${out[0]}`);
       expect(beyond(g.s).length).toBeGreaterThan(0);
     }

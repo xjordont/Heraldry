@@ -16,7 +16,8 @@ export default {
     rounds: 4,
     rules: ['rule.a-9'],
     deploy: { zones: ['A', 'B'], word: 'short edge' },
-    exits: (s) => s.map.zones.x,
+    // 16249, D-1097: only whoever carries the Satchel (1374).
+    exits: (s, u) => (u.carry.some((i) => s.objs[i].name === 'Dispatch Satchel') ? s.map.zones.x : null),
     objects: () => [
       { at: 'sat', kind: 'objective', name: 'Dispatch Satchel', carry: `${L}.dispatch-satchel#act.take`, cv: '8', primary: true, x: { here: 1 } },
       { at: 'chest', kind: 'chest', name: 'Treasure Chest', acts: [`${L}.treasure-chest#act.open`] },

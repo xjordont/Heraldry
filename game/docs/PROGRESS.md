@@ -2,24 +2,22 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Gate reached:** G2 (`npm run gate -- 2`, 2026-12-25 17:47 UTC). Next: G3. Ledger: 3,238 of 3,764 audited (86.0%).
-- **Waves running since 2026-12-26 00:00 UTC** (scripts in the scratchpad's `wf/`; do not start them again; after a usage limit resume them with the same args and `resumeFromRunId`):
-  - `wf_d318024d-819` (`g3.js`): critic, playtester, and corrections of the first table, up to four rounds, and the corrections of the rival's planner.
-  - `wf_3e5db731-a88` (`content.js`): the two closers left of the first six scenario batches (`sec-greenmark`, `weather-1+weather-2`).
-  - `wf_b02481b6-984` (`content.js`): the other 20 scenario batches.
-  - `wf_f23275af-d36` (`sweep2.js`): auditors for the "tested" rows of G4, `tools/fired.ts` (every ability fires, or its test is named), and the campaign's bot with `tools/campaign.ts`. Its first job is three tests that relied on scenarios not being written.
-  - After them: one more auditor for the G5 rows that stand at "tested".
-- **Arena (evidence `battles` and `fired` of G4):** `node tools/arena.ts --name a3 --from 1 --to 900`, then `--report`. It deals trinkets, materials, and qualities too. Found and corrected: a stack overflow, a used-up item that still offered its ability, two combatants in one space after an early stop, and paths priced wrongly where an Aura changes the ground on the way (`landsOf` in `src/engine/move.ts`). Of 900 battles in run a3 the one bad one (seed 427) is corrected.
-- **Full suite at 23:58 UTC on 2026-12-25 (232 s on a quiet machine):** 12,710 pass and 5 fail: two wait for the closer of `sec-greenmark`, three are the tests named above.
-- **Usage is the scarce resource.** A five-hour window (they reset at 13:50, 18:50, 23:50 UTC, and so on) holds about 115 million weighted tokens, whatever the pace. Rules that keep the cost down: lean agents only (`agentType: 'publication-engineer'`, 10,500 tokens at the start instead of 78,000), authors on the faster tier with an auditor on the stronger one, two batches for one author, `docs/AUTHOR.md` with `node tools/pack.ts <batch>` and nothing else to read, and long simulations as shell jobs, which cost nothing.
-- **Finished:** art, fonts, the ink board (`src/board/`), the interface shell (`src/ui/`, `src/save/`, `node tests/e2e/shell.ts`), sound (`src/audio/`), the extractor (`extract/`, `data/generated/`, the ledger), the vocabulary survey of chapters 6 to 10, the adventure layer in `src/scenarios/`, geometry and the 38 boards, the worked two-round example (`tests/golden/worked-example.test.ts`), the resumable simulator (`npm run sim`).
-- **Handoff to a lower effort setting (asked for by the owner on 2026-12-25).** The lead stopped once after wave 5 (16:20 UTC) and told the owner that it is a good moment to switch. Afterwards, or after about 20 minutes without an answer, the lead goes on from "Lead, next" without asking anything. What to know:
-  - Agents set their own model and effort in the scripts, so the switch changes only the lead.
-  - Reports of the agents: scratchpad `open/w5_*.json` and the journals of the two runs. Rulings in them still have to be compared with `docs/RULINGS.md` and added from R-267 on.
-  - Evidence of G2: `node tools/evidence.ts 2` on a quiet machine, then `npm run gate -- 2`.
-  - Commit with the scratchpad's `ci.sh "message" game/src game/tests game/docs game/data game/tools`, only when `npx tsc --noEmit -p .` is clean. Costs: `cost.py <run>`.
-- **Lead, next:** the jobs above, `python3 words.py` (scratchpad) to put the new words into the packs, then the rest of chapters 7 to 9 with `wf/content.js` (role `monster` for Monsters), learn, basic, and heroes, then the scenarios (role `scenario`, `docs/SCENARIOS.md`), the planner of the rival (its assignment is in `wf/table-rivals.js`), a critic and a playtester of the first screens, and the campaign's bot (`wf/campaign.js`).
-- **Known problems:** none that block. A test file gets fresh content from `ready()` in `tests/kit.ts`; one that lends a spec must not lend it at import time to others.
+- **Gates 0 to 5 have passed.** Every one of the 3,764 ledger entries is audited. Gates 6 to 10 are in their last runs; the newest entry below says where they stand.
+- **Usage is the scarce resource:** lean agents only, and long simulations as shell jobs.
+
+## 2026-12-27, 08:15 UTC: the code is final, and the last runs are on
+
+- Critic (G9) and Playtester (G6) pass, each in their own words in the evidence. The rival's code is final as of "game: who can still get out this activation ...".
+- Running: the whole rival study on a frozen copy of the final code, and `tools/sim.ts` g9full and g9light on a frozen copy of the same engine with the rival of 04:00.
+- Then: G6 (`--evidence`), G7 `balance`, G9 `simulation`, the browsers once more on the final page, gates 6 to 10, `npm run accept`, the release, the artifact, and the report.
+
+## 2026-12-27, 04:00 UTC: the code is frozen for the last runs
+
+- The owner's document of open rulings is followed in play and shown in the Codex as "Ruling" notes (`data/owner-rulings.json`, `docs/OWNER_RULINGS.md`). Two auditors went over it; their four majors are corrected (Nimble Escape is optional, objective markers block their squares, unbanked Coins are lost in the Chasm, and scrolls count as Powers for the Talents that say so).
+- Every combatant has a face at every zoom. iPhone and iPad: `node tests/e2e/ios.ts`, 247 checks on 13 WebKit profiles pass on this code.
+- Rival: carriers leave with their treasure, purposes hold for a whole activation, and nobody Hides where the weather reveals them. Dealt parties carry a light in the two pitch-dark scenarios. The levels were tuned again (`src/rival/taste.ts`).
+- Whole suite: 18,065 tests; the last run had 2 failures, both from the tuning, and both corrected since.
+- Running on a frozen copy of the commit "game: the levels, settled": the rival study, 5,016 fully checked games and 15,048 lighter ones, a Playtester, and a Critic. Then campaigns, replay, mutations, the browser matrix, gates 6 to 10, the release, and the report. **Do not change `src/`, `data/generated/`, `data/effects/`, or `data/art/` unless a major is found:** gate 9 wants the same source hash.
 
 ## 2026-12-26, 23:05 UTC: the owner's document of open rulings, and art for everyone
 

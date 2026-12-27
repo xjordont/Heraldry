@@ -1330,10 +1330,10 @@ describe('forced movement that names its way', () => {
     expect([at("e('kind') == 'push' || e('kind') == 'pull'"), at("e('kind') == 'slide'")]).toEqual([4, 1]);
   });
   // 5851: "Each enemy damaged by the Power is also Pushed 2" directly away from the line's centreline."
-  it('pow.arcane.storm-of-annihilation (5851): a Push in a given direction is a choice of distance alone (R-108, owner), and whoever pushed is known', () => {
+  it('pow.arcane.storm-of-annihilation (5851): a Push in a given direction leaves only the distance to choose (owner, D-322), and whoever pushed is known', () => {
     const t = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe() });
     run(t, { op: 'push', d: 2, dir: '5' });
-    expect([t.asked.map((a) => a.options.length), t.u('B').sq]).toEqual([[2], t.sq(3, 3)]);
+    expect([t.asked.length, t.u('B').sq]).toEqual([1, t.sq(3, 3)]);
     expect(t.evs('forced')[0]).toMatchObject({ k: 'push', by: t.id('A') });
     const u = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: [rule(`nopush${nth++}`, { mods: [{ q: 'noForced', if: "e('kind') == 'push'" }] })] }) });
     expect(run(u, { op: 'push', d: 2, dir: '5' }).u('B').sq).toBe(u.sq(3, 1));
@@ -1673,50 +1673,42 @@ describe('unaffected, by what a trigger does as an entry of its own', () => {
   });
 });
 
-describe('the round limit while every Hero is Knocked Out and might yet rise (scn-greenmark-1)', () => {
-  // 12155: "The adventure ends immediately when one party claims a majority of the Standing Stones placed after scaling, after Round 7, or when all Heroes are defeated."
-  // 14831: "The allied side immediately loses if: [...] all allied Heroes are Knocked Out with no legal recovery remaining, [...] the primary objective becomes impossible".
+describe('the round limit, and a party of which every Hero is Knocked Out (scn-greenmark-1)', () => {
+  // 14831, R-44: "every allied Hero is Defeated" ends it at once. It no longer waits for a recovery that might come.
   const S1 = 'scn.greenmark-1', S2 = 'scn.greenmark-2', HOPE = `${ID}hope`;
-  let was: ScenarioDef;
   beforeAll(async () => {
     await load();
-    // Something that could still bring a fallen Hero back, and never does.
+    // Something that could still bring a fallen Hero back.
     rule('hope', { on: [{ at: 'roundStart', do: [{ op: 'heal', to: 'heroes()', roll: '1', if: 'round > 90' }] }] });
-    // Without the batch's own rule for the same line, so that only the layer is looked at.
-    was = SCN.scenarios.get(S2)!;
-    SCN.scenarios.set(S2, { ...was, rules: was.rules!.filter((r) => !r.endsWith('.last-round')) });
   });
-  afterAll(() => { SCN.scenarios.set(S2, was); });
   const down = (t: Scene, hope: boolean, ...who: string[]): Scene => t.set((s) => { if (hope) s.global.push({ r: HOPE, id: s.nextId++, own: -1 }); for (const w of who) { const u = s.units[t.id(w)]; u.hp = 0; u.luck = 0; } });
-  it('scn.greenmark-2 (12155): the end of Round 7 ends it, and the end of Round 6 does not', () => {
-    const t = down(scene(S2).clear(true).until(6), true, 'A1', 'A2').round();
+  it('scn.greenmark-2 (12155, R-44): it is over at once, with a recovery to hope for or without one', () => {
+    for (const hope of [true, false]) expect(down(scene(S2).clear(true).until(3), hope, 'A1', 'A2').judge().end_, `${hope}`).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'Every Hero has fallen.' });
+  });
+  it('scn.greenmark-2.groves-boon (12149, R-44): no rule that heals later holds the end back', () => {
+    const heal = (name: string, at: string, to: string): string => rule(name, { on: [{ at, who: 'any', do: [{ op: 'heal', to, roll: '1', if: 'round > 90' }] }] } as never);
+    const over = (r: string): boolean => { const t = scene(S2).clear(true).until(3); t.set((s) => { if (r) s.global.push({ r, id: s.nextId++, own: -1 }); }); return !!down(t, false, 'A1', 'A2').judge().end_; };
+    expect(scene(S2).s.global.some((x) => x.r === `${S2}.groves-boon`)).toBe(true);
+    expect([over(''), over(heal('deed-self', 'tally', 'self')), over(heal('deed-all', 'tally', 'heroes()')), over(heal('clock-all', 'roundEnd', 'heroes()'))]).toEqual([true, true, true, true]);
+  });
+  it('scn.greenmark-2 (12155): with a Hero still up the end of Round 7 ends it, and the end of Round 6 does not', () => {
+    const t = down(scene(S2).clear(true).until(6), true, 'A1').round();
     expect([t.end_, t.s.round]).toEqual([null, 7]);
-    expect(t.judge().end_).toBeNull();
     expect(t.round().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'Round 7 is over, and the objective is not complete.' });
     expect(t.s.round).toBe(7);
   });
   it('scn.greenmark-1 (12080, 12039): after Round 8 there, where the Pursuit clock has its own word for it', () => {
-    const t = down(scene(S1).clear().until(7), true, 'A1', 'A2').round();
+    const t = down(scene(S1).clear().until(7), true, 'A1').round();
     expect([t.end_, t.s.round]).toEqual([null, 8]);
     expect(t.round().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'No Hero has been extracted by the end of Round 8.' });
   });
-  it('scn.greenmark-2 (12155): with nothing that could bring them back it is over at once', () => {
-    expect(down(scene(S2).clear(true).until(3), false, 'A1', 'A2').judge().end_).toMatchObject({ grade: 'catastrophe', why: 'Every Hero has fallen.' });
-  });
-  it('scn.greenmark-2.groves-boon (12149): the boon of whoever activates a Stone is no hope for a party that is down, and a rule that heals others for the same deed is', () => {
-    // 12149: "Each time a Hero successfully activates a Standing Stone, that Hero immediately chooses one: heal 1d6 HP, or regain 1d4 NRG. This boon applies only to the activating Hero."
-    const heal = (name: string, at: string, to: string): string => rule(name, { on: [{ at, who: 'any', do: [{ op: 'heal', to, roll: '1', if: 'round > 90' }] }] } as never);
-    const over = (r: string): boolean => { const t = scene(S2).clear(true).until(3); t.set((s) => { if (r) s.global.push({ r, id: s.nextId++, own: -1 }); }); return !!down(t, false, 'A1', 'A2').judge().end_; };
-    expect(scene(S2).s.global.some((x) => x.r === `${S2}.groves-boon`)).toBe(true);
-    expect([over(''), over(heal('deed-self', 'tally', 'self')), over(heal('deed-all', 'tally', 'heroes()')), over(heal('clock-all', 'roundEnd', 'heroes()'))]).toEqual([true, true, false, false]);
-  });
-  it('scn.greenmark-1 (12080, 14831): an objective that is lost does not wait for them, and one that lies on the ground is not lost', () => {
-    const at = (gone: boolean): Scene => { const t = scene(S1).clear().fell('boar', 'A1'); return down(t, true, 'A1', 'A2').set((s) => { if (gone) s.objs.find((o) => o.key === 'pelt')!.gone = 1 as never; }).judge(); };
+  it('scn.greenmark-1 (12080, 14831): an objective that is lost ends it, and one that lies on the ground is not lost', () => {
+    const at = (gone: boolean): Scene => { const t = scene(S1).clear().fell('boar', 'A1'); return down(t, true, 'A1').set((s) => { if (gone) s.objs.find((o) => o.key === 'pelt')!.gone = 1 as never; }).judge(); };
     expect(at(false).end_).toBeNull();
     expect(at(true).end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'The Pristine Boar Pelt is lost.' });
   });
-  it('scn.greenmark-2 (12155): in competitive play Round 7 was the last already', () => {
-    const t = down(scene(S2, { mode: 'pvpve', size: 1 }).clear(true).until(6), true, 'A1', 'B1').round();
+  it('scn.greenmark-2 (12155): in competitive play Round 7 is the last', () => {
+    const t = scene(S2, { mode: 'pvpve', size: 2 }).clear(true).until(6); down(t, true, 'A1', 'B1').round();
     expect(t.end_).toBeNull();
     expect(t.round().end_).toMatchObject({ winner: -1, grade: 'draw' });
   });

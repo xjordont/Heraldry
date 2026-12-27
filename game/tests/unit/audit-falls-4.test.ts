@@ -79,7 +79,7 @@ describe('a flight that is stopped round the Chasm (1325, 1417, 13052, R-335, R-
       if (firm(m, gf) && !gf.some((c) => taken.has(c))) { count('lands'); if (u.sq !== goal || u.z !== top(m, gf)) bad.push(`${say}: is at ${xy(m, u.sq)}@${u.z}`); continue; }
       if (!f) { bad.push(`${say}: no fall`); continue; }
       if (gf.every((c) => pit(m, c))) { count('Chasm'); if (f.sq !== goal || on(u)) bad.push(`${say}: wholly above the Chasm, and at ${xy(m, f.sq as number)}, ${u.at}`); continue; }
-      const level = gf.some((c) => !pit(m, c) && m.elev[c] >= h), want = nearest(m, taken, sz, goal, (l) => top(m, l) < h || (level && top(m, l) === h)); if (!want.length) { count('no room'); continue; }
+      /* R-336 (owner): no higher than the origin. */ const want = nearest(m, taken, sz, goal, (l) => top(m, l) <= h); if (!want.length) { count('no room'); continue; }
       count(`beside, ${h - z0}" up${gf.some((c) => pit(m, c)) ? ', half over it' : ''}`);
       if (!want.includes(f.sq as number)) { bad.push(`${say}: fell to ${xy(m, f.sq as number)}, and not ${want.map((c) => xy(m, c)).join(' ')}`); continue; }
       const loss = Math.max(0, h - top(m, foot(m, f.sq as number, sz)!) - 1);

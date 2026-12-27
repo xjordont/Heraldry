@@ -169,12 +169,12 @@ describe('tal.wizard.quick-cast', () => {
     t.dice(d20(15), [6, 2]).act('item:0', 'B');
     const scroll = last(t).total;
     const cost = spent(t, 'A', () => t.dice(d20(15), [6, 2]).act(P(FIRE), ['B']));
-    // Fireball: 2 AP and 5 NRG. 15 + INT 3 + 1.
-    expect([prayer, scroll, cost, last(t).total]).toEqual([15, 18, [1, 5], 19]);
+    // Fireball: 2 AP and 5 NRG, and the 1 NRG of Quick Cast is paid with it (owner, D-299). 15 + INT 3 + 1.
+    expect([prayer, scroll, cost, last(t).total]).toEqual([15, 18, [1, 6], 19]);
   });
-  it('tal.wizard.quick-cast (3035): an echoed spell costs 1 AP already, so it stays at 1', () => {
+  it('tal.wizard.quick-cast (3035): an echoed spell costs 1 AP already, so it stays at 1, and the 1 NRG is paid with it (owner, D-299)', () => {
     const t = go(['spell-echo']).dice(d20(15), [6, 2]).act(P(BOLT), 'B').act(Q);
-    expect(spent(t, 'A', () => t.dice(d20(15), [6, 2]).act(`power:${BOLT}@${T('spell-echo')}#act.echo`, 'B'))).toEqual([1, 2]);
+    expect(spent(t, 'A', () => t.dice(d20(15), [6, 2]).act(`power:${BOLT}@${T('spell-echo')}#act.echo`, 'B'))).toEqual([1, 3]);
     expect(last(t).total).toBe(19);
   });
 });

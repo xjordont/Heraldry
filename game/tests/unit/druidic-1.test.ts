@@ -165,9 +165,9 @@ describe('help and protection', () => {
     t.end().round();
     expect(t.u('B').thp).toBe(0);
   });
-  it('pow.druidic.verdant-touch (6765): 1" reaches no diagonal neighbour, and no enemy', () => {
+  it('pow.druidic.verdant-touch (6765): 1" reaches a diagonal neighbour (2.6, owner), and no enemy', () => {
     const t = put(['A.', '.B', 'C.'], { A: mage(['verdant-touch']), B: mage([], { side: 0 }), C: foe() }).start('A');
-    expect(no(t, 'verdant-touch', 'B')).not.toBeNull();
+    expect(no(t, 'verdant-touch', 'B')).toBeNull();
     expect(no(t, 'verdant-touch', 'C')).not.toBeNull();
   });
   it('pow.druidic.pebble-ward (6771): +3 AV the next time AV is applied, and not the time after', () => {
@@ -237,19 +237,19 @@ describe('help and protection', () => {
     t.stop = true;
     t.dice(PASS, [10, 6]).act('attack:0', 'A');
     t.answer(t.ask!.options.find((o) => o.id.includes('primal'))!.id);
-    // The Shift stays beside B, so the attack goes on.
+    // The Shift waits until the attack has resolved (6870, owner).
     walkTo(t, 0, 1);
     expect([dmg(t, 'A'), t.u('A').sq, t.u('A').nrg]).toEqual([7, t.sq(0, 1), 8]);
   });
-  it('pow.druidic.primal-reflex (6866): the Shift of up to 2" may carry the reactor out of reach (R-206)', () => {
+  it('pow.druidic.primal-reflex (6866): the Shift of up to 2" comes after the attack, which is not avoided (6870, owner)', () => {
     const t = put(['..AB', '....'], { A: mage(['primal-reflex']), B: armed() }).start('B');
     t.stop = true;
-    t.dice(PASS).act('attack:0', 'A');
+    t.dice(PASS, [10, 6]).act('attack:0', 'A');
     t.answer(t.ask!.options.find((o) => o.id.includes('primal'))!.id);
     expect(reach(t).has(t.sq(0, 0))).toBe(true);
     expect(reach(t).size).toBeGreaterThan(1);
     walkTo(t, 0, 0);
-    expect([dmg(t, 'A'), t.left]).toEqual([0, 0]);
+    expect([dmg(t, 'A'), t.left]).toEqual([7, 0]);
   });
   it('pow.druidic.natures-grasp (6872): a Move of an enemy within 12" costs it 1d4 + SPI piercing and stops it', () => {
     const t = put(['A.................', '.............B....'], { A: mage(['natures-grasp']), B: foe({ ap: 3 }) }).start('B').say('natures-grasp');

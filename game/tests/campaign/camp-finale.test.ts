@@ -357,8 +357,8 @@ describe('the ten objectives', () => {
   it('tobj.the-endless-tide (15919): out by the North edge in Rounds 9 and 10, not before and not after', () => {
     const go = (): Table => { const t = fin('the-endless-tide', { n: 2 }); only(t, 'A', 'B', boss(t).id); put(t, 'B', 2, 30); return t; };
     const a = go(); a.set((s) => { s.round = 9; }); out(a, 'A', 7); expect(a.s.over).toMatchObject({ winner: 0 });
-    // In Round 8 it is a withdrawal of that Hero, and the other one can still do it.
-    const b = go(); b.set((s) => { s.round = 8; }); out(b, 'A', 7); expect(b.s.over).toBeNull(); expect(b.u('A').x?.out).not.toBe('core');
+    // In Round 8 the way is not open yet, so nobody leaves (14820, R-58).
+    const b = go(); b.set((s) => { s.round = 8; }); expect(() => out(b, 'A', 7)).toThrow(); expect(b.s.over).toBeNull(); expect(b.u('A').at).toBe('in');
     b.set((s) => { s.round = 10; }); b.dice().free().round(); expect(b.s.over).toMatchObject({ winner: -1 });
     // Three Heroes need two. With one left it is lost at once.
     const c = fin('the-endless-tide', { n: 3 }); only(c, 'A', 'B', 'C', boss(c).id); put(c, 'C', 2, 30);

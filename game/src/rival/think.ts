@@ -4,12 +4,14 @@
 import { cloneState } from '../engine/clone.ts';
 import { advance } from '../engine/index.ts';
 import * as legal from '../engine/legal.ts';
-import type { ActionDecl, Ask, Decision, Side, State, Uid } from '../engine/types.ts';
+import type { ActionDecl, Ask, Decision, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { next32 } from '../engine/rng.ts';
+import { maxHp } from '../engine/query.ts';
+import { freeAp } from '../engine/unit.ts';
 import { preview } from '../engine/preview.ts';
 import { sampleState } from '../engine/view.ts';
 import { picker } from '../ai/random.ts';
-import { inMood, look } from './look.ts';
+import { falls, inMood, look, type Look } from './look.ts';
 import { Turn, type Point, type Step } from './plan.ts';
 import { fancy } from './intent.ts';
 import { reason } from './reason.ts';
@@ -30,6 +32,8 @@ const EST = 0.8;
 const STEP = 0.15, ALONG = 1.5;
 /** Points that it costs, at first sight, to spend an activation on nothing. */
 const IDLE = 4;
+/** What another walk has to add, in points, once an AP is spent. */
+const ONWARD = 2;
 const calm = picker(1);
 
 class Search {
@@ -210,11 +214,33 @@ export function cruel(s: State, q: Ask, a: ActionDecl): boolean {
 }
 const tell = (m: Mind, l: Plan[]): void => m.see?.(l.map((p) => ({ why: p.why, v: p.n ? p.sum / p.n : 0, est: p.est, n: p.n })));
 
+/** What a misjudgement is about: the purpose, and not the square, so that whoever thinks too much of a chest does so for the whole activation and does not turn round halfway. */
+function aimed(y: Step): string { let p: Point | undefined; try { p = y.point?.(); } catch { /* The step itself, then. */ } return p && p.k !== 'stay' ? `${p.k}${p.o ?? ''}/${p.u ?? ''}` : y.why; }
+/** By how much another plan has to beat a way out with treasure in hand, in points. In the last round nothing does. */
+const HOME = 5;
+/** The same for whoever could be the next to fall. */
+const home = (u: Unit, s: State): number => (u.hp <= maxHp(s, u) * 0.5 ? 3 : 1) * HOME;
+/** Badly hurt: the next blow or two could fell them. */
+const spent = (u: Unit, s: State): boolean => u.hp <= Math.max(5, maxHp(s, u) * 0.3);
+/** And with the very thing in hand that the adventure is about, nearly nothing else is. */
+const prize = (l: Look, u: Unit, s: State): number => (u.carry.some((i) => s.objs[i] && ((s.objs[i].x?.primary && (s.objs[i].cv ?? 0) >= 4 * (l.judge?.coin ?? 1)) || l.decides(s.objs[i]))) ? 6 : 1);
+/** Whoever stands at a way out with treasure goes, unless staying clearly wins more: treasure that is out cannot be lost again. */
+function homeward(s: State, u: Unit, l: Look, all: readonly { why: string; v: number }[]): boolean {
+  if (!l.contest || !u.carry.length) return false;
+  const out = all.find((y) => y.why === 'leave with the treasure');
+  if (!out) return false;
+  // One or two blows from falling, nobody walks back in: not for anything, and at no level.
+  if (spent(u, s)) return true;
+  let top = -1e9; for (const y of all) if (y !== out) top = Math.max(top, y.v);
+  return l.left <= 0 || top - out.v < home(u, s) * prize(l, u, s);
+}
+/** Squares between two squares. On heavy ground a Move is a single step, so to end near the start is only a circle for whoever comes back. */
+const far = (w: number, a: Sq, b: Sq): number => Math.max(Math.abs((a % w) - (b % w)), Math.abs(((a / w) | 0) - ((b / w) | 0)));
 /** An action: the most promising first steps, then sequences of them, then the best of those played out. */
 function act(x: Search, s: State, m: Mind): Plan | null {
   const { q, k } = x, u = s.units[q.u];
   if (u.sq < 0 || u.at !== 'in') return null;
-  const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
+  const l = look(s, q.side); let steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)); const plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
   // Whoever wins by leaving now leaves now, at every level: any blow in between could still turn it.
   const door = l.contest ? legal.actions(s, u.id).find((b) => b.id.startsWith('leave') && !b.no) : undefined;
   if (door) for (const y of steps.filter((z) => z.why.startsWith('leave')).concat({ why: 'leave with the treasure', v: 0, make: () => legal.declare(s, u.id, door.id, [{ sq: [legal.targets(s, u.id, door.id).squares[0]] }]), point: () => ({ k: 'exit' }) } as Step)) {
@@ -225,16 +251,40 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   }
   // To do nothing at all with an activation has to be clearly better, and not only safer: nobody wins from their corner.
   if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
+  // Before any misjudgement. Whoever plays the game out compares there, except in the last round.
+  if ((!k.plans || l.left <= 0 || (u.carry.length && spent(u, s))) && homeward(s, u, l, steps)) { const y = steps.find((z) => z.why === 'leave with the treasure')!, a = y.make(), d = a && { n: q.n, act: a }; if (d && legal.check(s, d) === null) return { acts: [d], why: y.why, est: y.v, sum: 0, n: 0, point: y.point }; }
+  // With a way out that this very activation can still reach, great treasure goes now, and so does any treasure in the last round or in the hands of the badly hurt.
+  if (l.contest && u.carry.length && (l.left <= 0 || prize(l, u, s) > 1 || spent(u, s))) {
+    const x = l.exits(u), d = x?.cells.length ? l.way(u, x.cells) : -1, y = x && d >= 0 && (d + x.cost) / l.pace(u) <= u.ap ? steps.find((z) => z.why.startsWith('go for ') && z.point?.()?.k === 'exit') : undefined, a = y?.make(), go = a && { n: q.n, act: a };
+    if (y && go && legal.check(s, go) === null) return { acts: [go], why: y.why, est: y.v, sum: 0, n: 0, point: y.point };
+  }
+  // Whoever carries treasure goes straight on with it, unless something else is plainly better.
+  const on = l.contest && u.carry.length && !k.plans ? steps.find((y) => y.why.startsWith('go for ') && y.point?.()?.k === 'exit') : undefined;
+  // With a healthy Hero, a small treasure, and rounds to spare there is no hurry, and to go home only to turn round at the door would be foolish.
+  if (on && (prize(l, u, s) > 1 || home(u, s) > HOME || l.left <= 2)) { on.v += home(u, s) * prize(l, u, s); steps.sort((x, y) => y.v - x.v); }
+  // Once something has been spent, another walk has to lead somewhere: without a blow or something to take at its end, it must be plainly better than to stop.
+  if (l.contest && u.spentAp && k.samples < 10) {
+    const end = steps.find((y) => y.why === 'end')?.v ?? -1e9, t = (u.x?.trail ?? []) as Sq[], from = t[t.indexOf(-1) + 1] ?? -1, w = s.map.w;
+    /** Back to where they set out from, or right beside it. */
+    const round = (why: string): boolean => { const to = Number(why.split(' ').pop()); return from >= 0 && u.spentAp <= ((u.x?.acts ?? []) as number[]).length && far(w, to, from) <= Math.min(2, far(w, u.sq, from)); };
+    const walk = /^(walk|shift|fly) to (\d+)/, slow = !steps.some((y) => { const to = walk.exec(y.why); return to && far(w, Number(to[2]), u.sq) > 2; });
+    steps = steps.filter((y) => !/^(walk|shift|fly) to \d+$/.test(y.why) || y.v >= end + (round(y.why) ? 6 : slow ? 0 : 1) * ONWARD);
+  }
   if (k.forgets) for (const y of steps) if (y.trick) y.v -= k.forgets;
-  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, s.round * 64 + u.id, y.why); steps.sort((a, b) => b.v - a.v); }
+  // Whoever misjudges does the wrong thing, and not nothing.
+  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) { const by = k.noise * slip(m.seed, s.round * 64 + u.id, aimed(y)); y.v += l.contest && (y.why === 'end' || y.why === 'wait') ? Math.min(0, by) : by; } steps.sort((a, b) => b.v - a.v); }
   const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) && !undone(t, q, a!) ? d : null; };
   // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
-  const must = new Set<string | undefined>(['end', steps.find((y) => y.why.startsWith('go for '))?.why, steps.find((y) => /^(take|use) /.test(y.why))?.why]);
+  const must = new Set<string | undefined>(['end', steps.find((y) => y.why.startsWith('go for '))?.why, steps.find((y) => /^(take|use) /.test(y.why))?.why, ...(u.carry.length ? ['leave with the treasure'] : [])]);
   let errand: Plan | undefined;
+  const trail = (u.x?.trail ?? []) as Sq[], set = trail[trail.indexOf(-1) + 1] ?? -1, walks = l.contest && u.spentAp > 0 && k.samples < 10 && set >= 0 && u.spentAp <= ((u.x?.acts ?? []) as number[]).length;
+  const circle = (a: ActionDecl): boolean => { const to = walks && a.k === 'move' && !a.exit ? a.path[a.path.length - 1]?.[0] ?? -1 : -1; return to >= 0 && far(s.map.w, to, set) <= Math.min(1, far(s.map.w, u.sq, set)); };
   for (const y of steps) {
     if (plans.length >= Math.max(6, want + 2) && !must.has(y.why)) continue;
     const d = made(s, y), key = d && JSON.stringify(d.act);
     if (!d) continue;
+    // An errand that ends where they set out from, with only walks in between, is a circle.
+    if (circle(d.act!)) continue;
     if (seen.has(key!)) { if (y.why.startsWith('go for ')) { errand = plans.find((p) => JSON.stringify(p.acts[0].act) === key); must.add(errand?.why); } continue; }
     seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0, point: y.point });
     if (y.why.startsWith('go for ')) errand = plans[plans.length - 1];
@@ -242,7 +292,7 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (!plans.length) return null;
   plans.sort((a, b) => b.est - a.est);
   const top = plans[0].est; for (const p of plans) p.est = Math.max(-40, p.est - top);
-  if (!k.plans || plans.length < 2) return plans[0];
+  if (!k.plans || plans.length < 2) return atHand(l, u, plans[0], plans) ?? plans[0];
   const all = k.beam ? x.widen(plans, u.id) : plans, some = all.slice(0, want).filter((p, i) => i < 3 || p.est > -14), stop = all.filter((p) => must.has(p.why));
   for (const p of stop) if (!some.includes(p)) some.push(p);
   // The errand is played out before the budget can run low.
@@ -250,7 +300,25 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (goal >= 0) { const [p] = some.splice(goal, 1); x.errand(p, u.id); some.splice(1, 0, p); }
   const best = x.sift(some);
   tell(m, some);
-  return best[0];
+  const out = u.carry.length ? some.find((p) => p.why === 'leave with the treasure' && p.n > 0) : undefined;
+  if (out && best[0] !== out && best[0].sum / Math.max(1, best[0].n) - out.sum / out.n < home(u, s) * prize(l, u, s) / 2) return out;
+  const pick = atHand(l, u, best[0], some) ?? best[0];
+  // The same holds on the way there: whoever carries treasure and can go straight on does, unless something else is plainly better.
+  if (l.contest && u.carry.length && errand?.n && pick !== errand && (prize(l, u, s) > 1 || home(u, s) > HOME || l.left <= 2) && errand.point?.()?.k === 'exit' && pick.point?.()?.k !== 'exit' && !/^(take|use|leave) /.test(pick.why) && pick.sum / Math.max(1, pick.n) - errand.sum / errand.n < home(u, s) * prize(l, u, s) / 2) return errand;
+  return pick;
+}
+/** From this chance to be felled where they stand, a walk that lowers it by so much is worth more than what lies at hand. */
+const DARES = 0.35, SAFER = 0.1;
+/**
+ * With the last AP, nobody walks away from a chest, or from whatever else pays, that they could have now: a walk brings nothing more in this activation, and they
+ * would only have to come back for it. The games that are played out do not see that, for the thing still lies there at their end. Blows and ways out go first.
+ */
+function atHand(l: Look, u: Unit, best: Plan, all: Plan[]): Plan | null {
+  const a = best.acts[0].act;
+  if (!l.contest || !a || !/^(move|shift|end|wait|hide)$/.test(a.k) || ((a.k === 'move' || a.k === 'shift') && a.exit) || freeAp(u) !== 1) return null;
+  const fall = (sq: number): number => falls(l.danger(u, sq).all, u.hp + u.thp), here = fall(u.sq);
+  if (here >= DARES && fall(a.k === 'move' || a.k === 'shift' ? a.path.at(-1)?.[0] ?? u.sq : u.sq) <= here - SAFER) return null;
+  return all.find((p) => p.why.startsWith('take ') && p.acts[0].act?.k === 'interact') ?? null;
 }
 /** One of the options that a question lists. `far`: 1 if it is about a whole activation. */
 function among(x: Search, s: State, m: Mind, far: 0 | 1): Decision {

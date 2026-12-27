@@ -107,7 +107,8 @@ describe('audit of psychic-2', () => {
   it('pow.psychic.temporal-skew (7354): the next activation of a Boss, its Relentless Assault (10171), has no AI Step and Disadvantage on one attack, and then it is over', () => {
     const go = (cast: boolean): { mine: number; none: string[]; dis: number } => {
       const t = put(['A.....B...', '..........', '..........'], { A: mage(['temporal-skew'], { hp: 200 }), B: BOSS }).start('A');
-      if (cast) act(t.dice(PASS), 'temporal-skew', 'B');
+      // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+      if (cast) act(t.dice(PASS, PASS), 'temporal-skew', 'B');
       expect(names(t, 'B').filter((n) => n.startsWith('Temporal'))).toHaveLength(cast ? 2 : 0);
       t.free().end();
       return { mine: names(t, 'B').filter((n) => n.startsWith('Temporal')).length, none: t.last.filter((e: any) => e.t === 'ai').map((e: any) => e.none), dis: t.last.filter((e: any) => e.t === 'damage.roll' && e.u === t.id('B') && e.dis.length > 0).length };
@@ -294,7 +295,9 @@ describe('audit of psychic-2', () => {
   it('pow.psychic.mind-control (7384): a Boss that has activated already keeps its burden into the next round, for no "this round" is said of it', () => {
     const t = put(['A.....B...', '..........', '..........'], { A: mage(['mind-control']), B: BOSS });
     t.set((s) => { s.units[t.id('B')].acted = true; }).start('A');
-    act(t.dice(PASS), 'mind-control', 'B');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS), 'mind-control', 'B');
+    expect([(t.evs('check').at(-1) as never as { dis: string[] }).dis, t.left]).toEqual([['Frightened'], 0]);
     const on = (): number => names(t, 'B').filter((x) => x.startsWith('Mind Control')).length;
     expect(on()).toBe(2);
     t.set((s) => { s.units[t.id('A')].at = 'gone' as never; });

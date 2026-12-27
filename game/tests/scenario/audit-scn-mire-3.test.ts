@@ -200,11 +200,11 @@ describe('scn.mire-6, its endings audited', () => {
     const u = serpents(near(scene(M6, { size: 1, lvl: 8 }).clear(), 'A1'))[0];
     expect([u.hpMax, u.av, u.lvl, u.mon!.cv]).toEqual([35, 6, 10, 136]);
   });
-  it('mon.great-swamp-serpent.target-priority (14659): 1" from the pool counts, and a diagonal of 1.5" does not', () => {
+  it('mon.great-swamp-serpent.target-priority (14659): 1" from the pool counts, a diagonal neighbour too (2.6, owner), and 2" does not', () => {
     const t = near(scene(M6, { size: 2 }).clear(), 'A1'), W = serpents(t)[0].id;
     (t as unknown as { names: Record<string, number> }).names.W = W;
     const at = (d: number, far: boolean): number => { const l = [...Array(36 * 36).keys()].filter((q) => t.gap(q, 'sinkhole') === d && t.s.map.type[q] === 0).sort((x, y) => t.gap(x, t.u('W').sq) - t.gap(y, t.u('W').sq)); return l[far ? l.length - 1 : 0]; };
-    t.put('A1', at(1.5, false)).put('A2', at(1, true)).start('W');
+    t.put('A1', at(2, false)).put('A2', at(1.5, true)).start('W');
     expect(t.u('W').mon!.primary).toBe(t.id('A2'));
   });
 });

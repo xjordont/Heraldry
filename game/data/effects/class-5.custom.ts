@@ -1,6 +1,6 @@
 // "When a Psychic Ability damages one or more enemies" (3071) counts whoever it has reduced to 0 HP, who is on no board that a query could ask, and
 // "one enemy affected by that roll" (3078) leaves out whoever has dodged (R-84). A query cannot say either.
-import { dist, isAlly, unseen, type CustomFile, type ECtx, type Uid } from '../../src/engine/custom.ts';
+import { dist, isAlly, type CustomFile, type ECtx, type Uid } from '../../src/engine/custom.ts';
 
 const foes = (c: ECtx, self: Uid, l: Uid[]): number => l.filter((t) => t !== self && !isAlly(c.s, c.s.units[self], c.s.units[t])).length;
 const damaged = (c: ECtx): Uid[] => Object.keys(c.src?.dealt ?? {}).map(Number).filter((t) => c.src!.dealt[t] > 0);
@@ -15,7 +15,7 @@ export default {
     /** May this one take the echo? */
     psiEcho: (c: ECtx, t: Uid) => (echoes(c, t) ? 1 : 0),
     /** Is there anybody who may, so that the use of the activation is not spent on nobody? */
-    psiEchoes: (c: ECtx, self: Uid) => foes(c, self, c.s.units.filter((u) => u.at === 'in' && echoes(c, u.id) && !unseen(c.s, c.s.units[self], u)).map((u) => u.id)),
+    psiEchoes: (c: ECtx, self: Uid) => foes(c, self, c.s.units.filter((u) => u.at === 'in' && echoes(c, u.id)).map((u) => u.id)),
     psiAffected: (c: ECtx, self: Uid) => foes(c, self, (c.src?.aff ?? []).filter((t) => c.src!.dodged[t] !== 1 && c.s.units[t].at === 'in')),
   },
 } satisfies CustomFile;

@@ -31,9 +31,9 @@ describe('audit of Tier 2', () => {
   for (const [id, line, n, d] of [['t2.serpents-bite', 4355, 2, 4], ['t2.moonadder-venom', 4366, 1, 6], ['t3.sorrow-sap', 4388, 1, 6]] as const) {
     it(`psn.${id} (${line}): their own potion heals nothing this round, and the next one does`, () => {
       const t = hit(open([id], foe(['pot.t1.healing-potion', 'pot.t1.healing-potion'])), x(n, d)).end().start('B'), was = lost(t);
-      if (t.no('item:0') === null) t.act('item:0');
+      if (t.no('item:0', 'B') === null) t.act('item:0', 'B');
       expect(lost(t)).toBe(was);
-      t.end().round().start('B').dice([6, 3]).act('item:1');
+      t.end().round().start('B').dice([6, 3]).act('item:1', 'B');
       expect(lost(t)).toBe(was - 3);
     });
   }
@@ -349,7 +349,7 @@ describe('audit of Tier 3', () => {
     const heal = (): void => { for (let i = 0; i < 8; i++) { t.set((s) => { const u = s.units[t.id('C')]; u.ap = 9; u.nrg = 9; }); if (t.no('power:pow.divine.healing-touch', 'B') === null) t.act('power:pow.divine.healing-touch', 'B'); } };
     heal();
     expect(lost(t)).toBe(14);
-    t.end().start('B').dice([6, 4]).act('item:0').free();
+    t.end().start('B').dice([6, 4]).act('item:0', 'B').free();
     expect(lost(t)).toBe(10);
     t.end().round().start('C');
     heal();
@@ -371,8 +371,8 @@ describe('the second sweep', () => {
     expect(t.no(mark, 'A')).toBeTruthy();
     expect(t.end().round().start('B').no(mark, 'A')).toBeNull();
     expect(go('t3.assassins-essence').end().start('B').no(mark, 'A')).toBeNull();
-    // Struck a second time, B would Shift away.
-    const flees = (p: string): boolean => { const g = hit(open([p], foe([], { rules: ['anc.goblin.nimble-escape'], hp: 200 })), x(2, 6)).set((s) => { s.units[1].used = {}; }), n = g.asked.length; g.act('attack:0', 'B'); return offers(g, n, 'nimble escape'); };
+    // Struck a second time, B may Shift away (R-141, owner).
+    const flees = (p: string): boolean => { const g = hit(open([p], foe([], { rules: ['anc.goblin.nimble-escape'], hp: 200 })), x(2, 6)).set((s) => { s.units[1].used = {}; s.units[1].sq = s.units[0].sq + 1; }), was = g.u('B').sq; g.stop = true; g.act('attack:0', 'B'); for (let i = 0; i < 6 && g.ask && g.ask.point !== 'act'; i++) { const l = g.ask.options.filter((o) => !o.no), esc = /Nimble Escape/.test(g.ask.title); g.answer((l.find((o) => o.id === (esc ? 'yes' : 'no')) ?? l[0]).id); } return g.u('B').sq !== was; };
     expect([flees('t3.hollowheart-oil'), flees('t3.assassins-essence')]).toEqual([false, true]);
   });
 });

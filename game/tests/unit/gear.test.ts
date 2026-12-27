@@ -21,14 +21,14 @@ type Ab = [number, number, number, number];
 const items = (l: string[]): ItemInst[] => l.map((x) => { const [e, slot] = x.split('@'); return { e, q: 1, ...(slot ? { slot: slot as 'main' } : {}) }; });
 const hero = (l: string[] = [], x: Partial<Who> = {}, ab: Ab = [0, 0, 0, 0]): Who => ({ plain: ab, rec: { items: items(l) }, ...x });
 const foe = (x: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], side: 1, ...x });
-const put = (rows: string[], who: Record<string, Who>): Table => table({ rows, who });
+const put = (rows: string[], who: Record<string, Who>, x: object = {}): Table => table({ rows, who, ...x } as never);
 const xy = (t: Table, who: string): [number, number] => { const u = t.u(who); return [u.sq % t.s.map.w, Math.floor(u.sq / t.s.map.w)]; };
 const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
 const qty = (t: Table, who: string, e: string): number => t.u(who).items.filter((x) => x.e === e).reduce((n, x) => n + x.q, 0);
 /** Changes a square of the map. */
-const paint = (t: Table, x: number, y: number, type: 0 | 1 | 2 | 3, tags: number): Table => t.set((s) => {
+const paint = (t: Table, x: number, y: number, type: 0 | 1 | 2 | 3, tags: number, sem: string[] = []): Table => t.set((s) => {
   const sq = y * s.map.w + x, m = { ...s.map, type: s.map.type.slice(), tags: s.map.tags.slice(), feat: s.map.feat.slice(), features: [...s.map.features] };
-  m.type[sq] = type; m.tags[sq] = tags; m.feat[sq] = m.features.length; m.features.push({ id: `p${sq}`, name: 'Piece', type, tags: [], cells: [sq] } as never);
+  m.type[sq] = type; m.tags[sq] = tags; m.feat[sq] = m.features.length; m.features.push({ id: `p${sq}`, name: 'Piece', type, tags: [], cells: [sq], sem } as never);
   s.map = m;
 });
 let n = 0;
@@ -153,12 +153,14 @@ describe('the rules of gear (7.1 to 7.5)', () => {
 /* ------------------------------------------------------------ 7.11 tables */
 
 describe('the Enhanced tables (7.11)', () => {
+  // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
+  const FACES: Record<string, string> = { 'Gorgon-Faced Wall Shield': '16–17', 'Bulwark of the Ancients': '18–20', 'The Aegis': '', 'Wall of the World': '' };
   const check = (id: string, line: number): void => {
     let at = line;
     while (!MS[at].startsWith('|')) at++;
     let faces = 0;
     for (at += 2; MS[at]?.startsWith('|'); at++) {
-      const [r, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim());
+      const [printed, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim()), r = id === 'tier-5-enhanced-shield-table' ? FACES[name] ?? printed : printed; if (!r) continue;
       const [lo, hi = lo] = r.split('–').map(Number);
       for (let d = lo; d <= hi; d++, faces++) {
         const t = put(['A...B'], { A: hero(), B: foe() });
@@ -485,9 +487,10 @@ describe('tools and weapons of the pack', () => {
     u.dice([20, 1]).act('item:0', { o: [0] } as never);
     expect(qty(u, 'A', 'gear.lockpicks')).toBe(0);
   });
-  it('gear.lockpicks (4654): a closed door is picked from beside it', () => {
-    const t = put(['A#..B'], { A: hero(['gear.lockpicks']), B: foe() });
-    paint(t, 1, 0, 3, TAG.door).start('A').dice([20, 15]).act('ability:gear.lockpicks#act.door', [1, 0]);
+  it('gear.lockpicks (4654): a locked door is picked from beside it, and one that nobody marked is not locked (D-455, owner)', () => {
+    const t = put(['A#..B'], { A: hero(['gear.lockpicks']), B: foe() }), u = put(['A#..B'], { A: hero(['gear.lockpicks']), B: foe() });
+    expect(paint(u, 1, 0, 3, TAG.door).start('A').no('ability:gear.lockpicks#act.door', [1, 0])).toBeTruthy();
+    paint(t, 1, 0, 3, TAG.door, ['locked']).start('A').dice([20, 15]).act('ability:gear.lockpicks#act.door', [1, 0]);
     expect(grid(t.s).type[t.sq(1, 0)]).toBe(0);
   });
   it('gear.manacles (4656): a Prone Hero who is conscious makes a STR Check, and on a success stays free', () => {
