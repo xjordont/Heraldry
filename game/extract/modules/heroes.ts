@@ -149,12 +149,12 @@ function tables(ctx: Ctx, names: Names, classes: ClassData, anc: AncestryGen[], 
     checkRolls(rows.map((r) => r.roll), sides, s.n);
     return rows;
   };
-  // 'Gain a Masterwork Handaxe and Ring Shirt', 'Gain a Masterwork Dagger and 5 uses of Basic Venom', 'Gain **1 Demon's Horn**'
+  // 'Gain a Masterwork Handaxe and a Ring Shirt', 'Gain a Masterwork Dagger and 5 uses of Basic Venom', 'Gain **1 Demon's Horn**'
   const gained = (bonus: string, line: number): { items?: ItemRef[] } => {
-    const m = /^Gain (?:a )?(.+)$/.exec(plain(bonus));
+    const m = /^Gain (.+)$/.exec(plain(bonus));
     if (!m) return {};
     return { items: m[1].split(' and ').map((x) => {
-      const part = x.replace(/^(\d+) uses of /, '$1 ');
+      const part = x.replace(/^a /, '').replace(/^(\d+) uses of /, '$1 ');
       const t = /^(\d+) (.+)$/.exec(part);
       const trinket = t && trinketRows.find((r) => r.name === t[2]);
       return trinket ? { e: trinket.id, q: parseInt(t[1], 10), name: trinket.name } : names.item(part, line);

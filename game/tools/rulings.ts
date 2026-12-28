@@ -2,6 +2,7 @@
 // node tools/rulings.ts writes data/owner-rulings.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readManuscript } from '../extract/lib/source.ts';
 
 const root = join(import.meta.dirname, '..');
 const plain = (t: string): string => t.replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\u2026/g, '...').replace(/\.\.\./g, '').replace(/\s*[\u2013\u2014]\s*/g, ' to ').replace(/[\u00d7]/g, ' x ').replace(/\*\*/g, '').replace(/ {2,}/g, ' ').trim();
@@ -11,7 +12,7 @@ function trim(t: string): string {
   const x = t.slice(Math.max(0, at), end > at ? end : undefined).trim(), only = /^"([^"]*(?:\d" [^"]*)*)"$/.exec(x);
   return only ? only[1] : x.replace(/^Add(?: the same)?: ?/, '').replace(/^"(.*)"$/, (all, y: string) => (/" with "/.test(all) ? all : y));
 }
-const book = readFileSync(join(root, '../source/Heraldry_RC529.md'), 'utf8').split('\n').map(plain);
+const book = readManuscript().lines.map(plain);
 const said = JSON.parse(readFileSync(join(root, 'docs/owner/notes.json'), 'utf8')) as Record<string, string>;
 const capital = (t: string): string => t.replace(/^[a-z]/, (c) => c.toUpperCase()), stop = (t: string): string => (/[.!?]"?$/.test(t) ? t : `${t}.`);
 /** The sentence of the book that holds `old`, with `fresh` in its place. */

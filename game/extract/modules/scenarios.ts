@@ -174,7 +174,8 @@ const scenarios: ExtractModule = {
         const scaling = get('Objective Scaling');
         const scales = /^Apply \*\*10\.6\.9\*\* to the ([^.]+)\./.exec(scaling.text);
         if (!scales && !/^None\./.test(scaling.text)) fail(scaling.line, `cannot read ${scaling.text}`);
-        const clock = /^Use \*\*([^*]+)\*\* from \*\*10\.5\.7\*\*\.$/.exec(get('Pressure Clock').text) ?? fail(get('Pressure Clock').line, 'cannot read the Pressure Clock');
+        // RC530 may add one sentence on what the clock counts there: 'For **Collapse**, every Tablet Cache marker ... counts as a Primary Objective marker.'
+        const clock = /^Use \*\*([^*]+)\*\* from \*\*10\.5\.7\*\*\.(?: For \*\*\1\*\*, [^.]+\.)?$/.exec(get('Pressure Clock').text) ?? fail(get('Pressure Clock').line, 'cannot read the Pressure Clock');
         const special = get('Special Rules');
         if (special.text) fail(special.line, 'text under Special Rules without a title');
 

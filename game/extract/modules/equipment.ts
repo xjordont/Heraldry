@@ -120,7 +120,8 @@ function readRules(ctx: Ctx, traits: Trait[]): ItemRules {
   const qualities = labelled(bullet(kinds, 'Qualities', metal.n).x)!.text;
   const [, yes, no] = must(/^(.+) are metal qualities and make an item metal\. (.+) are not metal by themselves\.$/.exec(qualities), metal.n, 'no list of metal qualities');
 
-  const expended = boldNames(findRule(s, /^\*\*Consumables:\*\* (Potions, poisons, scrolls, and .+?) are expended when used/).m[1]);
+  // RC530 adds a general clause for gear that use leaves behind; the engine reads it in src/data/adapter.ts (R-37).
+  const expended = boldNames(findRule(s, /^\*\*Consumables:\*\* (Potions, poisons, scrolls, .+?) are expended when used\. Adventuring equipment that its use hangs, places, throws, or drives in is also expended; an item sold as a set, such as \*\*Candles \(5\)\*\*, holds that many uses\./).m[1]);
   const thrown = must(traits.find((t) => t.id === 'trait.thrown'), s.n, 'no Thrown trait');
   const reach = must(/ranged attack out to \*\*(\d+)"\*\*/.exec(thrown.text), thrown.lines[0], 'the Thrown trait prints no range');
 
@@ -272,11 +273,11 @@ function readGear(ctx: Ctx, rules: ItemRules, ids: IdSet): { gear: Gear[]; weapo
     const slot = rules.slotOf.get(single(name));
     return entry(ctx, id, name, { n }, {
       ...(paren && !/^\d+$/.test(paren) ? { aka: paren } : {}), cost: num(cell['Cost (c)'], n), ...(use ? { ap: parseInt(use[3], 10) } : {}), ...(use?.[2] ? { interact: true } : {}),
-      ...(paren && /^\d+$/.test(paren) ? { qty: parseInt(paren, 10) } : {}), ...(use?.[1] || rules.expended.includes(name) ? { consumable: true } : {}),
+      ...(paren && /^\d+$/.test(paren) ? { qty: parseInt(paren, 10) } : {}), ...(use?.[1] || rules.expended.some((x) => single(x) === single(name)) ? { consumable: true } : {}),
       ...(slot ? { slot } : {}), ...placed(effect), ...(blow ? { weapon: weapons[weapons.length - 1].id } : {}), effect,
     });
   });
-  for (const x of rules.expended) if (!gear.some((g) => g.name === x)) fail(t.n, `${x} is expended when used, but is not in the table`);
+  for (const x of rules.expended) if (!gear.some((g) => single(g.name) === single(x))) fail(t.n, `${x} is expended when used, but is not in the table`);
   return { gear, weapons };
 }
 
@@ -355,13 +356,8 @@ const equipment: ExtractModule = {
     for (const x of rules.notMetal) if (![...melee, ...ranged].some((w) => w.name === x)) fail(at('7.2'), `unknown weapon in the list of non-metal weapons: ${x}`);
     expectCount('metal Chest armours', armours.filter((a) => a.metal).length, rules.metalChest.length, at('7.2'));
 
-    // Gear that is thrown, placed, or sold by number, and whose entry does not say whether using it uses it up.
-    const spent = gear.filter((g) => !g.consumable && (g.thrown || g.qty || /^(?:\*\*\[\d+ AP\]:\*\* )?(?:Place|Hang) /.test(g.effect)));
-    const expends = findRule(ctx.sec('7.2'), /^\*\*Consumables:\*\*/);
-    const oddities: Oddity[] = spent.length === 0 ? [] : [{
-      line: expends.n, what: `The rule names the consumables that use expends, and these pieces of gear are not among them, although their entries place, throw, or count them: ${spent.map((g) => `${g.name} (line ${g.lines[0]})`).join(', ')}`,
-      reading: 'Only what the book calls expended or a consumable has the mark `consumable`. For these the game needs a ruling.',
-    }];
+    // 7.2 now says gear that use hangs, places, throws, or drives in is expended (readRules), so the old oddity is settled.
+    const oddities: Oddity[] = [];
 
     const weapons = [...melee, ...ranged, ...shieldWeapons, ...gearWeapons];
     const data = makeData({ rules, traits, weapons, armours, shields, qualities, gear });
