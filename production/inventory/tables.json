@@ -38,8 +38,8 @@ null
 {
 "id": "T002",
 "src": [
-483,
-496
+487,
+500
 ],
 "heading": "h-211-core-stats-and-abbreviations",
 "heading_title": "2.1.1 Core Stats and Abbreviations",
@@ -75,8 +75,8 @@ null
 {
 "id": "T003",
 "src": [
-549,
-562
+555,
+568
 ],
 "heading": "h-241-attack-advantage-and-disadvantage",
 "heading_title": "2.4.1 Attack Advantage and Disadvantage",
@@ -116,8 +116,8 @@ null
 {
 "id": "T004",
 "src": [
-620,
-625
+626,
+631
 ],
 "heading": "h-size-and-footprints",
 "heading_title": "Size and Footprints",
@@ -161,8 +161,8 @@ null
 {
 "id": "T005",
 "src": [
-712,
-716
+722,
+726
 ],
 "heading": "h-273-areas-of-effect",
 "heading_title": "2.7.3 Areas of Effect",
@@ -198,8 +198,8 @@ null
 {
 "id": "T006",
 "src": [
-722,
-725
+734,
+737
 ],
 "heading": "h-273-areas-of-effect",
 "heading_title": "2.7.3 Areas of Effect",
@@ -220,23 +220,23 @@ null,
 null
 ],
 "cells": 6,
-"max_cell_chars": 382,
+"max_cell_chars": 477,
 "col_max_chars": [
 13,
-382
+477
 ],
 "col_avg_chars": [
 11.0,
-287.0
+334.5
 ],
 "row_lengths_ok": true,
-"cell_sha256": "d3fc76fe39fdfaa3480aa45a41780a5b6e661b7cc5f9986245b42e88a1b859b0"
+"cell_sha256": "d146d46b086c9f2eafe971b567c26ef0231f0b8faaade07fd64563835aad39bc"
 },
 {
 "id": "T007",
 "src": [
-731,
-737
+743,
+749
 ],
 "heading": "h-273-areas-of-effect",
 "heading_title": "2.7.3 Areas of Effect",
@@ -272,8 +272,8 @@ null
 {
 "id": "T008",
 "src": [
-758,
-762
+778,
+782
 ],
 "heading": "h-28-cover-light-hidden-and-visibility",
 "heading_title": "2.8 Cover, Light, Hidden, and Visibility",
@@ -312,8 +312,8 @@ null
 {
 "id": "T009",
 "src": [
-854,
-880
+876,
+902
 ],
 "heading": "h-291-terrain-types",
 "heading_title": "2.9.1 Terrain Types",
@@ -340,21 +340,21 @@ null
 "col_max_chars": [
 148,
 41,
-95
+97
 ],
 "col_avg_chars": [
 55.2,
 15.3,
-21.6
+24.6
 ],
 "row_lengths_ok": true,
-"cell_sha256": "24555433e14d0e93d1838351088c67ce4399c6cfa8a3dc0fa3204d4447ac9700"
+"cell_sha256": "e29c3d6b791ea319e91fe6b970245c31c64f02453bb5ddc6cda8bc51c6035d1f"
 },
 {
 "id": "T010",
 "src": [
-1168,
-1187
+1196,
+1215
 ],
 "heading": "h-battlefield-reference-table",
 "heading_title": "Battlefield Reference Table",
@@ -393,8 +393,8 @@ null
 {
 "id": "T011",
 "src": [
-1211,
-1226
+1241,
+1256
 ],
 "heading": "h-42-universal-actions",
 "heading_title": "4.2 Universal Actions",
@@ -433,8 +433,8 @@ null
 {
 "id": "T012",
 "src": [
-1299,
-1309
+1331,
+1341
 ],
 "heading": "h-441-movement-type-reference",
 "heading_title": "4.4.1 Movement Type Reference",
@@ -474,8 +474,8 @@ null
 {
 "id": "T013",
 "src": [
-1523,
-1528
+1579,
+1584
 ],
 "heading": "h-512-combat-reaction-guide",
 "heading_title": "5.1.2 Combat Reaction Guide",
@@ -515,8 +515,8 @@ null
 {
 "id": "T014",
 "src": [
-1600,
-1613
+1658,
+1671
 ],
 "heading": "h-543-damage-types",
 "heading_title": "5.4.3 Damage Types",
@@ -552,8 +552,8 @@ null
 {
 "id": "T015",
 "src": [
-1696,
-1701
+1757,
+1762
 ],
 "heading": "h-553-parry-1-ap",
 "heading_title": "5.5.3 Parry [1 AP]",
@@ -589,8 +589,8 @@ null
 {
 "id": "T016",
 "src": [
-1823,
-1844
+1886,
+1907
 ],
 "heading": "h-581-injuries-table",
 "heading_title": "5.8.1 Injuries Table",
@@ -613,25 +613,25 @@ null,
 null
 ],
 "cells": 63,
-"max_cell_chars": 306,
+"max_cell_chars": 354,
 "col_max_chars": [
 3,
 20,
-306
+354
 ],
 "col_avg_chars": [
 1.6,
 13.3,
-101.8
+108.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "e0dbea1df431d42f3926b085848353dddf56825e822bdb6630b957e62eda9b80"
+"cell_sha256": "0299a094684f229cbb35f73e90892c0a2eaadcc4730c952e831406c3a01574de"
 },
 {
 "id": "T017",
 "src": [
-2148,
-2155
+2215,
+2222
 ],
 "heading": "h-random-ancestry-table-d10",
 "heading_title": "Random Ancestry Table (d10)",
@@ -671,8 +671,8 @@ null
 {
 "id": "T018",
 "src": [
-2161,
-2168
+2228,
+2235
 ],
 "heading": "h-rare-ancestry-table-d10",
 "heading_title": "Rare Ancestry Table (d10)",
@@ -704,16 +704,16 @@ null
 "col_avg_chars": [
 2.5,
 7.0,
-44.5
+45.2
 ],
 "row_lengths_ok": true,
-"cell_sha256": "5651c1a6f8874bd3feaf465bac13aceed6ba705c2a7e4196c87bf20cf8dcef6e"
+"cell_sha256": "1ecee48de91c4d7d16d50ad7c5e3c5749d934a591c34c09d2c403eeabfc56803"
 },
 {
 "id": "T019",
 "src": [
-2176,
-2187
+2243,
+2254
 ],
 "heading": "h-67-human-trinket-table",
 "heading_title": "6.7 Human Trinket Table",
@@ -737,27 +737,27 @@ null,
 null
 ],
 "cells": 44,
-"max_cell_chars": 266,
+"max_cell_chars": 280,
 "col_max_chars": [
 3,
 21,
 12,
-266
+280
 ],
 "col_avg_chars": [
 1.1,
 15.3,
 3.0,
-155.8
+153.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "b0972c8ed15303816cd3e5af6d7c869ac13005fa76a63d9ac6476f095d9b6bfc"
+"cell_sha256": "cc337c64f27b01e0c8ce6c32dab1dfe63cfce7528624f7e740e32ad6b43f3908"
 },
 {
 "id": "T020",
 "src": [
-2397,
-2418
+2464,
+2485
 ],
 "heading": "h-random-background-table-d20",
 "heading_title": "Random Background Table (d20)",
@@ -793,8 +793,8 @@ null
 {
 "id": "T021",
 "src": [
-2584,
-2597
+2651,
+2664
 ],
 "heading": "h-611-random-class-table",
 "heading_title": "6.11 Random Class Table",
@@ -829,8 +829,8 @@ null
 {
 "id": "T022",
 "src": [
-2675,
-2688
+2742,
+2755
 ],
 "heading": "h-613-hero-classes",
 "heading_title": "6.13 Hero Classes",
@@ -873,8 +873,8 @@ null
 {
 "id": "T023",
 "src": [
-3228,
-3236
+3295,
+3303
 ],
 "heading": "h-wild-shape-forms",
 "heading_title": "Wild Shape Forms",
@@ -923,16 +923,16 @@ null
 1.0,
 1.0,
 26.3,
-162.3
+169.7
 ],
 "row_lengths_ok": true,
-"cell_sha256": "e65f551447da7745bd49a024a979e75a8c0d72454b44cc22f5432739cded7bba"
+"cell_sha256": "01290c1b768ae1fbea324aa1a44d8ea76a068442858b921acf0ce2659c45779c"
 },
 {
 "id": "T024",
 "src": [
-3317,
-3327
+3384,
+3394
 ],
 "heading": "h-training-cost",
 "heading_title": "Training Cost",
@@ -972,8 +972,8 @@ null
 {
 "id": "T025",
 "src": [
-3368,
-3380
+3435,
+3447
 ],
 "heading": "h-equipment-category-reference",
 "heading_title": "Equipment Category Reference",
@@ -1013,8 +1013,8 @@ null
 {
 "id": "T026",
 "src": [
-3449,
-3454
+3518,
+3523
 ],
 "heading": "h-761-treasure-rolls",
 "heading_title": "7.6.1 Treasure Rolls",
@@ -1050,8 +1050,8 @@ null
 {
 "id": "T027",
 "src": [
-3488,
-3499
+3559,
+3570
 ],
 "heading": "h-tier-1-treasure-table-apl-12",
 "heading_title": "Tier 1 Treasure Table (APL 1–2)",
@@ -1091,8 +1091,8 @@ null,
 {
 "id": "T028",
 "src": [
-3503,
-3517
+3574,
+3588
 ],
 "heading": "h-tier-2-treasure-table-apl-34",
 "heading_title": "Tier 2 Treasure Table (APL 3–4)",
@@ -1132,8 +1132,8 @@ null,
 {
 "id": "T029",
 "src": [
-3521,
-3536
+3592,
+3607
 ],
 "heading": "h-tier-3-treasure-table-apl-56",
 "heading_title": "Tier 3 Treasure Table (APL 5–6)",
@@ -1173,8 +1173,8 @@ null,
 {
 "id": "T030",
 "src": [
-3540,
-3555
+3611,
+3626
 ],
 "heading": "h-tier-4-treasure-table-apl-78",
 "heading_title": "Tier 4 Treasure Table (APL 7–8)",
@@ -1214,8 +1214,8 @@ null,
 {
 "id": "T031",
 "src": [
-3559,
-3574
+3630,
+3645
 ],
 "heading": "h-tier-5-treasure-table-apl-910",
 "heading_title": "Tier 5 Treasure Table (APL 9–10)",
@@ -1255,8 +1255,8 @@ null,
 {
 "id": "T032",
 "src": [
-3580,
-3598
+3651,
+3669
 ],
 "heading": "h-mechanical-traits",
 "heading_title": "Mechanical Traits",
@@ -1277,23 +1277,23 @@ null,
 null
 ],
 "cells": 36,
-"max_cell_chars": 676,
+"max_cell_chars": 736,
 "col_max_chars": [
 9,
-676
+736
 ],
 "col_avg_chars": [
 5.9,
-210.6
+226.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "bd031de91234df60ea9146400f91a4124879cd1d79ad1a3b2fe6ee5a8edf1f29"
+"cell_sha256": "8b3e477498c57ae7e4081700c5b2009a0b6e681b40054d723936b510ea2beb73"
 },
 {
 "id": "T033",
 "src": [
-3618,
-3626
+3689,
+3697
 ],
 "heading": "h-material-and-craftsmanship-traits",
 "heading_title": "Material and Craftsmanship Traits",
@@ -1329,8 +1329,8 @@ null
 {
 "id": "T034",
 "src": [
-3636,
-3680
+3707,
+3751
 ],
 "heading": "h-78-melee-weapons",
 "heading_title": "7.8 Melee Weapons",
@@ -1385,8 +1385,8 @@ null
 {
 "id": "T035",
 "src": [
-3686,
-3701
+3759,
+3774
 ],
 "heading": "h-79-ranged-weapons",
 "heading_title": "7.9 Ranged Weapons",
@@ -1445,8 +1445,8 @@ null
 {
 "id": "T036",
 "src": [
-3717,
-3734
+3790,
+3807
 ],
 "heading": "h-710-armour",
 "heading_title": "7.10 Armour",
@@ -1501,8 +1501,8 @@ null
 {
 "id": "T037",
 "src": [
-3748,
-3761
+3821,
+3834
 ],
 "heading": "h-weapon-qualities",
 "heading_title": "Weapon Qualities",
@@ -1538,8 +1538,8 @@ null
 {
 "id": "T038",
 "src": [
-3767,
-3780
+3840,
+3853
 ],
 "heading": "h-armour-and-shield-qualities",
 "heading_title": "Armour and Shield Qualities",
@@ -1575,8 +1575,8 @@ null
 {
 "id": "T039",
 "src": [
-3784,
-3805
+3857,
+3878
 ],
 "heading": "h-tier-1-enhanced-weapon-table-d20",
 "heading_title": "Tier 1 Enhanced Weapon Table (d20)",
@@ -1616,8 +1616,8 @@ null,
 {
 "id": "T040",
 "src": [
-3809,
-3830
+3882,
+3903
 ],
 "heading": "h-tier-1-enhanced-armour-table-d20",
 "heading_title": "Tier 1 Enhanced Armour Table (d20)",
@@ -1657,8 +1657,8 @@ null,
 {
 "id": "T041",
 "src": [
-3834,
-3855
+3907,
+3928
 ],
 "heading": "h-tier-1-enhanced-shield-table-d20",
 "heading_title": "Tier 1 Enhanced Shield Table (d20)",
@@ -1698,8 +1698,8 @@ null,
 {
 "id": "T042",
 "src": [
-3859,
-3880
+3932,
+3953
 ],
 "heading": "h-tier-2-enhanced-weapon-table-d20",
 "heading_title": "Tier 2 Enhanced Weapon Table (d20)",
@@ -1739,8 +1739,8 @@ null,
 {
 "id": "T043",
 "src": [
-3884,
-3905
+3957,
+3978
 ],
 "heading": "h-tier-2-enhanced-armour-table-d20",
 "heading_title": "Tier 2 Enhanced Armour Table (d20)",
@@ -1780,8 +1780,8 @@ null,
 {
 "id": "T044",
 "src": [
-3909,
-3930
+3982,
+4003
 ],
 "heading": "h-tier-2-enhanced-shield-table-d20",
 "heading_title": "Tier 2 Enhanced Shield Table (d20)",
@@ -1821,8 +1821,8 @@ null,
 {
 "id": "T045",
 "src": [
-3934,
-3955
+4007,
+4028
 ],
 "heading": "h-tier-3-enhanced-weapon-table-d20",
 "heading_title": "Tier 3 Enhanced Weapon Table (d20)",
@@ -1862,8 +1862,8 @@ null,
 {
 "id": "T046",
 "src": [
-3959,
-3980
+4032,
+4053
 ],
 "heading": "h-tier-3-enhanced-armour-table-d20",
 "heading_title": "Tier 3 Enhanced Armour Table (d20)",
@@ -1903,8 +1903,8 @@ null,
 {
 "id": "T047",
 "src": [
-3984,
-4005
+4057,
+4078
 ],
 "heading": "h-tier-3-enhanced-shield-table-d20",
 "heading_title": "Tier 3 Enhanced Shield Table (d20)",
@@ -1944,8 +1944,8 @@ null,
 {
 "id": "T048",
 "src": [
-4009,
-4030
+4082,
+4103
 ],
 "heading": "h-tier-4-enhanced-weapon-table-d20",
 "heading_title": "Tier 4 Enhanced Weapon Table (d20)",
@@ -1985,8 +1985,8 @@ null,
 {
 "id": "T049",
 "src": [
-4034,
-4055
+4107,
+4128
 ],
 "heading": "h-tier-4-enhanced-armour-table-d20",
 "heading_title": "Tier 4 Enhanced Armour Table (d20)",
@@ -2026,8 +2026,8 @@ null,
 {
 "id": "T050",
 "src": [
-4059,
-4074
+4132,
+4147
 ],
 "heading": "h-tier-4-enhanced-shield-table-d20",
 "heading_title": "Tier 4 Enhanced Shield Table (d20)",
@@ -2067,8 +2067,8 @@ null,
 {
 "id": "T051",
 "src": [
-4078,
-4099
+4151,
+4172
 ],
 "heading": "h-tier-5-enhanced-weapon-table-d20",
 "heading_title": "Tier 5 Enhanced Weapon Table (d20)",
@@ -2108,8 +2108,8 @@ null,
 {
 "id": "T052",
 "src": [
-4103,
-4124
+4176,
+4197
 ],
 "heading": "h-tier-5-enhanced-armour-table-d20",
 "heading_title": "Tier 5 Enhanced Armour Table (d20)",
@@ -2149,8 +2149,8 @@ null,
 {
 "id": "T053",
 "src": [
-4128,
-4145
+4201,
+4216
 ],
 "heading": "h-tier-5-enhanced-shield-table-d20",
 "heading_title": "Tier 5 Enhanced Shield Table (d20)",
@@ -2161,7 +2161,7 @@ null,
 "Tier 5 Enhanced Shield Table (d20)"
 ],
 "columns": 3,
-"rows": 16,
+"rows": 14,
 "header": [
 "d20",
 "Item",
@@ -2172,7 +2172,7 @@ null,
 null,
 "right"
 ],
-"cells": 51,
+"cells": 45,
 "max_cell_chars": 24,
 "col_max_chars": [
 5,
@@ -2180,18 +2180,18 @@ null,
 9
 ],
 "col_avg_chars": [
-2.2,
-19.5,
-2.2
+2.4,
+20.4,
+2.1
 ],
 "row_lengths_ok": true,
-"cell_sha256": "bfbc302c10dc176473b5f617e0fbbc76435febcf907cb7568c6ab7eabc10d16a"
+"cell_sha256": "56aa55b7063040ea48108001ecc992b6597c1cad367ae14688aa91ca4b351704"
 },
 {
 "id": "T054",
 "src": [
-4155,
-4167
+4226,
+4238
 ],
 "heading": "h-712-shields",
 "heading_title": "7.12 Shields",
@@ -2246,8 +2246,8 @@ null
 {
 "id": "T055",
 "src": [
-4185,
-4206
+4258,
+4279
 ],
 "heading": "h-tier-1-potions",
 "heading_title": "Tier 1 Potions",
@@ -2283,16 +2283,16 @@ null
 1.6,
 15.1,
 1.0,
-111.1
+112.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "9ed02b4c5f6f10c7d359be203363a5d6dcc67b1bc03be1958e243cbc8cb245ed"
+"cell_sha256": "17127028a1403024ed2185a45d591c852f2b65b1f4ee773244fd8dc48765bf70"
 },
 {
 "id": "T056",
 "src": [
-4210,
-4231
+4283,
+4304
 ],
 "heading": "h-tier-2-potions",
 "heading_title": "Tier 2 Potions",
@@ -2317,27 +2317,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 255,
+"max_cell_chars": 315,
 "col_max_chars": [
 3,
 31,
 8,
-255
+315
 ],
 "col_avg_chars": [
 1.6,
 18.6,
 1.0,
-124.4
+139.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "40ef364935f46f08b5a6d56f430e21b38c2ea60f768e571f6fab8b881ee817c7"
+"cell_sha256": "cd0dc0f8351bae893c140af2326cfc140af6147e00c38bcf4341eac95b391503"
 },
 {
 "id": "T057",
 "src": [
-4235,
-4256
+4308,
+4329
 ],
 "heading": "h-tier-3-potions",
 "heading_title": "Tier 3 Potions",
@@ -2373,16 +2373,16 @@ null
 1.6,
 21.3,
 1.3,
-109.5
+115.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "adcffc3356867c14d282b22aa1591995e851fe404d566961132927d22ae35375"
+"cell_sha256": "dd8ad67554f895a80a018a4d8c5008c31ac63caec8f8996928fddb427cef3275"
 },
 {
 "id": "T058",
 "src": [
-4260,
-4281
+4333,
+4354
 ],
 "heading": "h-tier-4-potions",
 "heading_title": "Tier 4 Potions",
@@ -2418,16 +2418,16 @@ null
 1.6,
 23.4,
 2.0,
-206.8
+211.1
 ],
 "row_lengths_ok": true,
-"cell_sha256": "94a621ff43e405e2d0e35b06c9084396a0484df667cc6ac4f5a99439625dad37"
+"cell_sha256": "68d2c62a51e97fcb23525a003818285938c7326b7af2986f7aed4dba0d11f662"
 },
 {
 "id": "T059",
 "src": [
-4285,
-4306
+4358,
+4379
 ],
 "heading": "h-tier-5-potions",
 "heading_title": "Tier 5 Potions",
@@ -2452,27 +2452,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 437,
+"max_cell_chars": 524,
 "col_max_chars": [
 3,
 32,
 8,
-437
+524
 ],
 "col_avg_chars": [
 1.6,
 22.7,
 2.1,
-185.4
+196.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "28bcf274c6d8d827ca345807a4c2d3feea606a5064222948b4097fbb46dd5c5d"
+"cell_sha256": "87737638409f3676748d05b6cba56feb54ebd10bfa82e540db3b680f668c51e6"
 },
 {
 "id": "T060",
 "src": [
-4328,
-4349
+4401,
+4422
 ],
 "heading": "h-tier-1-poisons",
 "heading_title": "Tier 1 Poisons",
@@ -2497,27 +2497,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 166,
+"max_cell_chars": 201,
 "col_max_chars": [
 3,
 17,
 8,
-166
+201
 ],
 "col_avg_chars": [
 1.6,
 13.9,
 1.0,
-111.8
+113.6
 ],
 "row_lengths_ok": true,
-"cell_sha256": "be6933952db6992662744892d5e391c29b8e596ab3ed52845ee05dac5562c90c"
+"cell_sha256": "82df530bd3397df1828b58ddd23789338c91666a25185cda92b64224f1f8e57b"
 },
 {
 "id": "T061",
 "src": [
-4353,
-4374
+4426,
+4447
 ],
 "heading": "h-tier-2-poisons",
 "heading_title": "Tier 2 Poisons",
@@ -2553,16 +2553,16 @@ null
 1.6,
 15.1,
 1.0,
-122.2
+123.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "a5b650265967ed1b6d83e3e33c1c9c2cb26ea936a87f68222937716ee1e94f3a"
+"cell_sha256": "493ee22c4eaf638d7ebc403b1119adbaccb305103c0e3afbb4720fd461ef5511"
 },
 {
 "id": "T062",
 "src": [
-4378,
-4399
+4451,
+4472
 ],
 "heading": "h-tier-3-poisons",
 "heading_title": "Tier 3 Poisons",
@@ -2587,27 +2587,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 318,
+"max_cell_chars": 345,
 "col_max_chars": [
 3,
 21,
 8,
-318
+345
 ],
 "col_avg_chars": [
 1.6,
 14.4,
 1.6,
-162.1
+170.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "9145c270a42a68ecbfb4ca01fd399f011d1e3c565d896f6dd1b52ad0984ab288"
+"cell_sha256": "7f771f8eefbe12b25260776d92156a7b4c04f5948d160c854a389000dc727de5"
 },
 {
 "id": "T063",
 "src": [
-4403,
-4424
+4476,
+4497
 ],
 "heading": "h-tier-4-poisons",
 "heading_title": "Tier 4 Poisons",
@@ -2632,27 +2632,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 248,
+"max_cell_chars": 347,
 "col_max_chars": [
 3,
 23,
 8,
-248
+347
 ],
 "col_avg_chars": [
 1.6,
 16.4,
 2.0,
-143.7
+154.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "275a829b9d9796ce9b1903e41656bbd74b39fa04f6c991c6bf18c376450400d8"
+"cell_sha256": "9e5aa22884cb3f5a988a4532b3ccd94fdd16394fe28464f84762d5e1d3cc6b7b"
 },
 {
 "id": "T064",
 "src": [
-4428,
-4449
+4501,
+4522
 ],
 "heading": "h-tier-5-poisons",
 "heading_title": "Tier 5 Poisons",
@@ -2688,16 +2688,16 @@ null
 1.6,
 15.9,
 2.2,
-153.8
+162.1
 ],
 "row_lengths_ok": true,
-"cell_sha256": "bd0618a3258d6017c96bcd23c102fd260509a8dd3934730c1846147ed7f7c008"
+"cell_sha256": "3ab9725d2ebf0a70c2038b517e639d149bba3c93d7ebcf0c9ddc0bcc932a3049"
 },
 {
 "id": "T065",
 "src": [
-4485,
-4506
+4560,
+4581
 ],
 "heading": "h-tier-1-arcane-scrolls",
 "heading_title": "Tier 1 Arcane Scrolls",
@@ -2733,16 +2733,16 @@ null
 1.6,
 20.6,
 1.0,
-112.5
+113.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "6944a3660fa9140ea2e87d41c8171c52cce124b1926ba52d84652d38353df92f"
+"cell_sha256": "94f49ff5a0696ab3d676cc349f297379ec8278813691b94e7ed7d34a7795fb7f"
 },
 {
 "id": "T066",
 "src": [
-4510,
-4531
+4585,
+4606
 ],
 "heading": "h-tier-2-arcane-scrolls",
 "heading_title": "Tier 2 Arcane Scrolls",
@@ -2778,16 +2778,16 @@ null
 1.6,
 20.4,
 1.8,
-142.6
+144.7
 ],
 "row_lengths_ok": true,
-"cell_sha256": "0484272bcb20dab747bb0d0a41f8511a7057ecb0b104f4d92c102592e62a983e"
+"cell_sha256": "d7a06c04bc64dba592821a2828b6ccb744d1ee0497405c853eafc33c8ece8d68"
 },
 {
 "id": "T067",
 "src": [
-4535,
-4556
+4610,
+4631
 ],
 "heading": "h-tier-3-arcane-scrolls",
 "heading_title": "Tier 3 Arcane Scrolls",
@@ -2823,16 +2823,16 @@ null
 1.6,
 22.4,
 2.0,
-178.6
+180.3
 ],
 "row_lengths_ok": true,
-"cell_sha256": "406a63a3763a1f0aca6092b6a8a4cdb4addb4c48ec2e91195afc1b7695865008"
+"cell_sha256": "50db652dde64d16d5567b85d931df945e49f7ff5ec52b51c0bcbe5f5d990d72f"
 },
 {
 "id": "T068",
 "src": [
-4560,
-4581
+4635,
+4656
 ],
 "heading": "h-tier-1-divine-scrolls",
 "heading_title": "Tier 1 Divine Scrolls",
@@ -2868,16 +2868,16 @@ null
 1.6,
 21.6,
 1.0,
-142.2
+147.2
 ],
 "row_lengths_ok": true,
-"cell_sha256": "fbb14fdee0dab620197d772dd86491a5a7cb47613112be2544bb5197e03d5b45"
+"cell_sha256": "1b337d8585ad12e442e6da83f3526f70bc4b85f81de262adb7b37a628a86ecca"
 },
 {
 "id": "T069",
 "src": [
-4585,
-4606
+4660,
+4681
 ],
 "heading": "h-tier-2-divine-scrolls",
 "heading_title": "Tier 2 Divine Scrolls",
@@ -2902,27 +2902,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 267,
+"max_cell_chars": 275,
 "col_max_chars": [
 3,
 30,
 8,
-267
+275
 ],
 "col_avg_chars": [
 1.6,
 24.3,
 1.9,
-134.3
+136.2
 ],
 "row_lengths_ok": true,
-"cell_sha256": "438ce7bd14a464ef7c3ce2568b6b8d5e19db869a073dba50ebf8e56f70c4e12b"
+"cell_sha256": "d573445826b4d89fdc98c53be822ed4acd03e7ba308cfe9bc95d54c7c429c8c4"
 },
 {
 "id": "T070",
 "src": [
-4610,
-4631
+4685,
+4706
 ],
 "heading": "h-tier-3-divine-scrolls",
 "heading_title": "Tier 3 Divine Scrolls",
@@ -2947,27 +2947,27 @@ null,
 null
 ],
 "cells": 84,
-"max_cell_chars": 276,
+"max_cell_chars": 284,
 "col_max_chars": [
 3,
 35,
 8,
-276
+284
 ],
 "col_avg_chars": [
 1.6,
 23.1,
 2.0,
-135.4
+135.9
 ],
 "row_lengths_ok": true,
-"cell_sha256": "192c879cea8e9d3178b38232327382f352d4f72641080ada5448be3c126ef7b8"
+"cell_sha256": "c40ae3eb3066d7efdfa334043e5575d1c567091f8e383bfb220eca9a0ca31631"
 },
 {
 "id": "T071",
 "src": [
-4637,
-4665
+4712,
+4740
 ],
 "heading": "h-716-adventuring-equipment",
 "heading_title": "7.16 Adventuring Equipment",
@@ -2998,16 +2998,16 @@ null
 "col_avg_chars": [
 10.0,
 1.0,
-159.1
+170.9
 ],
 "row_lengths_ok": true,
-"cell_sha256": "454ed1a27e842868c89a1ca10e37c988f66a68d0af4a19ba863d6acea1632451"
+"cell_sha256": "a0fcedd65612d1e2c402ae59e7367f7a9add9b705f6fc6df8318f3e475ac2f2b"
 },
 {
 "id": "T072",
 "src": [
-4691,
-4695
+4766,
+4770
 ],
 "heading": "h-tier-1-special-armour-and-shields-apl-12",
 "heading_title": "Tier 1 Special Armour and Shields (APL 1–2)",
@@ -3059,8 +3059,8 @@ null
 {
 "id": "T073",
 "src": [
-4699,
-4703
+4774,
+4778
 ],
 "heading": "h-tier-2-special-armour-and-shields-apl-34",
 "heading_title": "Tier 2 Special Armour and Shields (APL 3–4)",
@@ -3112,8 +3112,8 @@ null
 {
 "id": "T074",
 "src": [
-4707,
-4711
+4782,
+4786
 ],
 "heading": "h-tier-3-special-armour-and-shields-apl-56",
 "heading_title": "Tier 3 Special Armour and Shields (APL 5–6)",
@@ -3165,8 +3165,8 @@ null
 {
 "id": "T075",
 "src": [
-4715,
-4719
+4790,
+4794
 ],
 "heading": "h-tier-4-special-armour-and-shields-apl-78",
 "heading_title": "Tier 4 Special Armour and Shields (APL 7–8)",
@@ -3218,8 +3218,8 @@ null
 {
 "id": "T076",
 "src": [
-4723,
-4726
+4798,
+4801
 ],
 "heading": "h-tier-5-legendary-shields-apl-910",
 "heading_title": "Tier 5 Legendary Shields (APL 9–10)",
@@ -3271,8 +3271,8 @@ null
 {
 "id": "T077",
 "src": [
-4730,
-4741
+4805,
+4816
 ],
 "heading": "h-tier-1-special-weapons-apl-12",
 "heading_title": "Tier 1 Special Weapons (APL 1–2)",
@@ -3324,8 +3324,8 @@ null
 {
 "id": "T078",
 "src": [
-4745,
-4756
+4820,
+4831
 ],
 "heading": "h-tier-2-special-weapons-apl-34",
 "heading_title": "Tier 2 Special Weapons (APL 3–4)",
@@ -3377,8 +3377,8 @@ null
 {
 "id": "T079",
 "src": [
-4760,
-4771
+4835,
+4846
 ],
 "heading": "h-tier-3-special-weapons-apl-56",
 "heading_title": "Tier 3 Special Weapons (APL 5–6)",
@@ -3422,16 +3422,16 @@ null
 2.0,
 8.7,
 20.8,
-163.9
+171.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "7f89c8fadef19fe460aa66944edb9163b47df3f3164bfc6eae2facee2c7cdc9c"
+"cell_sha256": "e9691d85a7d14986cda1a4c9aa7aa4a3f73dd1c32695b452f402321996533a21"
 },
 {
 "id": "T080",
 "src": [
-4775,
-4786
+4850,
+4861
 ],
 "heading": "h-tier-4-special-weapons-apl-78",
 "heading_title": "Tier 4 Special Weapons (APL 7–8)",
@@ -3483,8 +3483,8 @@ null
 {
 "id": "T081",
 "src": [
-4790,
-4801
+4865,
+4876
 ],
 "heading": "h-tier-5-legendary-artifact-weapons-apl-910",
 "heading_title": "Tier 5 Legendary Artifact Weapons (APL 9–10)",
@@ -3528,16 +3528,16 @@ null
 3.0,
 8.7,
 20.9,
-190.6
+193.5
 ],
 "row_lengths_ok": true,
-"cell_sha256": "48a717593d0e50ecfdd7424e42134bc51b716e6df69670cd6dd2e89b08f69ac1"
+"cell_sha256": "36c5effd8b1c6c2e2d097ddcc55a7c8250100cedf4d3679077f2aed4b2f507a9"
 },
 {
 "id": "T082",
 "src": [
-4805,
-4826
+4880,
+4901
 ],
 "heading": "h-tier-5-legendary-artifact-armour-and-shields-d20",
 "heading_title": "Tier 5 Legendary Artifact Armour and Shields (d20)",
@@ -3613,8 +3613,8 @@ null
 {
 "id": "T083",
 "src": [
-4830,
-4841
+4905,
+4916
 ],
 "heading": "h-tier-1-special-items-apl-12",
 "heading_title": "Tier 1 Special Items (APL 1–2)",
@@ -3678,8 +3678,8 @@ null
 {
 "id": "T084",
 "src": [
-4845,
-4866
+4920,
+4941
 ],
 "heading": "h-tier-5-legendary-artifacts-d20",
 "heading_title": "Tier 5 Legendary Artifacts (d20)",
@@ -3735,16 +3735,16 @@ null
 1.0,
 1.0,
 3.0,
-155.0
+170.3
 ],
 "row_lengths_ok": true,
-"cell_sha256": "47ac7d5e358815e3070a5f5c84b44e6cdea5bc2a3c39a8e1832b43c439a53134"
+"cell_sha256": "f07d743891eeb0fd34bf04e1ce5e9ebe9bf5f9b4ecc7909bdf11f5af8c559e24"
 },
 {
 "id": "T085",
 "src": [
-5236,
-5242
+5311,
+5317
 ],
 "heading": "h-tradition-summary",
 "heading_title": "Tradition Summary",
@@ -3792,8 +3792,8 @@ null
 {
 "id": "T086",
 "src": [
-5250,
-5256
+5325,
+5331
 ],
 "heading": "h-power-navigation",
 "heading_title": "Power Navigation",
@@ -3833,8 +3833,8 @@ null
 {
 "id": "T087",
 "src": [
-5258,
-5261
+5333,
+5336
 ],
 "heading": "h-power-navigation",
 "heading_title": "Power Navigation",
@@ -3874,8 +3874,8 @@ null
 {
 "id": "T088",
 "src": [
-7834,
-7836
+7927,
+7929
 ],
 "heading": "h-giant-tarantula-skirmisher",
 "heading_title": "Giant Tarantula [Skirmisher]",
@@ -3928,8 +3928,8 @@ null
 {
 "id": "T089",
 "src": [
-7853,
-7855
+7946,
+7948
 ],
 "heading": "h-goblin-minion",
 "heading_title": "Goblin [Minion]",
@@ -3982,8 +3982,8 @@ null
 {
 "id": "T090",
 "src": [
-7870,
-7872
+7963,
+7965
 ],
 "heading": "h-beastman-minion",
 "heading_title": "Beastman [Minion]",
@@ -4036,8 +4036,8 @@ null
 {
 "id": "T091",
 "src": [
-7884,
-7886
+7977,
+7979
 ],
 "heading": "h-bandit-soldier",
 "heading_title": "Bandit [Soldier]",
@@ -4090,8 +4090,8 @@ null
 {
 "id": "T092",
 "src": [
-7899,
-7901
+7992,
+7994
 ],
 "heading": "h-satyr-reveler-controller",
 "heading_title": "Satyr Reveler [Controller]",
@@ -4144,8 +4144,8 @@ null
 {
 "id": "T093",
 "src": [
-7918,
-7920
+8011,
+8013
 ],
 "heading": "h-briarling-minion",
 "heading_title": "Briarling [Minion]",
@@ -4198,8 +4198,8 @@ null
 {
 "id": "T094",
 "src": [
-7934,
-7936
+8027,
+8029
 ],
 "heading": "h-dire-wolf-skirmisher",
 "heading_title": "Dire Wolf [Skirmisher]",
@@ -4252,8 +4252,8 @@ null
 {
 "id": "T095",
 "src": [
-7952,
-7954
+8045,
+8047
 ],
 "heading": "h-orc-soldier",
 "heading_title": "Orc [Soldier]",
@@ -4306,8 +4306,8 @@ null
 {
 "id": "T096",
 "src": [
-7972,
-7974
+8065,
+8067
 ],
 "heading": "h-bugbear-soldier",
 "heading_title": "Bugbear [Soldier]",
@@ -4360,8 +4360,8 @@ null
 {
 "id": "T097",
 "src": [
-7991,
-7993
+8084,
+8086
 ],
 "heading": "h-harpy-cannon",
 "heading_title": "Harpy [Cannon]",
@@ -4414,8 +4414,8 @@ null
 {
 "id": "T098",
 "src": [
-8008,
-8010
+8101,
+8103
 ],
 "heading": "h-goblin-shaman-controller",
 "heading_title": "Goblin Shaman [Controller]",
@@ -4468,8 +4468,8 @@ null
 {
 "id": "T099",
 "src": [
-8028,
-8030
+8121,
+8123
 ],
 "heading": "h-bandit-captain-elite",
 "heading_title": "Bandit Captain [Elite]",
@@ -4522,8 +4522,8 @@ null
 {
 "id": "T100",
 "src": [
-8047,
-8049
+8140,
+8142
 ],
 "heading": "h-dire-bear-brute",
 "heading_title": "Dire Bear [Brute]",
@@ -4576,8 +4576,8 @@ null
 {
 "id": "T101",
 "src": [
-8069,
-8071
+8162,
+8164
 ],
 "heading": "h-blood-ape-soldier",
 "heading_title": "Blood Ape [Soldier]",
@@ -4630,8 +4630,8 @@ null
 {
 "id": "T102",
 "src": [
-8093,
-8095
+8186,
+8188
 ],
 "heading": "h-gorebeak-bear-brute",
 "heading_title": "Gorebeak Bear [Brute]",
@@ -4684,8 +4684,8 @@ null
 {
 "id": "T103",
 "src": [
-8115,
-8117
+8208,
+8210
 ],
 "heading": "h-ogre-brute",
 "heading_title": "Ogre [Brute]",
@@ -4738,8 +4738,8 @@ null
 {
 "id": "T104",
 "src": [
-8130,
-8132
+8223,
+8225
 ],
 "heading": "h-dryad-grovewarden-controller",
 "heading_title": "Dryad Grovewarden [Controller]",
@@ -4792,8 +4792,8 @@ null
 {
 "id": "T105",
 "src": [
-8149,
-8151
+8242,
+8244
 ],
 "heading": "h-forest-troll-brute",
 "heading_title": "Forest Troll [Brute]",
@@ -4846,8 +4846,8 @@ null
 {
 "id": "T106",
 "src": [
-8167,
-8169
+8260,
+8262
 ],
 "heading": "h-werewolf-elite",
 "heading_title": "Werewolf [Elite]",
@@ -4900,8 +4900,8 @@ null
 {
 "id": "T107",
 "src": [
-8190,
-8192
+8283,
+8285
 ],
 "heading": "h-green-dragon-elite",
 "heading_title": "Green Dragon [Elite]",
@@ -4954,8 +4954,8 @@ null
 {
 "id": "T108",
 "src": [
-8214,
-8216
+8307,
+8309
 ],
 "heading": "h-undead-warrior-minion",
 "heading_title": "Undead Warrior [Minion]",
@@ -5008,8 +5008,8 @@ null
 {
 "id": "T109",
 "src": [
-8231,
-8233
+8324,
+8326
 ],
 "heading": "h-undead-crossbowman-cannon",
 "heading_title": "Undead Crossbowman [Cannon]",
@@ -5062,8 +5062,8 @@ null
 {
 "id": "T110",
 "src": [
-8248,
-8250
+8341,
+8343
 ],
 "heading": "h-ghoul-minion",
 "heading_title": "Ghoul [Minion]",
@@ -5116,8 +5116,8 @@ null
 {
 "id": "T111",
 "src": [
-8266,
-8268
+8359,
+8361
 ],
 "heading": "h-possessed-corpse-minion",
 "heading_title": "Possessed Corpse [Minion]",
@@ -5170,8 +5170,8 @@ null
 {
 "id": "T112",
 "src": [
-8283,
-8285
+8376,
+8378
 ],
 "heading": "h-ember-skull-cannon",
 "heading_title": "Ember Skull [Cannon]",
@@ -5224,8 +5224,8 @@ null
 {
 "id": "T113",
 "src": [
-8303,
-8305
+8396,
+8398
 ],
 "heading": "h-wererat-skirmisher",
 "heading_title": "Wererat [Skirmisher]",
@@ -5278,8 +5278,8 @@ null
 {
 "id": "T114",
 "src": [
-8321,
-8323
+8414,
+8416
 ],
 "heading": "h-spectre-controller",
 "heading_title": "Spectre [Controller]",
@@ -5332,8 +5332,8 @@ null
 {
 "id": "T115",
 "src": [
-8340,
-8342
+8433,
+8435
 ],
 "heading": "h-undead-sentinel-soldier",
 "heading_title": "Undead Sentinel [Soldier]",
@@ -5386,8 +5386,8 @@ null
 {
 "id": "T116",
 "src": [
-8361,
-8363
+8454,
+8456
 ],
 "heading": "h-undead-champion-soldier",
 "heading_title": "Undead Champion [Soldier]",
@@ -5440,8 +5440,8 @@ null
 {
 "id": "T117",
 "src": [
-8379,
-8381
+8472,
+8474
 ],
 "heading": "h-gargoyle-skirmisher",
 "heading_title": "Gargoyle [Skirmisher]",
@@ -5494,8 +5494,8 @@ null
 {
 "id": "T118",
 "src": [
-8400,
-8402
+8493,
+8495
 ],
 "heading": "h-stone-sentinel-brute",
 "heading_title": "Stone Sentinel [Brute]",
@@ -5548,8 +5548,8 @@ null
 {
 "id": "T119",
 "src": [
-8423,
-8425
+8516,
+8518
 ],
 "heading": "h-minotaur-elite",
 "heading_title": "Minotaur [Elite]",
@@ -5602,8 +5602,8 @@ null
 {
 "id": "T120",
 "src": [
-8444,
-8446
+8537,
+8539
 ],
 "heading": "h-night-hag-controller",
 "heading_title": "Night Hag [Controller]",
@@ -5656,8 +5656,8 @@ null
 {
 "id": "T121",
 "src": [
-8462,
-8464
+8555,
+8557
 ],
 "heading": "h-forsaken-archer-cannon",
 "heading_title": "Forsaken Archer [Cannon]",
@@ -5710,8 +5710,8 @@ null
 {
 "id": "T122",
 "src": [
-8482,
-8484
+8575,
+8577
 ],
 "heading": "h-forsaken-knight-soldier",
 "heading_title": "Forsaken Knight [Soldier]",
@@ -5764,8 +5764,8 @@ null
 {
 "id": "T123",
 "src": [
-8499,
-8501
+8592,
+8594
 ],
 "heading": "h-forsaken-duelist-skirmisher",
 "heading_title": "Forsaken Duelist [Skirmisher]",
@@ -5818,8 +5818,8 @@ null
 {
 "id": "T124",
 "src": [
-8520,
-8522
+8613,
+8615
 ],
 "heading": "h-basilisk-elite",
 "heading_title": "Basilisk [Elite]",
@@ -5872,8 +5872,8 @@ null
 {
 "id": "T125",
 "src": [
-8540,
-8542
+8633,
+8635
 ],
 "heading": "h-ashen-revenant-elite",
 "heading_title": "Ashen Revenant [Elite]",
@@ -5926,8 +5926,8 @@ null
 {
 "id": "T126",
 "src": [
-8562,
-8564
+8655,
+8657
 ],
 "heading": "h-iron-golem-brute",
 "heading_title": "Iron Golem [Brute]",
@@ -5980,8 +5980,8 @@ null
 {
 "id": "T127",
 "src": [
-8582,
-8584
+8675,
+8677
 ],
 "heading": "h-lich-elite",
 "heading_title": "Lich [Elite]",
@@ -6034,8 +6034,8 @@ null
 {
 "id": "T128",
 "src": [
-8606,
-8608
+8699,
+8701
 ],
 "heading": "h-kobold-minion",
 "heading_title": "Kobold [Minion]",
@@ -6088,8 +6088,8 @@ null
 {
 "id": "T129",
 "src": [
-8624,
-8626
+8717,
+8719
 ],
 "heading": "h-cave-goblin-minion",
 "heading_title": "Cave Goblin [Minion]",
@@ -6142,8 +6142,8 @@ null
 {
 "id": "T130",
 "src": [
-8641,
-8643
+8734,
+8736
 ],
 "heading": "h-giant-bat-minion",
 "heading_title": "Giant Bat [Minion]",
@@ -6196,8 +6196,8 @@ null
 {
 "id": "T131",
 "src": [
-8657,
-8659
+8750,
+8752
 ],
 "heading": "h-vaultfang-cannon",
 "heading_title": "Vaultfang [Cannon]",
@@ -6250,8 +6250,8 @@ null
 {
 "id": "T132",
 "src": [
-8676,
-8678
+8769,
+8771
 ],
 "heading": "h-giant-centipede-skirmisher",
 "heading_title": "Giant Centipede [Skirmisher]",
@@ -6304,8 +6304,8 @@ null
 {
 "id": "T133",
 "src": [
-8694,
-8696
+8787,
+8789
 ],
 "heading": "h-noxcloth-controller",
 "heading_title": "Noxcloth [Controller]",
@@ -6358,8 +6358,8 @@ null
 {
 "id": "T134",
 "src": [
-8712,
-8714
+8805,
+8807
 ],
 "heading": "h-troglodyte-soldier",
 "heading_title": "Troglodyte [Soldier]",
@@ -6412,8 +6412,8 @@ null
 {
 "id": "T135",
 "src": [
-8733,
-8735
+8826,
+8828
 ],
 "heading": "h-giant-black-widow-controller",
 "heading_title": "Giant Black Widow [Controller]",
@@ -6466,8 +6466,8 @@ null
 {
 "id": "T136",
 "src": [
-8755,
-8757
+8848,
+8850
 ],
 "heading": "h-gloomspore-jelly-brute",
 "heading_title": "Gloomspore Jelly [Brute]",
@@ -6520,8 +6520,8 @@ null
 {
 "id": "T137",
 "src": [
-8775,
-8777
+8868,
+8870
 ],
 "heading": "h-troglodyte-shaman-controller",
 "heading_title": "Troglodyte Shaman [Controller]",
@@ -6574,8 +6574,8 @@ null
 {
 "id": "T138",
 "src": [
-8794,
-8796
+8887,
+8889
 ],
 "heading": "h-vault-ooze-brute",
 "heading_title": "Vault Ooze [Brute]",
@@ -6628,8 +6628,8 @@ null
 {
 "id": "T139",
 "src": [
-8816,
-8818
+8909,
+8911
 ],
 "heading": "h-vrymk-skirmisher",
 "heading_title": "Vrymk [Skirmisher]",
@@ -6682,8 +6682,8 @@ null
 {
 "id": "T140",
 "src": [
-8838,
-8840
+8931,
+8933
 ],
 "heading": "h-deep-elf-warrior-skirmisher",
 "heading_title": "Deep Elf Warrior [Skirmisher]",
@@ -6736,8 +6736,8 @@ null
 {
 "id": "T141",
 "src": [
-8854,
-8856
+8947,
+8949
 ],
 "heading": "h-deep-elf-priest-controller",
 "heading_title": "Deep Elf Priest [Controller]",
@@ -6790,8 +6790,8 @@ null
 {
 "id": "T142",
 "src": [
-8872,
-8874
+8965,
+8967
 ],
 "heading": "h-gloom-hulk-brute",
 "heading_title": "Gloom Hulk [Brute]",
@@ -6844,8 +6844,8 @@ null
 {
 "id": "T143",
 "src": [
-8891,
-8893
+8984,
+8986
 ],
 "heading": "h-cryptstrangler-controller",
 "heading_title": "Cryptstrangler [Controller]",
@@ -6898,8 +6898,8 @@ null
 {
 "id": "T144",
 "src": [
-8909,
-8911
+9002,
+9004
 ],
 "heading": "h-elder-vrymk-elite",
 "heading_title": "Elder Vrymk [Elite]",
@@ -6952,8 +6952,8 @@ null
 {
 "id": "T145",
 "src": [
-8932,
-8934
+9025,
+9027
 ],
 "heading": "h-evil-eye-elite",
 "heading_title": "Evil Eye [Elite]",
@@ -7006,8 +7006,8 @@ null
 {
 "id": "T146",
 "src": [
-8953,
-8955
+9046,
+9048
 ],
 "heading": "h-burrowmaw-brute",
 "heading_title": "Burrowmaw [Brute]",
@@ -7060,8 +7060,8 @@ null
 {
 "id": "T147",
 "src": [
-8971,
-8973
+9064,
+9066
 ],
 "heading": "h-thought-eater-elite",
 "heading_title": "Thought-Eater [Elite]",
@@ -7114,8 +7114,8 @@ null
 {
 "id": "T148",
 "src": [
-8994,
-8996
+9087,
+9089
 ],
 "heading": "h-frozen-skeleton-minion",
 "heading_title": "Frozen Skeleton [Minion]",
@@ -7168,8 +7168,8 @@ null
 {
 "id": "T149",
 "src": [
-9011,
-9013
+9104,
+9106
 ],
 "heading": "h-snow-goblin-minion",
 "heading_title": "Snow Goblin [Minion]",
@@ -7222,8 +7222,8 @@ null
 {
 "id": "T150",
 "src": [
-9031,
-9033
+9124,
+9126
 ],
 "heading": "h-ratkin-scavenger-minion",
 "heading_title": "Ratkin Scavenger [Minion]",
@@ -7276,8 +7276,8 @@ null
 {
 "id": "T151",
 "src": [
-9048,
-9050
+9141,
+9143
 ],
 "heading": "h-tundra-wolf-skirmisher",
 "heading_title": "Tundra Wolf [Skirmisher]",
@@ -7330,8 +7330,8 @@ null
 {
 "id": "T152",
 "src": [
-9067,
-9069
+9160,
+9162
 ],
 "heading": "h-ratkin-warrior-soldier",
 "heading_title": "Ratkin Warrior [Soldier]",
@@ -7384,8 +7384,8 @@ null
 {
 "id": "T153",
 "src": [
-9083,
-9085
+9176,
+9178
 ],
 "heading": "h-white-court-guard-soldier",
 "heading_title": "White Court Guard [Soldier]",
@@ -7438,8 +7438,8 @@ null
 {
 "id": "T154",
 "src": [
-9100,
-9102
+9193,
+9195
 ],
 "heading": "h-ratkin-seer-controller",
 "heading_title": "Ratkin Seer [Controller]",
@@ -7492,8 +7492,8 @@ null
 {
 "id": "T155",
 "src": [
-9119,
-9121
+9212,
+9214
 ],
 "heading": "h-frost-ghoul-minion",
 "heading_title": "Frost Ghoul [Minion]",
@@ -7546,8 +7546,8 @@ null
 {
 "id": "T156",
 "src": [
-9137,
-9139
+9230,
+9232
 ],
 "heading": "h-white-court-archer-cannon",
 "heading_title": "White Court Archer [Cannon]",
@@ -7600,8 +7600,8 @@ null
 {
 "id": "T157",
 "src": [
-9153,
-9155
+9246,
+9248
 ],
 "heading": "h-blackfire-hound-skirmisher",
 "heading_title": "Blackfire Hound [Skirmisher]",
@@ -7654,8 +7654,8 @@ null
 {
 "id": "T158",
 "src": [
-9171,
-9173
+9264,
+9266
 ],
 "heading": "h-ice-wraith-cannon",
 "heading_title": "Ice Wraith [Cannon]",
@@ -7708,8 +7708,8 @@ null
 {
 "id": "T159",
 "src": [
-9190,
-9192
+9283,
+9285
 ],
 "heading": "h-white-court-sentinel-brute",
 "heading_title": "White Court Sentinel [Brute]",
@@ -7762,8 +7762,8 @@ null
 {
 "id": "T160",
 "src": [
-9210,
-9212
+9303,
+9305
 ],
 "heading": "h-ice-elemental-controller",
 "heading_title": "Ice Elemental [Controller]",
@@ -7816,8 +7816,8 @@ null
 {
 "id": "T161",
 "src": [
-9228,
-9230
+9321,
+9323
 ],
 "heading": "h-fallen-paladin-elite",
 "heading_title": "Fallen Paladin [Elite]",
@@ -7870,8 +7870,8 @@ null
 {
 "id": "T162",
 "src": [
-9250,
-9252
+9343,
+9345
 ],
 "heading": "h-werebear-brute",
 "heading_title": "Werebear [Brute]",
@@ -7924,8 +7924,8 @@ null
 {
 "id": "T163",
 "src": [
-9267,
-9269
+9360,
+9362
 ],
 "heading": "h-white-court-executioner-elite",
 "heading_title": "White Court Executioner [Elite]",
@@ -7978,8 +7978,8 @@ null
 {
 "id": "T164",
 "src": [
-9288,
-9290
+9381,
+9383
 ],
 "heading": "h-frost-wyvern-elite",
 "heading_title": "Frost Wyvern [Elite]",
@@ -8032,8 +8032,8 @@ null
 {
 "id": "T165",
 "src": [
-9311,
-9313
+9404,
+9406
 ],
 "heading": "h-gelid-fiend-brute",
 "heading_title": "Gelid Fiend [Brute]",
@@ -8086,8 +8086,8 @@ null
 {
 "id": "T166",
 "src": [
-9331,
-9333
+9424,
+9426
 ],
 "heading": "h-frost-giant-elite",
 "heading_title": "Frost Giant [Elite]",
@@ -8140,8 +8140,8 @@ null
 {
 "id": "T167",
 "src": [
-9350,
-9352
+9443,
+9445
 ],
 "heading": "h-white-dragon-elite",
 "heading_title": "White Dragon [Elite]",
@@ -8194,8 +8194,8 @@ null
 {
 "id": "T168",
 "src": [
-9374,
-9376
+9467,
+9469
 ],
 "heading": "h-fire-beetle-minion",
 "heading_title": "Fire Beetle [Minion]",
@@ -8248,8 +8248,8 @@ null
 {
 "id": "T169",
 "src": [
-9393,
-9395
+9486,
+9488
 ],
 "heading": "h-imp-skirmisher",
 "heading_title": "Imp [Skirmisher]",
@@ -8302,8 +8302,8 @@ null
 {
 "id": "T170",
 "src": [
-9410,
-9412
+9503,
+9505
 ],
 "heading": "h-skeleton-warrior-minion",
 "heading_title": "Skeleton Warrior [Minion]",
@@ -8356,8 +8356,8 @@ null
 {
 "id": "T171",
 "src": [
-9426,
-9428
+9519,
+9521
 ],
 "heading": "h-corpsehound-skirmisher",
 "heading_title": "Corpsehound [Skirmisher]",
@@ -8410,8 +8410,8 @@ null
 {
 "id": "T172",
 "src": [
-9443,
-9445
+9536,
+9538
 ],
 "heading": "h-gnoll-soldier",
 "heading_title": "Gnoll [Soldier]",
@@ -8464,8 +8464,8 @@ null
 {
 "id": "T173",
 "src": [
-9459,
-9461
+9552,
+9554
 ],
 "heading": "h-giant-scorpion-soldier",
 "heading_title": "Giant Scorpion [Soldier]",
@@ -8518,8 +8518,8 @@ null
 {
 "id": "T174",
 "src": [
-9477,
-9479
+9570,
+9572
 ],
 "heading": "h-skeleton-archer-cannon",
 "heading_title": "Skeleton Archer [Cannon]",
@@ -8572,8 +8572,8 @@ null
 {
 "id": "T175",
 "src": [
-9494,
-9496
+9587,
+9589
 ],
 "heading": "h-mummy-controller",
 "heading_title": "Mummy [Controller]",
@@ -8626,8 +8626,8 @@ null
 {
 "id": "T176",
 "src": [
-9514,
-9516
+9607,
+9609
 ],
 "heading": "h-skeletal-beast-skirmisher",
 "heading_title": "Skeletal Beast [Skirmisher]",
@@ -8680,8 +8680,8 @@ null
 {
 "id": "T177",
 "src": [
-9536,
-9538
+9629,
+9631
 ],
 "heading": "h-wind-elemental-skirmisher",
 "heading_title": "Wind Elemental [Skirmisher]",
@@ -8734,8 +8734,8 @@ null
 {
 "id": "T178",
 "src": [
-9554,
-9556
+9647,
+9649
 ],
 "heading": "h-desert-naga-controller",
 "heading_title": "Desert Naga [Controller]",
@@ -8788,8 +8788,8 @@ null
 {
 "id": "T179",
 "src": [
-9572,
-9574
+9665,
+9667
 ],
 "heading": "h-fire-elemental-cannon",
 "heading_title": "Fire Elemental [Cannon]",
@@ -8842,8 +8842,8 @@ null
 {
 "id": "T180",
 "src": [
-9589,
-9591
+9682,
+9684
 ],
 "heading": "h-giant-skeleton-brute",
 "heading_title": "Giant Skeleton [Brute]",
@@ -8896,8 +8896,8 @@ null
 {
 "id": "T181",
 "src": [
-9607,
-9609
+9700,
+9702
 ],
 "heading": "h-medusa-elite",
 "heading_title": "Medusa [Elite]",
@@ -8950,8 +8950,8 @@ null
 {
 "id": "T182",
 "src": [
-9627,
-9629
+9720,
+9722
 ],
 "heading": "h-tomb-necromancer-controller",
 "heading_title": "Tomb Necromancer [Controller]",
@@ -9004,8 +9004,8 @@ null
 {
 "id": "T183",
 "src": [
-9646,
-9648
+9739,
+9741
 ],
 "heading": "h-tomb-guardian-soldier",
 "heading_title": "Tomb Guardian [Soldier]",
@@ -9058,8 +9058,8 @@ null
 {
 "id": "T184",
 "src": [
-9668,
-9670
+9761,
+9763
 ],
 "heading": "h-brass-golem-brute",
 "heading_title": "Brass Golem [Brute]",
@@ -9112,8 +9112,8 @@ null
 {
 "id": "T185",
 "src": [
-9689,
-9691
+9782,
+9784
 ],
 "heading": "h-manticore-elite",
 "heading_title": "Manticore [Elite]",
@@ -9166,8 +9166,8 @@ null
 {
 "id": "T186",
 "src": [
-9711,
-9713
+9804,
+9806
 ],
 "heading": "h-demon-elite",
 "heading_title": "Demon [Elite]",
@@ -9220,8 +9220,8 @@ null
 {
 "id": "T187",
 "src": [
-9734,
-9736
+9827,
+9829
 ],
 "heading": "h-blue-dragon-elite",
 "heading_title": "Blue Dragon [Elite]",
@@ -9274,8 +9274,8 @@ null
 {
 "id": "T188",
 "src": [
-9758,
-9760
+9851,
+9853
 ],
 "heading": "h-bogling-minion",
 "heading_title": "Bogling [Minion]",
@@ -9328,8 +9328,8 @@ null
 {
 "id": "T189",
 "src": [
-9777,
-9779
+9870,
+9872
 ],
 "heading": "h-swamp-goblin-minion",
 "heading_title": "Swamp Goblin [Minion]",
@@ -9382,8 +9382,8 @@ null
 {
 "id": "T190",
 "src": [
-9799,
-9801
+9892,
+9894
 ],
 "heading": "h-zombie-minion",
 "heading_title": "Zombie [Minion]",
@@ -9436,8 +9436,8 @@ null
 {
 "id": "T191",
 "src": [
-9816,
-9818
+9909,
+9911
 ],
 "heading": "h-stirge-minion",
 "heading_title": "Stirge [Minion]",
@@ -9490,8 +9490,8 @@ null
 {
 "id": "T192",
 "src": [
-9834,
-9836
+9927,
+9929
 ],
 "heading": "h-will-o-wisp-cannon",
 "heading_title": "Will-o'-Wisp [Cannon]",
@@ -9544,8 +9544,8 @@ null
 {
 "id": "T193",
 "src": [
-9853,
-9855
+9946,
+9948
 ],
 "heading": "h-lizardfolk-warrior-soldier",
 "heading_title": "Lizardfolk Warrior [Soldier]",
@@ -9598,8 +9598,8 @@ null
 {
 "id": "T194",
 "src": [
-9871,
-9873
+9964,
+9966
 ],
 "heading": "h-lizardfolk-hunter-cannon",
 "heading_title": "Lizardfolk Hunter [Cannon]",
@@ -9652,8 +9652,8 @@ null
 {
 "id": "T195",
 "src": [
-9891,
-9893
+9984,
+9986
 ],
 "heading": "h-crocodile-skirmisher",
 "heading_title": "Crocodile [Skirmisher]",
@@ -9706,8 +9706,8 @@ null
 {
 "id": "T196",
 "src": [
-9909,
-9911
+10002,
+10004
 ],
 "heading": "h-lizardfolk-shaman-controller",
 "heading_title": "Lizardfolk Shaman [Controller]",
@@ -9760,8 +9760,8 @@ null
 {
 "id": "T197",
 "src": [
-9928,
-9930
+10021,
+10023
 ],
 "heading": "h-miasma-serpent-skirmisher",
 "heading_title": "Miasma Serpent [Skirmisher]",
@@ -9814,8 +9814,8 @@ null
 {
 "id": "T198",
 "src": [
-9950,
-9952
+10043,
+10045
 ],
 "heading": "h-swamp-naga-controller",
 "heading_title": "Swamp Naga [Controller]",
@@ -9868,8 +9868,8 @@ null
 {
 "id": "T199",
 "src": [
-9970,
-9972
+10063,
+10065
 ],
 "heading": "h-giant-constrictor-skirmisher",
 "heading_title": "Giant Constrictor [Skirmisher]",
@@ -9922,8 +9922,8 @@ null
 {
 "id": "T200",
 "src": [
-9990,
-9992
+10083,
+10085
 ],
 "heading": "h-shambling-mound-brute",
 "heading_title": "Shambling Mound [Brute]",
@@ -9976,8 +9976,8 @@ null
 {
 "id": "T201",
 "src": [
-10011,
-10013
+10104,
+10106
 ],
 "heading": "h-swamp-hag-controller",
 "heading_title": "Swamp Hag [Controller]",
@@ -10030,8 +10030,8 @@ null
 {
 "id": "T202",
 "src": [
-10030,
-10032
+10123,
+10125
 ],
 "heading": "h-banshee-controller",
 "heading_title": "Banshee [Controller]",
@@ -10084,8 +10084,8 @@ null
 {
 "id": "T203",
 "src": [
-10052,
-10054
+10145,
+10147
 ],
 "heading": "h-swamp-troll-brute",
 "heading_title": "Swamp Troll [Brute]",
@@ -10138,8 +10138,8 @@ null
 {
 "id": "T204",
 "src": [
-10073,
-10075
+10166,
+10168
 ],
 "heading": "h-hydra-elite",
 "heading_title": "Hydra [Elite]",
@@ -10192,8 +10192,8 @@ null
 {
 "id": "T205",
 "src": [
-10093,
-10095
+10186,
+10188
 ],
 "heading": "h-blackwater-wight-elite",
 "heading_title": "Blackwater Wight [Elite]",
@@ -10246,8 +10246,8 @@ null
 {
 "id": "T206",
 "src": [
-10115,
-10117
+10208,
+10210
 ],
 "heading": "h-mire-titan-brute",
 "heading_title": "Mire Titan [Brute]",
@@ -10300,8 +10300,8 @@ null
 {
 "id": "T207",
 "src": [
-10137,
-10139
+10230,
+10232
 ],
 "heading": "h-black-dragon-elite",
 "heading_title": "Black Dragon [Elite]",
@@ -10354,8 +10354,8 @@ null
 {
 "id": "T208",
 "src": [
-10185,
-10187
+10278,
+10280
 ],
 "heading": "h-the-ancient-void-dragon-boss",
 "heading_title": "The Ancient Void Dragon [Boss]",
@@ -10408,8 +10408,8 @@ null
 {
 "id": "T209",
 "src": [
-10209,
-10211
+10302,
+10304
 ],
 "heading": "h-the-hollow-crown-of-the-ashlands-boss",
 "heading_title": "The Hollow Crown of the Ashlands [Boss]",
@@ -10462,8 +10462,8 @@ null
 {
 "id": "T210",
 "src": [
-10231,
-10233
+10324,
+10326
 ],
 "heading": "h-the-last-colossus-boss",
 "heading_title": "The Last Colossus [Boss]",
@@ -10516,8 +10516,8 @@ null
 {
 "id": "T211",
 "src": [
-10253,
-10255
+10346,
+10348
 ],
 "heading": "h-avatar-of-the-old-growth-boss",
 "heading_title": "Avatar of the Old Growth [Boss]",
@@ -10570,8 +10570,8 @@ null
 {
 "id": "T212",
 "src": [
-10276,
-10278
+10369,
+10371
 ],
 "heading": "h-the-broodmother-prime-boss",
 "heading_title": "The Broodmother Prime [Boss]",
@@ -10624,8 +10624,8 @@ null
 {
 "id": "T213",
 "src": [
-10300,
-10302
+10393,
+10395
 ],
 "heading": "h-captain-veyr-of-the-forsaken-boss",
 "heading_title": "Captain Veyr of the Forsaken [Boss]",
@@ -10678,8 +10678,8 @@ null
 {
 "id": "T214",
 "src": [
-10322,
-10324
+10415,
+10417
 ],
 "heading": "h-the-frost-bailiff-magistrate-boss",
 "heading_title": "The Frost Bailiff Magistrate [Boss]",
@@ -10732,8 +10732,8 @@ null
 {
 "id": "T215",
 "src": [
-10344,
-10346
+10437,
+10439
 ],
 "heading": "h-the-sun-crowned-prince-boss",
 "heading_title": "The Sun-Crowned Prince [Boss]",
@@ -10786,8 +10786,8 @@ null
 {
 "id": "T216",
 "src": [
-10366,
-10368
+10459,
+10461
 ],
 "heading": "h-the-antlered-warden-of-the-tithe-boss",
 "heading_title": "The Antlered Warden of the Tithe [Boss]",
@@ -10840,8 +10840,8 @@ null
 {
 "id": "T217",
 "src": [
-10390,
-10392
+10483,
+10485
 ],
 "heading": "h-the-voice-beneath-the-bells-boss",
 "heading_title": "The Voice Beneath the Bells [Boss]",
@@ -10894,8 +10894,8 @@ null
 {
 "id": "T218",
 "src": [
-10413,
-10415
+10506,
+10508
 ],
 "heading": "h-maelthorn-the-verdant-boss",
 "heading_title": "Maelthorn the Verdant [Boss]",
@@ -10948,8 +10948,8 @@ null
 {
 "id": "T219",
 "src": [
-10439,
-10441
+10532,
+10534
 ],
 "heading": "h-sirrach-the-black-boss",
 "heading_title": "Sirrach the Black [Boss]",
@@ -11002,8 +11002,8 @@ null
 {
 "id": "T220",
 "src": [
-10465,
-10467
+10558,
+10560
 ],
 "heading": "h-visath-the-white-boss",
 "heading_title": "Visath the White [Boss]",
@@ -11056,8 +11056,8 @@ null
 {
 "id": "T221",
 "src": [
-10492,
-10494
+10585,
+10587
 ],
 "heading": "h-khorrun-the-dracolich-boss",
 "heading_title": "Khorrun the Dracolich [Boss]",
@@ -11110,8 +11110,8 @@ null
 {
 "id": "T222",
 "src": [
-10518,
-10520
+10611,
+10613
 ],
 "heading": "h-vossegar-of-the-flooded-cathedral-boss",
 "heading_title": "Vossegar of the Flooded Cathedral [Boss]",
@@ -11164,8 +11164,8 @@ null
 {
 "id": "T223",
 "src": [
-10557,
-10568
+10650,
+10661
 ],
 "heading": "h-greenmark-random-monster-table",
 "heading_title": "Greenmark Random Monster Table",
@@ -11213,8 +11213,8 @@ null
 {
 "id": "T224",
 "src": [
-10572,
-10583
+10665,
+10676
 ],
 "heading": "h-greenmark-random-monster-table",
 "heading_title": "Greenmark Random Monster Table",
@@ -11262,8 +11262,8 @@ null
 {
 "id": "T225",
 "src": [
-10587,
-10598
+10680,
+10691
 ],
 "heading": "h-greenmark-random-monster-table",
 "heading_title": "Greenmark Random Monster Table",
@@ -11311,8 +11311,8 @@ null
 {
 "id": "T226",
 "src": [
-10602,
-10613
+10695,
+10706
 ],
 "heading": "h-greenmark-random-monster-table",
 "heading_title": "Greenmark Random Monster Table",
@@ -11360,8 +11360,8 @@ null
 {
 "id": "T227",
 "src": [
-10617,
-10628
+10710,
+10721
 ],
 "heading": "h-greenmark-random-monster-table",
 "heading_title": "Greenmark Random Monster Table",
@@ -11409,8 +11409,8 @@ null
 {
 "id": "T228",
 "src": [
-10634,
-10645
+10727,
+10738
 ],
 "heading": "h-ashlands-random-monster-table",
 "heading_title": "Ashlands Random Monster Table",
@@ -11458,8 +11458,8 @@ null
 {
 "id": "T229",
 "src": [
-10649,
-10660
+10742,
+10753
 ],
 "heading": "h-ashlands-random-monster-table",
 "heading_title": "Ashlands Random Monster Table",
@@ -11507,8 +11507,8 @@ null
 {
 "id": "T230",
 "src": [
-10664,
-10675
+10757,
+10768
 ],
 "heading": "h-ashlands-random-monster-table",
 "heading_title": "Ashlands Random Monster Table",
@@ -11556,8 +11556,8 @@ null
 {
 "id": "T231",
 "src": [
-10679,
-10690
+10772,
+10783
 ],
 "heading": "h-ashlands-random-monster-table",
 "heading_title": "Ashlands Random Monster Table",
@@ -11605,8 +11605,8 @@ null
 {
 "id": "T232",
 "src": [
-10694,
-10705
+10787,
+10798
 ],
 "heading": "h-ashlands-random-monster-table",
 "heading_title": "Ashlands Random Monster Table",
@@ -11654,8 +11654,8 @@ null
 {
 "id": "T233",
 "src": [
-10711,
-10722
+10804,
+10815
 ],
 "heading": "h-undermarches-random-monster-table",
 "heading_title": "Undermarches Random Monster Table",
@@ -11703,8 +11703,8 @@ null
 {
 "id": "T234",
 "src": [
-10726,
-10737
+10819,
+10830
 ],
 "heading": "h-undermarches-random-monster-table",
 "heading_title": "Undermarches Random Monster Table",
@@ -11752,8 +11752,8 @@ null
 {
 "id": "T235",
 "src": [
-10741,
-10752
+10834,
+10845
 ],
 "heading": "h-undermarches-random-monster-table",
 "heading_title": "Undermarches Random Monster Table",
@@ -11801,8 +11801,8 @@ null
 {
 "id": "T236",
 "src": [
-10756,
-10767
+10849,
+10860
 ],
 "heading": "h-undermarches-random-monster-table",
 "heading_title": "Undermarches Random Monster Table",
@@ -11850,8 +11850,8 @@ null
 {
 "id": "T237",
 "src": [
-10771,
-10782
+10864,
+10875
 ],
 "heading": "h-undermarches-random-monster-table",
 "heading_title": "Undermarches Random Monster Table",
@@ -11899,8 +11899,8 @@ null
 {
 "id": "T238",
 "src": [
-10788,
-10799
+10881,
+10892
 ],
 "heading": "h-pale-city-random-monster-table",
 "heading_title": "Pale City Random Monster Table",
@@ -11948,8 +11948,8 @@ null
 {
 "id": "T239",
 "src": [
-10803,
-10814
+10896,
+10907
 ],
 "heading": "h-pale-city-random-monster-table",
 "heading_title": "Pale City Random Monster Table",
@@ -11997,8 +11997,8 @@ null
 {
 "id": "T240",
 "src": [
-10818,
-10829
+10911,
+10922
 ],
 "heading": "h-pale-city-random-monster-table",
 "heading_title": "Pale City Random Monster Table",
@@ -12046,8 +12046,8 @@ null
 {
 "id": "T241",
 "src": [
-10833,
-10844
+10926,
+10937
 ],
 "heading": "h-pale-city-random-monster-table",
 "heading_title": "Pale City Random Monster Table",
@@ -12095,8 +12095,8 @@ null
 {
 "id": "T242",
 "src": [
-10848,
-10859
+10941,
+10952
 ],
 "heading": "h-pale-city-random-monster-table",
 "heading_title": "Pale City Random Monster Table",
@@ -12144,8 +12144,8 @@ null
 {
 "id": "T243",
 "src": [
-10865,
-10876
+10958,
+10969
 ],
 "heading": "h-sun-drowned-random-monster-table",
 "heading_title": "Sun-Drowned Random Monster Table",
@@ -12193,8 +12193,8 @@ null
 {
 "id": "T244",
 "src": [
-10880,
-10891
+10973,
+10984
 ],
 "heading": "h-sun-drowned-random-monster-table",
 "heading_title": "Sun-Drowned Random Monster Table",
@@ -12242,8 +12242,8 @@ null
 {
 "id": "T245",
 "src": [
-10895,
-10906
+10988,
+10999
 ],
 "heading": "h-sun-drowned-random-monster-table",
 "heading_title": "Sun-Drowned Random Monster Table",
@@ -12291,8 +12291,8 @@ null
 {
 "id": "T246",
 "src": [
-10910,
-10921
+11003,
+11014
 ],
 "heading": "h-sun-drowned-random-monster-table",
 "heading_title": "Sun-Drowned Random Monster Table",
@@ -12340,8 +12340,8 @@ null
 {
 "id": "T247",
 "src": [
-10925,
-10936
+11018,
+11029
 ],
 "heading": "h-sun-drowned-random-monster-table",
 "heading_title": "Sun-Drowned Random Monster Table",
@@ -12389,8 +12389,8 @@ null
 {
 "id": "T248",
 "src": [
-10942,
-10953
+11035,
+11046
 ],
 "heading": "h-the-mire-random-monster-table",
 "heading_title": "The Mire Random Monster Table",
@@ -12438,8 +12438,8 @@ null
 {
 "id": "T249",
 "src": [
-10957,
-10968
+11050,
+11061
 ],
 "heading": "h-the-mire-random-monster-table",
 "heading_title": "The Mire Random Monster Table",
@@ -12487,8 +12487,8 @@ null
 {
 "id": "T250",
 "src": [
-10972,
-10983
+11065,
+11076
 ],
 "heading": "h-the-mire-random-monster-table",
 "heading_title": "The Mire Random Monster Table",
@@ -12536,8 +12536,8 @@ null
 {
 "id": "T251",
 "src": [
-10987,
-10998
+11080,
+11091
 ],
 "heading": "h-the-mire-random-monster-table",
 "heading_title": "The Mire Random Monster Table",
@@ -12585,8 +12585,8 @@ null
 {
 "id": "T252",
 "src": [
-11002,
-11013
+11095,
+11106
 ],
 "heading": "h-the-mire-random-monster-table",
 "heading_title": "The Mire Random Monster Table",
@@ -12634,8 +12634,8 @@ null
 {
 "id": "T253",
 "src": [
-11051,
-11070
+11150,
+11169
 ],
 "heading": "h-scenario-scaling-field-reference",
 "heading_title": "Scenario Scaling Field Reference",
@@ -12661,17 +12661,17 @@ null
 127
 ],
 "col_avg_chars": [
-16.6,
+16.7,
 82.9
 ],
 "row_lengths_ok": true,
-"cell_sha256": "8ffb5846b7a22e2962e0ac5d9b7fe0028d25b098e2ccf0e01ae2e1caa4f06473"
+"cell_sha256": "4d9f80879a2436c1cdca909f8fa0fdd248b15fd94ed1568224b0ef8268a56aa4"
 },
 {
 "id": "T254",
 "src": [
-11088,
-11097
+11189,
+11198
 ],
 "heading": "h-random-direction",
 "heading_title": "Random Direction",
@@ -12707,8 +12707,8 @@ null
 {
 "id": "T255",
 "src": [
-11126,
-11163
+11227,
+11264
 ],
 "heading": "h-1011-climate-and-core-scenario-selection",
 "heading_title": "10.1.1 Climate and Core Scenario Selection",
@@ -12756,8 +12756,8 @@ null
 {
 "id": "T256",
 "src": [
-11941,
-11948
+12042,
+12049
 ],
 "heading": "h-climate-1-greenmark-weather-table",
 "heading_title": "Climate 1: Greenmark Weather Table",
@@ -12797,8 +12797,8 @@ null
 {
 "id": "T257",
 "src": [
-11952,
-11959
+12053,
+12060
 ],
 "heading": "h-climate-2-ashlands-weather-table",
 "heading_title": "Climate 2: Ashlands Weather Table",
@@ -12821,25 +12821,25 @@ null,
 null
 ],
 "cells": 21,
-"max_cell_chars": 286,
+"max_cell_chars": 300,
 "col_max_chars": [
 3,
 20,
-286
+300
 ],
 "col_avg_chars": [
 1.0,
-16.0,
-202.5
+15.8,
+204.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "aef62bc853cb4689334c555e4ab888805abf4098fae8607f46120825cd95690b"
+"cell_sha256": "bac3c685e3b83b42c9e0c7a5ae1a09b92efdbcbbf6e5791b9fc8a244605c1978"
 },
 {
 "id": "T258",
 "src": [
-11965,
-11972
+12066,
+12073
 ],
 "heading": "h-climate-3-undermarches-cavern-conditions-table",
 "heading_title": "Climate 3: Undermarches Cavern Conditions Table",
@@ -12879,8 +12879,8 @@ null
 {
 "id": "T259",
 "src": [
-11976,
-11983
+12077,
+12084
 ],
 "heading": "h-climate-4-pale-city-weather-table",
 "heading_title": "Climate 4: Pale City Weather Table",
@@ -12903,25 +12903,25 @@ null,
 null
 ],
 "cells": 21,
-"max_cell_chars": 443,
+"max_cell_chars": 454,
 "col_max_chars": [
 3,
 22,
-443
+454
 ],
 "col_avg_chars": [
 1.0,
 18.2,
-259.3
+272.7
 ],
 "row_lengths_ok": true,
-"cell_sha256": "1416893b1e2f1f01eb045e88640e8bc49f4543bc684c3024da07122f70553ee6"
+"cell_sha256": "48f30de31edc59367792d4da9d99b56a4bbd8b3b797f3fc66fd83add505b7e35"
 },
 {
 "id": "T260",
 "src": [
-11987,
-11994
+12088,
+12095
 ],
 "heading": "h-climate-5-sun-drowned-weather-table",
 "heading_title": "Climate 5: Sun-Drowned Weather Table",
@@ -12961,8 +12961,8 @@ null
 {
 "id": "T261",
 "src": [
-11998,
-12005
+12099,
+12106
 ],
 "heading": "h-climate-6-the-mire-weather-table",
 "heading_title": "Climate 6: The Mire Weather Table",
@@ -13002,8 +13002,8 @@ null
 {
 "id": "T262",
 "src": [
-12047,
-12049
+12148,
+12150
 ],
 "heading": "h-scenario-1-hunt-the-wild-beast-intro",
 "heading_title": "Scenario 1: Hunt the Wild Beast [Intro]",
@@ -13056,8 +13056,8 @@ null
 {
 "id": "T263",
 "src": [
-12117,
-12119
+12219,
+12221
 ],
 "heading": "h-scenario-2-the-whispering-grove",
 "heading_title": "Scenario 2: The Whispering Grove",
@@ -13087,11 +13087,11 @@ null,
 null
 ],
 "cells": 12,
-"max_cell_chars": 38,
+"max_cell_chars": 49,
 "col_max_chars": [
 38,
 25,
-37,
+49,
 18,
 21,
 2
@@ -13099,19 +13099,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-37.0,
+49.0,
 18.0,
 21.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "6b8503ff0d508c4becfc944c452adff63dc20038689e28a585324a46e4240d5a"
+"cell_sha256": "4fac27747e63123ad5cb937d17bb0cc52a3dba6b2d60ec614e4c43fd748e0a14"
 },
 {
 "id": "T264",
 "src": [
-12195,
-12197
+12297,
+12299
 ],
 "heading": "h-scenario-3-the-bandits-toll",
 "heading_title": "Scenario 3: The Bandit's Toll",
@@ -13164,8 +13164,8 @@ null
 {
 "id": "T265",
 "src": [
-12262,
-12264
+12364,
+12366
 ],
 "heading": "h-scenario-4-the-spiders-silk-route",
 "heading_title": "Scenario 4: The Spider's Silk Route",
@@ -13218,8 +13218,8 @@ null
 {
 "id": "T266",
 "src": [
-12337,
-12339
+12440,
+12442
 ],
 "heading": "h-scenario-5-the-ambushed-emissary",
 "heading_title": "Scenario 5: The Ambushed Emissary",
@@ -13272,8 +13272,8 @@ null
 {
 "id": "T267",
 "src": [
-12416,
-12418
+12519,
+12521
 ],
 "heading": "h-scenario-6-ritual-of-the-old-growth",
 "heading_title": "Scenario 6: Ritual of the Old Growth",
@@ -13326,8 +13326,8 @@ null
 {
 "id": "T268",
 "src": [
-12504,
-12506
+12608,
+12610
 ],
 "heading": "h-scenario-1-the-fallen-observatory-intro",
 "heading_title": "Scenario 1: The Fallen Observatory [Intro]",
@@ -13380,8 +13380,8 @@ null
 {
 "id": "T269",
 "src": [
-12568,
-12570
+12672,
+12674
 ],
 "heading": "h-scenario-2-the-guardians-test",
 "heading_title": "Scenario 2: The Guardian's Test",
@@ -13434,8 +13434,8 @@ null
 {
 "id": "T270",
 "src": [
-12701,
-12703
+12805,
+12807
 ],
 "heading": "h-scenario-4-the-sealed-archive",
 "heading_title": "Scenario 4: The Sealed Archive",
@@ -13488,8 +13488,8 @@ null
 {
 "id": "T271",
 "src": [
-12786,
-12788
+12890,
+12892
 ],
 "heading": "h-scenario-5-the-reliquary-of-broken-saints",
 "heading_title": "Scenario 5: The Reliquary of Broken Saints",
@@ -13542,8 +13542,8 @@ null
 {
 "id": "T272",
 "src": [
-12867,
-12869
+12971,
+12973
 ],
 "heading": "h-scenario-6-the-iron-vein-vault",
 "heading_title": "Scenario 6: The Iron-Vein Vault",
@@ -13577,7 +13577,7 @@ null
 "col_max_chars": [
 38,
 25,
-6,
+11,
 23,
 25,
 2
@@ -13585,19 +13585,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-6.0,
+11.0,
 23.0,
 25.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "b6e64de076b86c7008e7c645abdd4854b60909ed9aaeddd301cfccd4c75913b3"
+"cell_sha256": "835af1592a7bd9026e113559ab3510636c4daab982f2d034e6e4f2f9d6ebaff3"
 },
 {
 "id": "T273",
 "src": [
-12952,
-12954
+13056,
+13058
 ],
 "heading": "h-scenario-1-the-crystal-harvest-intro",
 "heading_title": "Scenario 1: The Crystal Harvest [Intro]",
@@ -13650,8 +13650,8 @@ null
 {
 "id": "T274",
 "src": [
-13020,
-13022
+13124,
+13126
 ],
 "heading": "h-scenario-2-the-chasm-crossing",
 "heading_title": "Scenario 2: The Chasm Crossing",
@@ -13704,8 +13704,8 @@ null
 {
 "id": "T275",
 "src": [
-13088,
-13090
+13192,
+13194
 ],
 "heading": "h-scenario-3-the-quake",
 "heading_title": "Scenario 3: The Quake",
@@ -13739,7 +13739,7 @@ null
 "col_max_chars": [
 38,
 25,
-15,
+14,
 22,
 25,
 2
@@ -13747,19 +13747,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-15.0,
+14.0,
 22.0,
 25.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "af919d101c8586e31e64f6a1ad5e64d83063ac5ab417e3ab7906ce37c14c5d88"
+"cell_sha256": "9b5b42e66a1e5d36ff1cd4ea4896e9bf23ed6f9d18c1c02be61868b2d1eaa7d8"
 },
 {
 "id": "T276",
 "src": [
-13161,
-13163
+13265,
+13267
 ],
 "heading": "h-scenario-4-the-undermarches-outpost-raid",
 "heading_title": "Scenario 4: The Undermarches Outpost Raid",
@@ -13812,8 +13812,8 @@ null
 {
 "id": "T277",
 "src": [
-13181,
-13183
+13285,
+13287
 ],
 "heading": "h-scenario-4-the-undermarches-outpost-raid",
 "heading_title": "Scenario 4: The Undermarches Outpost Raid",
@@ -13866,8 +13866,8 @@ null
 {
 "id": "T278",
 "src": [
-13197,
-13199
+13301,
+13303
 ],
 "heading": "h-scenario-4-the-undermarches-outpost-raid",
 "heading_title": "Scenario 4: The Undermarches Outpost Raid",
@@ -13920,8 +13920,8 @@ null
 {
 "id": "T279",
 "src": [
-13264,
-13266
+13368,
+13370
 ],
 "heading": "h-scenario-5-the-shadowed-under-passage",
 "heading_title": "Scenario 5: The Shadowed Under Passage",
@@ -13955,7 +13955,7 @@ null
 "col_max_chars": [
 38,
 25,
-6,
+11,
 22,
 25,
 2
@@ -13963,19 +13963,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-6.0,
+11.0,
 22.0,
 25.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "08a4c1f159c40043923c312405478cfa4750045afcf3f528ccb935485320f082"
+"cell_sha256": "1b0168ee7303cf4f4236c676bcb54ebbea1b88061548cded05d26638d5ba27b0"
 },
 {
 "id": "T280",
 "src": [
-13339,
-13341
+13443,
+13445
 ],
 "heading": "h-scenario-6-the-ritual-of-shadow-binding",
 "heading_title": "Scenario 6: The Ritual of Shadow Binding",
@@ -14028,8 +14028,8 @@ null
 {
 "id": "T281",
 "src": [
-13374,
-13376
+13478,
+13480
 ],
 "heading": "h-scenario-6-the-ritual-of-shadow-binding",
 "heading_title": "Scenario 6: The Ritual of Shadow Binding",
@@ -14082,8 +14082,8 @@ null
 {
 "id": "T282",
 "src": [
-13490,
-13492
+13594,
+13596
 ],
 "heading": "h-scenario-2-the-alchemists-frozen-laboratory",
 "heading_title": "Scenario 2: The Alchemist's Frozen Laboratory",
@@ -14136,8 +14136,8 @@ null
 {
 "id": "T283",
 "src": [
-13560,
-13562
+13664,
+13666
 ],
 "heading": "h-scenario-3-the-haunted-mausoleum",
 "heading_title": "Scenario 3: The Haunted Mausoleum",
@@ -14171,7 +14171,7 @@ null
 "col_max_chars": [
 38,
 25,
-6,
+11,
 22,
 25,
 2
@@ -14179,19 +14179,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-6.0,
+11.0,
 22.0,
 25.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "1dcdd779575594dcddd2777edd2d55b105a722bdbdbe7a0c877a6d5f4f088675"
+"cell_sha256": "458d438f553dffc87bec4fa7f02c2e41f30960332a736ed04301f72333c117d5"
 },
 {
 "id": "T284",
 "src": [
-13629,
-13631
+13733,
+13735
 ],
 "heading": "h-scenario-4-the-clockwork-menagerie",
 "heading_title": "Scenario 4: The Clockwork Menagerie",
@@ -14227,7 +14227,7 @@ null
 25,
 3,
 18,
-4,
+2,
 2
 ],
 "col_avg_chars": [
@@ -14235,17 +14235,17 @@ null
 25.0,
 2.0,
 18.0,
-4.0,
+2.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "49d848cf29941d92017be8c6a098fca29f7ec8cb4d9c54c5bcfacffcb3dc3cc4"
+"cell_sha256": "e73cfa6041a6ad1aa037e3b127c38c51c6609df74eb7fd2d5f4d8edb5982399e"
 },
 {
 "id": "T285",
 "src": [
-13689,
-13691
+13793,
+13795
 ],
 "heading": "h-scenario-5-the-ice-wyrms-hoard",
 "heading_title": "Scenario 5: The Ice Wyrm's Hoard",
@@ -14298,8 +14298,8 @@ null
 {
 "id": "T286",
 "src": [
-13770,
-13772
+13874,
+13876
 ],
 "heading": "h-scenario-6-the-icebound-court",
 "heading_title": "Scenario 6: The Icebound Court",
@@ -14352,8 +14352,8 @@ null
 {
 "id": "T287",
 "src": [
-13843,
-13845
+13947,
+13949
 ],
 "heading": "h-scenario-1-the-oasis-raiders-intro",
 "heading_title": "Scenario 1: The Oasis Raiders [Intro]",
@@ -14406,8 +14406,8 @@ null
 {
 "id": "T288",
 "src": [
-13910,
-13912
+14014,
+14016
 ],
 "heading": "h-scenario-2-the-cinder-lords-lost-brazier",
 "heading_title": "Scenario 2: The Cinder Lord's Lost Brazier",
@@ -14460,8 +14460,8 @@ null
 {
 "id": "T289",
 "src": [
-13975,
-13977
+14079,
+14081
 ],
 "heading": "h-scenario-3-tomb-of-the-sunken-kings",
 "heading_title": "Scenario 3: Tomb of the Sunken Kings",
@@ -14514,8 +14514,8 @@ null
 {
 "id": "T290",
 "src": [
-14043,
-14045
+14147,
+14149
 ],
 "heading": "h-scenario-4-the-sandwyrms-lair",
 "heading_title": "Scenario 4: The Sandwyrm's Lair",
@@ -14568,8 +14568,8 @@ null
 {
 "id": "T291",
 "src": [
-14107,
-14109
+14211,
+14213
 ],
 "heading": "h-scenario-5-the-cursed-colossus-of-the-waste",
 "heading_title": "Scenario 5: The Cursed Colossus of the Waste",
@@ -14622,8 +14622,8 @@ null
 {
 "id": "T292",
 "src": [
-14187,
-14189
+14291,
+14293
 ],
 "heading": "h-scenario-6-the-cinder-lords-obsidian-prison",
 "heading_title": "Scenario 6: The Cinder Lord's Obsidian Prison",
@@ -14676,8 +14676,8 @@ null
 {
 "id": "T293",
 "src": [
-14273,
-14275
+14377,
+14379
 ],
 "heading": "h-scenario-1-the-reliquary-of-edrava-salttide-intro",
 "heading_title": "Scenario 1: The Reliquary of Edrava Salttide [Intro]",
@@ -14711,7 +14711,7 @@ null
 "col_max_chars": [
 38,
 25,
-6,
+11,
 22,
 25,
 2
@@ -14719,19 +14719,19 @@ null
 "col_avg_chars": [
 38.0,
 25.0,
-6.0,
+11.0,
 22.0,
 25.0,
 1.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "0601f69ae73b55b8cc23c3f2751b5da81748812fe093411bd6bdb2904d88c807"
+"cell_sha256": "bfdf6269a000fe5eed6e73ff85c117747445bfdd1b7fd0b99c2830e3dcff3ad1"
 },
 {
 "id": "T294",
 "src": [
-14350,
-14352
+14454,
+14456
 ],
 "heading": "h-scenario-2-the-lizardfolks-stolen-offerings",
 "heading_title": "Scenario 2: The Lizardfolk's Stolen Offerings",
@@ -14784,8 +14784,8 @@ null
 {
 "id": "T295",
 "src": [
-14422,
-14424
+14526,
+14528
 ],
 "heading": "h-scenario-3-the-mire-titans-fen",
 "heading_title": "Scenario 3: The Mire Titan's Fen",
@@ -14838,8 +14838,8 @@ null
 {
 "id": "T296",
 "src": [
-14497,
-14499
+14601,
+14603
 ],
 "heading": "h-scenario-4-the-blighted-heartwood",
 "heading_title": "Scenario 4: The Blighted Heartwood",
@@ -14892,8 +14892,8 @@ null
 {
 "id": "T297",
 "src": [
-14576,
-14578
+14680,
+14682
 ],
 "heading": "h-scenario-5-salttides-reckoning",
 "heading_title": "Scenario 5: Salttide's Reckoning",
@@ -14946,8 +14946,8 @@ null
 {
 "id": "T298",
 "src": [
-14653,
-14655
+14757,
+14759
 ],
 "heading": "h-scenario-6-the-serpents-sunken-hoard",
 "heading_title": "Scenario 6: The Serpent's Sunken Hoard",
@@ -15000,8 +15000,8 @@ null
 {
 "id": "T299",
 "src": [
-14764,
-14771
+14871,
+14878
 ],
 "heading": "h-1055-solo-and-cooperative-scenario-conversion",
 "heading_title": "10.5.5 Solo and Cooperative Scenario Conversion",
@@ -15041,8 +15041,8 @@ null
 {
 "id": "T300",
 "src": [
-14791,
-14796
+14898,
+14903
 ],
 "heading": "h-1057-pressure-clocks",
 "heading_title": "10.5.7 Pressure Clocks",
@@ -15071,31 +15071,31 @@ null,
 null
 ],
 "cells": 30,
-"max_cell_chars": 414,
+"max_cell_chars": 467,
 "col_max_chars": [
 2,
 14,
 48,
-414,
-150,
+467,
+154,
 164
 ],
 "col_avg_chars": [
 1.0,
 6.5,
 42.0,
-260.2,
-105.0,
+273.5,
+109.2,
 71.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "4e5924c67c9e1f7a7bfa0fc0f199c053aa4b8dcfb4d6b9c232c649d329ebf4e0"
+"cell_sha256": "501c5577aae59003dce4eb098f2fc12549753dde719e8fd128c1f4f433a1cb0d"
 },
 {
 "id": "T301",
 "src": [
-14926,
-14932
+15034,
+15040
 ],
 "heading": "h-1064-final-random-monster-groups",
 "heading_title": "10.6.4 Final Random Monster Groups",
@@ -15131,8 +15131,8 @@ null
 {
 "id": "T302",
 "src": [
-14940,
-14945
+15048,
+15053
 ],
 "heading": "h-scenario-specific-monster-coin-value",
 "heading_title": "Scenario-Specific Monster Coin Value",
@@ -15169,8 +15169,8 @@ null
 {
 "id": "T303",
 "src": [
-15008,
-15013
+15116,
+15121
 ],
 "heading": "h-10610-extraction-clauses",
 "heading_title": "10.6.10 Extraction Clauses",
@@ -15206,8 +15206,8 @@ null
 {
 "id": "T304",
 "src": [
-15053,
-15059
+15161,
+15167
 ],
 "heading": "h-campaign-reference",
 "heading_title": "Campaign Reference",
@@ -15247,8 +15247,8 @@ null
 {
 "id": "T305",
 "src": [
-15193,
-15204
+15301,
+15312
 ],
 "heading": "h-retirement-payout",
 "heading_title": "Retirement Payout",
@@ -15285,8 +15285,8 @@ null
 {
 "id": "T306",
 "src": [
-15256,
-15267
+15364,
+15375
 ],
 "heading": "h-1121-phase-1-expedition",
 "heading_title": "11.2.1 Phase 1: Expedition",
@@ -15307,23 +15307,23 @@ null
 null
 ],
 "cells": 22,
-"max_cell_chars": 202,
+"max_cell_chars": 208,
 "col_max_chars": [
 3,
-202
+208
 ],
 "col_avg_chars": [
 1.1,
-128.2
+130.3
 ],
 "row_lengths_ok": true,
-"cell_sha256": "3eaee1ec9255d8d777745f351386d7fbac82fbc64c1a36f35d58171fcd06af76"
+"cell_sha256": "a86985e7c4f464ecd60fed5c6bfb0d92493e3e91e5c806cc9c6684c1c760ea47"
 },
 {
 "id": "T307",
 "src": [
-15307,
-15328
+15415,
+15436
 ],
 "heading": "h-climate-1-greenmark-journey-table-1d20",
 "heading_title": "Climate 1: Greenmark Journey Table (1d20)",
@@ -15352,16 +15352,16 @@ null
 ],
 "col_avg_chars": [
 1.6,
-115.1
+117.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "1f59945f14226e650f9a1cb09226f56d786890d6e5bd523ce76dce7f9044c8a1"
+"cell_sha256": "c9f0fa3597f9c27c47eb9bd3d78fea86a11f04a79b1eda78c04400d4caec1faa"
 },
 {
 "id": "T308",
 "src": [
-15332,
-15353
+15440,
+15461
 ],
 "heading": "h-climate-2-ashlands-journey-table-1d20",
 "heading_title": "Climate 2: Ashlands Journey Table (1d20)",
@@ -15390,16 +15390,16 @@ null
 ],
 "col_avg_chars": [
 1.6,
-106.7
+107.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "aef67d8cd790c1a45e20ec97a817d8bd2a9b518e343c54225e52c57e808b19ca"
+"cell_sha256": "3ac82f67783efd48722a57dbe9fdde2b484e6ca89bfefb3510857d87fb6aa695"
 },
 {
 "id": "T309",
 "src": [
-15357,
-15378
+15465,
+15486
 ],
 "heading": "h-climate-3-undermarches-journey-table-1d20",
 "heading_title": "Climate 3: Undermarches Journey Table (1d20)",
@@ -15428,16 +15428,16 @@ null
 ],
 "col_avg_chars": [
 1.6,
-112.4
+113.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "488fd7aacd23761912fbc5eb1795d3a39a3d720a9532224abefccb5c4867f2bb"
+"cell_sha256": "e72ccba82e52e50f5f327234de1e5da30873f8ce981e79a739112e321b6df9f7"
 },
 {
 "id": "T310",
 "src": [
-15382,
-15403
+15490,
+15511
 ],
 "heading": "h-climate-4-pale-city-journey-table-1d20",
 "heading_title": "Climate 4: Pale City Journey Table (1d20)",
@@ -15466,16 +15466,16 @@ null
 ],
 "col_avg_chars": [
 1.6,
-135.6
+135.9
 ],
 "row_lengths_ok": true,
-"cell_sha256": "5a671595427ce377a2b29c2a87a353f5f0c51eb9646d2de12def1b2e82964be0"
+"cell_sha256": "a33f59d88036a63693430b779417783d5e4323ecad9ce2518cb4679734ad0b61"
 },
 {
 "id": "T311",
 "src": [
-15407,
-15428
+15515,
+15536
 ],
 "heading": "h-climate-5-sun-drowned-journey-table-1d20",
 "heading_title": "Climate 5: Sun-Drowned Journey Table (1d20)",
@@ -15504,16 +15504,16 @@ null
 ],
 "col_avg_chars": [
 1.6,
-121.4
+123.2
 ],
 "row_lengths_ok": true,
-"cell_sha256": "07b6b8169a5b72e6dfa17965800e5c9aeed100ff756926e60ca20416cd8060b2"
+"cell_sha256": "1b39df7b05b3cc3f61d0cea78c57359d7fee7bd2b8bc7392c7fb5b3fc03e6e90"
 },
 {
 "id": "T312",
 "src": [
-15432,
-15453
+15540,
+15561
 ],
 "heading": "h-climate-6-the-mire-journey-table-1d20",
 "heading_title": "Climate 6: The Mire Journey Table (1d20)",
@@ -15535,23 +15535,23 @@ null
 null
 ],
 "cells": 42,
-"max_cell_chars": 330,
+"max_cell_chars": 387,
 "col_max_chars": [
 3,
-330
+387
 ],
 "col_avg_chars": [
 1.6,
-133.2
+137.8
 ],
 "row_lengths_ok": true,
-"cell_sha256": "c1832406ba4b7bb7a684dc387530cd3e01e6ae6773cd1fe69ed118c701eb2472"
+"cell_sha256": "5aef01378e2c4e86d15cdab5a24f12e45fc976bb58981b7aa39fa6eb5d7277e4"
 },
 {
 "id": "T313",
 "src": [
-15547,
-15552
+15657,
+15662
 ],
 "heading": "h-active-hirelings-and-summon-limits",
 "heading_title": "Active Hirelings and Summon Limits",
@@ -15592,8 +15592,8 @@ null
 {
 "id": "T314",
 "src": [
-15568,
-15584
+15678,
+15694
 ],
 "heading": "h-specialist-hireling-roster",
 "heading_title": "Specialist Hireling Roster",
@@ -15629,7 +15629,7 @@ null,
 null
 ],
 "cells": 144,
-"max_cell_chars": 287,
+"max_cell_chars": 293,
 "col_max_chars": [
 11,
 7,
@@ -15639,7 +15639,7 @@ null
 2,
 2,
 45,
-287
+293
 ],
 "col_avg_chars": [
 7.8,
@@ -15650,16 +15650,16 @@ null
 1.3,
 1.0,
 23.1,
-81.4
+83.1
 ],
 "row_lengths_ok": true,
-"cell_sha256": "afedfb7f52639e0de38ed704231411141f855225a6b96e02b3b14c1d70753521"
+"cell_sha256": "30f989c2806ec245b1c8a1ef0fe070e5ce49c6db831349c9c27e128753dd578d"
 },
 {
 "id": "T315",
 "src": [
-15621,
-15633
+15731,
+15743
 ],
 "heading": "h-animal-companion-roster",
 "heading_title": "Animal Companion Roster",
@@ -15716,16 +15716,16 @@ null
 1.6,
 1.0,
 28.5,
-204.7
+206.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "ff96f9dc2f85a24e44ea98a5ea5339b1132eca8423336d8543a4a8fe2a62e69f"
+"cell_sha256": "166210200d387f3078028cbb2d1aa4781830ebe2b284993f6561968d3601e5b7"
 },
 {
 "id": "T316",
 "src": [
-15647,
-15654
+15757,
+15764
 ],
 "heading": "h-113-building-the-stronghold",
 "heading_title": "11.3 Building the Stronghold",
@@ -15760,8 +15760,8 @@ null
 {
 "id": "T317",
 "src": [
-15774,
-15785
+15884,
+15895
 ],
 "heading": "h-114-legendary-veterans",
 "heading_title": "11.4 Legendary Veterans",
@@ -15796,8 +15796,8 @@ null
 {
 "id": "T318",
 "src": [
-15850,
-15857
+15960,
+15967
 ],
 "heading": "h-triumph-minions",
 "heading_title": "Triumph Minions",
@@ -15838,8 +15838,8 @@ null
 {
 "id": "T319",
 "src": [
-16103,
-16120
+16213,
+16230
 ],
 "heading": "h-triumph-boss-table",
 "heading_title": "Triumph Boss Table",
@@ -15876,8 +15876,8 @@ null
 {
 "id": "T320",
 "src": [
-16138,
-16146
+16248,
+16256
 ],
 "heading": "h-a1-learn-to-play-at-a-glance",
 "heading_title": "A.1 Learn to Play At a Glance",
@@ -15912,8 +15912,8 @@ null
 {
 "id": "T321",
 "src": [
-16411,
-16422
+16521,
+16532
 ],
 "heading": "h-initial-positions-and-values",
 "heading_title": "Initial Positions and Values",
@@ -15934,23 +15934,23 @@ null,
 null
 ],
 "cells": 22,
-"max_cell_chars": 78,
+"max_cell_chars": 104,
 "col_max_chars": [
 16,
-78
+104
 ],
 "col_avg_chars": [
 9.3,
-46.1
+60.4
 ],
 "row_lengths_ok": true,
-"cell_sha256": "0f9b8e8c6eaeb7f6b2f606c78deecd7d4ad0827b932b1cecda96c91972223519"
+"cell_sha256": "359e1b3b6d3a2c0341aba71d65ef3560e21f28af792385aecea62d866d2417eb"
 },
 {
 "id": "T322",
 "src": [
-16578,
-16588
+16688,
+16698
 ],
 "heading": "h-b1-basic-mode-at-a-glance",
 "heading_title": "B.1 Basic Mode At a Glance",
@@ -15985,8 +15985,8 @@ null
 {
 "id": "T323",
 "src": [
-16646,
-16671
+16756,
+16781
 ],
 "heading": "h-b4-basic-mode-hero-profiles",
 "heading_title": "B.4 Basic Mode Hero Profiles",
@@ -16033,8 +16033,8 @@ null
 {
 "id": "T324",
 "src": [
-17695,
-17709
+17805,
+17819
 ],
 "heading": "h-quick-reference-index",
 "heading_title": "Quick Reference Index",
@@ -16069,8 +16069,8 @@ null
 {
 "id": "T325",
 "src": [
-17764,
-17777
+17874,
+17887
 ],
 "heading": "h-c2-core-terms-and-abbreviations",
 "heading_title": "C.2 Core Terms and Abbreviations",
@@ -16105,8 +16105,8 @@ null
 {
 "id": "T326",
 "src": [
-17787,
-17805
+17897,
+17915
 ],
 "heading": "h-c3-conditions-summary",
 "heading_title": "C.3 Conditions Summary",
@@ -16145,8 +16145,8 @@ null
 {
 "id": "T327",
 "src": [
-17813,
-17828
+17923,
+17938
 ],
 "heading": "h-c4-actions-summary",
 "heading_title": "C.4 Actions Summary",
@@ -16185,8 +16185,8 @@ null
 {
 "id": "T328",
 "src": [
-17836,
-17841
+17948,
+17953
 ],
 "heading": "h-c5-reactions-summary",
 "heading_title": "C.5 Reactions Summary",
@@ -16229,8 +16229,8 @@ null
 {
 "id": "T329",
 "src": [
-18403,
-18408
+18517,
+18522
 ],
 "heading": "h-size-and-footprints-summary",
 "heading_title": "Size and Footprints Summary",
@@ -16266,8 +16266,8 @@ null
 {
 "id": "T330",
 "src": [
-18431,
-18443
+18545,
+18557
 ],
 "heading": "h-universal-actions",
 "heading_title": "Universal Actions",
@@ -16308,8 +16308,8 @@ null
 {
 "id": "T331",
 "src": [
-18463,
-18468
+18577,
+18582
 ],
 "heading": "h-combat-reactions",
 "heading_title": "Combat Reactions",
@@ -16354,8 +16354,8 @@ null
 {
 "id": "T332",
 "src": [
-18487,
-18504
+18601,
+18618
 ],
 "heading": "h-conditions",
 "heading_title": "Conditions",
@@ -16392,8 +16392,8 @@ null
 {
 "id": "T333",
 "src": [
-18537,
-18548
+18651,
+18662
 ],
 "heading": "h-c14-equipment-quick-reference",
 "heading_title": "C.14 Equipment Quick Reference",

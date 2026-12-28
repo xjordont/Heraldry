@@ -1,8 +1,8 @@
 {
- "sha256": "b46805e2e7d0f3fbaa14c59b7a56e3127035cc8eb5a636bb223723c5774279aa",
- "bytes": 1537094,
- "lines": 18553,
- "words_whitespace": 254641,
+ "sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
+ "bytes": 1572729,
+ "lines": 18667,
+ "words_whitespace": 260700,
  "headings_by_level": {
   "1": 1,
   "2": 15,
@@ -16,14 +16,14 @@
  "tables_ragged_rows": [],
  "constructs": {
   "heading": 846,
-  "inline_text": 59701,
-  "para": 8081,
-  "inline_strong": 24780,
+  "inline_text": 60497,
+  "para": 8146,
+  "inline_strong": 25157,
   "hr": 42,
   "list": 1579,
-  "list_item": 4393,
+  "list_item": 4407,
   "inline_link": 149,
-  "inline_em": 452,
+  "inline_em": 453,
   "table": 333,
   "inline_soft": 672,
   "quote": 1,
@@ -43,27 +43,27 @@
   {
    "id": "h-1-the-world-of-heraldry",
    "title": "1. The World of Heraldry",
-   "blocks": 132
+   "blocks": 133
   },
   {
    "id": "h-2-core-mechanics",
    "title": "2. Core Mechanics",
-   "blocks": 227
+   "blocks": 238
   },
   {
    "id": "h-3-the-game-round",
    "title": "3. The Game Round",
-   "blocks": 72
+   "blocks": 74
   },
   {
    "id": "h-4-actions-and-movement",
    "title": "4. Actions and Movement",
-   "blocks": 131
+   "blocks": 144
   },
   {
    "id": "h-5-combat",
    "title": "5. Combat",
-   "blocks": 220
+   "blocks": 226
   },
   {
    "id": "h-6-your-adventuring-party",
@@ -73,7 +73,7 @@
   {
    "id": "h-7-equipment-and-items",
    "title": "7. Equipment and Items",
-   "blocks": 355
+   "blocks": 356
   },
   {
    "id": "h-8-powers-and-traditions",
@@ -83,17 +83,17 @@
   {
    "id": "h-9-monsters",
    "title": "9. Monsters",
-   "blocks": 1269
+   "blocks": 1277
   },
   {
    "id": "h-10-scenarios",
    "title": "10. Scenarios",
-   "blocks": 1529
+   "blocks": 1535
   },
   {
    "id": "h-11-campaign-play",
    "title": "11. Campaign Play",
-   "blocks": 379
+   "blocks": 380
   },
   {
    "id": "h-appendix-a-learn-to-play",
@@ -108,7 +108,7 @@
   {
    "id": "h-appendix-c-rules-reference",
    "title": "Appendix C. Rules Reference",
-   "blocks": 329
+   "blocks": 331
   }
  ],
  "patches_applied": [],

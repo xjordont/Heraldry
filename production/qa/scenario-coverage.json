@@ -1,7 +1,7 @@
 {
-  "source": "source/Heraldry_RC529.md",
-  "source_sha256": "b46805e2e7d0f3fbaa14c59b7a56e3127035cc8eb5a636bb223723c5774279aa",
-  "source_created_at": "2026-12-14T02:48:13.869184+00:00",
+  "source": "source/Heraldry_RC530.md",
+  "source_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
+  "source_created_at": "2026-12-27T23:44:13.930643+00:00",
   "scenarios": [
     {
       "key": "Greenmark 1",
@@ -10,14 +10,14 @@
       "number": 1,
       "title": "Hunt the Wild Beast",
       "source_lines": [
-        12021,
-        12088
+        12122,
+        12190
       ],
       "map_figure": "FIG-21",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12072",
+      "insert_after": "B12174",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the long edge; alternate placing)",
         "10.6.5 / 10.6.6 (Monster Group count and placement order)"
@@ -33,7 +33,7 @@
           "what": "Pristine Boar Pelt token",
           "why": "placed where the Boar falls during play",
           "lines": [
-            12076
+            12178
           ]
         }
       ],
@@ -65,15 +65,15 @@
       "number": 2,
       "title": "The Whispering Grove",
       "source_lines": [
-        12089,
-        12158
+        12191,
+        12260
       ],
       "map_figure": "FIG-22",
       "detail_figures": [
         "FIG-13",
         "FIG-16"
       ],
-      "insert_after": "B12143",
+      "insert_after": "B12245",
       "setup_rules": [
         "10.1 step 11 (alternate placing of Heroes; winner chooses the corner)"
       ],
@@ -88,14 +88,12 @@
           "what": "Antlered Warden",
           "why": "not placed at setup; placed adjacent to the first Standing Stone a Hero Interacts with (see FIG-16)",
           "lines": [
-            12135
+            12237
           ]
         }
       ],
       "unresolved_elements": [],
-      "ambiguities": [
-        "'outer Standing Stone' (Group 1): the three Stones form a triangle, so no Stone is more 'outer' than another; the map shows Group 1 within 3\" of one Stone and any of the three is legal."
-      ],
+      "ambiguities": [],
       "iconography": "shared-v2",
       "status": "drawn",
       "map_size_pt": {
@@ -122,14 +120,14 @@
       "number": 3,
       "title": "The Bandit's Toll",
       "source_lines": [
-        12159,
-        12235
+        12261,
+        12337
       ],
       "map_figure": "FIG-23",
       "detail_figures": [
         "FIG-14"
       ],
-      "insert_after": "B12217",
+      "insert_after": "B12319",
       "setup_rules": [
         "10.1 step 11 (alternate placing of Heroes, starting with the Setup Roll-off loser)"
       ],
@@ -171,14 +169,14 @@
       "number": 4,
       "title": "The Spider's Silk Route",
       "source_lines": [
-        12236,
-        12306
+        12338,
+        12409
       ],
       "map_figure": "FIG-24",
       "detail_figures": [
         "FIG-14"
       ],
-      "insert_after": "B12285",
+      "insert_after": "B12388",
       "setup_rules": [
         "10.6.5 (Monster Group placement pattern)"
       ],
@@ -217,14 +215,14 @@
       "number": 5,
       "title": "The Ambushed Emissary",
       "source_lines": [
-        12307,
-        12384
+        12410,
+        12487
       ],
       "map_figure": "FIG-25",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12361",
+      "insert_after": "B12464",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated; the corner choice follows the Setup Roll-off default)"
       ],
@@ -239,15 +237,15 @@
           "what": "Forest-Road Reeve and the Emissary",
           "why": "not placed until the Camp is found (more than half the Clues deciphered)",
           "lines": [
-            12353,
-            12365
+            12456,
+            12468
           ]
         },
         {
           "what": "Diplomatic Satchel",
           "why": "held by the Emissary; not placed on the battlefield until the Emissary is placed",
           "lines": [
-            12329
+            12432
           ]
         }
       ],
@@ -279,14 +277,14 @@
       "number": 6,
       "title": "Ritual of the Old Growth",
       "source_lines": [
-        12385,
-        12471
+        12488,
+        12575
       ],
       "map_figure": "FIG-26",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12445",
+      "insert_after": "B12549",
       "setup_rules": [
         "10.1 step 11 (alternate placing of Heroes)"
       ],
@@ -301,7 +299,7 @@
           "what": "Blighted Intruders group",
           "why": "appears during play within 3\" of the Mother Tree",
           "lines": [
-            12459
+            12563
           ]
         }
       ],
@@ -333,20 +331,20 @@
       "number": 1,
       "title": "The Fallen Observatory",
       "source_lines": [
-        12474,
-        12541
+        12578,
+        12645
       ],
       "map_figure": "FIG-27",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12528",
+      "insert_after": "B12632",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the long edge)"
       ],
       "elements": {
         "mandatory": 4,
-        "constrained": 9,
+        "constrained": 12,
         "illustrative": 10,
         "unresolved": 0
       },
@@ -379,14 +377,14 @@
       "number": 2,
       "title": "The Guardian's Test",
       "source_lines": [
-        12542,
-        12615
+        12646,
+        12719
       ],
       "map_figure": "FIG-28",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12593",
+      "insert_after": "B12697",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge)"
       ],
@@ -401,7 +399,7 @@
           "what": "Guardian Construct",
           "why": "not placed at setup (see Awaken Protocol)",
           "lines": [
-            12586
+            12690
           ]
         }
       ],
@@ -411,7 +409,7 @@
       "status": "drawn",
       "map_size_pt": {
         "width": 243,
-        "height": 253.4
+        "height": 263.8
       },
       "review": {
         "figure": "FIG-28",
@@ -433,14 +431,14 @@
       "number": 3,
       "title": "The Shifting Sands of Time",
       "source_lines": [
-        12616,
-        12670
+        12720,
+        12774
       ],
       "map_figure": "FIG-29",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12651",
+      "insert_after": "B12755",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated; the corner choice follows the Setup Roll-off default)"
       ],
@@ -455,7 +453,7 @@
           "what": "Treasure Chests",
           "why": "none start on the battlefield; they appear during play",
           "lines": [
-            12638
+            12742
           ]
         }
       ],
@@ -487,14 +485,14 @@
       "number": 4,
       "title": "The Sealed Archive",
       "source_lines": [
-        12671,
-        12750
+        12775,
+        12854
       ],
       "map_figure": "FIG-30",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12727",
+      "insert_after": "B12831",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge)"
       ],
@@ -509,8 +507,8 @@
           "what": "Tablet Cache values (Lesser/Greater)",
           "why": "face-down hidden information; the map shows identical markers only",
           "lines": [
-            12696,
-            12733
+            12800,
+            12837
           ]
         }
       ],
@@ -542,14 +540,14 @@
       "number": 5,
       "title": "The Reliquary of Broken Saints",
       "source_lines": [
-        12751,
-        12824
+        12855,
+        12928
       ],
       "map_figure": "FIG-31",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12806",
+      "insert_after": "B12910",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the long edge)"
       ],
@@ -590,14 +588,14 @@
       "number": 6,
       "title": "The Iron-Vein Vault",
       "source_lines": [
-        12825,
-        12923
+        12929,
+        13027
       ],
       "map_figure": "FIG-32",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12893",
+      "insert_after": "B12997",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the long edge)",
         "10.6.9 (printed number of Binding Points is 3; scaled in solo/co-op only)"
@@ -613,7 +611,7 @@
           "what": "Vault Presence",
           "why": "placed adjacent to the iron door only when every Binding Point is Broken",
           "lines": [
-            12885
+            12989
           ]
         }
       ],
@@ -645,14 +643,14 @@
       "number": 1,
       "title": "The Crystal Harvest",
       "source_lines": [
-        12926,
-        12991
+        13030,
+        13095
       ],
       "map_figure": "FIG-33",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B12976",
+      "insert_after": "B13080",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated; the corner choice follows the Setup Roll-off default)"
       ],
@@ -691,15 +689,15 @@
       "number": 2,
       "title": "The Chasm Crossing",
       "source_lines": [
-        12992,
-        13061
+        13096,
+        13165
       ],
       "map_figure": "FIG-34",
       "detail_figures": [
         "FIG-14",
         "FIG-15"
       ],
-      "insert_after": "B13042",
+      "insert_after": "B13146",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated)"
       ],
@@ -714,7 +712,7 @@
           "what": "Chasm Stalkers",
           "why": "placed at a numbered wall marker only when a Hero would have LOS to it or the Stalker attacks",
           "lines": [
-            13038
+            13142
           ]
         }
       ],
@@ -726,7 +724,7 @@
       "status": "drawn",
       "map_size_pt": {
         "width": 243,
-        "height": 253.4
+        "height": 263.8
       },
       "review": {
         "figure": "FIG-34",
@@ -748,14 +746,14 @@
       "number": 3,
       "title": "The Quake",
       "source_lines": [
-        13062,
-        13126
+        13166,
+        13230
       ],
       "map_figure": "FIG-35",
       "detail_figures": [
         "FIG-14"
       ],
-      "insert_after": "B13109",
+      "insert_after": "B13213",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated)"
       ],
@@ -768,16 +766,16 @@
       "undrawn_conditional": [
         {
           "what": "Rock Elemental Guardian",
-          "why": "not placed at setup; erupts from a wall section at the end of Round 2",
+          "why": "not placed at setup; placed adjacent to Blocking Terrain at the end of Round 2",
           "lines": [
-            13102
+            13206
           ]
         },
         {
           "what": "Mining tunnel network",
           "why": "layout not fixed by the source",
           "lines": [
-            13082
+            13186
           ]
         }
       ],
@@ -809,14 +807,14 @@
       "number": 4,
       "title": "The Undermarches Outpost Raid",
       "source_lines": [
-        13127,
-        13232
+        13231,
+        13336
       ],
       "map_figure": "FIG-36",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13212",
+      "insert_after": "B13316",
       "setup_rules": [
         "10.1 step 11 (alternate placing is stated; the corner choice follows the Setup Roll-off default)"
       ],
@@ -828,9 +826,7 @@
       },
       "undrawn_conditional": [],
       "unresolved_elements": [],
-      "ambiguities": [
-        "Group 2 (13164): 'Place using normal alternating scenario placement' does not say who places the group or what limits apply; 10.1 step 7 and step 9 give an alternating rule only for terrain and weather markers. Group 2 is drawn as an unfixed (open) marker."
-      ],
+      "ambiguities": [],
       "iconography": "shared-v2",
       "status": "drawn",
       "map_size_pt": {
@@ -857,14 +853,14 @@
       "number": 5,
       "title": "The Shadowed Under Passage",
       "source_lines": [
-        13233,
-        13305
+        13337,
+        13409
       ],
       "map_figure": "FIG-37",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13285",
+      "insert_after": "B13389",
       "setup_rules": [
         "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
       ],
@@ -877,14 +873,13 @@
       "undrawn_conditional": [],
       "unresolved_elements": [],
       "ambiguities": [
-        "Party A's edge (13214, 13239): Party A deploys at the end 'farther from the Heart' while the Heart lies at least 12\" from Party A's edge, so each rule is defined by the other; if the Heart is equidistant from both ends neither end is 'farther'. The map puts Party A at the top with the Heart in the lower half, which satisfies both.",
-        "Under Passage length (13212): the passage is 'about 18\" long' yet 'runs from one short battlefield edge to the other' of a 36\"×36\" battlefield; both cannot hold for a straight run. The map draws a winding passage between the two short edges and prints no length."
+        "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield is longer than 36\"; the map prints no length."
       ],
       "iconography": "shared-v2",
       "status": "drawn",
       "map_size_pt": {
         "width": 243,
-        "height": 263.8
+        "height": 253.4
       },
       "review": {
         "figure": "FIG-37",
@@ -906,14 +901,14 @@
       "number": 6,
       "title": "The Ritual of Shadow Binding",
       "source_lines": [
-        13306,
-        13409
+        13410,
+        13513
       ],
       "map_figure": "FIG-38",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13364",
+      "insert_after": "B13468",
       "setup_rules": [
         "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
       ],
@@ -952,14 +947,14 @@
       "number": 1,
       "title": "Plunder of the Frozen Ruins",
       "source_lines": [
-        13412,
-        13463
+        13516,
+        13567
       ],
       "map_figure": "FIG-39",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13450",
+      "insert_after": "B13554",
       "setup_rules": [
         "10.1 step 11 (alternate placing; corners chosen by the Setup Roll-off winner)",
         "10.6.4 (Final Random Monster Groups: two are drawn)"
@@ -975,14 +970,14 @@
           "what": "Chest contents markers",
           "why": "face-down hidden information; Chests are shown without contents",
           "lines": [
-            13434
+            13538
           ]
         },
         {
           "what": "Attention Group",
           "why": "generated during play within 6\" of the looting Hero",
           "lines": [
-            13456
+            13560
           ]
         }
       ],
@@ -1014,14 +1009,14 @@
       "number": 2,
       "title": "The Alchemist's Frozen Laboratory",
       "source_lines": [
-        13464,
-        13533
+        13568,
+        13637
       ],
       "map_figure": "FIG-40",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13516",
+      "insert_after": "B13620",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge)"
       ],
@@ -1038,7 +1033,7 @@
       "status": "drawn",
       "map_size_pt": {
         "width": 243,
-        "height": 263.8
+        "height": 274.2
       },
       "review": {
         "figure": "FIG-40",
@@ -1060,14 +1055,14 @@
       "number": 3,
       "title": "The Haunted Mausoleum",
       "source_lines": [
-        13534,
-        13602
+        13638,
+        13706
       ],
       "map_figure": "FIG-41",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13587",
+      "insert_after": "B13691",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge)"
       ],
@@ -1082,15 +1077,15 @@
           "what": "Pale Court Magistrate and Restless Spirits",
           "why": "placed in the Grand Crypt when a Hero enters it or a Sarcophagus opens; Spirits appear when Sarcophagi are opened",
           "lines": [
-            13579,
-            13581
+            13683,
+            13685
           ]
         },
         {
           "what": "Heirloom / Empty markers",
           "why": "face-down hidden information beneath each Sarcophagus",
           "lines": [
-            13556
+            13660
           ]
         }
       ],
@@ -1122,14 +1117,14 @@
       "number": 4,
       "title": "The Clockwork Menagerie",
       "source_lines": [
-        13603,
-        13662
+        13707,
+        13766
       ],
       "map_figure": "FIG-42",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13649",
+      "insert_after": "B13753",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the edge; the other party takes the opposite one)"
       ],
@@ -1168,14 +1163,14 @@
       "number": 5,
       "title": "The Ice Wyrm's Hoard",
       "source_lines": [
-        13663,
-        13738
+        13767,
+        13842
       ],
       "map_figure": "FIG-43",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13717",
+      "insert_after": "B13821",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the edge; the other party takes the opposite one)"
       ],
@@ -1214,14 +1209,14 @@
       "number": 6,
       "title": "The Icebound Court",
       "source_lines": [
-        13739,
-        13814
+        13843,
+        13918
       ],
       "map_figure": "FIG-44",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13791",
+      "insert_after": "B13895",
       "setup_rules": [
         "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
       ],
@@ -1260,14 +1255,14 @@
       "number": 1,
       "title": "The Oasis Raiders",
       "source_lines": [
-        13817,
-        13883
+        13921,
+        13987
       ],
       "map_figure": "FIG-45",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13865",
+      "insert_after": "B13969",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the long edge)"
       ],
@@ -1306,14 +1301,14 @@
       "number": 2,
       "title": "The Cinder Lord's Lost Brazier",
       "source_lines": [
-        13884,
-        13948
+        13988,
+        14052
       ],
       "map_figure": "FIG-46",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B13930",
+      "insert_after": "B14034",
       "setup_rules": [
         "10.1 step 11 (6\" depth applies because the scenario states none; the Setup Roll-off winner chooses the short edge)"
       ],
@@ -1328,8 +1323,8 @@
           "what": "Flame Guardians and the Lost Brazier",
           "why": "spawned or revealed by successful Locus searches during play",
           "lines": [
-            13923,
-            13934
+            14027,
+            14038
           ]
         }
       ],
@@ -1361,14 +1356,14 @@
       "number": 3,
       "title": "Tomb of the Sunken Kings",
       "source_lines": [
-        13949,
-        14016
+        14053,
+        14120
       ],
       "map_figure": "FIG-47",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14001",
+      "insert_after": "B14105",
       "setup_rules": [
         "10.1 step 11 (8\"×8\" corner zones and alternate placing apply because the scenario states neither)"
       ],
@@ -1383,7 +1378,7 @@
           "what": "Pressure Plate markers",
           "why": "number is rolled (1d3) and placed alternately before Hero deployment",
           "lines": [
-            14005
+            14109
           ]
         }
       ],
@@ -1415,14 +1410,14 @@
       "number": 4,
       "title": "The Sandwyrm's Lair",
       "source_lines": [
-        14017,
-        14078
+        14121,
+        14182
       ],
       "map_figure": "FIG-48",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14064",
+      "insert_after": "B14168",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the edge; the other party takes the opposite one)"
       ],
@@ -1437,15 +1432,15 @@
           "what": "Great Sandwyrm",
           "why": "starts burrowed and off-battlefield; placed within the Shifting Sands Zone on its first activation",
           "lines": [
-            14053,
-            14057
+            14157,
+            14161
           ]
         },
         {
           "what": "Hoard of the Wastes",
           "why": "placed where the Sandwyrm falls",
           "lines": [
-            14039
+            14143
           ]
         }
       ],
@@ -1477,14 +1472,14 @@
       "number": 5,
       "title": "The Cursed Colossus of the Waste",
       "source_lines": [
-        14079,
-        14155
+        14183,
+        14259
       ],
       "map_figure": "FIG-49",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14137",
+      "insert_after": "B14241",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the edge; the other party takes the opposite one)"
       ],
@@ -1499,7 +1494,7 @@
           "what": "Cursed Colossus (Boss)",
           "why": "inert and treated as terrain under Awaken Protocol; it is the central feature drawn",
           "lines": [
-            14130
+            14234
           ]
         }
       ],
@@ -1531,14 +1526,14 @@
       "number": 6,
       "title": "The Cinder Lord's Obsidian Prison",
       "source_lines": [
-        14156,
-        14242
+        14260,
+        14346
       ],
       "map_figure": "FIG-50",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14216",
+      "insert_after": "B14320",
       "setup_rules": [
         "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
       ],
@@ -1553,7 +1548,7 @@
           "what": "Bound Cinder Lord",
           "why": "not placed at setup; appears only if the prison is broken",
           "lines": [
-            14207
+            14311
           ]
         }
       ],
@@ -1585,21 +1580,21 @@
       "number": 1,
       "title": "The Reliquary of Edrava Salttide",
       "source_lines": [
-        14245,
-        14315
+        14349,
+        14419
       ],
       "map_figure": "FIG-51",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14302",
+      "insert_after": "B14406",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge; 'driest banks' is not located by the source)"
       ],
       "elements": {
         "mandatory": 3,
         "constrained": 4,
-        "illustrative": 10,
+        "illustrative": 11,
         "unresolved": 0
       },
       "undrawn_conditional": [
@@ -1607,29 +1602,19 @@
           "what": "Salttide's Shade",
           "why": "placed adjacent to the Reliquary when a Hero first attempts to take it",
           "lines": [
-            14291
+            14395
           ]
         },
         {
           "what": "second Giant Leech Swarm",
           "why": "present only if the 1d2 roll is 2; placed Resting in adjacent floodwater outside the Sanctum",
           "lines": [
-            14293
-          ]
-        },
-        {
-          "what": "Random Monster Group 2",
-          "why": "Resting and patrolling murky water; the source does not delimit its patrol area, so no particular starting point is asserted.",
-          "lines": [
-            14300,
-            14306
+            14397
           ]
         }
       ],
       "unresolved_elements": [],
-      "ambiguities": [
-        "Group 2 (14252) patrols murky water, while the only named Murky Water rule (14258) refers to water within the Sunken Barrow mound. The patrol area's extent is not delimited. No spatial Group 2 glyph is drawn; the footer preserves its required Resting state and patrol instruction."
-      ],
+      "ambiguities": [],
       "iconography": "shared-v2",
       "status": "drawn",
       "map_size_pt": {
@@ -1656,14 +1641,14 @@
       "number": 2,
       "title": "The Lizardfolk's Stolen Offerings",
       "source_lines": [
-        14316,
-        14390
+        14420,
+        14494
       ],
       "map_figure": "FIG-52",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14373",
+      "insert_after": "B14477",
       "setup_rules": [
         "10.1 steps 7 and 11 (Setup Roll-off winner chooses the edge; the other party takes the opposite one)"
       ],
@@ -1678,14 +1663,14 @@
           "what": "Group 1 (Monsters)",
           "why": "not on the battlefield until the encampment is attacked; only its numbered reeds marker is placed",
           "lines": [
-            14371
+            14475
           ]
         },
         {
           "what": "Offering Pile contents",
           "why": "face-down hidden information",
           "lines": [
-            14343
+            14447
           ]
         }
       ],
@@ -1717,14 +1702,14 @@
       "number": 3,
       "title": "The Mire Titan's Fen",
       "source_lines": [
-        14391,
-        14465
+        14495,
+        14569
       ],
       "map_figure": "FIG-53",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14450",
+      "insert_after": "B14554",
       "setup_rules": [
         "10.1 step 11 (8\"×8\" corner zones and alternate placing apply because the scenario states neither)"
       ],
@@ -1739,7 +1724,7 @@
           "what": "Group 1 (Monsters)",
           "why": "not on the battlefield until a Hero enters or uses Interact within 6\" of its numbered marker",
           "lines": [
-            14447
+            14551
           ]
         }
       ],
@@ -1771,14 +1756,14 @@
       "number": 4,
       "title": "The Blighted Heartwood",
       "source_lines": [
-        14466,
-        14544
+        14570,
+        14648
       ],
       "map_figure": "FIG-54",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14525",
+      "insert_after": "B14629",
       "setup_rules": [
         "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
       ],
@@ -1793,7 +1778,7 @@
           "what": "second Thornling Sprout group",
           "why": "not on the battlefield until a Hero enters or uses Interact within 6\" of its numbered vine marker",
           "lines": [
-            14517
+            14621
           ]
         }
       ],
@@ -1825,14 +1810,14 @@
       "number": 5,
       "title": "Salttide's Reckoning",
       "source_lines": [
-        14545,
-        14626
+        14649,
+        14730
       ],
       "map_figure": "FIG-55",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14602",
+      "insert_after": "B14706",
       "setup_rules": [
         "10.1 step 11 (6\" depth applies because the scenario states none; the Setup Roll-off winner chooses the long edge)"
       ],
@@ -1871,16 +1856,16 @@
       "number": 6,
       "title": "The Serpent's Sunken Hoard",
       "source_lines": [
-        14627,
-        14696
+        14731,
+        14801
       ],
       "map_figure": "FIG-56",
       "detail_figures": [
         "FIG-13"
       ],
-      "insert_after": "B14681",
+      "insert_after": "B14786",
       "setup_rules": [
-        "10.1 step 11 (6\" depth applies because the scenario states none; the Setup Roll-off winner chooses the short edge)"
+        "10.1 step 11 (the Setup Roll-off winner chooses the short edge)"
       ],
       "elements": {
         "mandatory": 2,
@@ -1893,7 +1878,7 @@
           "what": "Great Swamp Serpent",
           "why": "not placed at setup; placed in the Sinkhole Pool when its Lurker in the Deep rule triggers",
           "lines": [
-            14674
+            14779
           ]
         }
       ],
@@ -1929,15 +1914,15 @@
       ],
       "drawn_in_figure": [
         "24\"x24\" battlefield drawn by the shared map renderer at 7.5 pt per inch",
-        "4\" deployment zones on the two short edges (16239, 16409)",
-        "3\"x3\" centre ruin, Blocking (16162)",
-        "low wall about 2\"x3\", Impassable, 4-6\" from the centre on one flank (16163; flank open, grey dashed)",
-        "rubble about 3\"x3\", Cover tagged Difficult, 4-6\" from the centre on the opposite flank (16164; grey dashed)",
-        "two Cover scatter pieces (16165; grey dashed)",
-        "Dispatch Satchel adjacent to the centre ruin (16235, 16413; side not stated, so one legal arrangement in grey dashes)",
-        "4 Dire Wolves within 2\" of the Satchel (16237; grey dashed) with the A.11 relative layout shown as a labelled inset",
-        "Treasure Chest 5\" east of centre (A.11 table, 16414), Heroes Edric, Mara, Varek, Senna at the A.11 table positions (16415-16418)",
-        "extraction through any battlefield edge (16249)"
+        "4\" deployment zones on the two short edges (16349, 16519)",
+        "3\"x3\" centre ruin, Blocking (16272)",
+        "low wall about 2\"x3\", Impassable, 4-6\" from the centre on one flank (16273; flank open, grey dashed)",
+        "rubble about 3\"x3\", Cover tagged Difficult, 4-6\" from the centre on the opposite flank (16274; grey dashed)",
+        "two Cover scatter pieces (16275; grey dashed)",
+        "Dispatch Satchel adjacent to the centre ruin (16345, 16523; side not stated, so one legal arrangement in grey dashes)",
+        "4 Dire Wolves within 2\" of the Satchel (16347; grey dashed) with the A.11 relative layout shown as a labelled inset",
+        "Treasure Chest 5\" east of centre (A.11 table, 16524), Heroes Edric, Mara, Varek, Senna at the A.11 table positions (16525-16528)",
+        "extraction through any battlefield edge (16359)"
       ],
       "not_drawn": [
         "the third scatter piece (A.2 allows 2-3; positions open)"
@@ -1946,12 +1931,12 @@
         "Which side of the centre ruin the Satchel (and therefore the Dire Wolves) stands on is not stated; drawn as one legal arrangement."
       ],
       "source_lines": [
-        16227,
-        16263
+        16337,
+        16373
       ],
       "map_figure": "FIG-18",
       "detail_figures": [],
-      "insert_after": "B16426",
+      "insert_after": "B16536",
       "elements": {
         "mandatory": 7,
         "constrained": 2,
@@ -1982,26 +1967,26 @@
       ],
       "drawn_in_figure": [
         "24\"x24\" battlefield drawn by the shared map renderer at 7.5 pt per inch",
-        "4\" zones on opposite edges (17641; the Setup Roll-off winner chooses the edge, so grey dashed, north and south drawn)",
-        "road across the centre, Open Terrain and not a terrain piece (17639; width not stated)",
-        "Strongbox at the centre (17645)",
-        "Monster Entry markers 5-7\" from the centre, at least 4\" apart, outside both zones (17643)",
-        "one Monster group and one Satchel on each marker, drawn beside it (17643, 17645)",
-        "2 ruins/carts/low walls within 4\" of centre, 4 quarter pieces of 3\"x3\" (17639)",
-        "extraction through the own deployment edge (17653)",
+        "4\" zones on opposite edges (17751; the Setup Roll-off winner chooses the edge, so grey dashed, north and south drawn)",
+        "road across the centre, Open Terrain and not a terrain piece (17749; width not stated)",
+        "Strongbox at the centre (17755)",
+        "Monster Entry markers 5-7\" from the centre, at least 4\" apart, outside both zones (17753)",
+        "one Monster group and one Satchel on each marker, drawn beside it (17753, 17755)",
+        "2 ruins/carts/low walls within 4\" of centre, 4 quarter pieces of 3\"x3\" (17749)",
+        "extraction through the own deployment edge (17763)",
         "no Advanced Mode rules shown"
       ],
       "not_drawn": [
-        "which edge pair the Setup Roll-off winner chooses (north and south drawn as one legal arrangement) and the alternating placement order (17639-17643)"
+        "which edge pair the Setup Roll-off winner chooses (north and south drawn as one legal arrangement) and the alternating placement order (17749-17753)"
       ],
       "ambiguities": [],
       "source_lines": [
-        17635,
-        17658
+        17745,
+        17768
       ],
       "map_figure": "FIG-19",
       "detail_figures": [],
-      "insert_after": "B17657",
+      "insert_after": "B17767",
       "elements": {
         "mandatory": 2,
         "constrained": 9,
@@ -2028,8 +2013,8 @@
   "procedural": {
     "key": "10.1 Preparation Steps",
     "source_lines": [
-      11103,
-      11116
+      11204,
+      11217
     ],
     "map_figure": "FIG-57",
     "iconography": "shared-v2",
@@ -2038,7 +2023,7 @@
       "FIG-13",
       "FIG-14"
     ],
-    "insert_after": "B11105",
+    "insert_after": "B11206",
     "setup_rules": [
       "step 7: define deployment zones before terrain; alternately placed Blocking/Impassable pieces stay outside zones; Blocking pieces more than 2\" apart",
       "step 7 defaults: edge zones 6\" deep, corner zones 8\"x8\"; step 11: alternate placing from the Roll-off loser"
@@ -2063,13 +2048,13 @@
     "template_figure": "FIG-57",
     "elements": {
       "mandatory": 71,
-      "constrained": 248,
-      "illustrative": 298,
+      "constrained": 251,
+      "illustrative": 299,
       "unresolved": 0
     },
     "iconography": "shared-v2",
     "glyph_registry": "figures/src/scenkit.py (REG); key FIG-20",
-    "ambiguities_logged": 9,
+    "ambiguities_logged": 5,
     "global_notes": [
       "Group placement constraints ('within 3\" of ...', 'at least 8\" from ...') are drawn for one marker per Monster Group; the text does not say whether every member of a multi-Monster group must satisfy them.",
       "Counts of scattered terrain are printed values; maps draw a few representative pieces and never resolve 10.6 scaling."

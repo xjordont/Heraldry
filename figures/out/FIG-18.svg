@@ -70,7 +70,7 @@
 </g>
 <g data-glyph="ring">
 <g clip-path="url(#bclip)">
-<circle cx="105" cy="123.5" r="18.75" fill="none" stroke="#000" stroke-width="0.9" stroke-dasharray="3 2.5"/>
+<circle cx="121.5" cy="120.5" r="18.75" fill="none" stroke="#000" stroke-width="0.9" stroke-dasharray="3 2.5"/>
 </g>
 </g>
 <g data-glyph="dim">
@@ -89,25 +89,25 @@
 <line x1="150" y1="41.4" x2="150" y2="46.6" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
 </g>
 <g data-glyph="obj" data-state="illus">
-<polygon points="105,118.3 110.2,123.5 105,128.7 99.8,123.5" fill="#fff" stroke="#777" stroke-width="1.1" stroke-linejoin="round"/>
-<line x1="102.4" y1="123.5" x2="107.6" y2="123.5" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
-<line x1="105" y1="120.9" x2="105" y2="126.1" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+<polygon points="121.5,115.3 126.7,120.5 121.5,125.7 116.3,120.5" fill="#fff" stroke="#777" stroke-width="1.1" stroke-linejoin="round"/>
+<line x1="118.9" y1="120.5" x2="124.1" y2="120.5" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+<line x1="121.5" y1="117.9" x2="121.5" y2="123.1" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
 </g>
 <g data-glyph="chest">
 <rect x="138.08" y="100.62" width="8.84" height="6.76" fill="#d9d9d9" stroke="#000" stroke-width="1"/>
 <line x1="138.08" y1="103.48" x2="146.92" y2="103.48" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
 </g>
 <g data-glyph="mon" data-state="illus">
-<polygon points="94.22,123.5 91.73,127.8 86.77,127.8 84.28,123.5 86.77,119.2 91.73,119.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="124.97,135.5 122.48,139.8 117.52,139.8 115.03,135.5 117.52,131.2 122.48,131.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
 </g>
 <g data-glyph="mon" data-state="illus">
-<polygon points="125.72,123.5 123.23,127.8 118.27,127.8 115.78,123.5 118.27,119.2 123.23,119.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="141.47,120.5 138.98,124.8 134.02,124.8 131.53,120.5 134.02,116.2 138.98,116.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
 </g>
 <g data-glyph="mon" data-state="illus">
-<polygon points="101.72,138.5 99.23,142.8 94.27,142.8 91.78,138.5 94.27,134.2 99.23,134.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="111.47,122 108.98,126.3 104.02,126.3 101.53,122 104.02,117.7 108.98,117.7" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
 </g>
 <g data-glyph="mon" data-state="illus">
-<polygon points="118.22,138.5 115.73,142.8 110.77,142.8 108.28,138.5 110.77,134.2 115.73,134.2" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="129.47,109.25 126.98,113.55 122.02,113.55 119.53,109.25 122.02,104.95 126.98,104.95" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
 </g>
 <g data-glyph="arr-exit">
 <line x1="105" y1="29" x2="105" y2="21" stroke="#000" stroke-width="1.8" stroke-linecap="butt"/>
@@ -139,31 +139,28 @@
 <circle cx="150" cy="44" r="4.8" fill="#fff" stroke="#000" stroke-width="1.4"/>
 <circle cx="150" cy="44" r="1.6" fill="#000"/>
 </g>
-<text x="121.38" y="137.78" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">2"</text>
+<text x="114.04" y="151.89" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">2"</text>
 <text x="43.2" y="31.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">4"</text>
 <text x="43.2" y="181.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">4"</text>
 <text x="96.14" y="88.25" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Ruin</text>
 <text x="46.63" y="88.25" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Low wall</text>
 <text x="136.27" y="58.25" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Rubble</text>
 <g data-glyph="leader">
-<line x1="86.45" y1="106.49" x2="78.17" y2="118.8" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
+<line x1="88.12" y1="107" x2="88.12" y2="117.54" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
 </g>
 <g data-glyph="range">
-<text x="58.58" y="127.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">4–6"</text>
+<text x="71.17" y="126.14" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">4–6"</text>
 </g>
 <text x="119.27" y="97" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">5"</text>
-<text x="123.02" y="157" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
+<text x="123.02" y="176.6" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
 <text x="123.02" y="37" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
 <g data-glyph="leader">
-<line x1="105" y1="129.2" x2="105" y2="147.04" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
+<line x1="118.62" y1="125.42" x2="106.75" y2="145.64" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
 </g>
-<text x="78.36" y="155.64" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Satchel</text>
-<text x="131.55" y="119.3" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Chest</text>
-<g data-glyph="leader">
-<line x1="84.46" y1="126.32" x2="77.02" y2="130.71" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
-</g>
-<text x="40.35" y="139.31" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Wolves·A</text>
-<text x="77.34" y="174.16" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Edric</text>
+<text x="76.07" y="154.24" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Satchel</text>
+<text x="145.51" y="120.76" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Chest</text>
+<text x="76.77" y="138.3" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Wolves·A</text>
+<text x="77.21" y="166.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Edric</text>
 <text x="158" y="166.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Mara</text>
 <text x="93.96" y="58.9" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Varek</text>
 <text x="157.55" y="38.66" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Senna</text>
@@ -187,39 +184,38 @@
 <text x="6" y="225.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">ruin side is not stated).</text>
 </g>
 <text x="0" y="268.2" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">A.11 relative layout (not a position on the board)</text>
+<g data-glyph="ring">
+<circle cx="46" cy="298.2" r="20" fill="none" stroke="#000" stroke-width="0.9" stroke-dasharray="3 2.5"/>
+</g>
 <g data-glyph="obj">
 <polygon points="46,293.4 50.8,298.2 46,303 41.2,298.2" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>
 <line x1="43.6" y1="298.2" x2="48.4" y2="298.2" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
 <line x1="46" y1="295.8" x2="46" y2="300.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
 </g>
 <g data-glyph="mon">
-<polygon points="50.97,318.2 48.48,322.5 43.52,322.5 41.03,318.2 43.52,313.9 48.48,313.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="50.97,312.2 48.48,316.5 43.52,316.5 41.03,312.2 43.52,307.9 48.48,307.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 </g>
-<text x="54" y="321.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W1</text>
+<text x="54" y="315.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W1</text>
 <g data-glyph="mon">
-<polygon points="70.97,298.2 68.48,302.5 63.52,302.5 61.03,298.2 63.52,293.9 68.48,293.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="64.97,298.2 62.48,302.5 57.52,302.5 55.03,298.2 57.52,293.9 62.48,293.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 </g>
-<text x="74" y="301.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W2</text>
+<text x="68" y="301.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W2</text>
 <g data-glyph="mon">
-<polygon points="30.97,298.2 28.48,302.5 23.52,302.5 21.03,298.2 23.52,293.9 28.48,293.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="36.97,298.2 34.48,302.5 29.52,302.5 27.03,298.2 29.52,293.9 34.48,293.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 </g>
-<text x="18" y="301.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="end">W3</text>
+<text x="24" y="301.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="end">W3</text>
 <g data-glyph="mon">
-<polygon points="50.97,278.2 48.48,282.5 43.52,282.5 41.03,278.2 43.52,273.9 48.48,273.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="50.97,284.2 48.48,288.5 43.52,288.5 41.03,284.2 43.52,279.9 48.48,279.9" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 </g>
-<text x="54" y="281.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W4</text>
-<g data-glyph="dim">
-<line x1="46" y1="330.2" x2="66" y2="330.2" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-<line x1="46" y1="327.6" x2="46" y2="332.8" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-<line x1="66" y1="327.6" x2="66" y2="332.8" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-</g>
-<text x="56" y="342.4" font-family="'Source Sans 3'" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">2"</text>
+<text x="54" y="287.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">W4</text>
+<text x="46" y="329.2" font-family="'Source Sans 3'" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">within 2"</text>
 <text x="100" y="276.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">W1 to W4 are Dire Wolves 1</text>
-<text x="100" y="286.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">to 4: 2" south, east, west and</text>
-<text x="100" y="297" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">north of the Satchel (A.11).</text>
-<text x="100" y="307.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">On the board, the ruin leaves</text>
-<text x="100" y="317.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">no space for W3 and W4</text>
-<text x="100" y="328.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">beside Edric.</text>
+<text x="100" y="286.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">to 4: within 2" of the Satchel</text>
+<text x="100" y="297" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">to its south, east, west and</text>
+<text x="100" y="307.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">north, outside the centre</text>
+<text x="100" y="317.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">ruin (A.11). On the board, the</text>
+<text x="100" y="328.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">ruin leaves no space for W3</text>
+<text x="100" y="338.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">and W4 beside Edric.</text>
 <rect x="218" y="0" width="13" height="13" fill="#000"/>
 <text x="224.5" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">B</text>
 <text x="236" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9.5" fill="#000">Round 1 as played in A.11 (fixed rolls)</text>
