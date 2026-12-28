@@ -14,7 +14,7 @@ import { inGroup } from '../engine/object.ts';
 import { TAG, type Frame, type SizeCode, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { addObj, claim as claimKey, credit, removeObj, takeLoot } from './objects.ts';
 import type { J } from './judge.ts';
-import { featuresOf } from './placing.ts';
+import { featuresOf, held } from './placing.ts';
 import type { ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
 const ID = (k: string): string => `sec.sun-drowned.${k}`;
@@ -39,7 +39,7 @@ const open = (id: string, name: string, ap: number, more: Record<string, unknown
 
 const BLOCKED = TAG.difficult | TAG.dangerous | TAG.shallow | TAG.deep | TAG.pit;
 /** Open Terrain: no type, and no tag that makes it something else. */
-const isOpen = (s: State, q: Sq): boolean => { const g = grid(s); return g.type[q] === 0 && !(g.tags[q] & BLOCKED); };
+const isOpen = (s: State, q: Sq): boolean => { const g = grid(s); return g.type[q] === 0 && !(g.tags[q] & BLOCKED) && !held(s).includes(q); };
 /** The squares of a rectangle, or null where it leaves the board. */
 const rect = (s: State, q: Sq, rw: number, rh: number): Sq[] | null => {
   const { w, h } = s.map, x = q % w, y = (q / w) | 0;
@@ -620,7 +620,7 @@ const secondaries: SecondaryDef[] = [
     prepare: (a) => { const o = find(a.s, 'tomb'); if (o) spread(a.g, o, 2, 2); }, goals: goals(TOMB, 2) },
   { id: WHISPERS, rules: [WHISPERS] },
   { id: BLOOM, rules: [BLOOM], goals: goals(BLOOM, 1) },
-  { id: CRAWLER, reserve: 1, place: [one('crawler', 'the Broken Sandcrawler', { test: openRect(2, 4) }, 'marker', 'Broken Sandcrawler', { x: { pass: 0 }, ...acts(CRAWLER, 'search') })],
+  { id: CRAWLER, reserve: 1, place: [one('crawler', 'the Broken Sandcrawler', { test: openRect(2, 4), covers: (s, q) => rect(s, q, 2, 4) }, 'marker', 'Broken Sandcrawler', { x: { pass: 0 }, ...acts(CRAWLER, 'search') })],
     prepare: (a) => { const o = find(a.s, 'crawler'); if (o) spread(a.g, o, 2, 4, 2); }, goals: goals(CRAWLER, 3) },
   { id: GLYPH, place: [one('glyph', 'the Glyph', {}, 'marker', 'Glyph of the Burning Sun', { rule: GLYPH })], goals: goals(GLYPH, 4) },
   { id: WIND, rules: [WIND], reserve: 1, goals: (j) => { const o = j.obj('core'), up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'sun-wind'); if (up.length) return up.map((u) => ({ k: 'kill' as const, u: u.id, worth: 3 * j.coin })); return o && !o.gone && o.held < 0 && o.cv ? [{ k: 'carry', obj: o.id, worth: o.cv }] : []; } },

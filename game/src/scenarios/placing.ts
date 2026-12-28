@@ -42,10 +42,18 @@ export function walkable(s: State): Uint8Array {
 }
 /** The square by which a party has designated something for its Secondary Objective (`of`), or -1. */
 export const named = (s: State, key: string): Sq => (s.scen.$named as Record<string, Sq> | undefined)?.[key] ?? -1;
+type Held = Record<string, Record<string, Sq[]>>;
+/** While the markers of Secondary Objectives are being chosen, one of several squares stands on the board as its first square only. These are all the squares that those will cover. */
+export const held = (s: State): Sq[] => (s.scen.$held ? Object.values(s.scen.$held as Held).flatMap((x) => Object.values(x).flat()) : []);
+/** The squares that a marker here will cover. */
+export const covered = (s: State, c: SpotSpec, q: Sq): Sq[] => c.covers?.(s, q) ?? foot(s.map.w, s.map.h, q, c.size ?? 1) ?? [q];
+export function keep(s: State, id: string, key: string, l: Sq[]): void { ((s.scen.$held ??= {}) as Held)[id] = { ...(s.scen.$held as Held)[id], [key]: l }; }
+/** Lets go of what this objective holds, before it is laid out, and says what it was. */
+export function release(s: State, id: string): Record<string, Sq[]> { const h = s.scen.$held as Held | undefined, l = h?.[id] ?? {}; if (h) delete h[id]; return l; }
 /** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. `terms`: by the printed terms alone, whoever or whatever stands there now. */
 export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
   const g = G2(s), { w, h } = g, n = c.size ?? 1, free = emptyOcc(w, h), walk = walkable(s), out: Sq[] = [];
-  const full = new Set(terms ? [] : [...placesOf(s, 'objects', but), ...s.units.filter((u) => u.at === 'in').map((u) => u.sq)]), off = c.off ? new Set(kindCells(s, c.off)) : null;
+  const full = new Set(terms ? [] : [...held(s), ...placesOf(s, 'objects', but), ...s.units.filter((u) => u.at === 'in').map((u) => u.sq)]), off = c.off ? new Set(kindCells(s, c.off)) : null;
   const zone = terms || c.min?.some(([k]) => k === 'zone') ? null : new Set(placesOf(s, 'zone'));
   const on = c.on ? new Set(kindCells(s, c.on)) : null, by = c.by ? new Set(kindCells(s, c.by)) : null;
   const lim = (l: [string, number][] | undefined): [Sq[], number][] => (l ?? []).filter(([k]) => k !== 'edge').map(([k, d]): [Sq[], number] => [placesOf(s, k, but), d * 2]).filter(([p]) => p.length > 0);
@@ -61,6 +69,7 @@ export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
     if (min.some(([p, d]) => p.some((x) => cs.some((y) => distSq(w, x, y) < d)))) continue;
     if (max.some(([p, d]) => !p.some((x) => cs.some((y) => distSq(w, x, y) <= d)))) continue;
     if (c.test && !c.test(s, q)) continue;
+    if (!terms && c.covers?.(s, q)?.some((x) => full.has(x) || zone?.has(x))) continue;
     out.push(q);
   }
   return out;
@@ -79,6 +88,8 @@ export function groupSpots(s: State, c: SpotSpec, at: Sq, sz: SizeCode): Set<Sq>
 export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
   let l = spots(s, c);
   if (l.length) return l;
+  // What covers more ground than its first square would lie across something else without its test: it comes nearer first.
+  if (c.covers) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min?.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
   const { test: _, ...x } = c;
   for (const y of [x, { ...x, by: undefined }, { ...x, by: undefined, on: undefined }]) { l = spots(s, y); if (l.length) return l; }
   for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min) }); if (l.length) return l; }

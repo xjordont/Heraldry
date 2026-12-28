@@ -16,6 +16,7 @@ import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../en
 import { J } from './judge.ts';
 import { addObj, peek, removeObj } from './objects.ts';
 import { DEF } from './registry.ts';
+import { held } from './placing.ts';
 import type { Setup } from './setup.ts';
 import type { Coin, Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
@@ -42,10 +43,10 @@ function swept(s: State, u: Unit, e: Record<string, unknown> | undefined): Sq[] 
   const trail = e?.how && Array.isArray(e.trail) ? e.trail as Sq[] : [];
   return [...cellsOfUnit(s, u), ...trail.slice(1).flatMap((q) => cellsOf(s.map.w, q, u.sz))];
 }
-/** Bare ground on which nothing stands yet. */
+/** Bare ground on which nothing stands yet, and nothing will that is chosen already. */
 function bare(s: State, sqs: Sq[]): boolean {
-  const g = grid(s);
-  return sqs.every((q) => !g.type[q] && !g.elev[q] && !s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).includes(q)));
+  const g = grid(s), full = held(s);
+  return sqs.every((q) => !g.type[q] && !g.elev[q] && !full.includes(q) && !s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).includes(q)));
 }
 const clear = (wide: number, high: number): NonNullable<SpotSpec['test']> => (s, q) => inside(s, q, wide, high) && bare(s, block(s, q, wide, high));
 const dist1 = (s: State, a: Sq, b: Sq): number => distHalf(s.map.w, a, 1, b, 1);
@@ -623,7 +624,7 @@ const specs: Record<string, RuleSpec> = {
 const goals = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => !o.gone && o.x?.sec === id && o.acts?.length && o.kind !== 'sage-ice' && o.kind !== 'chest-ice').map((o) => ({ k: 'use' as const, obj: o.id, worth: n * j.coin }));
 /** The ice around it, or the arch itself, that has to be broken first. */
 const iced = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => !o.gone && o.x?.sec === id && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: n * j.coin }));
-const spot = (more: Partial<SpotSpec> = {}, wide = 1, high = wide): SpotSpec => ({ min: [['zone', 6]], test: clear(wide, high), ...(wide > 1 ? { size: wide } : {}), ...more });
+const spot = (more: Partial<SpotSpec> = {}, wide = 1, high = wide): SpotSpec => ({ min: [['zone', 6]], test: clear(wide, high), ...(wide > 1 ? { size: wide, covers: (s: State, q: Sq) => (inside(s, q, wide, high) ? block(s, q, wide, high) : null) } : {}), ...more });
 /** The trap is a rule of the whole battle, so its marker says itself for whom its square is a hazard (1405, 7698, R-331). */
 const snare = (o: ReturnType<typeof obj>, rule: string) => ({ ...o, rule: FX(rule) });
 const obj = (id: string, kind: string, name: string, ...acts: string[]) => ({ kind, name, ...(acts.length ? { acts: acts.map((a) => `${id}#act.${a}`) } : {}) });
@@ -714,11 +715,11 @@ const secondaries: SecondaryDef[] = [
   { ...one(LAIR, 'crack', 'the crack in the ice', obj(LAIR, 'crack', 'Cracked Ice', 'search')), reserve: 1 },
   {
     id: MAZE, rules: [MAZE, FX('wall0'), FX('wall1'), FX('wall2')],
-    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q) } })),
-    prepare: (a, sq) => {
+    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q), covers: wallFrom } })),
+    prepare: (a, sq, lies) => {
       const solid = a.g.rd(3, 'which ice wall is solid', undefined, NOBODY);
       for (const k of [0, 1, 2]) {
-        const at = sq[`wall-mark${k}`], cells = wallFrom(a.s, at) ?? nearestWall(a.s, at);
+        const at = sq[`wall-mark${k}`], chosen = lies?.[`wall-mark${k}`], cells = chosen?.length === 4 && bare(a.s, chosen) ? chosen : wallFrom(a.s, at) ?? nearestWall(a.s, at);
         if (!cells) continue;
         sites(a.s)[`w${k}`] = cells;
         a.add({ at: cells[0], key: `wall${k}`, kind: 'ice-wall', name: `Ice Wall ${k + 1}`, acts: [`${MAZE}#act.reveal`], x: { pass: true, sec: MAZE } });

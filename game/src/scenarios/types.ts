@@ -102,6 +102,8 @@ export interface SpotSpec {
   by?: string;
   /** Footprint in squares. Default 1. */
   size?: number;
+  /** The squares that it will cover once everything is chosen, if they are not its footprint: other markers keep off them (`held`), and they keep off other markers. */
+  covers?: (s: State, q: Sq) => Sq[] | null;
   /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */
   of?: (s: State) => Sq[];
   test?: (s: State, q: Sq) => boolean;
@@ -226,8 +228,8 @@ export interface SecondaryDef {
   place?: { key: string; n?: string | number; what: string; spot: SpotSpec; obj?: Omit<ObjDef, 'at' | 'key'>; group?: Omit<GroupDef, 'units'> & { units: { m: string; n: string | number }[]; /** Worth no CV. */ noCv?: boolean } }[];
   /** Groups that it may bring later, once each: they keep room under the limit of six (10.6.4). */
   reserve?: number;
-  /** Runs after its markers stand. */
-  prepare?: (a: Setup, sq: Record<string, Sq>) => void;
+  /** Runs after its markers stand. `lies`: the squares that each was to cover when it was chosen. */
+  prepare?: (a: Setup, sq: Record<string, Sq>, lies?: Record<string, Sq[]>) => void;
   /** As in ScenarioDef: a handler written in code brings something that a party can carry or lead out. */
   spoils?: boolean;
   /**

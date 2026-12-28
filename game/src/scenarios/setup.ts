@@ -21,7 +21,7 @@ import { KINDS } from '../setup/terrain.ts';
 import type { SideName } from '../setup/mapgen.ts';
 import { bareMap, cornerOf, edgeOf, endLand, landSpots, putLand, remaining, setMap, shapeOf, startLand, takeEdge, waysOf, type Land } from './ground.ts';
 import { addObj, coin, lies, markOf, reveal, value } from './objects.ts';
-import { markSpots, spots, spotsOrNear } from './placing.ts';
+import { covered, keep, markSpots, release, spots, spotsOrNear } from './placing.ts';
 import { finalGroups, packName, rollPack, swarm, type Pack } from './random.ts';
 import { DEF, SCN } from './registry.ts';
 import type { GroupDef, ObjDef, RandomDef, ScenarioDef, SecondaryDef, SpotSpec } from './types.ts';
@@ -332,6 +332,7 @@ defOps({
         if (x.k === 'mark') { (s.scen.marks as Record<string, Sq>)[x.id] = at; const o = s.objs.find((y) => y.key === x.id); if (o) { o.sq = at; g.emit('place', { obj: o.id, sq: at, kind: o.kind, name: o.name, how: 'object' }); moved(s); touch(s); } break; }
         const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
         const key = x.k === 'sec' ? `${p.key}${x.j === undefined ? '' : x.j + 1}` : '';
+        if (x.k === 'sec' && !p.spot.of) { const l = covered(s, p.spot, at); if (l.length > 1) keep(s, x.id, key, l); }
         if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
         if (p.spot.of) ((s.scen as Record<string, unknown>).$named = { ...(s.scen.$named as Record<string, Sq> | undefined), [p.key]: at });
         if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);
@@ -339,7 +340,8 @@ defOps({
       }
       case 12: {
         def.prepare?.(a);
-        for (const id of (s.scen.sec ?? []) as string[]) SCN.secondaries.get(id)?.prepare?.(a, (v.sec as Record<string, Record<string, Sq>>)[id] ?? {});
+        for (const id of (s.scen.sec ?? []) as string[]) SCN.secondaries.get(id)?.prepare?.(a, (v.sec as Record<string, Record<string, Sq>>)[id] ?? {}, release(s, id));
+        delete s.scen.$held;
         SCN.weathers.get(String(s.scen.wea ?? ''))?.prepare?.(a, v.wea as Sq[]);
         // Random Monster Groups are rolled and numbered first (11035).
         const own = (v.groups = def.groups?.(a) ?? []) as GroupDef[], late = (v.late ?? []) as { id: string }[], keep = own.length + (def.reserve ?? 0) + late.length + ((s.scen.sec ?? []) as string[]).reduce<number>((n, id) => n + (SCN.secondaries.get(id)?.reserve ?? 0), 0);
