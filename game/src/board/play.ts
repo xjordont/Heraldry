@@ -19,7 +19,7 @@ export type Cue = Span & (
   | { k: 'burst'; cells: Sq[]; hit: number }
   | { k: 'splash'; at: Pt; r: number; seed: number }
   | { k: 'fade'; u: Uid; out: boolean }
-  | { k: 'look'; cells: Sq[] }
+  | { k: 'look'; cells: Sq[]; /** Several walk at once, and all of them are to be seen as far as that goes. */ crowd?: true }
   | { k: 'banner'; text: string });
 export type CueKind = Cue['k'];
 
@@ -32,16 +32,18 @@ export type Change = { t: number } & (
   | { c: 'round' }
   /** Zones, terrain, and objects as they are in the state after the events. */
   | { c: 'world' });
-export interface Score { cues: Cue[]; changes: Change[]; /** When each event counts as shown. Never goes back. */ marks: number[]; sounds: { t: number; s: Sound }[]; length: number }
+export interface Score { cues: Cue[]; changes: Change[]; /** When each event counts as shown. Never goes back. */ marks: number[]; sounds: { t: number; s: Sound }[]; length: number; /** How long a moment is: 1 at the normal speed, and less where a long Monster Phase is drawn together. */ pace: number }
 
 /** The most time that all walking of one combatant takes. */
 export const WALK_MAX = 700;
-const STEP = 95, BLOW = 300, NEXT = 620, REST = 560, STAGGER = 110, /** Time to read a blow before the camera goes elsewhere. */ LINGER = 260;
+const STEP = 95, BLOW = 300, NEXT = 860, REST = 560, STAGGER = 110, /** Time to read a blow before the camera goes elsewhere. */ LINGER = 260;
 /** Time that a Monster Phase may take for each Monster that acts, and never more in all. */
-export const PHASE_EACH = 650, PHASE_ALL = 14000;
+export const PHASE_EACH = 1500, PHASE_ALL = 18500;
 export const PACE: Record<Speed, number> = { normal: 1, fast: 0.4, instant: 0 };
 
 const LOUD: ReadonlySet<string> = new Set(['attack', 'cast', 'damage', 'hploss', 'heal', 'forced', 'fall', 'cond', 'react', 'summon', 'teleport', 'ko', 'death', 'zone', 'terrain', 'interact', 'wake', 'backlash']);
+/** What a blow or a Power comes to. */
+const ENDS: ReadonlySet<string> = new Set(['totalmiss', 'crit', 'dodge', 'block', 'parry', 'riposte', 'hploss', 'heal', 'cond', 'ko', 'cast.result']);
 const list = (x: unknown): number[] => (Array.isArray(x) ? (x.filter((v) => typeof v === 'number') as number[]) : typeof x === 'number' ? [x] : []);
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
 const shapeFor = (ev: Ev): 'slash' | 'thrust' | 'crush' | 'shot' => { const t = Array.isArray(ev.types) ? str(ev.types[0]) : str(ev.type); return ev.how === 'ranged' || ev.how === 'thrown' ? 'shot' : t === 'piercing' ? 'thrust' : t === 'blunt' ? 'crush' : 'slash'; };
@@ -55,7 +57,11 @@ function diceOf(ev: Ev): Die[] {
   return out;
 }
 
-export interface PlayInput { speed: Speed; reduced?: boolean; after?: State }
+export interface PlayInput {
+  speed: Speed; reduced?: boolean; after?: State;
+  /** Inside a Monster Phase: how long it has played already, at the normal speed. A question cuts the phase into several batches, and all of them together keep to its time. */
+  spent?: number;
+}
 
 export function choreograph(events: readonly Ev[], view: State, o: PlayInput): Score {
   const w = view.map.w, cues: Cue[] = [], changes: Change[] = [], marks: number[] = [], sounds: Score['sounds'] = [], quick = o.speed === 'instant', calm = !!o.reduced;
@@ -64,10 +70,10 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
   const cellsOf = (u: Uid | undefined): Sq[] => { const a = u === undefined ? undefined : at.get(u); return a && a.sq >= 0 ? (a.n > 1 ? [a.sq, a.sq + (a.n - 1) * (w + 1)] : [a.sq]) : []; };
   const later = new Map<Uid, Unit>((o.after?.units ?? []).map((u) => [u.id, u]));
 
-  // Which activations are quiet: nothing in them but walking.
+  // Which activations are quiet: nothing in them but walking, and what the walker becomes on the way (Hidden, Slowed).
   const loud = new Array<boolean>(events.length).fill(true);
   for (let i = 0; i < events.length; i++) {
-    if (events[i].t !== 'act.start') continue; let j = i, noisy = false; for (; j < events.length; j++) { if (LOUD.has(events[j].t)) noisy = true; if (events[j].t === 'act.end' || (j > i && events[j].t === 'act.start')) break; }
+    if (events[i].t !== 'act.start') continue; let j = i, noisy = false; for (; j < events.length; j++) { if (LOUD.has(events[j].t) && !(events[j].t === 'cond' && events[j].u === events[i].u)) noisy = true; if (events[j].t === 'act.end' || (j > i && events[j].t === 'act.start')) break; }
     const u = events[i].u; if (!noisy && u !== undefined && at.get(u)?.side === 2) for (let k = i; k <= Math.min(j, events.length - 1); k++) loud[k] = false;
   }
 
@@ -76,7 +82,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
   let blow = 0;       // when the next blow may start
   let land = 0;       // when the present blow lands
   let high = 0;       // when all that has been set down is over
-  let shown = 0, struck = -1, victim = -1, row = 0, monsters = 0, phase0 = -1;
+  let quiet = false, shown = 0, struck = -1, victim = -1, row = 0, monsters = 0, phase0 = -1;
   const busy = new Map<Uid, number>(), rows = new Map<Uid, number[]>();
   const add = (c: Cue): void => { cues.push(c); if (c.t1 > high) high = c.t1; }, set = (c: Change): void => { changes.push(c); }, sound = (s: Sound, when: number): void => { sounds.push({ t: when, s }); };
   /** Words go over a piece and dice under it, unless the one it fights stands there. */
@@ -87,25 +93,35 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
   };
   /** Words over one piece stack up instead of covering each other. */
   const say = (u: Uid, text: string, when: number, big = false, where: Pt | null = null): void => { const r = rows.get(u) ?? [], long = big ? 900 : 760, free = r.findIndex((e) => e <= when), n = free < 0 ? r.length : free; r[n] = when + long * 0.9; rows.set(u, r); add({ k: 'word', u, at: where, text, loud: big, row: n, side: where ? 0 : beside(u, true), t0: when, t1: when + long }); };
-  const look = (cells: Sq[], when: number): void => { if (cells.length) add({ k: 'look', cells, t0: Math.max(0, when), t1: Math.max(0, when) }); };
+  const look = (cells: Sq[], when: number, crowd = false): void => { if (cells.length) add({ k: 'look', cells, ...(crowd ? { crowd } : {}), t0: Math.max(0, when), t1: Math.max(0, when) }); };
+  /** What was said of the last blow leaves the map as soon as the next thing begins, so that the line under the map and the map speak of the same. */
+  const clear = (when: number): void => { for (const c of cues) if ((c.k === 'word' || c.k === 'dice' || c.k === 'hit') && c.t0 < when && c.t1 > when) c.t1 = when; for (const r of rows.values()) r.forEach((e, n) => { if (e > when) r[n] = when; }); };
   const place = (u: Uid, sq: Sq, z: number | undefined, when: number): void => { const a = at.get(u); if (a) { a.sq = sq; if (z !== undefined) a.z = z; } set({ c: 'unit', u, set: z === undefined ? { sq } : { sq, z }, t: when }); };
 
+  /** How a blow ended has time to be read, also where a question has cut it off from the blow itself and it comes in a batch of its own. */
+  const read = (when: number): void => { blow = Math.max(blow, when + NEXT - BLOW); };
   for (let i = 0; i < events.length; i++) {
     const ev = events[i], u = ev.u ?? -1, me = at.get(u); let when = t;
     switch (ev.t) {
       case 'round.start': t = Math.max(t, high); when = t; set({ c: 'round', t }); if (ev.r !== undefined) { add({ k: 'banner', text: `Round ${ev.r}`, t0: t, t1: t + 800 }); sound('round', t); t += 520; } gate = blow = t; break;
       case 'phase': if (ev.k === 'monster') { t = Math.max(t, high); when = t; phase0 = t; add({ k: 'banner', text: 'Monster Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } else if (ev.k === 'party') { t = Math.max(t, high); when = t; add({ k: 'banner', text: 'Party Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } break;
       case 'act.start': {
-        if (loud[i]) { t = Math.max(t, blow > 0 ? blow - NEXT + BLOW + 90 : 0, busy.get(u) ?? 0); if (me && me.side !== 2) { t = Math.max(t, blow ? blow + LINGER : 0); look(cellsOf(u), t); } } else { t = Math.max(gate, busy.get(u) ?? 0); gate = t + STAGGER; }
+        if (loud[i]) { t = Math.max(t, blow, busy.get(u) ?? 0); if (me && me.side !== 2) { t = Math.max(t, blow ? blow + LINGER : 0); look(cellsOf(u), t); } quiet = false; }
+        else {
+          // The first of several who only walk waits until the last blow has been read. The others follow close behind.
+          if (!quiet) { gate = Math.max(gate, blow, shown > 0 ? shown + LINGER : 0); const all: Sq[] = []; for (let j = i, on = false; j < events.length; j++) { const e = events[j]; if (e.t === 'act.start') { if (loud[j]) break; on = true; if (e.u !== undefined) all.push(...cellsOf(e.u)); } else if (on && e.t === 'step') all.push(e.sq); } look(all, gate, true); quiet = true; }
+          t = Math.max(gate, busy.get(u) ?? 0); gate = t + STAGGER;
+        }
+        clear(t);
         if (me?.side === 2) monsters++;
         when = t; set({ c: 'unit', u, set: { acting: true }, t }); break;
       }
-      case 'act.end': when = Math.max(t, loud[i] ? land : busy.get(u) ?? 0); set({ c: 'unit', u, set: { acting: false, acted: true }, t: when }); break;
+      case 'act.end': when = Math.max(t, loud[i] ? land : busy.get(u) ?? 0); if (!loud[i]) blow = Math.max(blow, when + LINGER); set({ c: 'unit', u, set: { acting: false, acted: true }, t: when }); break;
       case 'move.start': {
         // The steps up to the end of the move make one walk.
         const from = me; if (!from) break; const way: Pt[] = [mid(from.sq, from.n)], steps: { sq: Sq; z: number; i: number }[] = []; let how: 'walk' | 'leap' = 'walk';
         for (let j = i + 1; j < events.length; j++) { const e = events[j]; if (e.t === 'step' && e.u === u) { steps.push({ sq: e.sq, z: e.z ?? from.z, i: j }); way.push(mid(e.sq, from.n)); if (e.how === 'j' || e.how === 'f') how = 'leap'; } else if (e.t === 'move.end' && e.u === u) break; else if (LOUD.has(e.t)) break; }
-        t = Math.max(t, busy.get(u) ?? 0); when = t; if (!steps.length) break;
+        t = Math.max(t, busy.get(u) ?? 0); if (loud[i] && from.side === 2 && blow > t) { t = blow; clear(t); } when = t; if (!steps.length) break;
         const each = Math.min(STEP, WALK_MAX / steps.length), end = calm ? t + 120 : t + each * steps.length, z1 = steps[steps.length - 1].z;
         if (from.side !== 2 || loud[i]) look([...cellsOf(u), steps[steps.length - 1].sq], t);
         if (!calm) add({ k: 'move', u, way, z: [from.z, z1], how, t0: t, t1: end });
@@ -117,7 +133,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
       case 'step': if (marks[i] === undefined) { when = t; if (me) { if (!calm) add({ k: 'move', u, way: [mid(me.sq, me.n), mid(ev.sq, me.n)], z: [me.z, ev.z ?? me.z], how: 'walk', t0: t, t1: t + STEP }); place(u, ev.sq, ev.z, t + (calm ? 0 : STEP)); t += calm ? 40 : STEP; busy.set(u, t); high = Math.max(high, t); } } else when = marks[i]; break;
       case 'move.end': when = Math.max(t, busy.get(u) ?? 0); if (typeof ev.sq === 'number' && me && me.sq !== ev.sq) place(u, ev.sq, ev.z, when); break;
       case 'attack': case 'cast': {
-        const spell = ev.t === 'cast', tg = list(ev.tg).filter((x) => at.has(x)), cells = list(ev.cells), fresh = tg.length > 0 && tg[0] !== victim, start = Math.max(t, blow && fresh ? blow + LINGER / 2 : blow, busy.get(u) ?? 0); struck = i; victim = tg[0] ?? victim; row = 0;
+        const spell = ev.t === 'cast', tg = list(ev.tg).filter((x) => at.has(x)), cells = list(ev.cells), fresh = tg.length > 0 && tg[0] !== victim, start = Math.max(t, blow && fresh && me?.side !== 2 ? blow + LINGER / 2 : blow, busy.get(u) ?? 0); clear(start); struck = i; victim = tg[0] ?? victim; row = 0;
         when = start; t = start; land = start + (spell ? BLOW + 160 : BLOW); blow = start + (spell ? NEXT + 160 : NEXT);
         look([...cellsOf(u), ...tg.flatMap((x) => cellsOf(x)), ...(cells.length ? [Math.min(...cells), Math.max(...cells)] : [])], start - 160);
         if (spell) { say(u, str(ev.name) || 'Casting', start, true); if (me && !calm) add({ k: 'ring', u, at: mid(me.sq, me.n), r: me.n / 2 + 0.7, in: true, t0: start, t1: land }); sound('spell', start); } else { if (ev.reflex) say(u, 'Reflex Attack', start); sound(shapeFor(ev) === 'shot' ? 'shot' : 'swing', start + 120); }
@@ -179,14 +195,21 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
       }
       default: when = Math.max(shown, t);
     }
+    if (ENDS.has(ev.t) && loud[i]) read(when);
     marks[i] = shown = Math.max(shown, marks[i] ?? when);
   }
   // A whole Monster Phase keeps to its time: everything in it moves closer together.
   let f = PACE[o.speed];
   const run = high - Math.max(0, phase0), limit = Math.min(PHASE_ALL, Math.max(2500, monsters * PHASE_EACH)); if (monsters > 2 && run > limit) f *= Math.max(0.35, limit / run);
+  if (o.spent !== undefined) {
+    // What is left of the time is shared out among the Monsters that have still to act. One whose activation a question cuts in two counts half in each batch.
+    const fresh = events.some((e) => e.t === 'phase' && e.k === 'monster'), theirs = view.units.filter((x) => x.side === 2 && x.at === 'in' && (x.group === undefined || view.groups.find((g) => g.n === x.group)?.awake !== false)), mine = (e: Ev): boolean => theirs.some((x) => x.id === e.u);
+    const share = Math.max(0.25, (events.filter((e) => e.t === 'act.start' && mine(e)).length + events.filter((e) => e.t === 'act.end' && mine(e)).length) / 2), left = Math.max(share, theirs.filter((x) => fresh || !x.acted).length - (!fresh && theirs.some((x) => x.acting) ? 0.5 : 0));
+    const all = Math.max(high, shown, blow > 0 ? land + 300 : 0), mayTake = (Math.max(0, PHASE_ALL - o.spent) * share) / left; if (theirs.length > 2 && all > mayTake) f = Math.min(f, PACE[o.speed] * Math.max(0.2, mayTake / all));
+  }
   const k = quick ? 0 : f;
   for (const c of cues) { c.t0 *= k; c.t1 *= k; if ('hit' in c && typeof c.hit === 'number') c.hit *= k; if (c.k === 'dice') c.land *= k; }
   for (const c of changes) c.t *= k; for (const s of sounds) s.t *= k;
   const byTime = changes.map((c, i) => [c, i] as const).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(([c]) => c);
-  return { cues: quick ? [] : cues.sort((a, b) => a.t0 - b.t0), changes: byTime, marks: marks.map((m) => m * k), sounds: quick ? [] : sounds.sort((a, b) => a.t - b.t), length: k * Math.max(high, shown, blow > 0 ? land + 300 : 0) };
+  return { cues: quick ? [] : cues.sort((a, b) => a.t0 - b.t0), changes: byTime, marks: marks.map((m) => m * k), sounds: quick ? [] : sounds.sort((a, b) => a.t - b.t), length: k * Math.max(high, shown, blow > 0 ? land + 300 : 0), pace: k };
 }

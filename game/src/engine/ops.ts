@@ -459,7 +459,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
         const ws = weaponsOf(s.units[u]), by = chooser(r);
         if (r.st === 2 * i + 1) item = Number((take(r.f) as string[])[0]);
         else if (o.weapon !== 'choose') item = r.c.sel?.[Number(o.weapon[1])]?.o?.[0];
-        else if (ws.length > 1 && by && human(by.side)) { r.g.ask(by.side, 'pick', by.id, `${name(r)}: which weapon of ${s.units[u].name}?`, ws.map((w): Choice => ({ id: String(w), label: s.units[u].items[w].name ?? C.name(s.units[u].items[w].e) })), { ent: entOf(r), ctx: { u } }); return 2 * i + 1; } else item = ws[0];
+        else if (ws.length > 1 && by && human(by.side)) { r.g.ask(by.side, 'pick', by.id, `${name(r)}: which weapon of ${s.units[u].name}?`, ws.map((w): Choice => ({ id: String(w), label: C.title(s.units[u].items[w]) })), { ent: entOf(r), ctx: { u } }); return 2 * i + 1; } else item = ws[0];
         if (item === undefined || !ws.includes(item)) continue;
       }
       const v = values(r, o.v as any, u) ?? (r.c.names?.vals as Record<string, number> | undefined), die = o.crit && (r.x.die ??= bonusOnce(r, 'critDie')) ? { '+die': 1 } : undefined;

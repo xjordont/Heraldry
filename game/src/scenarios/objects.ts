@@ -135,7 +135,7 @@ FOUND.down = (g, u, o) => {
   tallyLoot(g.s);
   u.items.forEach((it, i) => { if (it.loot?.o !== o.id || it.q <= 0) return; it.q = 0; it.loot = { ...it.loot, q: 0 }; dropItem(g.s, u, i); });
 };
-RETAKE.loot = (g, u, it) => takeLoot(g, u, { coins: 0, items: [{ e: it.e, q: Math.max(1, it.q), ...(it.qual ? { qual: it.qual } : {}), ...(it.plus !== undefined ? { plus: it.plus } : {}) }] }, C.name(it.e), undefined, it.loot?.o !== undefined);
+RETAKE.loot = (g, u, it) => takeLoot(g, u, { coins: 0, items: [{ e: it.e, q: Math.max(1, it.q), ...(it.qual ? { qual: it.qual } : {}), ...(it.plus !== undefined ? { plus: it.plus } : {}) }] }, C.title(it), undefined, it.loot?.o !== undefined);
 /** List price of what a bundle of loot holds. */
 export const lootWorth = (o: Obj): number => Number(o.x?.coins ?? 0) + ((o.x?.items ?? []) as unknown as Haul['items']).reduce((n, it) => n + priceOf(it) * it.q, 0);
 

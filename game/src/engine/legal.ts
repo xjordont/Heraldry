@@ -127,7 +127,7 @@ export const objCtx = (s: State, u: Unit, o: Obj, act: CAct): Ctx => ctx({ self:
 /** Every way to fill the hands from what is carried (7.2), as `both:3` or `main:0,off:2`. */
 export function grips(s: State, u: Unit): { id: string; h: Hands; label: string }[] {
   const l = u.items.map((_, i) => i).filter((i) => { const it = u.items[i]; return it.q > 0 && (!!D.weapon(it) || !!D.shield(it) || D.slotOf(it) === 'hands') && it.e !== UNARMED; });
-  const name = (i: number): string => u.items[i].name ?? D.weapon(u.items[i])?.name ?? D.shield(u.items[i])?.name ?? C.name(u.items[i].e);
+  const name = (i: number): string => C.title(u.items[i]);
   const now = JSON.stringify(handsOf(u)), out: { id: string; h: Hands; label: string }[] = [];
   const add = (h: Hands, label: string): void => { if (!holdNo(s, u, h) && JSON.stringify(h) !== now) out.push({ id: Object.entries(h).map(([k, v]) => `${k}:${v}`).join(), h, label }); };
   for (const i of l) { add({ both: i }, `${name(i)}, both hands`); add({ main: i }, name(i)); for (const j of l) if (j !== i) add({ main: i, off: j }, `${name(i)} and ${name(j)}`); }
@@ -311,7 +311,7 @@ export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts
     case 'bandage': each((t) => bandageNo(s, u, t, bandages(u)), (t) => bandaging(u, t, bandages(u))); return out;
     case 'cling': for (let k = 1, top = clingMax(s, u); k <= top; k++) out.picks.push({ id: String(k), label: `Climb ${k}"` }); return out;
     case 'gear': out.picks = grips(s, u).map((x) => ({ id: x.id, label: x.label })); return out;
-    case 'drop': out.picks = heldItems(u).map(({ i, it }) => ({ id: String(i), label: it.name ?? C.name(it.e) })); return out;
+    case 'drop': out.picks = heldItems(u).map(({ i, it }) => ({ id: String(i), label: C.title(it) })); return out;
     default: { const x = specFor(s, u, p, opts)!; return answers(s, u, x.specs[n.i], x.c, n, sel, part, out); }
   }
 }
@@ -321,7 +321,7 @@ function answers(s: State, u: Unit, t: TargetSpec, c: Ctx, n: Need, sel: Sel[], 
   if (n.k === 'square' || n.k === 'area') { out.squares = squareChoices(s, u, t, c, sel.slice(0, n.i)); return out; }
   if (n.k === 'dir') { const at = sel[n.i]?.at ?? u.sq; out.squares = dirChoices(s, at, shapeOf(s, t, c)!, { u, t, c, chosen: sel.slice(0, n.i) }); return out; }
   if (n.k === 'object') out.objects = objectChoices(s, u, t, c);
-  if (n.k === 'item') out.picks = itemChoices(s, u, t, c).map((i) => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) }));
+  if (n.k === 'item') out.picks = itemChoices(s, u, t, c).map((i) => ({ id: String(i), label: C.title(u.items[i]) }));
   return out;
 }
 /** Legal answers to a question whose domain is 'sel': to the first of its choices that `sel` leaves open. */
@@ -434,7 +434,7 @@ function castButton(s: State, u: Unit, id: string, btn: string, item?: number, b
   const opts: NonNullable<ActionButton['opts']> = [];
   if (item === undefined) P.spec.emp?.forEach((e, i) => { const m = castCost(s, u, id, i, undefined, own); opts.push({ id: `emp:${i}`, label: e.label ?? `Empower ${e.nrg} NRG`, cost: { nrg: m.nrg - k.nrg }, ...((no) => (no ? { no } : {}))(empNo(own) ?? (freeNrg(u) < m.nrg ? `Needs ${m.nrg} NRG.` : null)) }); });
   for (const o of P.spec.opts ?? []) opts.push({ id: o.id, label: o.label, ...(o.if && !test(o.if, lookCtx(s, c)) ? { no: 'Not possible now.' } : {}) });
-  return { id: btn, group: item === undefined ? 'power' : 'item', label: item === undefined ? x.name : u.items[item].name ?? C.name(u.items[item].e), ent: item === undefined ? id : u.items[item].e, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) };
+  return { id: btn, group: item === undefined ? 'power' : 'item', label: item === undefined ? x.name : C.title(u.items[item]), ent: item === undefined ? id : u.items[item].e, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) };
 }
 
 /** Every button of a combatant, those that cannot be used included, each with its reason. */
@@ -463,7 +463,7 @@ export function actions(s: State, id: Uid): ActionButton[] {
     if (it.q <= 0) return;
     if (isScroll(it.e)) { if (!C.powers.get(it.e)?.spec.react) out.push(castButton(s, u, it.e, `item:${i}`, i)); return; }
     const a = C.uses.get(it.e);
-    if (a) out.push(abilityButton(g, u, a, `item:${i}`, 'item', it.name ?? C.name(it.e), i));
+    if (a) out.push(abilityButton(g, u, a, `item:${i}`, 'item', C.title(it), i));
   });
   if (on(u)) for (const o of s.objs) if (!o.gone && o.held < 0 && o.sq >= 0 && o.acts?.length) for (const h of o.acts) {
     const a = C.acts.get(h);

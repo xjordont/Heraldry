@@ -68,6 +68,8 @@ export class Content {
   problems: string[] = [];
 
   name(id: string): string { return this.names.get(id) ?? this.rules.get(id)?.name ?? id; }
+  /** An item by its full name: 'Elven Rapier', and not 'Rapier', so that two of a kind can be told apart. */
+  title(it: { e: string; name?: string; qual?: readonly string[] }): string { return it.name ?? [...(it.qual ?? []), it.e].map((x) => this.name(x)).join(' '); }
   rule(path: string): CRule {
     const r = this.rules.get(path);
     if (!r) throw new Error(`No rule "${path}"`);

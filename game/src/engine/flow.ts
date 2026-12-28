@@ -324,7 +324,7 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
   const coreCost = (u: Unit, path: string, t: Uid): number => (u.kind === 'monster' ? 0 : baseCost(s, u, path, src, t)); // Monsters spend no AP (1122), so one that a rule allows to react pays none (1443)
   /** 16172, R-51: what they could take in hand for 0 AP, also when something in hand would do. */
   const spare = (u: Unit, what: 'melee' | 'parry' | 'block'): number[] => (s.rules.freeGear && u.kind === 'hero' ? GRIP.spare(s, u, what) : []);
-  const itemOf = (u: Unit, i: number): string => u.items[i].name ?? C.name(u.items[i].e);
+  const itemOf = (u: Unit, i: number): string => C.title(u.items[i]);
   /** The same Reaction with what a rule adds to it for a cost of its own. */
   const more = (u: Unit, k: 'dodge' | 'parry' | 'block', o: RxOption): void => {
     for (const r of addons(s, u, k)) {

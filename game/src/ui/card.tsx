@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import type { CodexBlock } from '../data/gen.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
+import { C } from '../engine/content.ts';
 import { artFor, artMeta } from './assets.ts';
 import { Blocks, PowerFields } from './blocks.tsx';
 import { codex, db, entry, flavourOf, nameOf, placeOf, textOf, type Entry, type Kind } from './book.ts';
@@ -99,7 +100,7 @@ const short = (t: string): string => { const x = t.split('\n\n')[0].trim(); if (
 /** The Hero record, live. */
 export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; orders?: Orders; onOrders?: (o: Orders) => void }) {
   const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = face ? artFor(face) ?? face : undefined, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
-  const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, arm = arms.filter((x) => u.items[x.i] === i), w = arm.length ? [...new Map(arm.map((x) => [x.dice, x])).values()].map((x, k) => `${k ? `${x.how} ` : ''}${x.dice}`).join(', ') : e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{i.name ?? e?.name ?? i.e}{i.plus ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
+  const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, arm = arms.filter((x) => u.items[x.i] === i), w = arm.length ? [...new Map(arm.map((x) => [x.dice, x])).values()].map((x, k) => `${k ? `${x.how} ` : ''}${x.dice}`).join(', ') : e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{C.title(i)}{i.plus && !i.qual?.some((q) => /\.enchanted-/.test(q)) ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
   // Armour rolls dice for its AV, and a shield adds only while it Blocks: a bare 0 would say that there is none.
   const chest = held.map((i) => ({ i, e: entry(i.e)?.e as { ad?: { raw: string }; av?: number } | undefined })).find((x) => x.i.slot === 'chest'), sure = u.av + (chest?.e?.av ?? 0) + (chest?.i.plus ?? 0), guard = chest?.e?.ad ? `${/^d/.test(chest.e.ad.raw) ? '1' : ''}${chest.e.ad.raw}${sure ? ` + ${sure}` : ''}` : sure;
   const rules = (profile?.kind === 'hero' ? (profile.e.rules as { group: string; name: string; text: string }[]) : null) ?? [];

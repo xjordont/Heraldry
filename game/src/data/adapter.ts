@@ -94,7 +94,7 @@ export function adapt(raw: Raw): Adapted {
     const has = (q: string): boolean => qs.includes(`qual.a.${q}`);
     const metal = a.metal || qs.some((q) => quals.get(q)?.metal);
     return {
-      id: it.e.startsWith('itm.') ? it.e : a.id, name: a.name, ad: a.ad?.dice[0]?.[1] ?? 0, adN: a.ad?.dice[0]?.[0] ?? 0, adFlat: (a.ad?.flat ?? 0) + (shield ? 0 : plusOf(it)), av: a.av, dexPen: a.dexPen, maxSpeed: a.maxSpeed,
+      id: it.e.startsWith('itm.') ? it.e : a.id, name: [...qs.map((q) => quals.get(q)?.name ?? q), a.name].join(' '), ad: a.ad?.dice[0]?.[1] ?? 0, adN: a.ad?.dice[0]?.[0] ?? 0, adFlat: (a.ad?.flat ?? 0) + (shield ? 0 : plusOf(it)), av: a.av, dexPen: a.dexPen, maxSpeed: a.maxSpeed,
       metal, castMetal: metal && !(has('elven') && !shield), req: has('palesteel') ? less(a.req, 'STR') : a.req, plus: plusOf(it), quals: qs, ...(a.only ? { meleeOnly: true } : {}),
       rules: [...own(it.e, a.id, a.base), ...qs.filter((q) => !quals.get(q)?.plus).map((q) => (shield ? `${q}#shield` : q))],
     };

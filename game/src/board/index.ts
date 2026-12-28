@@ -3,7 +3,7 @@
 import { T_BLOCKING } from '../engine/types.ts';
 import type { Ev, Obj, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { exitRuns, exitSign } from './signs.ts';
-import { Camera, density, signAt, MARGIN, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
+import { Camera, chase, density, signAt, MARGIN, survey, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
 import type { Spot } from './camera.ts';
 import { ground } from './cells.ts';
 import type { Ground } from './cells.ts';
@@ -16,7 +16,7 @@ import type { Compiled, Name, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
 import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, roomOf, SIDE_OF, Sprites, tagsOf, drawGrave, graves, tag, nameAt } from './pieces.ts';
-import { choreograph } from './play.ts';
+import { choreograph, PACE } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
 import type { Sheet } from './terrain.ts';
@@ -95,13 +95,13 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function tell(): void { const v = view(), key = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.px.toFixed(2)},${v.taken}`; if (key !== lastSeen) { lastSeen = key; o.onCamera?.(v); } }
   const view = (): CameraView => ({ x: cam.x, y: cam.y, px: cam.px, taken, still: !tween && !glide });
   function go(to: Spot, animate = true, ms = 280): void {
-    if (!Camera.real(to)) return;
+    if (!Camera.real(to)) return; home = 0;
     const s = cam.clamp({ ...to, px: cam.snap(cam.clampPx(to.px)) }); glide = null;
     if (Math.abs(s.x - cam.x) < 0.02 && Math.abs(s.y - cam.y) < 0.02 && Math.abs(s.px - cam.px) < 0.01) { const half = !!tween; tween = null; if (half) rest(); return; }
     if (!animate || calm()) { tween = null; cam.set(s); rest(); return; }
     tween = { from: { x: cam.x, y: cam.y, px: cam.px }, to: s, t0: now(), ms }; wake();
   }
-  function hold(): void { if (!taken) { taken = true; } tween = null; glide = null; }
+  function hold(): void { home = 0; if (!taken) { taken = true; } tween = null; glide = null; }
 
   /** The view gets another size, or something covers another part of it, and the picture stays where it is on the screen: nothing slips away under a finger. `f` makes the change. */
   function steady(f: () => void): void {
@@ -128,10 +128,15 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     if (c.c === 'cond') { u.cond = u.cond.filter((x) => x.c !== (c.on?.c ?? c.off)); if (c.on) u.cond.push(c.on); return; }
     if (c.set.acting) for (const x of units.values()) x.acting = false; if (c.set.at && c.set.at !== 'in') { const s = seat(c.u); if (s) left.set(c.u, s); } Object.assign(u, c.set);
   }
+  /** How long the present Monster Phase has played, at the normal speed, or null outside of one. */
+  let spent: number | null = null;
+  /** The zoom before the view drew back for a crowd, or 0. It lasts until the next look, the end of the phase, or until anybody else chooses the view. */
+  let home = 0;
   function begin(): void {
     while (!run && queue.length) {
       const act = queue.shift()!; if (!state) { act.done(); continue; }
-      const now0: State = { ...state, units: [...units.values()] }, score = choreograph(act.events, now0, { speed: act.o.speed ?? speed, reduced: calm(), ...(act.o.after ? { after: act.o.after } : {}) });
+      for (const e of act.events) if (e.t === 'phase') spent = e.k === 'monster' ? 0 : null; if (spent === null && state.phase === 'monster' && !act.events.some((e) => e.t === 'phase')) spent = 0;
+      const now0: State = { ...state, units: [...units.values()] }, score = choreograph(act.events, now0, { speed: act.o.speed ?? speed, reduced: calm(), ...(act.o.after ? { after: act.o.after } : {}), ...(spent !== null ? { spent } : {}) });
       run = { act, score, t: 0, next: 0, mark: 0, sound: 0, look: 0 }; clock = now(); left.clear(); advance(0); if (run && run.t >= run.score.length) end();
     }
     wake();
@@ -146,10 +151,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const r = run; if (!r) return; r.t += dt; const s = r.score;
     while (r.next < s.changes.length && s.changes[r.next].t <= r.t) apply(s.changes[r.next++], r.act);
     while (r.sound < s.sounds.length && s.sounds[r.sound].t <= r.t) { const x = s.sounds[r.sound++]; if (r.t - x.t < 200) o.onCue?.(x.s); }
-    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k === 'look' && !taken) { const b = cellBox(c.cells); if (!cam.sees(b, 1)) go(cam.nudge(together(b, r, s), 2), true, 240); } }
-    while (r.mark < s.marks.length && s.marks[r.mark] <= r.t) { const i = r.mark++; o.onEvent?.(r.act.events[i], i); if (run !== r) return; }
+    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k !== 'look' || taken) continue; const b = cellBox(c.cells), to = tween?.to ?? null, spot = c.crowd ? survey(cam, to, b) : chase(cam, to, together(b, r, s), home), back = c.crowd ? home || (to ?? cam).px : 0; if (spot) go(spot, true, Math.max(90, 240 * Math.min(1, s.pace))); home = back; }
+    while (r.mark < s.marks.length && s.marks[r.mark] <= r.t) { const i = r.mark++, e = r.act.events[i]; if (home && !taken && e.t === 'phase' && e.k !== 'monster') { const c = tween?.to ?? cam; go({ x: c.x, y: c.y, px: home }, true, 240); } o.onEvent?.(r.act.events[i], i); if (run !== r) return; }
   }
-  function end(): void { const r = run; if (!r) return; r.t = r.score.length; advance(1e9); if (run !== r) return; run = null; poses.clear(); if (r.act.o.after) { if (!queue.length && !waiting) show(r.act.o.after); else if (state) world({ ...r.act.o.after }), units.clear(), r.act.o.after.units.forEach((u) => units.set(u.id, { ...u })), (groups = r.act.o.after.groups.map((x) => ({ ...x }))); } if (!queue.length && waiting) { const s = waiting; waiting = null; show(s); } touch(); r.act.done(); }
+  function end(): void { const r = run; if (!r) return; if (spent !== null) spent += Math.min(r.t, r.score.length) / (PACE[r.act.o.speed ?? speed] || 1); r.t = r.score.length; advance(1e9); if (run !== r) return; run = null; poses.clear(); if (r.act.o.after) { if (!queue.length && !waiting) show(r.act.o.after); else if (state) world({ ...r.act.o.after }), units.clear(), r.act.o.after.units.forEach((u) => units.set(u.id, { ...u })), (groups = r.act.o.after.groups.map((x) => ({ ...x }))); } if (!queue.length && waiting) { const s = waiting; waiting = null; show(s); } touch(); r.act.done(); }
 
   /* ------------------------------------------------------------ drawing */
 

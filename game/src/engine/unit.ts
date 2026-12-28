@@ -94,7 +94,7 @@ export function profile(s: State, u: Unit, w: number, nat: string | undefined, h
   const both = (p.hands === 2 && !wi.pair) || (p.versatile && (two || wi.hands === 2));
   const fin = p.traits.includes('finesse');
   const base: Pick<Prof, 'ent' | 'name' | 'weapon' | 'dice' | 'flat' | 'traits' | 'choice' | 'metal' | 'magical' | 'plus' | 'quals' | 'one' | 'two' | 'unarmed' | 'offhand'> = {
-    ent: p.id, name: u.items[wi.i]?.name ?? p.name, weapon: w, dice: both && p.dice2 ? p.dice2 : p.dice, flat: both && p.flat2 ? p.flat2 : p.flat, traits: p.traits, choice: p.choice, metal: p.metal, magical: p.magical, plus: p.plus, quals: p.quals, one: !!p.one, two: both, unarmed: false, offhand: isOffhand(u, w),
+    ent: p.id, name: u.items[wi.i] ? C.title(u.items[wi.i]) : p.name, weapon: w, dice: both && p.dice2 ? p.dice2 : p.dice, flat: both && p.flat2 ? p.flat2 : p.flat, traits: p.traits, choice: p.choice, metal: p.metal, magical: p.magical, plus: p.plus, quals: p.quals, one: !!p.one, two: both, unarmed: false, offhand: isOffhand(u, w),
   };
   const shooter = p.traits.includes('ranged');
   if (how === 'melee') return { ...base, reach: shooter ? 0 : p.traits.includes('reach') ? 2 : 1, range: 0, melee: !shooter, ranged: false, thrown: false, ab: fin ? 'DEX' : 'STR' };

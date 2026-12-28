@@ -528,7 +528,7 @@ defOps({
     if (!l) return g.drop();
     if (l.length < 2) { hold(g, s, u, l.length ? { main: l[0] } : {}); return g.drop(); }
     f.step = 1;
-    return g.ask(u.side as Side, 'pick', u.id, `${u.name} can no longer hold all of this: what stays in hand?`, l.map((i): Choice => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) })), { ent: 'rule.5-8-1', ctx: { u: u.id } });
+    return g.ask(u.side as Side, 'pick', u.id, `${u.name} can no longer hold all of this: what stays in hand?`, l.map((i): Choice => ({ id: String(i), label: C.title(u.items[i]) })), { ent: 'rule.5-8-1', ctx: { u: u.id } });
   },
 
   /** What waits for the end of an activation or an effect: Summons just created, then a Boss's Relentless Assault. Inside another activation, only the Assault upon the Hero `h` whose own has just ended (10171). v: { h? }. */
@@ -605,7 +605,7 @@ defOps({
         case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }
         case 'drop': {
           const it = u.items[a.i];
-          const o: Obj = { id: s.objs.length, kind: 'item', key: it.e, name: it.name ?? C.name(it.e), sq: u.sq, z: u.z, held: -1, ...(u.side < 2 ? { owner: u.side } : {}), acts: ['core.take-item#act.take'], x: { item: { ...it, slot: undefined, q: 1 } as any, pass: true } };
+          const o: Obj = { id: s.objs.length, kind: 'item', key: it.e, name: C.title(it), sq: u.sq, z: u.z, held: -1, ...(u.side < 2 ? { owner: u.side } : {}), acts: ['core.take-item#act.take'], x: { item: { ...it, slot: undefined, q: 1 } as any, pass: true } };
           g.emit('action', { u: u.id, k: 'drop', name: 'Drop', ap: 0 });
           it.q--; if (it.q <= 0 || it.slot) dropItem(s, u, a.i);
           s.objs.push(o); moved(s);

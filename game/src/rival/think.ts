@@ -111,7 +111,7 @@ class Search {
         if (seen.has(key)) { out.splice(out.indexOf(p), 1); continue; }
         seen.add(key);
         this.nodes += this.dear;
-        const steps = new Turn(look(t, this.side), t.units[me], 4).steps(legal.actions(t, me)), top = steps[0]?.v ?? 0;
+        const l = look(t, this.side), steps = hushed(t, t.units[me], new Turn(l, t.units[me], 4).steps(legal.actions(t, me))), top = steps[0]?.v ?? 0;
         for (const y of steps.slice(1, 4)) { let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; } if (a && legal.check(t, { n: t.ask.n, act: a }) === null) next.push({ acts: [...p.acts, { n: 0, act: a }], why: `${p.why}, then ${y.why}`, est: p.est + y.v - top, sum: 0, n: 0, point: onward(p.point, y.point) }); }
       }
       next.sort((a, b) => b.est - a.est);
@@ -236,11 +236,32 @@ function homeward(s: State, u: Unit, l: Look, all: readonly { why: string; v: nu
 }
 /** Squares between two squares. On heavy ground a Move is a single step, so to end near the start is only a circle for whoever comes back. */
 const far = (w: number, a: Sq, b: Sq): number => Math.max(Math.abs((a % w) - (b % w)), Math.abs(((a / w) | 0) - ((b / w) | 0)));
+/** What it has to be worth more, in points, to step out of a hiding place that an AP of this activation has paid for, when there is a blow at the end of the way. */
+const SHOWN = 4;
+/**
+ * Whoever is Hidden, and has paid AP to Hide in this activation, does not step out of hiding with neither a blow, nor anything to take, nor a way out at the end of it:
+ * that would only give away what an AP has just bought. To strike from hiding, to slip from shade to shade, and to set out from it in a new activation stay as they are.
+ */
+export function hushed(s: State, u: Unit, steps: Step[]): Step[] {
+  if (!u.used['act:ap:hide'] || !u.cond.some((c) => c.c === 'hidden') || u.cond.some((c) => c.c === 'invisible')) return steps;
+  // Where this very action ends counts, by the rules themselves: a long way to another hiding place may stop in the open halfway.
+  const open = (y: Step): boolean => {
+    let a: ActionDecl | null = null; try { a = y.make(); } catch { return false; }
+    if (!a || (a.k !== 'move' && a.k !== 'shift') || a.exit) return false;
+    const to = a.path[a.path.length - 1]?.[0]; return to !== undefined && legal.path(s, u.id, a.k === 'shift' ? 'shift' : a.mode, to)?.staysHidden === false;
+  };
+  const out: Step[] = [];
+  for (const y of steps) {
+    const k = /^(walk|shift|fly|go for) /.test(y.why) && open(y) ? y.point?.().k ?? 'stay' : null;
+    if (!k || k === 'take' || k === 'exit') out.push(y); else if (k === 'strike') out.push({ ...y, v: y.v - SHOWN });
+  }
+  return out.sort((a, b) => b.v - a.v);
+}
 /** An action: the most promising first steps, then sequences of them, then the best of those played out. */
 function act(x: Search, s: State, m: Mind): Plan | null {
   const { q, k } = x, u = s.units[q.u];
   if (u.sq < 0 || u.at !== 'in') return null;
-  const l = look(s, q.side); let steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)); const plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
+  const l = look(s, q.side); let steps = hushed(s, u, new Turn(l, u, k.squares).steps(legal.actions(s, u.id))); const plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
   // Whoever wins by leaving now leaves now, at every level: any blow in between could still turn it.
   const door = l.contest ? legal.actions(s, u.id).find((b) => b.id.startsWith('leave') && !b.no) : undefined;
   if (door) for (const y of steps.filter((z) => z.why.startsWith('leave')).concat({ why: 'leave with the treasure', v: 0, make: () => legal.declare(s, u.id, door.id, [{ sq: [legal.targets(s, u.id, door.id).squares[0]] }]), point: () => ({ k: 'exit' }) } as Step)) {

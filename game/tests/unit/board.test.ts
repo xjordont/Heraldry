@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { Ev, MapData, State } from '../../src/engine/types.ts';
 import { TAG } from '../../src/engine/types.ts';
-import { Camera, density, signAt, MAX_AREA, RULE, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
+import { BACK, Camera, chase, density, signAt, MAX_AREA, RULE, survey, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
 import { exitRuns, exitSign } from '../../src/board/signs.ts';
 import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
@@ -133,6 +133,38 @@ describe('playback', () => {
     const blow: Ev[] = Array.from({ length: strikes }, () => [{ t: 'attack', u, tg: [0], src: u, how: 'melee', types: ['slashing'] }, { t: 'damage.roll', u, src: u, dice: [{ d: 6, r: 4, kept: true }], total: 4 }, { t: 'hploss', u: 0, by: u, n: 4, was: 900, now: 896 }] as Ev[]).flat();
     return [{ t: 'act.start', u, ap: 4 }, { t: 'move.start', u, from: sq }, ...steps, { t: 'move.end', u, sq: sq + 6 * 36 }, ...blow, { t: 'act.end', u }] as Ev[];
   }).flat()];
+  test('what was said of a blow is gone from the map when the next thing begins, so that the line under the map speaks of the same', () => {
+    let count = 0;
+    for (const [id, seed] of [['greenmark-1', 1], ['greenmark-3', 2], ['mire-2', 3], ['ashlands-5', 4]] as const) for (const speed of ['normal', 'fast'] as const) {
+      const v = battle(byId(id), seed, 4, 24, { close: true }), { events: e, after: a } = events(v), s = run(e, v, { after: a, speed });
+      e.forEach((x, i) => { if (x.t !== 'attack' && x.t !== 'cast') return; count++; const old = s.cues.filter((c) => (c.k === 'word' || c.k === 'dice' || c.k === 'hit') && c.t0 < s.marks[i] - 0.01 && c.t1 > s.marks[i] + 0.01); expect(old, `${id} ${speed} ${i}`).toEqual([]); });
+    }
+    expect(count).toBeGreaterThan(20);
+  });
+  test('a result that a question has cut off from its blow can be read before the next Monster begins', () => {
+    const next: Ev[] = [{ t: 'act.start', u: 2, ap: 4 }, { t: 'attack', u: 2, tg: [0], src: 9, how: 'melee' }, { t: 'totalmiss', u: 2, tg: [0] }, { t: 'act.end', u: 2 }] as Ev[];
+    for (const end of [{ t: 'hploss', u: 0, by: 1, n: 4, was: 900, now: 896 }, { t: 'totalmiss', u: 1, tg: [0] }, { t: 'block', u: 0 }] as Ev[]) {
+      const s = run([end, { t: 'act.end', u: 1 } as Ev, ...next], crowd(2)); expect(s.marks[2] - s.marks[0], end.t).toBeGreaterThanOrEqual(500);
+      // And before those who only walk take the line.
+      const w = run([end, { t: 'act.end', u: 1 } as Ev, ...phase(1, 0).slice(1).map((x) => ({ ...x, u: 2 }) as Ev)], crowd(2)); expect(w.marks[2] - w.marks[0], end.t).toBeGreaterThanOrEqual(500);
+    }
+  });
+  test('20 Awake Monsters are done within 20 seconds also where questions cut the phase into pieces', () => {
+    for (const every of [1, 2, 4]) for (const strikes of [1, 2]) {
+      const list = phase(20, strikes), parts: Ev[][] = [[]]; let n = 0;
+      list.forEach((e) => { parts[parts.length - 1].push(e); if (e.t === 'attack' && ++n % every === 0) parts.push([]); });
+      const v = structuredClone(crowd(20)); let spent = 0;
+      for (const p of parts.filter((x) => x.length)) {
+        spent += choreograph(p, v, { speed: 'normal', spent }).length;
+        for (const e of p) { const u = v.units.find((x) => x.id === e.u); if (!u) continue; if (e.t === 'act.start') u.acting = true; if (e.t === 'act.end') { u.acting = false; u.acted = true; } if (e.t === 'step') u.sq = e.sq; }
+      }
+      if (process.env.HS_SAY) console.log(every, strikes, Math.round(spent)); expect(spent, `${every} ${strikes}`).toBeLessThanOrEqual(20_000);
+    }
+  });
+  test('those who hide on their way walk with the others', () => {
+    const l = phase(6, 0).flatMap((e): Ev[] => (e.t === 'move.start' ? [{ t: 'cond', u: e.u, on: { c: 'hidden' }, c: 'hidden' } as never, e] : [e])); expect(run(l, crowd(6)).length).toBeLessThan(run(phase(6, 0), crowd(6)).length + 600);
+  });
+  test('those who only walk are shown together', () => { const s = run(phase(6, 0), crowd(6)), l = s.cues.filter((c) => c.k === 'look'); expect(l).toHaveLength(1); expect(l[0]).toMatchObject({ crowd: true }); for (let i = 0; i < 6; i++) expect((l[0] as { cells: number[] }).cells).toEqual(expect.arrayContaining([spot(i), spot(i) + 6 * 36])); });
   test('walks without a blow overlap', () => { const s = run(phase(20, 0), crowd(20)); expect(s.length).toBeLessThan(5000); const m = s.cues.filter((c) => c.k === 'move'); expect(m).toHaveLength(20); expect(m[1].t0).toBeLessThan(m[0].t1); });
   test('20 Awake Monsters that all walk and strike twice are done within 20 seconds', () => { const s = run(phase(20, 2), crowd(20)); expect(s.length).toBeLessThanOrEqual(20_000); expect(run(phase(20, 2), crowd(20), { speed: 'fast' }).length).toBeLessThan(s.length * 0.5); });
   test('instant takes no time and shows nothing in between', () => { const s = run(evs, s0, { speed: 'instant', after }); expect(s.length).toBe(0); expect(s.cues).toEqual([]); expect(s.changes.every((c) => c.t === 0)).toBe(true); });
@@ -172,6 +204,16 @@ describe('what a piece says about itself', () => {
     const l = ['Ironbrow', 'Ironscar', 'Drumskull', 'Edric', 'Edric'].map((name, id) => ({ id, side: id % 2, name })) as never, m = shortsOf(l); expect([...m]).toEqual([[0, 'Ironb'], [1, 'Irons'], [2, 'Drum']]);
   });
   test('a sheet that leaves next to no room does not shrink the board to a speck', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 360, vh: 400, inset: { top: 0, right: 0, bottom: 395, left: 0 } }); expect(c.fitPx).toBeGreaterThanOrEqual(6); });
+  test('a view on its way elsewhere does not take what it still sees for seen', () => {
+    const c = new Camera(); Object.assign(c, { w: 60, h: 60, vw: 390, vh: 500, x: 15, y: 15, px: 30 }); const here = [14, 14, 16, 16] as const, there = { x: 45, y: 45, px: 30 };
+    expect(chase(c, null, here)).toBeNull(); const s = chase(c, there, here)!; expect(s).not.toBeNull(); expect(c.at(s).sees(here, 1)).toBe(true); expect([c.x, c.y]).toEqual([15, 15]);
+  });
+  test('the view draws back for a crowd, not too far, and comes back after it', () => {
+    const c = new Camera(); Object.assign(c, { w: 60, h: 60, vw: 390, vh: 500, x: 15, y: 15, px: 30 });
+    const wide = survey(c, null, [10, 10, 25, 20])!; expect(wide.px).toBeLessThan(30); expect(c.at(wide).sees([10, 10, 25, 20], 0.5)).toBe(true);
+    const far = survey(c, null, [2, 2, 58, 58])!; expect(far.px).toBeCloseTo(30 * BACK); expect([far.x, far.y]).toEqual([30, 30]);
+    expect(chase(c, wide, [14, 14, 16, 16], 30)!.px).toBe(30);
+  });
   test('a place that is no place leaves the view where it is, and never blank', () => { const c = new Camera(); Object.assign(c, { w: 36, h: 36, vw: 390, vh: 844, x: 18, y: 18, px: 30 }); for (const s of [{ x: NaN, y: 3, px: 30 }, { x: 3, y: Infinity, px: 30 }, { x: 3, y: 3, px: NaN }]) c.set(s); expect([c.x, c.y, c.px]).toEqual([18, 18, 30]); });
   test('a board smaller than the view stands in its middle, when the game chooses the view', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 390, vh: 700 }); expect(c.hold([0, 20, 24, 24], 14, 52).y).toBe(12); });
   test('the sign for the way out hides nobody who stands where it would point, and no square that may be chosen', () => {

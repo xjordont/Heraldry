@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as R from '../game/roster.ts';
-import { answered, equipNo, gear, itemName, type Ask, type Option } from '../setup/create.ts';
+import { answered, equipNo, gear, itemName, sentence as stop, type Ask, type Option } from '../setup/create.ts';
 import { MAX_LEVEL } from '../setup/advance.ts';
 import { misfits } from '../setup/party.ts';
 import type { HeroRecord } from '../engine/api.ts';
@@ -51,7 +51,7 @@ const got = (m: R.Making, k: string): string => m.draft.a[k]?.[0] ?? '';
 /** What is still open on a page, in a sentence, or null. */
 function openOn(m: R.Making, s: Step): string | null {
   const d = db.value!, q = R.questions(d, m).filter((x) => s.asks.includes(x.id)), due = R.due(m);
-  for (const x of q) if (!answered(x)) return x.wait ?? (x.need > 1 ? `${x.title}: ${x.need - x.picked.length} to go.` : `${x.title}.`);
+  for (const x of q) if (!answered(x)) return x.wait ?? (x.need > 1 ? `${x.title.replace(/[.?!]$/, '')}: ${x.need - x.picked.length} to go.` : stop(x.title));
   if (s.id === 'scores' && !(got(m, 'anc') && got(m, 'bg') && got(m, 'cls'))) return 'Choose the ancestry, the background, and the class first.';
   if (s.id === 'gear' && !R.view(d, { ...m, lvl: 1 }).hero) return 'Finish the Hero of Level 1 first.';
   if (s.id === 'talents' && due.includes('cls.talent')) return 'Roll the Talent of the Random Class Bonus.';

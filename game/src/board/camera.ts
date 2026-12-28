@@ -101,10 +101,30 @@ export class Camera implements Spot {
     const [x0, y0] = this.toScreen(box[0] - pad, box[1] - pad), [x1, y1] = this.toScreen(box[2] + pad, box[3] + pad), i = this.inset;
     return x0 >= i.left && y0 >= i.top && x1 <= this.vw - i.right && y1 <= this.vh - i.bottom;
   }
+  /** This camera as it will stand at another place, such as where it is on its way to. */
+  at(s: Spot): Camera { const c = new Camera(); Object.assign(c, { w: this.w, h: this.h, vw: this.vw, vh: this.vh, d: this.d, inset: this.inset, x: s.x, y: s.y, px: s.px }); return c; }
   /** The smallest move that brings a box into view, without a change of zoom unless the box is larger than the view. */
   nudge(box: readonly [number, number, number, number], pad = 1.5): Spot {
     const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad, px = Math.min(this.px, rw / w, rh / h);
     const one = (v: number, a: number, b: number, room: number): number => { const half = room / px / 2; return Math.min(Math.max(v, b + pad - half), a - pad + half); };
     return this.clamp({ x: one(this.x, box[0], box[2], rw), y: one(this.y, box[1], box[3], rh), px }, 0.3);
   }
+}
+
+type Box = readonly [number, number, number, number];
+/**
+ * Where the view goes so that a box is seen, or null when it stays. `bound`: where it is on its way to, for a box that shows now may be out of sight on arrival.
+ * `home`: the zoom to come back to, after a view that drew back to show more.
+ */
+export function chase(cam: Camera, bound: Spot | null, box: Box, home = 0): Spot | null {
+  const c = bound ? cam.at(bound) : cam, near = home > c.px * 1.001 ? c.at({ x: c.x, y: c.y, px: home }) : c;
+  return near === c && c.sees(box, 1) ? null : near.nudge(box, 2);
+}
+/** By how much the view draws back, at most, to show all who walk at once. */
+export const BACK = 0.6;
+/** The same for a crowd that walks at once: all of them if the view can draw back so far, and the middle of them otherwise. */
+export function survey(cam: Camera, bound: Spot | null, box: Box): Spot | null {
+  const c = bound ? cam.at(bound) : cam; if (c.sees(box, 0.5)) return null;
+  const s = c.nudge(box, 1), least = Math.min(c.px, Math.max(ZOOM_TAP * 0.7, c.px * BACK));
+  return s.px >= least ? s : c.clamp({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, px: least }, 0.3);
 }

@@ -456,6 +456,8 @@ input[type=range]:disabled { opacity: .45; }
 .who small { font-size: calc(9 * var(--pt)); }
 .who .ruler { grid-area: bar; margin: 3px 0; }
 .who-ap { grid-area: ap; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 14px; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; }
+/* The narrowest phones: a Pip row and a two-digit NRG just fit side by side. */
+@media (max-width: 359px) { .foot .who-ap { gap: 2px; } .foot .who-ap small { letter-spacing: -0.035em; } }
 .who-state { grid-area: state; display: flex; justify-content: space-between; gap: 5px; white-space: nowrap; color: var(--ink-2); } .who-state > span { overflow: hidden; }
 .who.acting { background: var(--ink); color: var(--paper); }
 .who.acting .ruler { border-color: var(--paper); } .who.acting .ruler i { background: var(--paper); } .who.acting .who-state { color: var(--paper); }

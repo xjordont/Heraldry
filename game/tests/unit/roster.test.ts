@@ -7,7 +7,7 @@ import { begin } from '../../src/game/battle.ts';
 import { openEngine } from '../../src/game/engine.ts';
 import { alter, makePlan } from '../../src/game/plan.ts';
 import * as R from '../../src/game/roster.ts';
-import { check, choose, draft, dueRolls, finish, roll } from '../../src/setup/create.ts';
+import { asks, check, choose, draft, dueRolls, finish, missing, roll, sentence } from '../../src/setup/create.ts';
 import { printed } from '../../src/setup/heroes.ts';
 import { checkParty, quickHero } from '../../src/setup/party.ts';
 import { decode, encode } from '../../src/save/codec.ts';
@@ -40,6 +40,16 @@ describe('one Hero', () => {
     expect(R.view(db, m).open).toEqual(['Give the Hero a name.']);
     expect(R.view(db, m).hero).not.toBeNull();
     expect(R.whole(db, m)).toBe(false);
+  });
+  it('names an open question as a sentence with one mark at its end', () => {
+    expect(['Of which tradition?', 'Choose a class.', 'Choose a class'].map(sentence)).toEqual(['Of which tradition?', 'Choose a class.', 'Choose a class.']);
+    let asked = 0, open = 0;
+    for (const bg of db.backgrounds.all) for (const cls of ['cls.fighter', 'cls.wizard', 'cls.trickster']) {
+      let d = draft('open'); for (const [q, a] of [['anc', 'anc.human'], ['bg', bg.id], ['cls', cls]] as const) if (asks(db, d).some((x) => x.id === q)) d = choose(db, d, q, [a]);
+      asked += asks(db, d).filter((x) => /\?$/.test(x.title)).length;
+      for (const x of missing(db, d)) { open++; expect(x).toMatch(/[^.?!][.?!]$/); expect(x).not.toMatch(/[.?!][.?!]/); }
+    }
+    expect(asked).toBeGreaterThan(0); expect(open).toBeGreaterThan(20);
   });
   it('spends no more than the starting coins', () => {
     const m = R.buyThing(db, farmer(), { e: 'pot.t1.healing-potion' });

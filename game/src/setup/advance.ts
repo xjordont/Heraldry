@@ -3,7 +3,7 @@ import type { Db } from '../data/load.ts';
 import type { HeroRecord, HirelingRecord } from '../engine/api.ts';
 import { aplOf } from '../engine/setup.ts';
 import type { Ability } from '../engine/types.ts';
-import { answered, generalNo, powerOptions, SAVANT, sheet, talentNo, talentPicks, type Ask, type Chance, type Option } from './create.ts';
+import { answered, generalNo, powerOptions, SAVANT, sentence, sheet, talentNo, talentPicks, type Ask, type Chance, type Option } from './create.ts';
 import { ABILITIES } from './heroes.ts';
 
 export const MAX_LEVEL = 10;
@@ -57,7 +57,7 @@ export function gainNo(db: Db, h: HeroRecord, a: Answers = {}): string | null {
   for (const x of l) {
     if (new Set(x.picked).size !== x.picked.length) return `${x.title}: each option only once.`;
     for (const id of x.picked) { const o = x.options.find((y) => y.id === id); if (!o) return `${x.title}: "${id}" is not an option.`; if (o.no) return o.no; }
-    if (!answered(x)) return `${x.title}.`;
+    if (!answered(x)) return sentence(x.title);
   }
   return null;
 }

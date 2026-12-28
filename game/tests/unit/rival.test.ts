@@ -17,7 +17,7 @@ import { chance } from '../../src/rival/score.ts';
 import { scripted } from '../../src/rival/scripted.ts';
 import { fits, profile, wayFor } from '../../src/rival/style.ts';
 import { LEVELS, STYLE_LIST, STYLES, tasteOf, type Level, type Way } from '../../src/rival/taste.ts';
-import { think } from '../../src/rival/think.ts';
+import { hushed, think } from '../../src/rival/think.ts';
 import { brain, type WorkerLike } from '../../src/worker/client.ts';
 import { player, rate, type Row } from '../../tools/duel.ts';
 import { loadAll, newGame } from '../../tools/load.ts';
@@ -37,6 +37,20 @@ function moments(seed: number, every: number, o: { size?: number; scenario?: str
 }
 /** A sentence as a player may read it. */
 const plain = (x: string): void => { expect(x).toMatch(/^[A-Z].*\.$/); expect(x).not.toMatch(/[\u2014\u2013\u2018\u2019\u201c\u201d\u2026]|undefined|NaN|\$\{|\bnull\b/); };
+
+describe('hiding', () => {
+  it('that an AP has just paid for is not given away by a walk that brings nothing', () => {
+    const t = table({ rows: ['............', '.A..........', '............', '...##.......', '...##.......', '............', '............', '..........B.', '............'], who: { A: { plain: [1, 3, 0, 0], side: 0 }, B: { plain: [2, 1, 0, 0], side: 1 } }, mode: 'pvpve' }).start('A'), u = t.s.units[t.id('A')];
+    u.acting = true; u.spentAp = 1; u.used['act:ap:hide'] = 1; u.ap = 2; u.cond.push({ c: 'hidden', by: u.id } as never);
+    // Behind the wall nobody sees A, and in the open B does.
+    const cost = legal.moves(t.s, u.id, 'walk').cost, find = (stays: boolean): number => cost.findIndex((c, q) => c > 0 && legal.path(t.s, u.id, 'walk', q)?.staysHidden === stays), dark = find(true), bare = find(false), go = (to: number) => () => ({ k: 'move', mode: 'walk', path: legal.path(t.s, u.id, 'walk', to)!.path }) as never;
+    expect(dark).toBeGreaterThanOrEqual(0); expect(bare).toBeGreaterThanOrEqual(0);
+    const l = [{ why: `walk to ${bare}`, v: 9, make: go(bare) }, { why: `go for ${bare}`, v: 8, make: go(bare), point: () => ({ k: 'toward' as const }) }, { why: `walk to ${bare}, take something`, v: 7, make: go(bare), point: () => ({ k: 'take' as const }) }, { why: `walk to ${bare}, strike with 1 AP`, v: 6, make: go(bare), point: () => ({ k: 'strike' as const }) }, { why: `walk to ${dark}`, v: 5, make: go(dark) }, { why: 'end', v: 4, make: () => ({ k: 'end' }) as never }];
+    expect(hushed(t.s, u, l).map((y) => y.why)).toEqual([l[2], l[4], l[5], l[3]].map((y) => y.why));
+    // For whoever is still Hidden from an earlier activation nothing changes, whatever else they have paid for, nor for whoever is not Hidden.
+    delete u.used['act:ap:hide']; expect(hushed(t.s, u, l)).toEqual(l); u.used['act:ap:hide'] = 1; u.cond = []; expect(hushed(t.s, u, l)).toEqual(l);
+  });
+});
 
 describe('fairness', () => {
   it('decides the same when the seed of the game, its dice, and hidden tokens are different, and on every repeat', { timeout: 300_000 }, () => {

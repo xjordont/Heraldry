@@ -324,7 +324,9 @@ function path(l: Look, q: Ask): Decision | null {
   const s = l.s, u = s.units[q.u], x = q.ctx as { mode: 'walk' | 'shift' | 'fly' | 'swim'; max: number; through?: boolean }, t = new Turn(l, u), no = q.options.some((o) => o.id === 'no');
   const r = reach(G2(s), occ(s), moverOf(s, u, x.mode, { speed: x.max, ...(x.through ? { through: true } : {}) }), x.max), was = t.at(u.sq);
   const l1 = r.order.filter((z) => z !== u.sq).map((z) => ({ z, v: t.at(z) - (r.risk[z] ? r.risk[z] : 0) })).sort((a, b) => b.v - a.v || a.z - b.z);
-  for (const y of l1.slice(0, 6)) {
+  // Whoever has paid to be Hidden in this activation stays so, where the rule leaves it to them to move (see `hushed`).
+  const hush = no && !!u.used['act:ap:hide'] && u.cond.some((c) => c.c === 'hidden') && !u.cond.some((c) => c.c === 'invisible');
+  for (const y of (hush ? l1.filter((z) => l.shade(u, z.z)) : l1).slice(0, 6)) {
     if (no && y.v <= was + 0.1) break;
     const p = pathTo(r, y.z);
     if (!p?.length) continue;

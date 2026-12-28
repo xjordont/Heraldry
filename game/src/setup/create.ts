@@ -78,6 +78,8 @@ export const isSmall = (db: Db, anc: string): boolean => db.ancestries.find(anc)
 /** The class with its article: 'an Assassin'. */
 export const aClass = (k: { name: string }): string => `${/^[AEIOU]/.test(k.name) ? 'an' : 'a'} ${k.name}`;
 const upper = (x: string): string => x[0].toUpperCase() + x.slice(1);
+/** A title as a sentence of its own. A question keeps its question mark and gets no full stop after it. */
+export const sentence = (x: string): string => (/[.?!]$/.test(x) ? x : `${x}.`);
 export const and = (l: readonly string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l[l.length - 1]}`);
 const TABLES = ['weapons', 'armours', 'shields', 'gear', 'potions', 'poisons', 'scrolls', 'specialItems', 'trinkets', 'profileItems'] as const;
 const baseOf = (db: Db, e: string): { name: string; cost?: number | null } | undefined => { for (const t of TABLES) { const x = (db[t] as { find(id: string): { name: string; cost?: number | null } | undefined }).find(e); if (x) return x; } return undefined; };
@@ -382,7 +384,7 @@ export function dueRolls(d: Draft, f: Format = {}): ('cls.talent' | 'scrolls')[]
   return [...(counts(d, 'cls', f) && one(d, 'cls.list') && !one(d, 'cls.talent') ? ['cls.talent' as const] : []), ...(one(d, 'bg.apprentice') && !got(d, 'scrolls').length ? ['scrolls' as const] : [])];
 }
 /** What still has to be answered or rolled before the Hero is finished, in sentences. */
-export const missing = (db: Db, d: Draft, f: Format = {}): string[] => [...asks(db, d, f).filter((a) => !answered(a)).map((a) => a.wait ?? `${a.title}.`), ...dueRolls(d, f).map((x) => (x === 'scrolls' ? 'Roll the scrolls of the Apprentice.' : 'Roll the Talent of the Random Class Bonus.')), ...(d.name.trim() ? [] : ['Give the Hero a name.'])];
+export const missing = (db: Db, d: Draft, f: Format = {}): string[] => [...asks(db, d, f).filter((a) => !answered(a)).map((a) => a.wait ?? sentence(a.title)), ...dueRolls(d, f).map((x) => (x === 'scrolls' ? 'Roll the scrolls of the Apprentice.' : 'Roll the Talent of the Random Class Bonus.')), ...(d.name.trim() ? [] : ['Give the Hero a name.'])];
 /** Ability scores of a draft with ancestry, background, and class (2045). */
 export function scoresOf(db: Db, d: Draft, f: Format = {}): [number, number, number, number] {
   const won = counts(d, 'bg', f) ? (got(d, 'bg.bonus') as Ability[]) : [];
@@ -569,8 +571,8 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   if (!a || !b || !k || out.some((x) => x.code === 'level')) return out;
   const due = grantsBy(db, h.lvl), luckRoll = h.anc === 'anc.halfling' || h.anc === 'anc.goblin', extra = o.matched ? 0 : 1;
   // Choices of ancestry traits and Talents.
-  for (const t of traitPicks(db, h.anc)) if (!t.options.some((x) => x.id === h.picks?.[t.id])) say('pick', t.line, `${t.title}. Nothing is chosen.`);
-  for (const t of h.talents) { const p = db.talents.has(t) ? talentPicks(db, t) : null; if (p && !p.options.some((x) => x.id === h.picks?.[t])) say('pick', db.talents.get(t).lines![0], `${p.title}. Nothing is chosen.`); }
+  for (const t of traitPicks(db, h.anc)) if (!t.options.some((x) => x.id === h.picks?.[t.id])) say('pick', t.line, `${sentence(t.title)} Nothing is chosen.`);
+  for (const t of h.talents) { const p = db.talents.has(t) ? talentPicks(db, t) : null; if (p && !p.options.some((x) => x.id === h.picks?.[t])) say('pick', db.talents.get(t).lines![0], `${sentence(p.title)} Nothing is chosen.`); }
   // Ability scores, and the General Talents that are taken instead of them.
   const base = scores(db, { anc: h.anc, bg: h.bg, cls: h.cls, picks: h.picks }), up = h.ab.map((x, i) => x - base[i]), plus = up.reduce((x, y) => x + y, 0), must = 2 * due.pairs;
   const known = h.talents.filter((t) => db.talents.has(t)).map((t) => db.talents.get(t)), general = known.filter((t) => !t.cls), lists = listsOf(k);

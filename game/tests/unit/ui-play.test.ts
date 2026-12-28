@@ -25,6 +25,9 @@ import { shareWords } from '../../src/ui/reckon.ts';
 import { handled } from '../../src/ui/acts.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { heading } from '../../src/ui/log.ts';
+import * as legal from '../../src/engine/legal.ts';
+import { D } from '../../src/engine/data.ts';
+import { itemName } from '../../src/setup/create.ts';
 import { ready, table, type Table as Kit } from '../kit.ts';
 
 let db: Db;
@@ -531,4 +534,24 @@ describe('the end of a Monster Phase', () => {
     expect(hurts([...all, { t: 'death', u: 0 }] as never, { ...s, rules: { ...s.rules, wounds: false } })[0].end).toBe('is removed from the game');
   });
   it('says Knocked Out before the rest, and not Prone as well', () => { const [h] = hurts(all as never, s); expect(h.end).toBeUndefined(); expect(h.text).toBe('1 attack, -9 HP, Knocked Out, Slowed'); });
+});
+
+describe('an item has one name', () => {
+  it('and its qualities belong to it in battle as well as in Town', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 40; seed++) {
+      const s = newBattle(makePlan(db, { seed, scenario: 'scn.greenmark-1', mode: 'pvpve', size: 4, level: 5 }), { db, id: `names${seed}` }).state;
+      for (const u of s.units) for (const it of u.items) {
+        if (!it.qual?.length || !it.slot || !/^(main|off|both)$/.test(it.slot)) continue;
+        const name = itemName(db, it), i = u.items.indexOf(it), w = u.weapons.findIndex((x) => x.i === i); expect(name).toMatch(/ /); seen++;
+        expect(legal.targets(s, u.id, 'drop').picks.find((p) => p.id === String(i))?.label).toBe(name);
+        if (w >= 0) expect(legal.attackWays(s, u).filter((x) => x.d.w === w && x.d.w2 === undefined).map((x) => x.label.replace(' (thrown)', ''))).toContain(name);
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+  it('also a shield and armour, wherever a rule speaks of them', () => {
+    expect(D.shield({ e: 'shd.heater-shield', q: 1, qual: ['qual.a.adamantine'] } as never)!.name).toBe('Adamantine Heater Shield');
+    expect(D.armour({ e: 'arm.mail-shirt', q: 1 } as never)!.name).toBe('Mail Shirt');
+  });
 });
