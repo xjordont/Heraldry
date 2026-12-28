@@ -1,8 +1,8 @@
 {
- "rc": 530,
- "source_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
+ "rc": 531,
+ "source_sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
  "recorded_at": "2026-12-28",
- "reviewer": "Claude Code, 2026-12-28: diffed RC528 to RC530 in every sheet's sections and corrected each line RC530 made wrong (among them pa01 Summon activation and Hide, pa02 Monster movement, pa05 Burning, Cursed, and Weakened, pa06 forced-movement distance, pa07 Hide, pa09 Buy and Sell Goods, pa10 alternating placement), adding only short clarifications that fit; all ten sheets rendered to exactly two sides and were checked by eye for overlap",
+ "reviewer": "Claude Code, 2026-12-28: compared every RC530 to RC531 change in the sheets' sections with their wording; only pa10 (setup step 8) needed a correction, and the others already agree; all ten sheets rendered to two sides, and pa10 was checked by eye",
  "sheets": {
   "pa01": {
    "2.3": "085c89af74d8fdb5bb82e19cbdb5bede9c1cc89af247bc0067e67d17e24a3c3a",
@@ -32,26 +32,26 @@
   },
   "pa03": {
    "2.4": "1aa2e2cff038bb4af4a9c44e06ef0efcb817c4e611e75aece4f5e2b2740004d0",
-   "4.5": "ea4e7c91a2f677e96e91825d014b9bbca3b20fd930a7223d59adbffce887a3e6",
+   "4.5": "11a783b05ec58bb2b9642f3c96c9567ff7c289a85754a72c604902043e63133a",
    "5.1": "3e24395ce51688bd73fb51328ae805c13dac4b60289775ee6f98146178961387",
    "5.2": "d302680bcfa9a761f3b86eacb12fdd5d8e5646ccaf0cd1e0a786922886379d20",
    "5.3": "641d979fe40f587d95aea6369fc3827791c30f0931b599ffedcad736e3d12b3f",
-   "5.4": "2cac81ecf0b927bbb768f8260bf23cd2f622ee6726c8e63eca64349bb33395d4",
+   "5.4": "8f6489fa9dd338cdc8918fb7277f55722ff3f18b0d9206f7e40a4f0bde164fdf",
    "5.5": "d4919a8ba4b33f5cf4306ca55223cf09524b486b84b56d6af54bb1a51beced69",
    "5.7": "bc90eb0e0c2e4866da7d9fd5b1da7a3d67ce39fe2f05d01a63dffb1c54701815",
-   "C.5": "e14289070a5edfc2b8bd061079c359eb1dfb4b1da3a3a004b7b4bf8bd5f1730d",
+   "C.5": "ecbdf25c47f37bb0585ef70356b56fd1cc99a765a959613bb9093b52b877d042",
    "C.6": "5166e0f47af3e1c2865b048d95502b24ea4fb7cc8990b3b6b54343e206e6fe77"
   },
   "pa04": {
    "5.8": "f79b73aa397cfc7d73ce1905bb2b97b60393ed61792646b07e4510de98569bb6",
-   "5.9": "b6a56acfa65a83ee5ee8deacf6fc7ef7c5034df13e85ef5d4c67c9b12dde38bc",
+   "5.9": "425a8055a451b5ed310b65cc07cce8d486e1c91efd7baad17622debcfcd118f7",
    "11.1.5": "c432e4a1e83152a1757abc70f6b57faace642104202098bfc5656978b1c47dbe",
    "11.2.4": "2fed27247d7dab5fadfc65e2416ec4cf3b655952a61168cb1f2e58588e561c57",
    "C.10": "a7ca692943d5dfc5a1b1dc472e212e2dc9b856f2819d3ad6f418eaca6eedd75c"
   },
   "pa05": {
    "2.8.5": "39bf6b6c05047281f983255bbbd7a39e5c41dc31394d433b4f8625302003a57f",
-   "5.9": "b6a56acfa65a83ee5ee8deacf6fc7ef7c5034df13e85ef5d4c67c9b12dde38bc",
+   "5.9": "425a8055a451b5ed310b65cc07cce8d486e1c91efd7baad17622debcfcd118f7",
    "C.3": "01c39ac0ee57359d8fd1bcfad737d65da2f56e95517b429523ef849150afb16e"
   },
   "pa06": {
@@ -67,7 +67,7 @@
    "2.8": "724660dd473af360e90fb8207a701636dc4495f0d3dcb151199c66c344530509",
    "2.9": "e5726c1a58670d3a9f18de3758a1d7f1317099810a16de3c0f5b2c3e00b0c138",
    "4.3": "2cacbb244288afe3836aa1e5fec06ae685ec679de81c3a57f507972c11c05dc4",
-   "5.9": "b6a56acfa65a83ee5ee8deacf6fc7ef7c5034df13e85ef5d4c67c9b12dde38bc"
+   "5.9": "425a8055a451b5ed310b65cc07cce8d486e1c91efd7baad17622debcfcd118f7"
   },
   "pa08": {
    "11.1.5": "c432e4a1e83152a1757abc70f6b57faace642104202098bfc5656978b1c47dbe",
@@ -83,8 +83,8 @@
    "C.10": "a7ca692943d5dfc5a1b1dc472e212e2dc9b856f2819d3ad6f418eaca6eedd75c"
   },
   "pa10": {
-   "10.1": "ca5b02ff39ff96c326df2667ccceba248930b2e2dd9353a511a39e721bc4fc59",
-   "10.5": "0512e827dfb0f964bf97b0beb6c5b86f4c9737cba65d575f38f6062f0b3a3394"
+   "10.1": "aac466e68b0fab03e7bf3c991a812a908bd1c90fa6825d9307606a51adcbab8f",
+   "10.5": "161a29d8bde7b72512da5af562faa814ccc7f4fd37f03e440b25ac24d21a2d40"
   }
  }
 }

@@ -35,7 +35,10 @@ describe('scn.greenmark-3: the board', () => {
       // 12186-12188: on the Trail, 8" from a short edge, and Wagon 2 beside the Barricade.
       const trail = t.s.map.features.find((f) => f.id === 'trail')!.cells;
       for (const o of w) expect(trail).toContain(o.sq);
-      for (const o of w) if (o.key === 'w1') expect(xy(t, o.sq)[1]).toBe(8); else if (o.key === 'w3') expect(xy(t, o.sq)[1]).toBe(35 - 8); else expect(Math.min(...t.cells('barricade').map((q) => t.gap(q, o.sq)))).toBe(1);
+      // RC531 12291, 12293: "8" from one short battlefield edge" and "8" from the opposite short battlefield edge": the board may be turned either way.
+      const y1 = w.find((o) => o.key === 'w1') ? xy(t, w.find((o) => o.key === 'w1')!.sq)[1] : null;
+      for (const o of w) if (o.key === 'w1') expect([8, 35 - 8]).toContain(xy(t, o.sq)[1]); else if (o.key === 'w3') expect(xy(t, o.sq)[1]).toBe(y1 === null ? xy(t, o.sq)[1] : 35 - y1); else expect(Math.min(...t.cells('barricade').map((q) => t.gap(q, o.sq)))).toBe(1);
+      for (const o of w) if (o.key === 'w3') expect([8, 35 - 8]).toContain(xy(t, o.sq)[1]);
       // 12217: at least two Heroes, or the only one, start on the Trail.
       for (const side of t.j.sides()) expect(t.j.heroes(side).filter((h) => trail.includes(h.sq)).length).toBeGreaterThanOrEqual(Math.min(2, size));
       expect(t.s.scen.clock).toBe(mode === 'pve' ? 'clock.pursuit' : undefined);

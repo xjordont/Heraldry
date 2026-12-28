@@ -50,7 +50,7 @@ const SIDES_OF: [number, number, number][] = [[1, 0, -1], [3, 1, 0], [5, 0, 1], 
 
 export default {
   batch: 'scn-undermarches-1',
-  source: '12926-13060',
+  source: '13030-13164',
   scenarios: [{
     id: H,
     rounds: 8,
@@ -62,10 +62,10 @@ export default {
     // 11963: the scenario's own lighting goes before that of a Cavern Condition.
     prepare: (a) => { a.s.scen.ownLight = 1; },
     objects: (a) => {
-      // 12948: the central Node first, then one in each Main Cavern, then the others. D-918: a single one goes to a cavern by Random Determination, and Group 1 stands by one that is there (12972).
+      // 12948: the central Node first, then one in each Main Cavern, then the others. D-918: a single one goes to a cavern by Random Determination, and Group 1 stands within 4" of one that is there (13076).
       const n = a.scaled(5), first = n === 2 ? a.rd(['n1', 'n2'], 'Which Main Cavern has the Crystal Node', (m) => (m === 'n1' ? 'The first' : 'The second')) : 'n1';
       const order = ['n0', first, first === 'n1' ? 'n2' : 'n1', 'n3', 'n4'].slice(0, n);
-      startNear(a.s, 'g1', order.slice(1).map((m) => a.mark(m)), 3);
+      startNear(a.s, 'g1', order.slice(1).map((m) => a.mark(m)), 4);
       return [
         ...order.map((at) => ({ at, kind: 'node', name: 'Crystal Node', primary: true, acts: [`${H}.harvesting-crystals#act.harvest`] })),
         // 12946.

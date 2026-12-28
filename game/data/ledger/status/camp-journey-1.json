@@ -43,8 +43,8 @@
   ],
   "implementedBy": "camp-journey-1 author",
   "ruling": "Farther forward: up to 2\" outside the zone, and only toward the centre of the battlefield.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "72c9ff18928fbfd3"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "6a0b32802e6f699d"
  },
  {
   "id": "jny.greenmark.5",
@@ -80,8 +80,8 @@
   ],
   "implementedBy": "camp-journey-1 author",
   "ruling": "A purchase is something bought through Buy and Sell Goods. The advance of a recruit is none.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "381e5e1b5bb1d6f2"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "6ff7f8b27ee74126"
  },
  {
   "id": "jny.greenmark.8",
@@ -138,8 +138,8 @@
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.12 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "3364aa5fa94c462b"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "5ad2f439ff7e57d5"
  },
  {
   "id": "jny.greenmark.13",
@@ -295,8 +295,8 @@
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.6 (15339): one sale"
   ],
   "implementedBy": "camp-journey-1 author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "2e4d34f7b4c03f48"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "a7b96241a2365f22"
  },
  {
   "id": "jny.ashlands.7",
@@ -307,8 +307,8 @@
   ],
   "implementedBy": "camp-journey-1 author",
   "ruling": "Curse-like: a Check to resist Cursed, or one that a rule with the tag 'curse' calls for.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "5d6e66bf6eb4174f"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "2e66c51d1226b702"
  },
  {
   "id": "jny.ashlands.8",

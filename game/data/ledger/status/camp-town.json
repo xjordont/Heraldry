@@ -5,11 +5,13 @@
   "tests": [
    "rule.11-2-4 (15459): 4 TAP for each party, actions in any or",
    "rule.11-2-4 (15459): a Journey changes the number for that T",
-   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4 (15459):"
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4 (15459):",
+   "tests/unit/audit-rc531-12.test.ts#rule.11-2-4 (15569): the rival sees the Components of the other party"
   ],
   "implementedBy": "camp-town author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "f728e53e8f6ad41b"
+  "note": "Corrected for RC531: \"When the Town Phase ends, both parties reveal any changes to their open information\" (15569): the other party's Roster, Components, and Legendary Veterans are shown as they stood at the start of its Town Phase until the Town Phase ends (town.open keeps p.x.shown, viewOf shows it, triumph clears it). Before, the party that acted second saw the first party's changes at once.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "7998e62c0c0a258e"
  },
  {
   "id": "town.buy-and-sell-goods",
@@ -19,12 +21,13 @@
    "town.buy-and-sell-goods (15482): a sale gives half of the ba",
    "town.buy-and-sell-goods (15482): a Merchant on the Roster he",
    "town.buy-and-sell-goods (15482): Relic Broker sells one item",
-   "tests/campaign/audit-camp-town.test.ts#audit town.buy-and-sell-goods (15482, 15151):"
+   "tests/campaign/audit-camp-town.test.ts#audit town.buy-and-sell-goods (15482, 15151):",
+   "tests/unit/audit-rc531-12.test.ts#town.buy-and-sell-goods (15592): enhanced items below Rare from an Enhanced table"
   ],
   "implementedBy": "camp-town author",
   "ruling": "One Merchant price and one Journey price are never combined (15151, 15482). A sale is rounded down for each item (3401).",
-  "auditedBy": "audit-camp",
-  "auditedHash": "c87b1b7b686969b0"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "a843c47eecda3e45"
  },
  {
   "id": "town.commission-rare-item",
@@ -210,8 +213,8 @@
   "implementedBy": "camp-town author",
   "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ. 15525: treasure that counts at once in competitive play is not extracted, so that it allows no Salvage Writ.",
   "note": "Corrected by gaps-7: a Group is not counted as defeated while one of its Monsters waits for room to join it (contractFacts, 11039). Earlier: 15528: boardOf() in src/campaign/battle.ts lays out the adventure, and spoils() in src/scenarios/spoils.ts looks for something to extract. While a Core Scenario is not written, or with a Secondary Objective Draft, only the route decides.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "79429eac99675d3f"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "bd7c60597a9f2f90"
  },
  {
   "id": "town.map-room",
@@ -249,8 +252,8 @@
   ],
   "implementedBy": "camp-town author",
   "ruling": "The Reserve is given when the Town Phase opens. A Vault completed during a Town Phase gives its first Reserve in the next. Powers and Talents from Town actions are services.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "807d0a8b0011597f"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "430534056cb16b14"
  },
  {
   "id": "comp.the-barracks",

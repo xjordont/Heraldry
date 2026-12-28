@@ -9,7 +9,7 @@ import type { Fig } from '../src/ui/figures.tsx';
 const root = join(import.meta.dirname, '..'), from = BASE;
 interface Placement { id: string; caption: string; scope: 'full' | 'column' }
 
-/** Every figure, numbered in the order of the book, as it is printed. A key 'B01021' is the line of the block that it stands behind. */
+/** Every figure, numbered in the order of the book, as it is printed. A key 'B01045' is the line of the block that it stands behind, in the manuscript of `RC` (extract/base/ holds the figures drawn for it). */
 export function readFigures(): Fig[] {
   const at = Object.entries(JSON.parse(readFileSync(join(from, 'placements.json'), 'utf8')) as Record<string, Placement[]>).map(([k, l]) => [Number(k.slice(1)), l] as const).sort((a, b) => a[0] - b[0]);
   const all = at.flatMap(([line, l]) => l.map((f) => ({ line, f }))), n = new Map(all.map(({ f }, i) => [f.id, i + 1]));

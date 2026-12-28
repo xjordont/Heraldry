@@ -64,12 +64,13 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-1 (1199): a Hireling without ability scores cannot Push, and a Hireling with a weapon of Trip cannot Trip",
       "tests/golden/audit-rules-4.test.ts#rule.4-1 (1201): one of three held knives is dropped, and the other two stay with their owner",
       "tests/golden/audit-rules-4.test.ts#rule.4-1 (1201): nobody drops anything outside their own activation, or while Stunned",
-      "tests/golden/audit-rules-4.test.ts#rule.4-1 (1203): an ability that a rule takes away is gone, in the middle of the activation too"
+      "tests/golden/audit-rules-4.test.ts#rule.4-1 (1203): an ability that a rule takes away is gone, in the middle of the activation too",
+      "tests/unit/or-2.test.ts#R-101 (1205): a ban on Special Abilities"
     ],
     "implementedBy": "engine lead",
     "ruling": "Speaking and signalling need no button (1201). Dropping a held item costs 0 AP and may be repeated in one activation, because 1201 lets a combatant drop items, not one item once. A Summon without ability scores cannot take Push: no rule gives it a modifier for that action (1199), and the +0 of 506 is for a Check that it must make.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "e852dab5f3638051"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "1dd188087452e90c"
   },
   {
     "id": "rule.4-2",
@@ -205,12 +206,13 @@
       "tests/golden/audit-rules-4.test.ts#act.hide (1251): the Hide distance is 2\", so that 2.5\" is outside it, and a Large enemy is measured from its nearest square",
       "tests/golden/audit-rules-4.test.ts#act.hide (1251): Darkness is Cover enough 3\" away, and not from an enemy who sees in it",
       "tests/golden/audit-rules-4.test.ts#act.hide (1255): a Hero beside an enemy behind a closed corner is not Engaged, and may Hide",
-      "tests/golden/audit-rules-4.test.ts#act.hide (1255): with a Knocked Out rival at their side a Hero is not Engaged (1938)"
+      "tests/golden/audit-rules-4.test.ts#act.hide (1255): with a Knocked Out rival at their side a Hero is not Engaged (1938)",
+      "tests/unit/audit-rc531-04.test.ts#act.hide (1281)"
     ],
     "implementedBy": "engine lead",
     "ruling": "Read literally: an enemy within the Hide distance prevents the second condition even when that enemy has no LOS (1251). Losing Hidden later is different, because it needs LOS as well.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "cede29eb6cc612ba"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "ae7b7f9a4862c030"
   },
   {
     "id": "act.spot",
@@ -271,11 +273,12 @@
     "status": "audited",
     "tests": [
       "rule.4-4 (1295): Speed is the distance of one Move action",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4 (1295): the current Speed counts: Slowed, with an odd number, and for a Hireling and a Summon"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4 (1295): the current Speed counts: Slowed, with an odd number, and for a Hireling and a Summon",
+      "tests/unit/voc-movement.test.ts#a change of Speed reaches Fly, Climb, Swim, and Burrow"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "ea659311e5b0ae56"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "99a357a3c947eefc"
   },
   {
     "id": "rule.4-4-1",
@@ -293,11 +296,12 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1301): the melee distance of a Large enemy is measured from its nearest square",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1303): a Climb that fails never leaves, and so nobody makes a Reflex Attack",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1301): two enemies who are left at different squares strike in the order of the path (652)",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1303, 1405): a failed Jump that still leaves an enemy provokes, and one that ends beside them does not"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1303, 1405): a failed Jump that still leaves an enemy provokes, and one that ends beside them does not",
+      "tests/unit/or-5.test.ts#D-410 (1309): who cannot move does not choose to teleport"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "692174a80db47038"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "41d2aee83e68d03b"
   },
   {
     "id": "act.move",
@@ -323,11 +327,12 @@
       "tests/golden/audit-rules-4.test.ts#act.move (1323): a mover who is felled by the Reflex Attack lies where it was triggered, and the AP is spent (652, 654)",
       "tests/golden/audit-rules-4.test.ts#act.move (1325): in flight a corner is open between two obstacles, and closed between two walls (1333)",
       "tests/golden/audit-rules-4.test.ts#act.move (1325): a flight over enemies provokes each of them, and never ends above anybody",
-      "tests/golden/audit-rules-4.test.ts#act.move (1325): a Large flyer needs 4 legal squares to land on"
+      "tests/golden/audit-rules-4.test.ts#act.move (1325): a Large flyer needs 4 legal squares to land on",
+      "tests/unit/audit-falls-1.test.ts#a flight that is stopped on its way ends on the ground"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "7ac6cad67abf1456"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "f554715fcc8c0395"
   },
   {
     "id": "rule.4-4-3",
@@ -340,12 +345,14 @@
       "rule.4-4-3 (1337): Speed 5\", one orthogonal and two diagonal squares are 4\", then an orthogonal square and not a diagonal one",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-3 (1333): a Large Hero goes past a corner when one of the two positions beside it is legal, and not when both are closed",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-3 (1333): two enemies close a corner, and two allies, or an ally and an enemy, do not",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-3 (1335): a Large Hero pays for Difficult Terrain while any square is on it, with a diagonal at 3\" (901)"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-3 (1335): a Large Hero pays for Difficult Terrain while any square is on it, with a diagonal at 3\" (901)",
+      "tests/unit/path.test.ts#measures the longest unbroken straight run",
+      "tests/unit/geom.test.ts#needs every square to change the grid distance"
     ],
     "implementedBy": "engine lead",
     "ruling": "A marker closes its square to walkers until it is picked up, claimed, or removed, unless its own rule lets combatants overlap it (1321, 1331). The game has Grid Mode only.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "1265b4b59aa97b76"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "a8d7095acebd6503"
   },
   {
     "id": "act.shift",
@@ -377,12 +384,17 @@
       "rule.4-4-5 (1355): the hazard of the destination applies after placement, and intervening terrain does not",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): the distance of a Large Hero is measured between the closest squares (608), and all 4 must fit",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): neither Prone nor Immobilized prevents it, both stay, and a Hidden or a Knocked Out enemy fills a space",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): slippery ground asks for no Check, for a teleport moves through nothing (907)"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): slippery ground asks for no Check, for a teleport moves through nothing (907)",
+      "tests/unit/audit-arcane-3.test.ts#audit pow.arcane.chrono-reversal (5904)",
+      "tests/unit/divine-2.test.ts#pow.divine.holy-stride (6143, R-198)",
+      "tests/unit/fol2-rc531.test.ts#1391 with 4551",
+      "tests/unit/fol2-rc531.test.ts#scr.arcane.t3.scroll-of-teleport (4615, 1391)"
     ],
     "implementedBy": "engine lead",
     "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325). They stand at the rim first, and someone who hovers stays there. Monsters and automatic choices never take empty air.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "337b325343491e9e"
+    "note": "Engine corrected for RC531: a scroll that teleports somebody else (4551 applies 1391 to it) keeps the place within the farthest Range its targets print, measured from its reader, and in the reader's LOS, as a Power does (printedRange in src/engine/ops.ts). The Scroll of Teleport already kept its ally beside the reader.",
+    "auditedBy": "rc531 second auditor 1",
+    "auditedHash": "62b2028f7b329007"
   },
   {
     "id": "rule.4-4-6",
@@ -410,12 +422,16 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-4-6 (1369): each square of a Push away from a Large source leads away from its nearest square",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-6 (1379): a Knocked Out Hero who is pushed through fire marks one Wound, however many squares burn (1791)",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-6 (1359): a Stunned target, and one with 0 Speed, is moved all the same",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-6 (1375): a Large target stops at the edge of the battlefield, without a Collision"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-6 (1375): a Large target stops at the edge of the battlefield, without a Collision",
+      "tests/unit/or-2.test.ts#R-212 and R-213 (1359)",
+      "tests/unit/or-2.test.ts#R-108 and R-298",
+      "tests/unit/arcane-3.test.ts#pow.arcane.storm-of-annihilation (5846): Empower Pushes",
+      "tests/unit/geom.test.ts#keeps a target in the air at its height"
     ],
     "implementedBy": "engine lead",
     "ruling": "1367 is for Tabletop Mode, and the game has Grid Mode only. In Grid Mode the controller chooses every square, so that a path may bend while each square is farther from the source or nearer to it (1369). Coming to a stop beside whoever pulls is a Collision with that combatant (1373). A bent way ends when the distance is used up, where it runs straight on into terrain or a combatant, or where no legal square is left (1371, 1373). A way over an edge is chosen together with the place below it (1377, 1417).",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "aff6c27709a3b389"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "941a674cc85615ba"
   },
   {
     "id": "rule.4-4-7",
@@ -445,17 +461,24 @@
       "rule.4-4-8 (1399): Terrain Type does not prevent a Climb",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-8 (1395): a Monster never rolls for a Climb or a Jump, and succeeds (513)",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-8 (1395): out of Deep Water the STR Check has Disadvantage, and a swimmer who fails is not Prone (919)",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-8 (1393): Climb and Jump end with a failure, so that the rest of the path is lost, and another Move needs Stand first"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-8 (1393): Climb and Jump end with a failure, so that the rest of the path is lost, and another Move needs Stand first",
+      "tests/unit/audit-rc531-04.test.ts#rule.4-4-8 (1445)"
     ],
     "implementedBy": "engine lead",
     "ruling": "The square at the top costs its 1\" as well as the 2\" for each 1\" of height. The printed text gives only the cost of the height (1393). A Climb always starts on a surface, so that the fall in 1395 cannot happen.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "fb1e6b235f5ab160"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "f8458909350736a5"
   },
   {
     "id": "rule.4-4-9",
-    "status": "audited", "auditedBy": "placed-e3", "auditedHash": "bf3c1b7ed913712a",
-    "tests": ["tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 911", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump (1405, 5571)", "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)", 
+    "status": "audited",
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "cb3072311ddf5985",
+    "tests": [
+      "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913",
+      "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 911",
+      "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump (1405, 5571)",
+      "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)",
       "rule.4-4-9 (1403): 2\" for each 1\", so that 2 squares cost 4\" and 3 squares 6\" (1411)",
       "rule.4-4-9 (1411): a diagonal square costs 3\"",
       "rule.4-4-9 (1405): a DEX Check of 12 lands at the declared point, and the Move goes on with what is left",
@@ -475,7 +498,9 @@
       "tests/scenario/placed-hazards.test.ts#placed sec.ashlands.the-bell-beneath (11383): a failed",
       "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 913, R-331)",
       "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 2920, 7743, R-334)",
-      "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 915)"
+      "tests/scenario/placed-d3.test.ts#rule.4-4-9.jump (1405, 915)",
+      "tests/unit/voc-movement.test.ts#a failed Jump over lower ground stays before the gap",
+      "tests/unit/audit-falls-2.test.ts#a Jump, failed or not, ends on its line"
     ],
     "implementedBy": "engine lead",
     "note": "Corrected (consistency-d2): an area of a Power that harms or tests whoever enters it, and that would harm this combatant now, is a hazard before which a failed Jump ends (1405, R-331). Found by consistency-e2, major, engine and content: a trap that lies on the board as a marker is no hazard, because its trigger belongs to an object (`within`) or answers `moveStep`, and harmOf in content.ts sees only a trigger on `enters` of a zone. A failed Jump over the Pressure Plate of sec.sun-drowned.ancient-tomb-entrance-hazard (11710), a Frost Rune (11582), or the Glyph of Absolute Zero (11665) puts the Hero on the marker, and does not even spring it (1405, R-331). The same holds for the other markers of this kind: 11783, 11906, and 14005. Every other clause was checked and is right. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: three more markers that harm or test whoever comes are no hazard for a failed Jump: the Tension Wire of sec.undermarches.ancient-cave-hazard-swinging-log (11492), the squares beside the Lodestone (11531), and the 3\" round the Buried Bell (11383). Their triggers answer moveStep, which harmOf in content.ts does not see (1405, R-331). The eight markers of consistency-d3 were played out and are right. Every other clause was checked and is right. Corrected (placed-d1): a failed Jump stops before every placed hazard, whatever its trigger waits for. Corrected (placed-d3): Slippery Terrain is such a hazard too, for whoever does not ignore it (913, R-331, R-334). Audited (placed-e3): checked on every icy board of the game, on diagonals, for a Large jumper, and for the ice of a Power."
@@ -494,11 +519,13 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-4-10 (1419): a Knocked Out Hero marks a Wound for a fall of 2\", and none for a fall of 1\" (1791)",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-10 (1419): who falls into Deep Water loses the HP, and is not Prone (919)",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-10 (1417): a Large faller needs 4 free squares below",
-      "tests/golden/audit-rules-4.test.ts#rule.4-4-10 (1417): a fall that nobody controls lands at random among the nearest legal points, and nobody is asked"
+      "tests/golden/audit-rules-4.test.ts#rule.4-4-10 (1417): a fall that nobody controls lands at random among the nearest legal points, and nobody is asked",
+      "tests/unit/falls-1.test.ts#whoever still has a part of their space on ground",
+      "tests/unit/or-9.test.ts#R-336: a fall ends on the nearest legal point"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "6c9ac461cb1df06f"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "220f999719d04d7d"
   },
   {
     "id": "rule.4-5",
@@ -547,13 +574,19 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1451): the attack that a Reaction grants may be Dodged by the first attacker, and it does not change whose activation it is",
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1433): a delayed Reaction Power whose Casting Check fails still spends its AP and NRG, and does nothing",
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1443): a Monster that may react Dodges for nothing",
-      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1443): without a rule that allows it a Monster is never asked"
+      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1443): without a rule that allows it a Monster is never asked",
+      "tests/unit/audit-rc531-04.test.ts#rule.4-5.declaration-timing (1479)",
+      "tests/unit/or-5.test.ts#D-125 (1439)",
+      "tests/unit/general.test.ts#gen.counter-attack (2624)",
+      "tests/scenario/or-2.test.ts#R-207 (after 1453)",
+      "tests/unit/audit-rc531-14.test.ts#rule.4-5 (1491)",
+      "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool"
     ],
     "implementedBy": "engine lead",
-    "ruling": "When several Reactions would be possible, each side declares one at a time until it declines, and redirection comes first (R-34). The player who controls a side chooses for everyone on it, so that the choice of 1449 is made by picking one Reaction. The game asks before every roll that a Reaction must precede, because nobody can interrupt it by speaking up. 1433 with 4473: a scroll that is committed is the one scroll of that round until it is released.",
+    "ruling": "Dodge and Parry each answer one damage instance (1491). Block may answer a whole use: read with 1489 and 1710, it resolves once and spends one shield roll across that use's effects in order, counting the combatant's other AV first (D-125).",
     "note": "Corrected by an earlier auditor, and audited since: a Monster that a rule allows to react pays no AP (1122, 1443), whatever a rule adds to the cost.",
-    "auditedBy": "sweep auditor",
-    "auditedHash": "1471cb4664a385e2"
+    "auditedBy": "rc531 auditor 14",
+    "auditedHash": "e88b97227e440df2"
   },
   {
     "id": "rule.4-5.declaration-timing",
@@ -563,11 +596,12 @@
       "rule.4-5.declaration-timing (1431): redirection comes first, and then the final target is confirmed",
       "rule.4-5.declaration-timing (1431): a source without a declaration step pauses before its first damage die",
       "rule.4-5.declaration-timing (1431): or before it applies fixed HP loss",
-      "tests/golden/audit-rules-4.test.ts#rule.4-5.declaration-timing (1431): with several targets every Reaction is declared before the first damage die of the use"
+      "tests/golden/audit-rules-4.test.ts#rule.4-5.declaration-timing (1431): with several targets every Reaction is declared before the first damage die of the use",
+      "tests/unit/audit-rc531-04.test.ts#rule.4-5.declaration-timing (1479)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "00166417259551fe"
+    "auditedBy": "rc531 auditor 04",
+    "auditedHash": "03465c32b4f9b6be"
   },
   {
     "id": "rule.4-6",

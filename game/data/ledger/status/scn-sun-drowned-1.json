@@ -5,12 +5,13 @@
   "tests": [
    "scn.sun-drowned-1 (13877)",
    "scn.sun-drowned-1 (13833): solo, the Chieftain",
-   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-1 (13817)"
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-1 (13817)",
+   "tests/scenario/scn-sun-drowned-1.test.ts#scn.sun-drowned-1 (13817): laid out for"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "note": "Victory coins of 13877 are also paid on a solo victory. The extra Monster Groups are placed by the layer.",
-  "auditedBy": "audit-scn-sun-drowned-1",
-  "auditedHash": "15ccf4a7fa5d7aae"
+  "auditedBy": "rc531 auditor 08",
+  "auditedHash": "3abcf39d93ea4cc4"
  },
  {
   "id": "mon.raider-chieftain",
@@ -104,11 +105,12 @@
    "scn.sun-drowned-2 (13884)",
    "scn.sun-drowned-2 (13900)",
    "scn.sun-drowned-2 (13945)",
-   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2 (13904)"
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2 (13904)",
+   "tests/scenario/scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934): one success for each Locus, and the first two spawn an Awake Guardian"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
-  "auditedBy": "audit-scn-sun-drowned-1",
-  "auditedHash": "5a016102ac389c41"
+  "auditedBy": "rc531 auditor 08",
+  "auditedHash": "9beae67b272a8394"
  },
  {
   "id": "mon.flame-guardian",

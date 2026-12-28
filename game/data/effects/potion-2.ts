@@ -33,7 +33,7 @@ const MAGIC = "(atk.power || atk.scroll || atk.of('special'))";
 
 export default {
   batch: 'potion-2',
-  source: '4237-4281',
+  source: '4310-4354',
   uses: {
     'pot.t3.acid': thrown(1, [{ op: 'damage', to: 'area', roll: '2d6', type: 'acid' }]),
     'pot.t3.dragon-egg': use(

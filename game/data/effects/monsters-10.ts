@@ -7,7 +7,7 @@ const plain: RuleSpec = {};
 
 export default {
   batch: 'monsters-10',
-  source: '9389-9548',
+  source: '9482-9641',
   rules: {
     'mon.imp.stinger': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }], 'mon.imp.stinger'),
 
@@ -18,9 +18,9 @@ export default {
       ] }],
     },
 
-    // Toward the nearest visible enemy, and a Knocked Out one counts (X2). The Shift is an extra one, and stops beside them.
+    // Toward the nearest visible enemy above 0 HP (RC531 9545), so a Knocked Out one does not count. The Shift is an extra one, and stops beside them.
     'mon.gnoll.rampage': {
-      on: [{ at: 'defeats', if: 'enemy(self, tgt)', do: [{ op: 'approach', to: 'nearest(enemies(self, 99, perceives(self, it)))', mode: 'shift', d: 3, nat: 'mon.gnoll.spear', extra: true }] }],
+      on: [{ at: 'defeats', if: 'enemy(self, tgt)', do: [{ op: 'approach', to: 'nearest(enemies(self, 99, perceives(self, it) && it.hp > 0))', mode: 'shift', d: 3, nat: 'mon.gnoll.spear', extra: true }] }],
     },
 
     'mon.giant-scorpion.multi-attack': plain,

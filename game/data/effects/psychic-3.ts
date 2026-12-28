@@ -89,7 +89,7 @@ const specs: Record<string, Printed> = {
     target: [{ t: 'unit', who: 'ally', range: 12, if: `(tgt.hero || tgt.hireling || tgt.summon) && !tgt.acting && !has(tgt, '${COMMANDED}')` }],
     do: [{ op: 'grant', to: 't0', until: 'roundEnd', rule: COMMANDED }, { op: 'extraAct', who: 't0' }],
   },
-  [`${P}astral-sever`]: { target: one(18), do: [hurt('t0', '4d8 + INT'), { op: 'dispel', of: 'power scroll item marks', to: 't0' }] },
+  [`${P}astral-sever`]: { target: one(18), do: [hurt('t0', '4d8 + INT'), { op: 'dispel', of: 'power item marks', to: 't0' }] },
   [`${P}perfect-focus`]: {
     do: [give('self', { name: 'Perfect Focus', mods: [{ q: 'check', v: 2 }, { q: 'av', v: 2 }] }), { op: 'ap', to: 'self', n: 1, until: 'roundEnd' }],
   },

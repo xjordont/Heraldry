@@ -152,7 +152,7 @@ const rules: Record<string, RuleSpec> = {
 
 export default {
   batch: 'class-6',
-  source: '3123-3236',
+  source: '3190-3303',
   rules,
   numbers: {
     'tal.sorcerer.blood-surge': '1 to 5: "up to your current Level, to a maximum of 5 HP", one option for each amount.',

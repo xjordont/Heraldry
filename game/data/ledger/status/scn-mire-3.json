@@ -25,35 +25,39 @@
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596, 11037): on every size and mode both Crocodiles are Awake with Salttide, on the board, and clear of everybody and of the Effigies",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14612): the Usurpers are sent",
-   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551, 14608): after the ritual"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551, 14608): after the ritual",
+   "tests/unit/audit-rc531-10.test.ts#mon.edrava-salttide (14686)",
+   "tests/unit/audit-rc531-10.test.ts#mon.edrava-salttide.target-priority (14686)"
   ],
   "implementedBy": "scn-mire-3 author",
   "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551. The sweep-3 auditor d1 audited the row, and the engine author changed it afterwards: the goals of the Usurpers (14551, 14612) name the Pact Interact and spare Salttide. The sweep-3 auditor p1 has checked that change.",
-  "auditedBy": "sweep-3 auditor p1",
-  "auditedHash": "20bdedf28a1d0e8f"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "af4e26176664c205"
  },
  {
   "id": "mon.edrava-salttide",
   "status": "audited",
   "tests": [
    "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide (14574)",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide (14574): the Boss Deployment field makes no Boss (10.6.7)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide (14574): the Boss Deployment field makes no Boss (10.6.7)",
+   "tests/unit/audit-rc531-10.test.ts#mon.edrava-salttide (14686)"
   ],
   "implementedBy": "scn-mire-3 author",
-  "auditedBy": "audit-scn-mire-3",
-  "auditedHash": "e7d12e66eb4d0a91"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "01c54bd4bf664f7f"
  },
  {
   "id": "mon.edrava-salttide.target-priority",
   "status": "audited",
   "tests": [
    "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.target-priority (14582)",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.target-priority (14582): with Party B alone in sight under the Pact, nobody is attacked"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.target-priority (14582): with Party B alone in sight under the Pact, nobody is attacked",
+   "tests/unit/audit-rc531-10.test.ts#mon.edrava-salttide.target-priority (14686)"
   ],
   "implementedBy": "scn-mire-3 author",
   "note": "The Pact changes whom Salttide chooses, not who their areas and Aura catch.",
-  "auditedBy": "audit-scn-mire-3",
-  "auditedHash": "916f2daaa4b03ce5"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "596466c578d40f9b"
  },
  {
   "id": "mon.edrava-salttide.powercasting",
@@ -190,22 +194,27 @@
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6 (14691)",
    "scn.mire-6 (14693)",
    "scn.mire-6 (14695)",
-   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6 (14691): with one Chest retrieved, neither other Coins nor the killing blow outweigh it"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6 (14691): with one Chest retrieved, neither other Coins nor the killing blow outweigh it",
+   "tests/scenario/or-8.test.ts#D-1016",
+   "tests/scenario/or-8.test.ts#D-1017",
+   "tests/unit/audit-rc531-10.test.ts#mon.great-swamp-serpent (14772)"
   ],
   "implementedBy": "scn-mire-3 author",
-  "auditedBy": "audit-scn-mire-3",
-  "auditedHash": "4843a532461075a5"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "d71ce474f173d8f4"
  },
  {
   "id": "mon.great-swamp-serpent",
   "status": "audited",
   "tests": [
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent (14655)",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent (14655): 1 Hero at APL 8 meets 35 HP, AV 6, LVL 10 at most, and 136 Coins"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent (14655): 1 Hero at APL 8 meets 35 HP, AV 6, LVL 10 at most, and 136 Coins",
+   "tests/unit/audit-rc531-10.test.ts#mon.great-swamp-serpent (14772)",
+   "tests/scenario/or-8.test.ts#D-1016"
   ],
   "implementedBy": "scn-mire-3 author",
-  "auditedBy": "audit-scn-mire-3",
-  "auditedHash": "123c3c1ba3f601a9"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "18a35fa9f93334bd"
  },
  {
   "id": "mon.great-swamp-serpent.target-priority",
@@ -288,12 +297,13 @@
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): after a failure, an Interact within 6\" is enough, and one beyond 6\" is not",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): out of Deep Water, the lack of Cover ends Hidden as usual",
    "tests/scenario/consistency-3.test.ts#c3 mon.great-swamp-serpent.lurker-in-the-deep",
-   "tests/scenario/audit-consistency-3.test.ts#audit3 mon.great-swamp-serpent.lurker-in-the-deep (14670)"
+   "tests/scenario/audit-consistency-3.test.ts#audit3 mon.great-swamp-serpent.lurker-in-the-deep (14670)",
+   "tests/scenario/or-8.test.ts#D-1016"
   ],
   "implementedBy": "scn-mire-3 author",
   "note": "Corrected by the auditor: when the arrival failed (six Groups on the battlefield), the Serpent never came. The next Hero who comes near calls them again. Where they rise is Random Determination. Nobody may deploy within 6\" of the pool. Corrected (consistency-3): a Hero whom forced movement carries past the pool within 6\" calls the Serpent (1359).",
-  "auditedBy": "consistency-audit-3",
-  "auditedHash": "036654282671442d"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "7d8c59923b09a091"
  },
  {
   "id": "mon.great-swamp-serpent.vicious-coils",

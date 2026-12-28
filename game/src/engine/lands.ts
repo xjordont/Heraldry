@@ -198,7 +198,7 @@ MORE.area = (r: Run, o: As<'area'>) => {
   } else cs = area(s, sh, 'aura' in sh && b.sz > 0 ? { at: b.sq, self: { sq: b.sq, sz: b.sz }, z: b.z } : { at: b.sq });
   cs = sift(r, cs, o.where);
   const u = s.units[r.c.own >= 0 ? r.c.own : r.c.self];
-  const hits = unitsAt(s, cs).filter((k) => (!u || relation(s, u, s.units[k], o.hits ?? 'any')) && !(real && k === x && o.hits === undefined && 'aura' in sh));
+  const hits = unitsAt(s, cs).filter((k) => (!u || relation(s, u, s.units[k], o.hits ?? 'any', true)) && !(real && k === x && o.hits === undefined && 'aura' in sh));
   setArea(r, o.as, cs, hits, 'aura' in sh ? [b.sq, b.sq, b.sz] : mid, o.tags);
   g.emit('note', { k: 'area', cells: cs, u: r.c.own, ent: entOf(r), name: name(r) });
 };

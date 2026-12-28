@@ -36,8 +36,8 @@
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15411 and 15157: half a price is rounded up. The item goes to Storage.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "f2117273e64ffc1a"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "b01b363a1986863e"
  },
  {
   "id": "jny.sun-drowned.4",
@@ -85,8 +85,8 @@
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15415 and 15449, as 15375: the 2 Heroes are chosen while deploying, not on the way home.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "f74f18444bda90cf"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "e65bd9d066da78c8"
  },
  {
   "id": "jny.sun-drowned.8",
@@ -283,8 +283,8 @@
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15437: a Check to cross water is one for terrain or slipping made in water, or a Jump over at least one square of water.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "9d8f8907f88677e0"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "fd265b5589ab3650"
  },
  {
   "id": "jny.mire.5",
@@ -402,8 +402,8 @@
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.mire.14 ("
   ],
   "implementedBy": "camp-journey-3 author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "64872303dba0da40"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "b52fbb46bfb99ba6"
  },
  {
   "id": "jny.mire.15",
@@ -426,8 +426,8 @@
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15415 and 15449, as 15375: the 2 Heroes are chosen while deploying, not on the way home.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "42b85499e4df5953"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "3ca7361aa5e8ed0a"
  },
  {
   "id": "jny.mire.17",

@@ -39,7 +39,7 @@ export function batches(entries: Entry[]): Batch[] {
   add('G4', 'scroll-1', 'arcane scrolls, first half', slice(g4.filter((e) => e.id.startsWith('scr.arcane')), 0, 2)); add('G4', 'scroll-2', 'arcane scrolls, second half', id(/^scr\.arcane/)); add('G4', 'scroll-3', 'divine scrolls', id(/^scr\.divine/));
   for (let n = 0; n < 5; n++) add('G4', `items-${n + 1}`, 'permanent special items (7.17)', slice(items, n, 5));
   for (const trad of ['arcane', 'divine', 'sorcery', 'druidic', 'psychic']) for (const [n, lo, hi] of [[1, 0, 1], [2, 2, 2], [3, 3, 3]]) add('G4', `${trad}-${n}`, `${trad} Powers, Tier ${lo === hi ? lo : `${lo} and ${hi}`}`, list(powers.filter((p) => p.trad === trad && p.tier >= lo && p.tier <= hi).map((p) => p.id)));
-  add('G4', 'monster-rules', 'Monster rules and the printed AI (9.1 to 9.7)', all(id(/^rule\.9-[1-7](\.|$)/), between(7556, 10200)), 'monster');
+  add('G4', 'monster-rules', 'Monster rules and the printed AI (9.1 to 9.7)', all(id(/^rule\.9-[1-7](\.|$)/), between(7631, 10293)), 'monster');
   add('G4', 'universal-1', 'universal Monster abilities, first half (9.6)', slice(g4.filter((e) => e.kind === 'universal-ability'), 0, 2), 'monster'); add('G4', 'universal-2', 'universal Monster abilities, second half', kind('universal-ability'), 'monster');
   for (let n = 0; n < 15; n++) { const l = monsters.slice(n * 9, n * 9 + 9).map((e) => e.id), own = new Set(l); add('G4', `monsters-${n + 1}`, `the bestiary from ${l[0]} to ${l.at(-1)}`, (e) => own.has(e.id) || (/^mon\.(?!summon|learn|basic)/.test(e.id) && own.has(e.id.split('.').slice(0, 2).join('.'))), 'monster'); }
   // Chapter 10. A scenario's own rules and Monsters belong to it by their lines.

@@ -916,13 +916,18 @@ describe('where Groups and later Monsters stand', () => {
   it('rule.10-6-5 (10.6.5, 13448): `each` gives its terms to the Groups that repeat it, and a numbered instruction is not copied', () => {
     // Nobody may stand east of the start of their own Group, which is the nearest of the three.
     const test = (s: State, q: number): boolean => { const w = s.map.w, m = (Object.values(s.scen.starts as number[])).sort((x, y) => Math.hypot((x % w) - (q % w), ((x - q) / w) | 0) - Math.hypot((y % w) - (q % w), ((y - q) / w) | 0))[0]; return q % w <= m % w; };
-    const east = (each: boolean): boolean[] => {
-      define(M, { finalGroups: 3, random: [{ ...(each ? { each: true as const } : {}), spot: { test }, fixed: crowd(6) }], prepare: (a) => { a.s.scen.starts = ['g1', 'g2', 'g3'].map((k) => a.mark(k)); } });
-      const t = scene(M, { mode: 'pve', size: 1 }), w = t.s.map.w;
-      return t.s.groups.filter((g) => g.x?.rnd).map((g, i) => g.units.some((x) => t.s.units[x].sq % w > (t.s.scen.starts as number[])[i] % w));
+    const lay = (each: boolean | null): { east: boolean[]; at: number[][] } => {
+      define(M, { finalGroups: 3, random: [{ ...(each ? { each: true as const } : {}), ...(each === null ? {} : { spot: { test } }), fixed: crowd(6) }], prepare: (a) => { a.s.scen.starts = ['g1', 'g2', 'g3'].map((k) => a.mark(k)); } });
+      const t = scene(M, { mode: 'pve', size: 1 }), w = t.s.map.w, gs = t.s.groups.filter((g) => g.x?.rnd);
+      return { east: gs.map((g, i) => g.units.some((x) => t.s.units[x].sq % w > (t.s.scen.starts as number[])[i] % w)), at: gs.map((g) => g.units.map((x) => t.s.units[x].sq)) };
     };
-    expect(east(true)).toEqual([false, false, false]);
-    expect(east(false)).toEqual([false, true, true]);
+    expect(lay(true).east).toEqual([false, false, false]);
+    // Not copied: Groups 2 and 3 stand where they would with no terms of the scenario at all. Each still keeps its mark's printed distance (RC531 7680:
+    // "A placement distance given for a Group applies to each of its Monsters"), so Group 3, within 3" of a Chest (12243), need not reach east of its start.
+    const own = lay(false);
+    expect(own.east[0]).toBe(false);
+    expect(own.east[1]).toBe(true);
+    expect(own.at.slice(1)).toEqual(lay(null).at.slice(1));
   });
   it('7600, 13513: every Monster keeps the terms of its Group, as near to the start as they allow, and without terms or with a start that breaks them 3" is all that counts', () => {
     const at = (spot?: object): { t: Scene; x: number[]; m: number } => {

@@ -22,6 +22,8 @@ export function viewOf(c: Campaign, side: Side): Campaign {
   x.rng = makeRng(0); x.seed = 0; x.stack = []; delete x.script;
   if (x.adv) x.adv.seed = 0;
   if (x.ask && x.ask.side !== side) x.ask = { ...x.ask, title: '', options: [], ...(x.ask.draft ? { draft: undefined } : {}) };
+  // 15569 (RC531): Roster, Components, and Legendary Veterans are open, but what changes in a Town Phase is revealed only when it ends.
+  for (const p of x.parties) if (p.side !== side && x.phase === 'town' && p.x.shown) Object.assign(p, p.x.shown as object);
   for (const p of x.parties) if (p.side !== side) { p.coins = 0; p.storage = []; p.goods = []; p.next = []; p.mods = []; p.boons = []; p.x = {}; delete p.town; delete p.style; }
   x.log = x.log.filter((e) => e.side === side || e.pub);
   return x;

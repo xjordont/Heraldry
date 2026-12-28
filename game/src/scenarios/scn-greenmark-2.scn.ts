@@ -148,7 +148,7 @@ const bundlesNeeded = (s: State): number => Math.ceil(Number(s.scen.bundles ?? 3
 
 export default {
   batch: 'scn-greenmark-2',
-  source: '12159-12305',
+  source: '12261-12408',
   ops,
   fns: fns as never,
   scenarios: [{

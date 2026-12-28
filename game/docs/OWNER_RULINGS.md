@@ -1,15 +1,17 @@
 # The owner's rulings, and what the game does with each
 
-`docs/owner/open-rulings.md` is the owner's document of settled rulings. It outranks `RULINGS.md`, `READINGS.md`, and section 5 of the brief: where one of those says something else, this list and that document hold. The manuscript is not changed by any of it.
+**RC531 now holds these rulings in its own text** (`../source/Heraldry_RC531.md`). Where an entry below differs from RC531, RC531 holds, and the game follows it: Q10 (7758), Rampage in X2 (9545), and R-198 for scrolls (1391, 4551) are revised below. The game also follows RC531 on these: a Boss pays the 9.7 penalty for an enemy zone or Aura that would restrict it (10258, D-718); a Hero felled in their own activation stops the cast under way, though a Sorcery felled by its own Blood Price still resolves, so the outer Sorcery of Searing Blood stops (1839, 6408); gear that its use hangs, places, throws, or drives in is a consumable in the campaign too (3467, R-37); and the A.11 board puts every Dire Wolf where RC531 16529 to 16532 places them.
 
-Of 541 points, 273 changed the game, 260 were already played so, 7 concern only the wording of the book, and 1 is open. An entry that names several IDs answers them together.
+`docs/owner/open-rulings.md` is the owner's document of settled rulings. It outranks `RULINGS.md`, `READINGS.md`, and section 5 of the brief: where one of those says something else, this list and that document hold, except where RC531 itself now says otherwise.
+
+Of 541 points, 274 changed the game, 259 were already played so, 7 concern only the wording of the book, and 1 is open. An entry that names several IDs answers them together.
 
 ## Readings worth a look by the owner
 
-- **Reach (Q10).** A Monster with Reach that cannot get beside its target in this activation does not attack, even where it already stands within its Reach. AI Steps with their own wording still attack from Reach.
+- **Reach (Q10, RC531 7758).** A Monster with Reach closes until Engaged. When a standing Primary Target already stands within its melee distance and no legal route lets it become Engaged this activation, it attacks from where it stands. AI Steps with their own wording still attack from Reach.
 - **Falls (R-336).** Somebody pushed over an edge, when the square below is taken, may land back on the ledge that they left, Prone, because it is as near as the others and no higher.
-- **Rampage (9452, X2).** A Hero whom the Gnoll has just brought down is the nearest enemy, so there is no Shift while that Hero stays on the battlefield.
-- **Scrolls and Range (R-198, 1355).** The limit of the Range applies to Powers, and not to scrolls or abilities.
+- **Rampage (X2, RC531 9545).** The Gnoll Shifts 3" toward the nearest enemy above 0 HP; a Hero it has just brought down is passed over, and with no enemy above 0 HP left there is no Shift.
+- **Scrolls and Range (R-198, RC531 1391 and 4551).** A Power or a scroll that teleports somebody else keeps the place within its printed Range of the user and in the user's LOS. Abilities are not limited so.
 - **Movement (R-229, R-234).** Pushes, pulls, and teleports do not count as the Hero's own movement.
 - **Shared rolls and Full Plate (R-16, D-469).** The die that Full Plate discards from a Sweep is discarded for every target of that roll, as for the Aegis.
 - **Frightened casters (R-277).** A Casting Check aimed at the source of the fear is made with Disadvantage.
@@ -25,7 +27,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | Q4 | Changed | Temporary HP absorbs Blood Price; talents, preview, log, odds, and Luck advice follow. |
 | Q6 | Already so | Each enemy within a distance shares one damage roll. |
 | Q8 | Changed | With all 17, no new lingering injury, but the rest of the result resolves; log says so. |
-| Q10 | Changed | Reach Monsters close until Engaged unless the target is Knocked Out; Bugbear Ambusher keeps Reach. |
+| Q10 | Changed | Reach Monsters close until Engaged unless the target is Knocked Out, or (RC531 7758) a standing target already within Reach cannot be Engaged by any legal route this activation; Bugbear Ambusher keeps Reach. |
 | Q11 | Wording only | Example only; climb 2" plus step costs 5" already. |
 | Q18 | Changed | Agile counts attacks by weapon entry, so each thrown knife shares the count; odds follow. |
 | Q19 | Changed | Critical Cast raises the bonus for every combatant that receives it. |
@@ -111,7 +113,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-106 | Changed | Changed to the owner's text; timed rules now also expire on the dead. |
 | R-108 and R-298 | Changed | The controller chooses 1" up to the maximum; none only with "up to". Slippery Terrain keeps full length. |
 | R-109 | Changed | Changed to the owner's text; voc-movement test cites the ID. |
-| R-110 | Already so | Already played so; handled apart from R-192. |
+| R-110 | Changed | RC531 holds this in its own text (3476): ending an ongoing Power or special item effect can end a Summon, a condition, or Temporary HP that a Power or special item created, never a potion or scroll effect. Dispel, Null Lance, Astral Sever, Scroll of Dispel Magic, and the Lantern of Ultimate Nullification play so. |
 | R-112 and R-210 | Already so | Effects within a distance already reach the combatants described. |
 | R-117 | Already so | Already played so. |
 | R-119 | Already so | Already played so. |
@@ -143,12 +145,12 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-182 | Already so | White Court goes by name. |
 | R-185 | Changed | Dominated Monster pays as ruled; unit test. |
 | R-186 | Changed | Changed to the owner's text; casting tests cite the ID. |
-| R-192 | Changed | Dispel, Null Lance, and Astral Sever can end conditions and Temporary HP given by Powers. |
+| R-192 | Changed | RC531 holds this in its own text (3476): Dispel, Null Lance, Astral Sever, Scroll of Dispel Magic, and the Lantern of Ultimate Nullification can end the Summons, conditions, and Temporary HP that a Power (or, where the entry names it, a special item) gave, and no longer a scroll's effects. |
 | R-193 | Already so | The origin square is the centre. |
 | R-194 | Already so | Uncarried objects with HP in the area were already hit. |
 | R-195 | Already so | These AP are spent first and lost at the activation's end. |
 | R-197 | Already so | Pushes from a line go at right angles. |
-| R-198 | Changed | Teleporting others is also limited to the Power's Range from the caster; LOS was already right. |
+| R-198 | Changed | Teleporting others is also limited to the Range of the Power, or (RC531 4551) of the scroll, from its user, and to the user's LOS. |
 | R-199 | Already so | Only Checks made while the Power resolves count. |
 | R-200 | Already so | Only the warded ally is dropped as a target. |
 | R-201 | Changed | A Total Miss now also uses up the target's "next damage instance" effects. |
@@ -520,7 +522,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | D-1133 | Changed | The Sorcery forecast names the 5% Critical Cast. |
 | D-1140 | Changed | Finale with no Hero left is a Defeat by concession; interface text follows. |
 | X1 | Changed | In competitive play others may leave empty-handed by the carriers' way. |
-| X2 | Changed | Rampage, Mire Curse, Condemning Gaze, Cinder Burst, Command Raiders, Rally fixed. Brutal Order (scn-greenmark-3) unchecked. |
+| X2 | Changed | Rampage (RC531 9545: toward the nearest enemy above 0 HP), Mire Curse, Condemning Gaze, Cinder Burst, Command Raiders, Rally fixed. Brutal Order (scn-greenmark-3) unchecked. |
 | X3 | Already so | With D-915: attacking is open to anyone. |
 | X4 | Already so | Busy means this round, or last round if not yet activated. |
 | S9 Allied | Wording only | Rewording only. |

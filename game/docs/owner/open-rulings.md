@@ -312,7 +312,7 @@ D-333 “First ... each activation” (after 1753). “A limit of once during ea
 D-365 Lost attacks (after 3405). “An attack lost before its damage dice are rolled does not count toward a limited number of attacks.”
 D-373 Free attacks (3405). Replace with “Free attacks: A free attack is an attack its rule calls a free attack. It cannot create another free attack unless a rule says it can.”
 D-410 “Cannot move” and teleporting (after 1309). “A rule that says a combatant cannot move or cannot willingly move also bars teleportation they choose, but not forced movement or teleportation by another combatant.”
-D-418 Separate damage instances (after 1439). “Block, Dodge, and Parry each answer one damage instance.”
+D-418 Separate damage instances (after 1439; now RC531 1491). “Dodge and Parry each answer one damage instance.” Block is left out: a Block declared against a whole use resolves once and spends one pool across that use’s effects in order (RC531 1489, D-125).
 D-927 Equal nearest spaces (after 3427). “When several legal spaces are equally near, the combatant’s controller chooses among them; for a Monster, use Random Determination.”
 ### Heroes
 D-199 Artisan’s Hammer (4646). Add: “It is gear, not a weapon, and cannot gain an Item Quality.”

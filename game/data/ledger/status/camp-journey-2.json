@@ -194,8 +194,8 @@
   ],
   "implementedBy": "camp-journey-2 author",
   "ruling": "15375: the 2 Heroes are chosen while deploying, not on the way home.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "62e7f547794c33d1"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "e6ee4a88ba1a5f9d"
  },
  {
   "id": "jny.undermarches.18",
@@ -396,8 +396,8 @@
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.14 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "93435a9a0267368d"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "350466ee036c266b"
  },
  {
   "id": "jny.pale-city.15",

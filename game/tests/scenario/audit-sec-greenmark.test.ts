@@ -633,7 +633,9 @@ describe('sweep 3', () => {
     t.set((s) => { s.units[g.id].at = 'in'; for (const u of s.units) if (u.side === 0) u.sq = u.id; const q = plain(t); s.units[g.id].sq = q; });
     const s0 = (): boolean => t.s.groups[g.group - 1].awake;
     const q = t.s.units[g.id].sq;
-    const approach = (who: string, n: number): void => { t.set((s) => { s.units[t.id(who)].sq = q + 4; }).start(who).dice([6, n]).act('move', [(q + 1) % t.s.map.w, ((q + 1) / t.s.map.w) | 0]).end().set((s) => { s.units[t.id(who)].sq = t.id(who); }); };
+    // RC531 11342 rolls once for a move within 6" and once for an enemy newly visible within 12". The Hero is set down in sight before the move, as
+    // though seen already, so the move is the one trigger: one die.
+    const approach = (who: string, n: number): void => { t.set((s) => { s.units[t.id(who)].sq = q + 4; const gr = s.groups[g.group - 1]; gr.x = { ...gr.x, seen: [...((gr.x?.seen ?? []) as number[]), t.id(who)] }; }).start(who).dice([6, n]).act('move', [(q + 1) % t.s.map.w, ((q + 1) / t.s.map.w) | 0]).end().set((s) => { s.units[t.id(who)].sq = t.id(who); }); };
     approach('A1', 5); expect([s0(), t.left]).toEqual([false, 0]);
     approach('A2', 6); expect([s0(), t.left, t.s.scen.guardianWoke]).toEqual([true, 0, 1]);
   });

@@ -51,10 +51,11 @@ export default {
       g.s.units[(f.v.c as Ctx).self].used[`act:${String(f.v.a.k)}`] = 1;
       g.pop();
     },
-    /** a: { who: 'it' | 'tgt' }. The Group of that Monster no longer ignores the holder. */
+    /** a: { who: 'it' | 'tgt' }. The Group of that Beast no longer ignores the holder. */
     class3Provoke(g: G, f) {
       const c = f.v.c as Ctx, x = g.s.units[(f.v.a.who === 'tgt' ? c.tgt : c.it) ?? -1];
-      if (x?.kind === 'monster') (g.s.units[c.self].x ??= {})['class3.angry'] = [...new Set([...angry(g.s, c.self), x.group])];
+      // RC531 (2982): only a Beast of the Group that is targeted or damaged ends the indifference of that Group.
+      if (x?.kind === 'monster' && x.tags.includes('beast')) (g.s.units[c.self].x ??= {})['class3.angry'] = [...new Set([...angry(g.s, c.self), x.group])];
       g.pop();
     },
   },

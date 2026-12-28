@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readManuscript } from '../extract/lib/source.ts';
 
 // The package has no types of its own.
 const subsetFont = createRequire(import.meta.url)('subset-font') as (font: Buffer, text: string, options: object) => Promise<Buffer>;
@@ -11,7 +12,7 @@ const FONTS = join(root, '../fonts');
 const BUDGET = 0.45e6, LIMIT = 0.6e6;
 
 /** Every character the manuscript prints, then what the interface adds to it. */
-const book = [...new Set(readFileSync(join(root, '../source/Heraldry_RC529.md'), 'utf8'))].filter((c) => c >= ' ').join('');
+const book = [...new Set(readManuscript().lines.join('\n'))].filter((c) => c >= ' ').join('');
 const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
 const signs = '\u2212\u00d7\u00bd\u00bc\u00be\u00b0\u00b7\u2022'; // minus, times, fractions, degree, dots
 const letters = '\u00c0\u00c2\u00c4\u00c7\u00c8\u00c9\u00ca\u00cb\u00ce\u00cf\u00d1\u00d4\u00d6\u00d9\u00db\u00dc\u0152\u00e0\u00e2\u00e4\u00e7\u00e8\u00e9\u00ea\u00eb\u00ee\u00ef\u00f1\u00f4\u00f6\u00f9\u00fb\u00fc\u0153'; // for names that players type

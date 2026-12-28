@@ -196,11 +196,12 @@
   "id": "pow.divine.angelic-bulwark",
   "status": "audited",
   "tests": [
-   "pow.divine.angelic-bulwark (6310): up to 2 allies gain +3 AV and Temporary HP 8 until the end of the round"
+   "pow.divine.angelic-bulwark (6310): up to 2 allies gain +3 AV and Temporary HP 8 until the end of the round",
+   "tests/unit/audit-divine-3.test.ts#pow.divine.angelic-bulwark (6310): AV stops no fire"
   ],
   "implementedBy": "divine-3 author",
-  "auditedBy": "divine-3 auditor",
-  "auditedHash": "99f1baf23d058467"
+  "auditedBy": "rc531 auditor 03",
+  "auditedHash": "29da4c1e393aed95"
  },
  {
   "id": "pow.divine.chains-of-mercy",

@@ -65,13 +65,14 @@
    "rule.11-5-4.triumph-setup (15834):",
    "rule.11-5-4.triumph-setup (15832):",
    "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-setup (15833):",
-   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-setup (15833, 15836)"
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-setup (15833, 15836)",
+   "tests/scenario/or-9.test.ts#D-1090: every edge has room to deploy"
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15833: any edge of any ground may be chosen, so a passage is opened where rock leaves no room.",
   "note": "Corrected by the auditor: after a Stalactite Maze (15363) the party still chooses its South edge, because that is no choice of a Setup Roll-off.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "5b80220c855cfe47"
+  "auditedBy": "rc531 auditor 09",
+  "auditedHash": "363c2afd96860c27"
  },
  {
   "id": "rule.11-5-4.triumph-support",
@@ -84,8 +85,8 @@
   "implementedBy": "camp-finale author",
   "ruling": "15842: where terrain leaves no room at 8\" and 6\", first the 6\" gives way, then the 8\".",
   "note": "Corrected by the auditor: Strange Tracks and its like (15326) no longer add a Monster Group to the Finale, where it also took number 2 from the support Group.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "253b14631ed4da52"
+  "auditedBy": "rc531 auditor 09",
+  "auditedHash": "b1499c09b1da1415"
  },
  {
   "id": "rule.11-5-4.triumph-minions",
@@ -105,25 +106,28 @@
    "rule.11-5-4.triumph-boss-rules (15865):",
    "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865):",
    "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865): with the same",
-   "tests/campaign/audit-camp-finale.test.ts#sweep rule.11-5-4.triumph-boss-rules (15865, 15866): a carrier whom the Boss cannot see gives way to Vengeful Focus, and that to the nearest"
+   "tests/campaign/audit-camp-finale.test.ts#sweep rule.11-5-4.triumph-boss-rules (15865, 15866): a carrier whom the Boss cannot see gives way to Vengeful Focus, and that to the nearest",
+   "tests/scenario/or-9.test.ts#D-1092: an attack against a required objective is a required scenario action"
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15865: resolving counts whether or not the Check succeeds, and attacking an object is no scenario action. 15866: Vengeful Focus is looked at again after every activation.",
   "note": "Corrected by the lead: among Heroes under Objective Pressure, equal distance and HP now go straight to Random Determination (15865, plainTie). The failing test of the auditor passes, and somebody else has to sign the row.",
-  "auditedBy": "sweep-2 auditor",
-  "auditedHash": "18190278b14d5d86"
+  "auditedBy": "rc531 auditor 09",
+  "auditedHash": "3a12e7d652ad33de"
  },
  {
   "id": "rule.11-5-4.triumph-success-and-failure",
   "status": "audited",
   "tests": [
    "rule.11-5-4.triumph-success-and-failure (15871):",
-   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-success-and-failure (15871):"
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-success-and-failure (15871):",
+   "tests/unit/audit-rc531-09.test.ts#rule.11-5-4.triumph-success-and-failure (15981): the Boss slain before the Gates fall counts",
+   "tests/scenario/or-9.test.ts#D-1140: when the last Hero has left, the party concedes"
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15871: a Hero who leaves before the other Victory requirements are met has withdrawn and does not count. A concession is a button of the adventure layer.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "a37e93d7312d3b26"
+  "auditedBy": "rc531 auditor 09",
+  "auditedHash": "00c379632631a220"
  },
  {
   "id": "rule.11-5-4.victory",
@@ -193,12 +197,13 @@
    "tobj.the-artifact-extraction (15922):",
    "tobj.the-artifact-extraction (15941):",
    "tobj.the-artifact-extraction (15943):",
-   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-artifact-extraction (15941):"
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-artifact-extraction (15941):",
+   "tests/unit/audit-rc531-09.test.ts#tobj.the-artifact-extraction (16040): with the East edge as South"
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15945: the extraction of the Artifact is all that is asked. Half the party is not.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "06611e91099ac42f"
+  "auditedBy": "rc531 auditor 14",
+  "auditedHash": "e32a1a76f603b7a9"
  },
  {
   "id": "tobj.the-gauntlet",

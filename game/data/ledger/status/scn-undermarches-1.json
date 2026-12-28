@@ -11,12 +11,15 @@
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12948)",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12974)",
    "scn.undermarches-1 (12942): once enough",
-   "tests/scenario/audit-close-2.test.ts#scn.undermarches-1 (12942) and scn.undermarches-3"
+   "tests/scenario/audit-close-2.test.ts#scn.undermarches-1 (12942) and scn.undermarches-3",
+   "tests/scenario/or-8.test.ts#D-918",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (13076)",
+   "tests/unit/audit-rc531-aud2.test.ts#scn.undermarches-1 (13076): \"within 4\" of one Crystal Node"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Look 7: the panel leaves no Node open once enough Clusters are out.",
-  "auditedBy": "close-audit-2",
-  "auditedHash": "f84da02ea141f9d5"
+  "note": "Engine corrected for RC531: Group 1 starts within 4\" of one Crystal Node that is not the central one (13076); the start is no longer pulled in to 3\". Earlier: Look 7: the panel leaves no Node open once enough Clusters are out.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "3747fc73be5a9307"
  },
  {
   "id": "mon.alpha-crystal-lurker",
@@ -111,12 +114,16 @@
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), closer: \"place\"",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: a Push that ends beside th",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: put down two squares from ",
-   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.undermarches-2 (13038)"
+   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.undermarches-2 (13038)",
+   "tests/unit/audit-rc531-10.test.ts#scn.undermarches-2 (13116)",
+   "tests/scenario/or-8.test.ts#D-926",
+   "tests/scenario/or-audit.test.ts#scn.undermarches-2.chasm-fall (13052)",
+   "tests/unit/falls-1.test.ts#whoever is caught, and whom no Ledge can hold"
   ],
   "implementedBy": "scn-undermarches-1 author",
   "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058). Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Hero who is carried through LOS of a wall marker brings the Stalker.",
-  "auditedBy": "consistency-c1",
-  "auditedHash": "acbb6e97f6af2298"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "8c2159fb56b287f7"
  },
  {
   "id": "mon.chasm-stalker",
@@ -125,8 +132,8 @@
    "mon.chasm-stalker (13018)"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "auditedBy": "scn-undermarches-1 auditor",
-  "auditedHash": "3d32ad01c3d8ba64"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "1bd2f4961379d26e"
  },
  {
   "id": "mon.chasm-stalker.target-priority",
@@ -171,8 +178,8 @@
   ],
   "implementedBy": "scn-undermarches-1 author",
   "note": "Corrected by the auditor: \"or when that Stalker attacks\" (13038) was missing. At the start of the Monster Phase, a Stalker that sees a Hero within its Speed and 1\" of its marker is placed.",
-  "auditedBy": "scn-undermarches-1 closer",
-  "auditedHash": "11fa4e7fab07313e"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "2cd794a58a79a986"
  },
  {
   "id": "mon.chasm-stalker.tenacious",
@@ -218,11 +225,13 @@
    "tests/scenario/close-fix-1.test.ts#close-fix-1 scn.undermarches-2.chasm-fall",
    "tests/scenario/audit-close-2.test.ts#close-audit-2 scn.undermarches-2.chasm-fall",
    "tests/scenario/close-fix-2.test.ts#close-fix-2 scn.undermarches-2.chasm-fall",
-   "tests/scenario/audit-close-3.test.ts#close-audit-3 scn.undermarches-2.chasm-fall"
+   "tests/scenario/audit-close-3.test.ts#close-audit-3 scn.undermarches-2.chasm-fall",
+   "tests/scenario/or-8.test.ts#D-926",
+   "tests/unit/falls-1.test.ts#whoever is caught, and whom no Ledge can hold"
   ],
   "implementedBy": "scn-undermarches-1 author",
   "note": "Corrected (close-fix-1): a Hero who has drunk the Potion of Levitation and fails the Check of a Crumbling Ledge falls at the end of the round, not at once (4289). Before that: Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none. Corrected (close-fix-2): they fall also when something has moved them to another square of that same Ledge (13012).",
-  "auditedBy": "close-audit-3 auditor",
-  "auditedHash": "a9f2d782ba3d3623"
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "a5e5eef5e326fbd9"
  }
 ]

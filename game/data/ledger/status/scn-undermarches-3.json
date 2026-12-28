@@ -14,22 +14,24 @@
    "scn.undermarches-5 (13301)",
    "scn.undermarches-5 (13304)",
    "scn.undermarches-5 (13239)",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5",
+   "tests/unit/audit-rc531-00.test.ts#scn.undermarches-5 (13362, 13389): the Passage runs from one short edge to the other, and the parties deploy within 6\" of opposite short edges"
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "auditedBy": "scn-undermarches-3 auditor",
-  "auditedHash": "df6a1a5962f610fe"
+  "auditedBy": "rc531 auditor (LEN-01: only the length left the text; the game never used it)",
+  "auditedHash": "8199bedd7bbf5ed7"
  },
  {
   "id": "mon.guardian-shade",
   "status": "audited",
   "tests": [
    "mon.guardian-shade (13262)",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade",
+   "tests/unit/audit-rc531-00.test.ts#mon.guardian-shade (13370): Speed 7\" and Fly 7\""
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "auditedBy": "scn-undermarches-3 auditor",
-  "auditedHash": "41602ac9be57ca58"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "745ff538b1e96ab8"
  },
  {
   "id": "mon.guardian-shade.shadow-claw",
@@ -141,11 +143,12 @@
    "scn.undermarches-6 (13408)",
    "scn.undermarches-6 (13399)",
    "scn.undermarches-6 (13312)",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6",
+   "tests/unit/audit-rc531-00.test.ts#scn.undermarches-6 (13501): the Shadow Brand Spectre is placed during Party Deployment, in that Hero's deployment zone"
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "auditedBy": "scn-undermarches-3 auditor",
-  "auditedHash": "4b5396e58c31b1b7"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "537783ebb9204e48"
  },
  {
   "id": "scn.undermarches-6.ritual-step-tracker",
@@ -360,11 +363,12 @@
    "scn.undermarches-6.binding-the-spirit (13396)",
    "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit",
    "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit (13392), sweep 3: Party A cannot bind, a fai",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit (13396), sweep 3: 18 HP, 2 AP, adjacent to t"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit (13396), sweep 3: 18 HP, 2 AP, adjacent to t",
+   "tests/unit/audit-rc531-00.test.ts#scn.undermarches-6.binding-the-spirit (13501): the Shadow Brand Spectre is placed during Party Deployment, in that Hero's deployment zone"
   ],
   "implementedBy": "scn-undermarches-3 author",
   "note": "Corrected by the closer: binding needs LOS to the Spirit (1222, 479), a Hero in Deep Shadow can place the Spectre, and the Party Leader chooses which Summon over the cap is dispelled (582).",
-  "auditedBy": "sweep-3 auditor f1",
-  "auditedHash": "4c44d8ff121c7640"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "eec49993679fe905"
  }
 ]

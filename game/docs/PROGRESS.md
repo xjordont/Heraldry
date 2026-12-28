@@ -2,8 +2,15 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.0.1 is with the owner as a file and as the private artifact. Gates 0 to 10 passed for 1.0.0; for 1.0.1 the final `npm run accept` was not run again (see the newest entry), so G9 and G10 hold the evidence of 1.0.0. **No GitHub release exists yet:** GitHub refused it for this kind of session (HTTP 403), so the owner has to make it, best with the 1.0.1 file, not marked latest. The game plays by RC529; `docs/RC530_FIXES.md` lists what RC530 changes.
+- **Finished.** Version 1.1.0 plays RC531 (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-28: version 1.1.0, RC531
+
+- The game now plays RC531 (`RC` in `extract/lib/source.ts`), which writes down the owner's rulings and the RC530 fix list (`docs/RC530_FIXES.md`, now done).
+- 479 entries whose text changed were checked again: most already matched; the rest were corrected and signed by a second auditor. Engine changes include Hidden (harm judged from what an ability can do), Cinder Wall (one burn per combatant each round), the Forest Guardian's two wake dice, Boss penalties from enemy zones and Auras, scroll teleport range, ending ongoing effects (Summons, conditions, and Temporary HP of Powers and special items; never scroll or potion effects), consumables, and Searing Blood.
+- Whole suite in Node: 0 failed. The browser checks (`npm run smoke`, `npm run accept`) could not run in the session that made this version, which had no browsers; run them before release.
+- FIG-18 still draws the RC530 Learn to Play board; RC531's A.11 moved the Satchel and Wolves 2 and 3. Redraw it, then refresh `extract/base/`.
 
 ## 2026-12-28: version 1.0.1
 

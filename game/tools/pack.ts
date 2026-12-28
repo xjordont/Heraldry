@@ -5,12 +5,13 @@ import { join } from 'node:path';
 import { loadDb } from '../src/data/load.ts';
 import { assign, batches } from './batches.ts';
 import { coverage } from './coverage.ts';
+import { readManuscript } from '../extract/lib/source.ts';
 
 const root = join(import.meta.dirname, '..'), read = (f: string): string => readFileSync(join(root, f), 'utf8'), name = process.argv[2] ?? '';
 const all = coverage().entries, list = batches(all), b = list.find((x) => x.name === name);
 if (!b) { console.error('Usage: node tools/pack.ts <batch>. The batches: node tools/batches.ts'); process.exit(2); }
 const { by } = assign(all, list), mine = all.filter((e) => by.get(e.id) === name).sort((p, q) => p.lines[0] - q.lines[0]);
-const db = await loadDb(), book = read('../source/Heraldry_RC529.md').split('\n');
+const db = await loadDb(), book = readManuscript().lines;
 const hash = new Map((JSON.parse(read('data/ledger/entries.json')) as { id: string; textHash: string }[]).map((e) => [e.id, e.textHash]));
 const at = (n: number): boolean => mine.some((e) => n >= e.lines[0] && n <= e.lines[1]);
 const out: string[] = [`# Batch ${b.name}: ${b.what}`, `${mine.length} entries, gate ${b.gate}. The number after each id is its first line in the manuscript.`, '', '## Entries'];

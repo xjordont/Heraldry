@@ -103,11 +103,12 @@
   "status": "audited",
   "tests": [
    "mon.mire-titan (10111): 70 HP, AV 4, LVL",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan (10111): the whole profile"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan (10111): the whole profile",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123)"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "db10429286255641"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "7e35e8b6e431ff3c"
  },
  {
   "id": "mon.mire-titan.drag-under",
@@ -116,11 +117,12 @@
    "mon.mire-titan.drag-under (10120): three",
    "mon.mire-titan.drag-under (10120): no en",
    "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123): the one at 2\" is dragged in first, then each in turn, and the Bite swallows whom the Tentacle holds",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120): 2\" away is within reach, and 3\" away makes the step invalid"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120): 2\" away is within reach, and 3\" away makes the step invalid",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123)"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "6dcde8fa4e0ae62c"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "d61bc8f47b43392e"
  },
  {
   "id": "mon.mire-titan.multi-attack",
@@ -659,11 +661,13 @@
   "status": "audited",
   "tests": [
    "mon.the-broodmother-prime (10272): a Bos",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime (10272): the whole profile, with a Climb of 7\" (10290)"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime (10272): the whole profile, with a Climb of 7\" (10290)",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Widow at 8\""
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "6ee710952a028f62"
+  "note": "Corrected for RC531: Web Tyrant (10386) gives Advantage to allied Giant Black Widows alone, no longer to Giant Tarantulas.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "27172688ef772e04"
  },
  {
   "id": "mon.the-broodmother-prime.spawn-brood",
@@ -758,11 +762,12 @@
   "status": "audited",
   "tests": [
    "mon.the-broodmother-prime.web-tyrant (10",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Tarantula at 8\", not at 9\", no other ally, and no spider of the other side"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Widow at 8\""
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "37e7fd3815fbcdf5"
+  "note": "Corrected for RC531: \"Allied Giant Black Widows within 8\"\" (10386): a Giant Tarantula no longer rolls with Advantage. The audit test now expects that.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "6f62225a0e70ab04"
  },
  {
   "id": "mon.the-broodmother-prime.terror-aura",
@@ -780,11 +785,12 @@
   "status": "audited",
   "tests": [
    "mon.captain-veyr-of-the-forsaken (10296)",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken (10296): the whole profile"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken (10296): the whole profile",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.rally-the-damned (10305)"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "3bd2edd8adbf7f7d"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "9a54c4f33ed59da6"
  },
  {
   "id": "mon.captain-veyr-of-the-forsaken.rally-the-damned",
@@ -794,8 +800,8 @@
    "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.rally-the-damned (10305): the Knights just placed strike too, each once, at the nearest, and nobody who is not Undead"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
-  "auditedHash": "c8074cc4c6e74cdb"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "e48953f9564d4bbb"
  },
  {
   "id": "mon.captain-veyr-of-the-forsaken.mark-the-living",

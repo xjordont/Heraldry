@@ -1,10 +1,18 @@
-# Production state - RC529 source, main
+# Production state - RC531 source, main
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Tabletop and video game together on RC531 - 2026-12-28
+
+Owner request (2026-12-28): check that the tabletop and HTML5 versions both work from the latest rules, and merge everything to `main`. `game-rc531` (RC531 manuscript and game 1.1.0) is merged with `main`'s last game fixes. Brought up to RC531 as well: the Hero card data (re-extracted: Agile on 13 weapon entries, and Versatile), PA-10 step 8 (the other nine player aids already agree; `production/aids/fidelity.json` is recorded against RC531), and FIG-18 (Satchel and Dire Wolves where A.11 now puts them), which the game shows too. The seven rule lines that had no audit in the game's ledger were checked and tested; the game already played them as written. The last released PDF is still RC529-build-46. No book build was requested.
+
+## Manuscript: RC531 setup placement - 2026-12-28
+
+Owner request (Claude project thread, 2026-12-28): make sure everything the HTML5 game learned is in the rulebook. Since RC530, game 1.0.1 found only one more rules gap: setup could stack markers on one another or wall off part of the board. RC531 adds one sentence to 10.1 step 8 and 30 short wording fixes that the game's RC531 audit asked for, among them Block pooling, Terror Aura range, Hidden harm, chosen HP loss, the sample sheets' Agile and Versatile text, A.11's Dire Wolf 3, and the Under Passage without a length (`editorial/proposals/rc531-setup-placement.json`, archived as `editorial/history/RC531.json`). The game in `game/` now plays RC531. `dist/` and the last PDF release predate RC530 and RC531. No build was requested.
+
 ## Video game: version 1.0.1 - 2026-12-28
 
-The browser game in `game/` is at version 1.0.1, delivered to the owner as a file and as a private artifact. It corrects the small flaws of 1.0.0, faults in setup placement, and the ways in which the Shifting Mirror Maze gave away its solid ice wall. It plays by RC529; RC530 is a later update (`game/docs/RC530_FIXES.md`). The full acceptance run was not repeated for 1.0.1. Checks, open minors, and what was not run are in `game/docs/PROGRESS.md`. The GitHub release is still to be made by the owner.
+The browser game in `game/` is at version 1.0.1, delivered to the owner as a file and as a private artifact. It corrects the small flaws of 1.0.0, faults in setup placement, and the ways in which the Shifting Mirror Maze gave away its solid ice wall. It played by RC529; version 1.1.0 takes in RC531. The full acceptance run was not repeated for 1.0.1. Checks, open minors, and what was not run are in `game/docs/PROGRESS.md`. The GitHub release is still to be made by the owner.
 
 ## Hero cards and player aids: RC530 - 2026-12-28
 

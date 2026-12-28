@@ -25,7 +25,7 @@ const ALL_TYPES = 'acid arcane blunt fire holy ice lightning necrotic piercing p
 
 export default {
   batch: 'items-3',
-  source: '4795-4832',
+  source: '4870-4907',
   rules: {
     'itm.whisper': {
       mods: [

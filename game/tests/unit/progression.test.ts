@@ -15,9 +15,10 @@ import { printed } from '../../src/setup/heroes.ts';
 import { answered, asks, BONUS, check, choose, draft, dress, dueRolls, equipNo, finish, gear, handsNo, isRare, itemName, missing, randomHero, RATKIN_MARK, retrace, roll, SAVANT, scoresOf, sheet, starting, stopsCasting, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
 import { apl, deployNo, dismiss, gainAsks, gainLevel, gainNo, granted, HIRELINGS_MAX, hire, hireList, hirelingLimit, hireNo, MAX_LEVEL, randomGain, train, trainingCost, trainLimit, trainNo, type Answers } from '../../src/setup/advance.ts';
 import { bestLeader, buy, buyNo, callings, checkParty, covers, decider, leaderNo, lot, market, misfits, nameFor, PARTY_MAX, quickHero, quickParty, shop, STYLES, unknownNames, type Style } from '../../src/setup/party.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 const db = await ready();
-const BOOK = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
+const BOOK = readManuscript().lines;
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -875,7 +876,7 @@ describe('the check, held against the ready-made Heroes and the printed text', (
     // Every fault is a sentence with a line of the book.
     for (const f of check(db, { ...h, ab: [9, 0, 0, 0], hpMax: 1, luckMax: 9, wounds: -1, talents: [], powers: ['x'], items: [it('wpn.great-falchion', 'main')] })) { expect(f.text).toMatch(/^[A-Z].*\.$/s); expect(f.line).toBeGreaterThan(1990); }
   });
-  const INJURIES = BOOK.slice(1823, 1845).flatMap((l) => { const m = /^\| (\d+) \| (.*) \|$/.exec(l); return m ? [[`inj.${m[1]}`, m[2]]] : []; });
+  const INJURIES = BOOK.slice(1886, 1908).flatMap((l) => { const m = /^\| (\d+) \| (.*) \|$/.exec(l); return m ? [[`inj.${m[1]}`, m[2]]] : []; });
   it('the rules that change a maximum say what the arithmetic of the sheet does with them', () => {
     const say: Record<string, string> = {
       'bg.farmer': 'Gain +3 Max HP.', 'bg.courier': 'Gain +1" SPD.', 'bg.apprentice': 'increase their Max NRG by 2', 'gen.bulwark': 'While you are equipped with metal Chest armour as defined in 7.2, increase your Max HP by 4.', 'gen.inner-light': 'increase your Max HP by 3', 'gen.fleet': 'Increase your Speed by 2".',

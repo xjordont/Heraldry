@@ -27,7 +27,7 @@ const pounce: Trigger = { at: 'attackHit', if: 'self.acting && atk.moved >= 4 &&
 
 export default {
   batch: 'camp-crew',
-  source: '15535-15641',
+  source: '15645-15751',
   rules: {
     // Names nobody by itself: the campaign lays it on the battle, and it reads who commands whom.
     'rule.11-2-5.active-hirelings-and-summon-limits': { name: 'Hirelings', on: [{ at: 'battleStart', who: 'any', do: [custom('crewCommand')] }] },

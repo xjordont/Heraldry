@@ -362,9 +362,10 @@ describe('audit: The Broodmother Prime', () => {
     const far = calm(lay(BROOD, [0, 0], { A: [22, 5] })).dice([6, 6, W], [6, 1, S2]).start('X');
     expect(has(far, 'A', 'immobilized')).toBe(false);
   });
-  it('audit mon.the-broodmother-prime.web-tyrant (10293): a Tarantula at 8", not at 9", no other ally, and no spider of the other side', () => {
+  it('audit mon.the-broodmother-prime.web-tyrant (10293): a Widow at 8", not at 9", no Tarantula, no other ally, and no spider of the other side', () => {
     const adv = (x: number, m: string): boolean => { const t = lay(BROOD, [0, 0], { W: [x, 1], A: [x + 1, 1] }, { W: { m } }).free().start('W'); return (t.last.find((e) => e.t === 'damage.roll')?.adv as unknown[]).length > 0; };
-    expect([adv(10, 'mon.giant-tarantula'), adv(11, 'mon.giant-tarantula'), adv(10, 'mon.dire-wolf')]).toEqual([true, false, false]);
+    // RC531 (10386): "Allied **Giant Black Widows** within **8"** roll their base damage dice with **Advantage**": a Tarantula no longer does.
+    expect([adv(10, 'mon.giant-black-widow'), adv(11, 'mon.giant-black-widow'), adv(10, 'mon.giant-tarantula'), adv(10, 'mon.dire-wolf')]).toEqual([true, false, false, false]);
   });
   it('audit mon.the-broodmother-prime.terror-aura (10294): 8" and not 9", and no Monster', () => {
     const go = (x: number): number => lay(BROOD, [0, 0], { A: [x, 1] }).free().start('A').evs('check').length;

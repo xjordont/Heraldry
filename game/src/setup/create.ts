@@ -125,12 +125,13 @@ export function stopsCasting(db: Db, trad: Tradition | undefined, it: ItemInst):
 /** Why this item cannot have this Item Quality (7.11), or null. The item itself is asked, without the qualities that it has: a quality of metal makes it metal (3395), but never fit for one that is "Metal only". */
 export function qualityNo(db: Db, it: Pick<ItemInst, 'e' | 'qual' | 'name'>, q: string): { line: number; text: string } | null {
   const g = gear(db), x = db.qualities.find(q), bare: ItemInst = { e: it.e, q: 1 }, w = g.weapon(bare), sh = g.shield(bare), p = g.armour(bare) ?? sh ?? w, name = itemName(db, it);
-  if (it.e === 'wpn.unarmed-combat') return { line: 3740, text: 'Unarmed Combat cannot have an Item Quality.' };
+  if (it.e === 'wpn.unarmed-combat') return { line: 3813, text: 'Unarmed Combat cannot have an Item Quality.' };
+  if (it.e === 'gear.hammer' || it.e === 'wpn.hammer') return { line: 4721, text: 'The Hammer is gear, not a weapon, and cannot have an Item Quality.' };
   // A shield that is a weapon too takes the qualities of shields (3837, 4131).
-  if (!x || !p || (x.of === 'weapon') !== (!!w && !sh)) return { line: 3738, text: `The ${name} cannot have that Item Quality.` };
-  if (sh && x.plus) return { line: 3765, text: `A shield cannot be Enchanted, and the ${name} is.` };
+  if (!x || !p || (x.of === 'weapon') !== (!!w && !sh)) return { line: 3811, text: `The ${name} cannot have that Item Quality.` };
+  if (sh && x.plus) return { line: 3838, text: `A shield cannot be Enchanted, and the ${name} is.` };
   // Owner, on 3775: the quality adds to AD rolls, and armour with a flat AV rolls none.
-  if (x.plus && g.armour(bare) && !g.armour(bare)!.ad) return { line: 3775, text: `Enchanted armour must have an AD die, and the ${name} has none.` };
+  if (x.plus && g.armour(bare) && !g.armour(bare)!.ad) return { line: 3838, text: `Enchanted armour must have an AD die, and the ${name} has none.` };
   return x.metalOnly && !p.metal ? { line: x.lines[0], text: `Only metal can have the ${x.name} quality, and the ${name} is not metal.` } : null;
 }
 const WEAR: Record<string, Slot> = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' };

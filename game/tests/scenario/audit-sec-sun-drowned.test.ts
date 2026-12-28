@@ -14,7 +14,7 @@ const STONE = ID('sunstone-monoliths-blessing-curse'), CARAVAN = ID('lost-carava
 const DUNE = ID('collapsing-dune-hazard'), CAIRNS = ID('nomads-hidden-water-stash'), VULTURE = ID('vultures-eye-on-the-fallen'), SCAR = ID('scorched-earth-scar');
 const TOMB = ID('tomb-dead-awakening'), WHISPERS = ID('whispering-winds-of-prophecy'), BLOOM = ID('desert-bloom-oasis-fleeting'), CRAWLER = ID('abandoned-smugglers-sandcrawler');
 const GLYPH = ID('glyph-of-the-burning-sun'), WIND = ID('thirsting-wind-predators-emergence'), MAP = ID('treasure-map-piece-desert-ruin'), MIRROR = ID('the-solar-reflector-array');
-beforeAll(async () => { await load('scn-greenmark-1', 'scn-sun-drowned-3', 'sec-sun-drowned'); if (!C.rules.has('rule.11-1-5.recover-gear')) C.addRule('rule.11-1-5.recover-gear', 'Recover gear', { name: 'Recover gear' }); });
+beforeAll(async () => { await load('scn-greenmark-1', 'scn-sun-drowned-3', 'sec-sun-drowned', 'camp-crew'); if (!C.rules.has('rule.11-1-5.recover-gear')) C.addRule('rule.11-1-5.recover-gear', 'Recover gear', { name: 'Recover gear' }); });
 
 type Die = [number, number];
 const go = (sec: string, o: SceneOpts = {}): Scene => scene(S, { size: 2, sec, ...o }).clear(true);
@@ -104,6 +104,16 @@ describe('1-5', () => {
       // 529 and R-333: a Monster succeeds on the Check of the plate, and suffers nothing, but the blade has swung.
       expect([t.s.units[m].sq, t.s.units[m].hp, t.obj('plate').x!.sprung ?? 0]).toEqual([q, 40, safe ? 0 : 1]);
     }
+  });
+  it(`sec.sun-drowned.ancient-tomb-entrance-hazard (11808) with hire.scout (15686): "an INT Check to spot the hazard" is an Interact Check made to spot, so Keen Scout gives it Advantage; the DEX Check to neutralize is not`, () => {
+    // A1 holds the Scout's own rule, Keen Scout. A 3 and an 18: with Advantage the 18 counts, and the plate is spotted. Neutralizing then rolls one die.
+    const t = go(PLATE);
+    t.set((s) => { s.units[t.id('A1')].rules.push({ r: 'hire.scout', id: s.nextId++, own: -1 } as never); });
+    use(t, 'A1', 'plate', 'spot', [20, 3], [20, 18]);
+    expect(t.s.objs.find((o) => o.key === 'plate')!.x?.spotted).toBe(1);
+    t.set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; });
+    use(t, 'A1', 'plate', 'disarm', [20, 18]);
+    expect(t.evs('check').slice(-2).map((e) => [e.ab, e.d, e.adv])).toEqual([['INT', [3, 18], ['Scout']], ['DEX', [18], []]]);
   });
   it(`sec.sun-drowned.ancient-tomb-entrance-hazard (11707): the rival is shown the plate until it is neutralized`, () => {
     const t = go(PLATE);

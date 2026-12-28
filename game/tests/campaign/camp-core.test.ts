@@ -265,7 +265,7 @@ describe('money and Fates', () => {
     pay.forEach((n, i) => {
       const t = solo(5, [i + 1, 1], [[20, 6, 'Journey']]).win().say('1').say({ order: 'retire', hero: 'h1' });
       expect(t.p().coins).toBe(20 + n);
-      if (n) expect(t.c.log[t.c.log.length - (i === 9 ? 2 : 1)]).toMatchObject({ k: 'coins', n, line: 15191 });
+      if (n) expect(t.c.log[t.c.log.length - (i === 9 ? 2 : 1)]).toMatchObject({ k: 'coins', n, line: 15299 });
     });
   });
   it('rule.11-1-6 (15220): one recruit in each Town Phase for 1 TAP and 10c, at Level 1, with personal issue and no coins', () => {
@@ -577,8 +577,8 @@ describe('the architecture', () => {
     luck.say('yes');
     expect(luck.p().coins).toBe(25);
     expect(luck.m('h1').now!.luck).toBe(0);
-    // Losing something that is carried, or paying for it.
-    const pack = (x: Campaign): void => { x.parties[0].heroes[1].hero.items = [{ e: 'gear.rope', q: 1 }, { e: 'wpn.longsword', q: 1, slot: 'main' }, { e: 'pot.t1.acid', q: 1 }]; };
+    // Losing something that is carried, or paying for it. Rope is a consumable since RC531 (3467: "Adventuring equipment that its use hangs, places, throws, or drives in is also expended"), so the Crowbar is the mundane piece.
+    const pack = (x: Campaign): void => { x.parties[0].heroes[1].hero.items = [{ e: 'gear.crowbar', q: 1 }, { e: 'wpn.longsword', q: 1, slot: 'main' }, { e: 'pot.t1.acid', q: 1 }]; };
     expect(t([], pack).outs([{ o: 'lose', what: 'mundane', from: 'carried', pay: 1 }]).say('no').m('h2').hero.items.map((i) => i.e)).toEqual(['wpn.longsword', 'pot.t1.acid']);
     expect(t([], pack).outs([{ o: 'lose', what: 'consumable', from: 'storage', none: [{ o: 'coins', n: -1 }] }]).p().coins).toBe(19);
     const w = t().outs([{ o: 'who', how: 'choose' }, { o: 'next', x: { k: 'rule', r: 'exp.1' } }]).say('h2');

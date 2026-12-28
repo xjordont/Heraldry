@@ -1,8 +1,8 @@
 {
- "sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
- "bytes": 1572729,
+ "sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
+ "bytes": 1573644,
  "lines": 18667,
- "words_whitespace": 260700,
+ "words_whitespace": 260862,
  "headings_by_level": {
   "1": 1,
   "2": 15,
@@ -16,9 +16,9 @@
  "tables_ragged_rows": [],
  "constructs": {
   "heading": 846,
-  "inline_text": 60497,
+  "inline_text": 60511,
   "para": 8146,
-  "inline_strong": 25157,
+  "inline_strong": 25164,
   "hr": 42,
   "list": 1579,
   "list_item": 4407,

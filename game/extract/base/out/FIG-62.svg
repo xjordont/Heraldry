@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="326.6pt" viewBox="0 0 504 326.6">
+<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="337.2pt" viewBox="0 0 504 337.2">
 <title>Ability Checks, Advantage and Disadvantage, and Monsters</title>
 <desc>Show how a Check is rolled and read, how Advantage and Disadvantage change a d20 Check (with an example), and how Monsters are handled.</desc>
 <defs>
@@ -74,7 +74,7 @@
 <text x="11" y="200.5" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="middle">3</text>
 <text x="22" y="200.7" font-weight="700" font-family="'Source Sans 3'" font-size="9.5" fill="#fff">Monsters and Checks</text>
 <text x="499" y="200.7" font-weight="600" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="end">2.3</text>
-<rect x="5" y="212.8" width="150" height="106.8" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
+<rect x="5" y="212.8" width="150" height="117.4" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <rect x="5" y="212.8" width="150" height="14" fill="#d9d9d9" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <text x="80" y="223.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="middle">Monsters never make a Check</text>
 <text x="9" y="237.1" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">A </tspan><tspan font-weight="700">Monster</tspan><tspan font-weight="400"> has no </tspan><tspan font-weight="700">STR</tspan><tspan font-weight="400">, </tspan><tspan font-weight="700">DEX</tspan><tspan font-weight="400">, </tspan><tspan font-weight="700">INT</tspan><tspan font-weight="400">, or</tspan></text>
@@ -84,7 +84,7 @@
 <text x="9" y="279.5" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">effect (not a </tspan><tspan font-weight="700">Critical Failure</tspan><tspan font-weight="400">) against</tspan></text>
 <text x="9" y="290.1" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">that </tspan><tspan font-weight="700">Monster</tspan><tspan font-weight="400"> automatically unless</tspan></text>
 <text x="9" y="300.7" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">they are </tspan><tspan font-weight="700">Immune</tspan><tspan font-weight="400"> to it.</tspan></text>
-<rect x="161" y="212.8" width="196" height="106.8" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
+<rect x="161" y="212.8" width="196" height="117.4" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <rect x="161" y="212.8" width="196" height="14" fill="#d9d9d9" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <text x="259" y="223.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="middle">Exception: Terrain Check</text>
 <text x="165" y="237.1" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">A </tspan><tspan font-weight="700">Monster</tspan><tspan font-weight="400"> automatically succeeds on every</tspan></text>
@@ -94,8 +94,9 @@
 <text x="165" y="279.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">scenario or Secondary Objective places. A Check</text>
 <text x="165" y="290.1" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">that a Power, scroll, item, attack, Special Ability,</text>
 <text x="165" y="300.7" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">or weather result requires directly is not a </tspan><tspan font-weight="700">Terrain</tspan></text>
-<text x="165" y="311.3" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Check</tspan><tspan font-weight="400">.</tspan></text>
-<rect x="363" y="212.8" width="136" height="106.8" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
+<text x="165" y="311.3" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Check</tspan><tspan font-weight="400">, even if that effect creates or alters</tspan></text>
+<text x="165" y="321.9" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">terrain.</text>
+<rect x="363" y="212.8" width="136" height="117.4" fill="#fff" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <rect x="363" y="212.8" width="136" height="14" fill="#d9d9d9" stroke="#000" stroke-width="0.9" rx="2.5"/>
 <text x="431" y="223.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="middle">Casting Check</text>
 <text x="367" y="237.1" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">If a </tspan><tspan font-weight="700">Power</tspan><tspan font-weight="400"> or scroll would require</tspan></text>
@@ -104,5 +105,5 @@
 <text x="367" y="268.9" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">than the Level of the Hero using</text>
 <text x="367" y="279.5" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">it, its </tspan><tspan font-weight="700">Casting Check</tspan><tspan font-weight="400"> is made with</tspan></text>
 <text x="367" y="290.1" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Disadvantage</tspan><tspan font-weight="400">.</tspan></text>
-<rect x="0" y="187.8" width="504" height="136.8" fill="none" stroke="#000" stroke-width="0.9" rx="2.5"/>
+<rect x="0" y="187.8" width="504" height="147.4" fill="none" stroke="#000" stroke-width="0.9" rx="2.5"/>
 </svg>

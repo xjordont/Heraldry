@@ -255,6 +255,8 @@ defOps({
     const src = a.sid === undefined ? null : g.srcOpt(a.sid);
     const specs = specsOf(P.spec, a.emp ?? -1), sc = scan(P.prog);
     const end = (ok: boolean): void => { a.ok = ok; f.step = 20; };
+    /** Felled in their own activation while it is under way: the cast stops where it is (5.8 step 1), unless its own Blood Price did it. A Reaction Power outside it goes on. */
+    const stops = (): boolean => { if (!cut(u) || a.rx || a.fell) return false; g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: `${u.name} fell, and the Power stops where it is.` }); return true; };
     switch (f.step) {
       case 0: {
         a.c = settleNames(s, castCtx(a.p, u, a.emp ?? -1, a.opts));
@@ -340,6 +342,8 @@ defOps({
       case 4: {
         take(f);
         f.step = 5;
+        // A Sorcery whose own Blood Price fells its caster still resolves (6408); what fells them after this stops it (1839).
+        if (cut(u)) a.fell = 1;
         // Temporary HP absorbs it (1582, Q4), and only what comes off their HP has been lost.
         a.blood = Math.max(0, a.blood - (a.thp ?? 0));
         if (a.blood > 0) {
@@ -358,6 +362,8 @@ defOps({
         return;
       }
       case 6: {
+        // 1839 (5.8 step 1): the caster fell in their own activation, the Blood Price included; the cast under way stops where it is.
+        if (stops()) return end(false);
         // Critical Cast: the Power's own rider, or the first general result that fits.
         f.step = 7;
         if (!a.r!.crit) return;
@@ -407,7 +413,7 @@ defOps({
       case 9: { take(f); if (src && !src.cancelled && aim(g, src)) return; f.step = 10; a.tg0 = [...src!.tg]; if (sc.damaging && !rollsDice(s, u, src!, P, a)) src!.flat = true; g.push('window', { sid: a.sid, w: 'resolve' }); return; }
       case 10: {
         take(f);
-        if (!src || src.cancelled) return end(false);
+        if (!src || src.cancelled || stops()) return end(false);
         f.step = 11;
         // Everyone is verified once more: a Reaction may have moved them.
         if (specs.length && !confirmed(g, u, specs, a, src)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'No legal target is left.' }); return end(false); }
@@ -581,6 +587,7 @@ defOps({
         g.push('prog', { c: a.c, ps: [{ p: act.prog, i: 0 }] });
         return;
       }
+      // A harmful ability, one that can harm an enemy (1967), ends Hidden after it resolves (1965).
       case 4: take(f); f.step = 5; if (src) tidy(g, u.id, AIMS, { src, tgt: src.tg[0] ?? -1, e: { kind: 'ability', ent: act.ent } }); if (src?.harmful) unhide(g, u, src); g.push('srcEnd', { sid: a.sid }); return;
       case 5: take(f); f.step = 6; g.push('unseen', {}); return;
       case 6: if (sp.interact || sp.for) { take(f); f.step = 7; const t = holderOf(a.r); g.fire('interacted', { u: u.id, ...(t >= 0 ? { by: t } : {}), e: { obj: -1, kind: t >= 0 ? s.units[t].kind : '', how: act.path } }); return; } // falls through

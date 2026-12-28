@@ -41,7 +41,7 @@ const inCourt = (s: State, u: Uid): boolean => u >= 0 && on(s.units[u]) && near(
 
 export default {
   batch: 'scn-ashlands-1',
-  source: '12474-12615',
+  source: '12578-12719',
   scenarios: [{
     id: O,
     rounds: 8,
@@ -262,9 +262,10 @@ export default {
       name: 'Combat in the Courtyard',
       // Combat: an attack, a harmful casting, or damage that an enemy deals, by or against somebody who stands there.
       on: [
-        { at: 'attackDeclared', who: 'any', if: "fn('inCourt', self) || fn('inCourt', tgt)", do: [{ op: 'wake', who: 'group:court' }] },
-        { at: 'castDeclared', who: 'any', if: "atk.harmful && (fn('inCourt', self) || fn('inCourt', tgt))", do: [{ op: 'wake', who: 'group:court' }] },
-        { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('inCourt', self) || fn('inCourt', by))", do: [{ op: 'wake', who: 'group:court' }] },
+        { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('inCourt', self) || fn('inCourt', tgt))", do: [{ op: 'wake', who: 'group:court' }] },
+        // 11114: "resolves a harmful Power against an enemy": a Power (or a scroll) that reaches an enemy, from inside or outside, and not one that fails its Casting Check or reaches nobody. `aimed` comes once for each target of an attack too.
+        { at: 'aimed', who: 'any', if: "by >= 0 && (e('kind') == 'attack' || (e('kind') == 'power' || e('kind') == 'scroll') && atk.harmful) && enemy(self, by) && !self.thing && (fn('inCourt', self) || fn('inCourt', by))", do: [{ op: 'wake', who: 'group:court' }] },
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('inCourt', self) || fn('inCourt', by))", do: [{ op: 'wake', who: 'group:court' }] },
       ],
     },
   },

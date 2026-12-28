@@ -19,19 +19,19 @@ def fig18():
     panel_title(s, 0, 0, "A", "Setup and positions (A.4, A.11)")
     c, h = M.embed_map(s, sp, 0, 18, LEFT_W, bx=15, by=14)
     y = 18 + h + 4
-    # A.11 relative layout of the Satchel and the four Dire Wolves (side of the ruin not stated, so shown apart from the board)
-    s.text(0, y + 8, "A.11 relative layout (not a position on the board)", 9, 700)
+    # A.11 layout of the Satchel, the four Dire Wolves, and the centre ruin's west side, enlarged
+    s.text(0, y + 8, "A.11 layout beside the centre ruin (enlarged)", 9, 700)
     y += 12
-    ix, iy = 46, y + 26
+    ix, iy = 46, y + 32
     k = 10.0
+    s.rect(ix + 1.0 * k, iy - 0.4 * k, 3 * k, 3 * k, fill="#6e6e6e", stroke=INK, sw=1.0)
     K.ring(s, ix, iy, 2 * k)
     K.marker(s, "obj", ix, iy, False, 4.8)
-    for n, (dx, dy) in enumerate(((0, 1.4), (1.4, 0), (-1.4, 0), (0, -1.4)), 1):
+    for n, (dx, dy) in enumerate(((0, 1.7), (1.5, -1.5), (0, 3.9), (0, -2.0)), 1):
         K.monster(s, "M", ix + dx * k, iy + dy * k, False)
-        s.htext(ix + dx * k + (8 if dx >= 0 else -8), iy + dy * k + 3.2, "W%d" % n, 9, 600, "start" if dx >= 0 else "end")
-    K.pill_label(s, ix, iy + 2 * k + 11, 'within 2"', 9, 700)
-    yt = s.para(ix + 54, iy - 22, "W1 to W4 are Dire Wolves 1 to 4: within 2\" of the Satchel to its south, east, west and north, outside the centre ruin (A.11). On the board, the ruin leaves no space for W3 and W4 beside Edric.", LEFT_W - ix - 54, 9, lead=10.4)
-    y = max(iy + 46, yt) + 2
+        s.htext(ix + dx * k + (8 if dx > 0 else -8), iy + dy * k + 3.2, "W%d" % n, 9, 600, "start" if dx > 0 else "end")
+    yt = s.para(ix + 54, iy - 26, "W1, W2, and W4 are within 2\" of the Satchel (ring), to its south, north-east, and north. W3 is within 2\" of the centre ruin, off its south-west corner and directly south of W1 (A.11).", LEFT_W - ix - 54, 9, lead=10.4)
+    y = max(iy + 50, yt) + 2
     labels18 = {"hero-A": "Road Wardens (Party A)", "hero-B": "Black Briar Raiders (Party B)", "mon": "Dire Wolf (A = Awake)", "obj": "Dispatch Satchel",
               "zone-A": "Party A zone", "zone-B": "Party B zone", "ter-impassable": "Low wall", "ter-blocking": "Centre ruin",
               "ter-coverdiff": "Rubble", "ter-cover": "Cover piece", "range": "Range", "dim": "Distance"}
@@ -68,7 +68,7 @@ def fig18():
     mrows = [
         ("Wolf 1", "Moves into Engagement with Edric and Bites: 1d8 = 5, +1 = 6. AD d8 = 3: Edric takes 3 (11 → 8 HP). STR Check 9 + 3 = 12 succeeds."),
         ("Wolf 2", "Pack Tactics (Advantage): 4 and 7, keep 7, +1 = 8. AD d8 = 5: Edric takes 3 (8 → 5 HP). STR Check 6 + 3 = 9 fails: Edric is Prone."),
-        ("Wolves 3, 4", "No open space from which to engage Edric: they end as close as possible and do not attack."),
+        ("Wolves 3, 4", "Hold their starting positions and do not attack, to keep the example short. In a real game, they would move and attack."),
     ]
     for nm, tx in mrows:
         lines = wrap(tx, rw - nm_w - 8 - 6, 9)

@@ -171,13 +171,13 @@ describe('the Undermarches', () => {
     const r = arena(next(both('jny.undermarches.11')).c, ['ABCD....'], 'ABCD').s;
     expect([at(r, 0, 1), at(r, 1, 1), at(r, 0, 2)]).toEqual([1, 0, 0]);
   });
-  const pack: F = (c) => { c.parties[0].heroes[0].hero.items = [{ e: 'pot.t1.acid', q: 1 }, { e: 'gear.rope', q: 1 }]; c.parties[0].heroes[1].hero.items = [{ e: 'pot.t1.antitoxin', q: 1 }]; c.parties[0].heroes[2].hero.items = [{ e: 'pot.t1.cats-eye', q: 1 }]; c.parties[0].storage = [{ e: 'pot.t1.smokestick', q: 1 }]; };
+  const pack: F = (c) => { c.parties[0].heroes[0].hero.items = [{ e: 'pot.t1.acid', q: 1 }, { e: 'gear.crowbar', q: 1 }]; c.parties[0].heroes[1].hero.items = [{ e: 'pot.t1.antitoxin', q: 1 }]; c.parties[0].heroes[2].hero.items = [{ e: 'pot.t1.cats-eye', q: 1 }]; c.parties[0].storage = [{ e: 'pot.t1.smokestick', q: 1 }]; };
   it('jny.undermarches.12 (15370): 1c, and one random consumable of those that are carried', () => {
-    // Neither Storage nor the Bench: two potions. The rope is no consumable.
+    // Neither Storage nor the Bench: two potions. The Crowbar is no consumable (Rope is one since RC531, 3467).
     const t = home('jny.undermarches.12', [[2, 2, 'Stolen Pack']], { lvl: [1, 1, 1], go: ['h1', 'h2'], f: pack });
     expect(t.left).toBe(0);
     expect(t.p().coins).toBe(19);
-    expect(t.p().heroes.map((m) => m.hero.items.map((i) => i.e))).toEqual([['pot.t1.acid', 'gear.rope'], [], ['pot.t1.cats-eye']]);
+    expect(t.p().heroes.map((m) => m.hero.items.map((i) => i.e))).toEqual([['pot.t1.acid', 'gear.crowbar'], [], ['pot.t1.cats-eye']]);
     expect(bag(t)).toEqual(['1 pot.t1.smokestick']);
   });
   it('jny.undermarches.12 (15370): what was brought out of the adventure is carried, and with nothing to lose only the coin goes', () => {

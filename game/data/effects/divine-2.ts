@@ -9,7 +9,7 @@ const ids = (l: Record<string, Omit<PowerSpec, 'id'>>): Record<string, PowerSpec
 
 export default {
   batch: 'divine-2',
-  source: '6079-6201',
+  source: '6154-6276',
   powers: ids({
     'pow.divine.radiant-burst': { target: [{ t: 'area', shape: { rect: [4, 4] }, range: 18, hits: 'enemy' }], do: [holy('2d4 + SPI', 'area')] },
     'pow.divine.searing-lance': { target: [one(24)], do: [holy('3d6 + SPI')] },

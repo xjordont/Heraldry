@@ -990,6 +990,8 @@ describe('5.9 Hidden', () => {
   });
   it('cond.hidden (1899): a harmful ability without base dice makes the first Check with Advantage', () => {
     const t = lurk(BARE).dice([20, 5], [20, 15]).act(lab('mine'), 'B');
+    // RC531 1967: "A Special Ability is harmful only if it can damage an enemy, impose a condition on them, move them, or make them
+    // make a Check." This one is aimed at an enemy and harmful by its nature, so Hidden is lost after it, though it tested only its user.
     expect([t.left, t.u('A').thp, has(t, 'A', 'hidden')]).toEqual([0, 1, false]);
   });
   const wizard: Who = { hero: 'hero.basic.graveglass', nrg: 5, rec: { powers: [SNARE, DART], items: [] }, rules: [LAB] };

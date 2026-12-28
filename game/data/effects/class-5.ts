@@ -38,7 +38,7 @@ const PSYCHIC = "(atk.of('power') || atk.of('scroll')) && atk.hasType('psychic')
 
 export default {
   batch: 'class-5',
-  source: '3008-3119',
+  source: '3075-3186',
   rules: {
     'tal.wizard.arcane-reserve': { mods: [{ q: 'nrgMax', v: '1 + self.lvl' }] },
     // The two more spells are chosen when the talent is taken, by the rules of creation and advancement.

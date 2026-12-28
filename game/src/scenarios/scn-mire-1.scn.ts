@@ -48,7 +48,7 @@ const RAID: Op[] = [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'c
 
 export default {
   batch: 'scn-mire-1',
-  source: '14245-14389',
+  source: '14349-14493',
   scenarios: [{
     id: M1,
     rounds: 8,
@@ -72,8 +72,14 @@ export default {
     },
     // 14269: the Shade comes later, and keeps room under the limit of six Groups.
     reserve: 1,
-    random: [{ at: 'g1' }, { at: 'g2', x: { patrol: 1 } }],
-    prepare: (a) => { a.s.scen.pool = pool(a.s, a.mark('g2')); },
+    // 14404: "Place in an area of Shallow Water outside the mound." Every Monster of Group 2 stands in it (RC531).
+    random: [{ at: 'g1' }, { at: 'g2', x: { patrol: 1 }, spot: { on: 'shallow', off: 'indoors', test: (s, q) => ((s.scen.pool ?? []) as Sq[]).includes(q) } }],
+    // 14404: the Group starts in that water, also where later terrain has covered the square of its mark.
+    prepare: (a) => {
+      const l = pool(a.s, a.mark('g2'));
+      a.s.scen.pool = l;
+      if (l.length && !l.includes(a.mark('g2'))) a.s.scen.marks = { ...((a.s.scen.marks ?? {}) as Record<string, Sq>), g2: l[0] };
+    },
     clock: 'clock.swarm',
     judge: {
       out: 'half',

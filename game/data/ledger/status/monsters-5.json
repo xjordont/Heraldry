@@ -525,22 +525,24 @@
   "id": "mon.vaultfang",
   "status": "audited",
   "tests": [
-   "mon.vaultfang ("
+   "mon.vaultfang (",
+   "tests/unit/audit-rc531-13.test.ts#mon.vaultfang.plummet (8755, D-678)"
   ],
   "implementedBy": "monsters-5 author",
-  "auditedBy": "audit-monsters-5",
-  "auditedHash": "257317708a3a4c26"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "ebd097b33401e350"
  },
  {
   "id": "mon.vaultfang.plummet",
   "status": "audited",
   "tests": [
-   "mon.vaultfang.plummet ("
+   "mon.vaultfang.plummet (",
+   "tests/unit/audit-rc531-13.test.ts#mon.vaultfang.plummet (8755, D-678)"
   ],
   "implementedBy": "monsters-5 author",
   "ruling": "Removed from play as gone, not defeated; a Hidden enemy below leaves them inactive.",
-  "auditedBy": "audit-monsters-5",
-  "auditedHash": "f1d97fbe91585b2c"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "f12d8b4d8a7efc96"
  },
  {
   "id": "mon.vaultfang.drop",

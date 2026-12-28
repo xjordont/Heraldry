@@ -10,7 +10,7 @@ const resist = (v: string): Mod => ({ q: 'resist', v });
 
 export default {
   batch: 'items-1',
-  source: '4693-4750',
+  source: '4768-4825',
   rules: {
     'itm.pilgrims-quilted-coat': { mods: [{ q: 'checkAdv', if: "resists('weather')" }] },
     // "Instead of rolling its normal melee-only AD": the die is data (`meleeOnly`), and the +3 is here.

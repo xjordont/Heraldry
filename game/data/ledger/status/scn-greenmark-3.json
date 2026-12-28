@@ -29,12 +29,16 @@
    "tests/scenario/scenario-fix-3.test.ts#scn.greenmark-5 (12369): the Lost Satchel",
    "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381)",
    "scn.greenmark-5 (12323, 12375): the Emissary who",
-   "tests/scenario/audit-close-2.test.ts#scn.greenmark-5 (12323, 12379): the other"
+   "tests/scenario/audit-close-2.test.ts#scn.greenmark-5 (12323, 12379): the other",
+   "tests/unit/audit-rc531-07.test.ts#scn.greenmark-5 (12432)",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
+   "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
-  "auditedBy": "close-audit-2",
-  "auditedHash": "f725968f9f1a64aa"
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Camp (12359) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "1e1d19ceb0313e0e"
  },
  {
   "id": "mon.captured-emissary",
@@ -55,8 +59,8 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve (12335): halves round down, and the Level goes no lower than 2"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "auditedBy": "scn-greenmark-3 auditor",
-  "auditedHash": "b17fc4d0689cd5d3"
+  "auditedBy": "rc531 auditor 07",
+  "auditedHash": "7a0757700d41d420"
  },
  {
   "id": "mon.forest-road-reeve.target-priority",
@@ -96,11 +100,12 @@
   "status": "audited",
   "tests": [
    "mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6\" moves first, once",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.brutal-order (12351): a Group beyond 6\" is not ordered and spends nothing, and each moves at most their Speed"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.brutal-order (12351): a Group beyond 6\" is not ordered and spends nothing, and each moves at most their Speed",
+   "tests/unit/audit-rc531-07.test.ts#mon.forest-road-reeve.brutal-order (12454)"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "auditedBy": "scn-greenmark-3 auditor",
-  "auditedHash": "894bb73004513bac"
+  "auditedBy": "rc531 auditor 07",
+  "auditedHash": "da290a9adadad883"
  },
  {
   "id": "scn.greenmark-5.finding-the-emissary-deciphering-clues",
@@ -173,7 +178,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "dae71c9e146052f0",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
    "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",
@@ -208,10 +213,16 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): a Monster crosses",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12441): Group 1 wakes when somebody outside",
    "tests/scenario/audit-consistency-sa.test.ts#scn.greenmark-6 (",
-   "tests/scenario/placed-hazards.test.ts#placed scn.greenmark-6 (12410)"
+   "tests/scenario/placed-hazards.test.ts#placed scn.greenmark-6 (12410)",
+   "tests/unit/audit-rc531-07.test.ts#mon.old-growth-treant (12532)",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
+   "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331)."
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Sacred Grove (12441) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. The wake rule of the Grove now stands apart from the rule of the rite, so that D-887 (what counts as an attack on the Treant) is untouched. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331).",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "a155199e794af3ee"
  },
  {
   "id": "mon.old-growth-treant",
@@ -219,11 +230,12 @@
   "tests": [
    "mon.old-growth-treant (12414): HP, AV, SPD, LVL, and Size",
    "mon.old-growth-treant (12418)",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant (12414): the caps of the Level, and the CV"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant (12414): the caps of the Level, and the CV",
+   "tests/unit/audit-rc531-07.test.ts#mon.old-growth-treant (12532)"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "auditedBy": "scn-greenmark-3 auditor",
-  "auditedHash": "a6d5a660da262e04"
+  "auditedBy": "rc531 auditor 07",
+  "auditedHash": "99deb9959000ff0c"
  },
  {
   "id": "mon.old-growth-treant.target-priority",

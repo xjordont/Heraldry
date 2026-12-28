@@ -10,12 +10,13 @@
       "scn.pale-city-5 (13728)",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13683",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13733): the party",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13679): with four"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13679): with four",
+      "tests/unit/audit-rc531-09.test.ts#scn.pale-city-5 (13837): equal damage to the Wyrm from both parties gives neither"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13733: equal damage to the Wyrm gains nobody the Coins. 13724: in solo and cooperative play the frozen area is a Random Determination (R-240).",
-    "auditedBy": "scn-pale-city-3 auditor",
-    "auditedHash": "7dacb67cf423a5bb"
+    "auditedBy": "rc531 auditor 09",
+    "auditedHash": "67a0fcaf53603588"
   },
   {
     "id": "scn.pale-city-5.wyrms-lair-effects",
@@ -65,23 +66,25 @@
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13805): an empty",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13766, 13807)",
       "tests/scenario/scenario-fix-3.test.ts#scn.pale-city-6 (13809): the Frozen Scrying Shard",
-      "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381), scn.pale-city-6"
+      "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381), scn.pale-city-6",
+      "tests/unit/or-4.test.ts#separates an enemy only when it blocks every sight line that was clear"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13809: the item Coin Value is the one credited by its extraction, and only the 2 x (2 + 4 x APL) is added. Solo and cooperative play has no such bonus. 13785: Bodyguards take the nearest free squares to the Magistrate.",
     "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted. Corrected (scenario-fix-3): the Frozen Scrying Shard of a Secondary Objective was taken for the Heartfrost Shard (13809).",
-    "auditedBy": "consistency-e1",
-    "auditedHash": "dd582afb60e0ce90"
+    "auditedBy": "rc531 auditor 09",
+    "auditedHash": "1edc4abe52e22ee6"
   },
   {
     "id": "mon.frost-bailiff-magistrate",
     "status": "audited",
     "tests": [
-      "mon.frost-bailiff-magistrate (13768)"
+      "mon.frost-bailiff-magistrate (13768)",
+      "tests/unit/or-4.test.ts#separates an enemy only when it blocks every sight line that was clear"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "auditedBy": "scn-pale-city-3 auditor",
-    "auditedHash": "cc421483d5a60c41"
+    "auditedBy": "rc531 auditor 09",
+    "auditedHash": "ec6cbc1fee229429"
   },
   {
     "id": "mon.frost-bailiff-magistrate.icicle-bolt",
@@ -133,11 +136,12 @@
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it cuts",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it fails",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): no",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): its"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): its",
+      "tests/unit/or-4.test.ts#separates an enemy only when it blocks every sight line that was clear"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "auditedBy": "scn-pale-city-3 auditor",
-    "auditedHash": "9f2030effb99a7d2"
+    "auditedBy": "rc531 auditor 09",
+    "auditedHash": "0471de73e11d3d7c"
   },
   {
     "id": "mon.frost-bailiff-magistrate.immune",
@@ -255,13 +259,14 @@
     "status": "audited",
     "tests": [
       "scn.pale-city-6.shattering-ice-walls (13801)",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6.shattering-ice-walls (13801): measured"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6.shattering-ice-walls (13801): measured",
+      "tests/scenario/or-8.test.ts#D-970: fire among the damage is enough"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13801: destroyed by fire damage means that fire is the type of the damage that took its last HP.",
     "note": "One damage roll for all whom it reaches (R-267, 750).",
-    "auditedBy": "consistency-audit-1",
-    "auditedHash": "445c3b998b4890da"
+    "auditedBy": "rc531 auditor 09",
+    "auditedHash": "506c0e1b2c1d8ccd"
   },
   {
     "id": "scn.pale-city-6.claiming-the-magistrates-items",

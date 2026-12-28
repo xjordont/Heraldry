@@ -9,12 +9,12 @@ import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type La
 import { C, MOVES } from './content.ts';
 import type { CMod, CTrig } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
-import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, ledger, minds, mods, amount, objEntries, objOf, spend, spentTrig, sum, tidy, touch, zoneEntries, type Applied, type Entry } from './query.ts';
+import { auraHas, aurasWith, anyHas, asks, best, curbedBy, flag, hasCond, ignores, hooks, ledger, minds, mods, amount, objEntries, objOf, spend, spentTrig, sum, tidy, touch, zoneEntries, type Applied, type Entry } from './query.ts';
 import { adj, cells, dist, distTo, feet, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
-import { clings, addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
+import { clings, addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, shake, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
 import { CAUSE, T_COVER, TAG, type Choice, type GroupState, type Half, type PathStep, type SizeCode, type Sq, type Src, type State, type TerrainPatch, type Uid, type Unit, type Zone } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
@@ -420,9 +420,21 @@ export function wakesBy(s: State, u: Unit, n: number, still = false): string | n
     const d = dist(s, m, u);
     if (d > 24 || flag(s, 'noWake', u.id, { tgt: m.id, by: m.id, e: { d: d / 2 } })) continue;
     if (!still && d <= 12 && (!hid || d <= hideDistance(s, u, m) * 2 || flag(s, 'custom', m.id, { e: { k: 'keenWake' } }))) { if (deaf(s, m.id, 'near', u.id) < 7) return 'near'; continue; }
-    if (!hid && deaf(s, m.id, 'seen', u.id) < 7 && !unseen(s, m, u) && view(s, m, u, 24).ok) return 'seen';
+    if (sightOf(s, m, u)) return 'seen';
   }
   return null;
+}
+/** The sight trigger of 9.4: Monster `m` sees `u` within 12" (the caller asks the distance). */
+const sightOf = (s: State, m: Unit, u: Unit): boolean => !hasCond(u, 'hidden') && deaf(s, m.id, 'seen', u.id) < 7 && !unseen(s, m, u) && view(s, m, u, 24).ok;
+/** Does some Monster of this Resting Group see `u` within 12", whether or not `u` is also near? */
+function seenBy(s: State, u: Unit, gr: GroupState): boolean {
+  for (const id of gr.units) {
+    const m = s.units[id];
+    if (!on(m) || !isEnemy(s, m, u) || flag(s, 'custom', m.id, { e: { k: 'stillForm' } })) continue;
+    const d = dist(s, m, u);
+    if (d <= 24 && !flag(s, 'noWake', u.id, { tgt: m.id, by: m.id, e: { d: d / 2 } }) && sightOf(s, m, u)) return true;
+  }
+  return false;
 }
 /** Whom `u` wakes by a movement, or without `u` whom anybody wakes by standing in sight: the 6" trigger needs a movement (7623, R-02, R-247), and one of their own, a Move or a Shift: `own` (R-207). */
 export function wakeCheck(g: G, u?: Unit, own = true): void {
@@ -430,7 +442,8 @@ export function wakeCheck(g: G, u?: Unit, own = true): void {
   if (s.groups.every((x) => x.awake)) return;
   for (const x of u ? [u] : s.units) if (x.at === 'in' && x.hp > 0) for (const gr of s.groups) if (!gr.awake) {
     const why = wakesBy(s, x, gr.n, !u || !own), need = asks(s, 'noWake') ? Math.max(...gr.units.map((i) => (on(s.units[i]) ? deaf(s, i, why ?? 'near', x.id) % 7 : 0))) : 0;
-    if (need ? again(g, gr, x.id, why, !!u && own) && g.roll(6, `${gr.name}: ${need}${need < 6 ? ' or higher' : ''} wakes them`, { u: gr.units[0] }) >= need : why) wakeGroup(g, gr.n, why!, x.id);
+    if (!need) { if (why) wakeGroup(g, gr.n, why, x.id); continue; }
+    for (let n = again(g, gr, x, why, !!u && own); n > 0; n--) if (g.roll(6, `${gr.name}: ${need}${need < 6 ? ' or higher' : ''} wakes them`, { u: gr.units[0] }) >= need) { wakeGroup(g, gr.n, why!, x.id); break; }
   }
 }
 /** Forced movement goes its whole way at once: whoever is carried through sight of a Group wakes it (7624). It is no "moves within", so that nearness alone does not (R-207). */
@@ -442,16 +455,19 @@ function wakeAlong(g: G, u: Unit, way: Sq[], z: number, low: boolean): void {
   u.sq = sq; u.z = end; moved(s);
   wakeCheck(g, u, false);
 }
-/** R-236: a die for each separate event: one for each movement that comes near, and one for each combatant that newly comes into sight. Never for standing still. */
-function again(g: G, gr: GroupState, u: Uid, why: string | null, moves: boolean): boolean {
-  const l = (gr.x?.seen ?? []) as Uid[], had = l.includes(u);
-  if (!!why !== had) gr.x = { ...gr.x, seen: why ? [...l, u] : l.filter((i) => i !== u) };
-  if (why !== 'near') return !!why && !had;
-  if (!moves) return !had;
-  const v = g.s.stack[g.s.stack.length - 1].v, near = (v.near ??= []) as number[];
-  if (near.includes(gr.n)) return false;
-  near.push(gr.n);
-  return true;
+/**
+ * R-236, 11342: the dice for each separate event: one for each movement that comes near, and one for each combatant that newly comes into sight within 12".
+ * One movement that does both rolls both. Never for standing still.
+ */
+function again(g: G, gr: GroupState, u: Unit, why: string | null, moves: boolean): number {
+  const l = (gr.x?.seen ?? []) as Uid[], had = l.includes(u.id), seen = why === 'seen' || (why === 'near' && seenBy(g.s, u, gr));
+  if (seen !== had) gr.x = { ...gr.x, seen: seen ? [...l, u.id] : l.filter((i) => i !== u.id) };
+  let n = seen && !had ? 1 : 0;
+  if (why === 'near' && moves) {
+    const v = g.s.stack[g.s.stack.length - 1].v, near = (v.near ??= []) as number[];
+    if (!near.includes(gr.n)) { near.push(gr.n); n++; }
+  }
+  return n;
 }
 NOISE.heard = (g, l, by) => {
   const s = g.s;
@@ -781,6 +797,8 @@ defOps({
         // What was good for one Move is used up by it.
         if (a.move) tidy(g, u.id, MOVES, { e: factsOf(a.mode, optsOf(a)) });
         if (a.trail.length > 1 && on(u)) EXITS.follow(g, u);
+        // 10258, D-718: a Boss that walks into an enemy zone or Aura that would restrict them pays the penalty for the rest of the activation.
+        if (u.mon?.boss && u.acting && !u.mon.shakenNow && a.trail.length > 1) { const why = curbedBy(s, u); if (why) { shake(g, u, why); u.mon.shaken = false; } }
         if (a.trail.length > 1) g.fire('moveEnd', { u: u.id, e: { trail: a.trail, n: Math.floor(a.spent / 2), kind: a.mode, moved: a.trail.length - 1, act: a.act ?? 0, done: a.stop ? 0 : 1, ...(a.alt === undefined ? {} : { alt: a.alt }), run: a.run / 2, jump: a.jump / 2, difficult: a.rough, cover: a.cover, names: { left: placeAt(a.trail[a.trail.length - 2], u.sz) } } });
         g.push('unseen', {});
         return;

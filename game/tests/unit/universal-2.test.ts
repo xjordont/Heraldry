@@ -81,7 +81,8 @@ describe('attacks of the Monster', () => {
   it('sa.reach (7756): melee attacks on a Knocked Out target at 3", none at 4", on any other only when Engaged (Q10), and shots are as they were', () => {
     const go = (x: number, row: string, m = 'wolf', a: Partial<Who> = { hp: 0, cond: { knockedOut: true, prone: true } }): [string[], [number, number]] => { const t = field([row], { W: { m, spd: 0, rules: [{ r: 'sa.reach', v: { x } }] } }, { A: a }).start('W'); return [attacks(t), at(t, 'W')]; };
     expect([go(3, 'A..W')[0], go(3, 'A...W')[0], go(3, 'A........W', 'archer')[0]]).toEqual([['Bite>A'], [], []]);
-    expect([go(3, 'AW', 'wolf', {})[0], go(3, 'A..W', 'wolf', {})[0]]).toEqual([['Bite>A'], []]);
+    // RC531 7758 (Q10 revised): a standing target already within Reach is attacked when no legal route makes the Monster Engaged with them this activation, as with Speed 0 here.
+    expect([go(3, 'AW', 'wolf', {})[0], go(3, 'A..W', 'wolf', {})[0]]).toEqual([['Bite>A'], ['Bite>A']]);
     const end = (a?: Partial<Who>): unknown => { const t = field(['A....W'], { W: with_('sa.reach', 3) }, a ? { A: a } : {}).start('W'); return [at(t, 'W'), attacks(t)]; };
     expect([end(), end({ hp: 0, cond: { knockedOut: true, prone: true } })]).toEqual([[[1, 0], ['Bite>A']], [[3, 0], ['Bite>A']]]);
   });

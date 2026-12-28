@@ -13,7 +13,7 @@ const MATE = "count('allies', self, 99, it.monster) > 0";
 
 export default {
   batch: 'monsters-4',
-  source: '8336-8515',
+  source: '8429-8608',
   rules: {
     /* --------------------------------------------------------- Undead Sentinel */
     'mon.undead-sentinel.hold-the-wall': {

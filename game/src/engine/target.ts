@@ -33,10 +33,11 @@ export function rangeOfSpec(s: State, u: Unit, t: TargetSpec, c: Ctx): Half | 'm
 export const maxOf = (s: State, t: TargetSpec, c: Ctx): number => Math.max(1, num(t.n ?? 1, lookCtx(s, c)));
 export const minOf = (s: State, t: TargetSpec, c: Ctx, index: number, before: Sel[] | undefined = c.sel): number => (t.t === 'self' ? 0 : t.upTo ? (index > 0 && !(t.due && compile(t.due)(lookCtx(s, { ...c, sel: before }))) ? 0 : 1) : Math.min(maxOf(s, t, c), 1e9));
 
-export function relation(s: State, u: Unit, x: Unit, who: TargetSpec['who'] | TargetSpec['hits']): boolean {
+/** `area`: an area that affects each enemy does not affect a scenario NPC, though an attack may still choose one (11126). */
+export function relation(s: State, u: Unit, x: Unit, who: TargetSpec['who'] | TargetSpec['hits'], area = false): boolean {
   switch (who) {
     case undefined: case 'any': return true;
-    case 'enemy': return isFoe(s, u, x);
+    case 'enemy': return isFoe(s, u, x) && !(area && x.kind === 'npc' && x.side === 2);
     case 'ally': return isAlly(s, u, x);
     case 'allyOrSelf': return x.id === u.id || isAlly(s, u, x);
     case 'other': return x.id !== u.id;
@@ -233,7 +234,7 @@ export function selCells(s: State, u: Unit, t: TargetSpec, sel: Sel, c: Ctx): Sq
 /** Everyone that an area affects now. */
 export function selHits(s: State, u: Unit, t: TargetSpec, sel: Sel, c: Ctx, cs = selCells(s, u, t, sel, c)): Uid[] {
   const f = t.if ? compile(t.if) : null, e = lookCtx(s, c);
-  return unitsAt(s, cs).filter((id) => { const x = s.units[id]; if (!relation(s, u, x, t.hits ?? 'any')) return false; if (x.id === u.id && t.hits === undefined && 'aura' in (t.shape ?? {})) return false; return !f || !!f({ ...e, tgt: id, it: id }); });
+  return unitsAt(s, cs).filter((id) => { const x = s.units[id]; if (!relation(s, u, x, t.hits ?? 'any', true)) return false; if (x.id === u.id && t.hits === undefined && 'aura' in (t.shape ?? {})) return false; return !f || !!f({ ...e, tgt: id, it: id }); });
 }
 /** The centre of an area at this origin: its square, and the block of squares in the middle. A rectangle with even sides has four of them (720). */
 export function middle(s: State, sh: Shape | null, at: Sq, rot = 0): [Sq, Sq, SizeCode] {

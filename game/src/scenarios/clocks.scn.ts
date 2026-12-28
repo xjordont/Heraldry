@@ -4,7 +4,7 @@ import type { ScenarioFile } from './types.ts';
 
 export default {
   batch: 'clocks',
-  source: '14785-14808',
+  source: '14892-14915',
   ops: OPS,
   fns: FNS,
   specs: {

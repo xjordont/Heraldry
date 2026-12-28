@@ -12,7 +12,7 @@ const ids = (l: Record<string, Omit<PowerSpec, 'id'>>): Record<string, PowerSpec
 
 export default {
   batch: 'arcane-1',
-  source: '5466-5640',
+  source: '5541-5715',
   powers: ids({
     'pow.arcane.arcane-dart': { target: ANY(12), do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }], crit: [{ op: 'shift', who: 'self', d: 1, may: true }] },
     'pow.arcane.mage-hand': {

@@ -26,7 +26,7 @@ const mire = (r: number, name: string): RuleSpec => ({ name, aura: [{ r, who: 'e
 
 export default {
   batch: 'monsters-15',
-  source: '10157-10179, 10318-10539',
+  source: '10250-10272, 10411-10632',
   rules: {
     /* ------------------------------------------------ the Frost Bailiff Magistrate */
     [`${BAILIFF}.summon-the-court`]: court('mon.white-court-guard', 2, 6),

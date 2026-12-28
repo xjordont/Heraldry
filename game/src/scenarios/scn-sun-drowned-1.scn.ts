@@ -62,7 +62,7 @@ const found = (j: J): number => j.objs('locus').filter((o) => o.x?.found).length
 
 export default {
   batch: 'scn-sun-drowned-1',
-  source: '13817-13947',
+  source: '13921-14051',
   scenarios: [{
     id: S1,
     rounds: 7,

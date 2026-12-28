@@ -113,22 +113,24 @@ describe('audit: Pressure Plates', () => {
 });
 
 describe('audit: the Tomb Herald', () => {
-  it('audit mon.tomb-herald.terror-aura (13992): entering the Aura calls for the SPI Check too, once, and 4" away does not', () => {
+  it('audit mon.tomb-herald.terror-aura (14096): entering the Aura calls for no SPI Check, and 4" away neither', () => {
+    // RC531 14096: "An enemy non-Monster combatant that starts their activation within 3" of this Monster", and no longer one entering it.
     const t = herald(['G......A', '........'], { A: plain });
-    t.start('A').dice([20, 1, 'Check']).move(3, 0);
-    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+    t.start('A').dice().move(3, 0);
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
     const far = herald(['G......A', '........'], { A: plain });
     far.start('A').dice().move(4, 0);
     expect(has(far, 'A', 'frightened')).toBe(false);
     const in2 = herald(['G......A', '........'], { A: plain });
-    in2.start('A').dice([20, 20, 'Check']).move(2, 0);
+    in2.start('A').dice().move(2, 0);
     expect([has(in2, 'A', 'frightened'), in2.left]).toEqual([false, 0]);
   });
-  it('audit mon.tomb-herald.terror-aura (13992, 1359): a Push into the Aura enters it', () => {
+  it('audit mon.tomb-herald.terror-aura (14096, 1359): a Push to within 3" calls for no Check', () => {
+    // RC531 14096: only the start of an activation within 3" calls for the Check.
     const t = herald(['G...A..B'], { A: plain, B: { ...plain, side: 1 } });
-    t.dice([20, 1, 'Check']);
+    t.dice();
     run(t, 'B', [{ op: 'push', to: '$x', d: 1 }], { x: t.id('A') });
-    expect([t.u('A').sq, has(t, 'A', 'frightened')]).toEqual([3, true]);
+    expect([t.u('A').sq, has(t, 'A', 'frightened'), t.left]).toEqual([3, false, 0]);
   });
   it('audit mon.tomb-herald.desiccating-grasp (13983): 6" is within, 7" is not', () => {
     const six = herald(['G.....A'], { A: plain });
@@ -330,17 +332,18 @@ describe('audit: the Hoard', () => {
 });
 
 describe('closing audit: the Terror Aura', () => {
-  it('closer mon.tomb-herald.terror-aura (13992, 2.7.3): an Aura stops at Blocking Terrain, for whoever enters and for whoever starts there', () => {
+  it('closer mon.tomb-herald.terror-aura (14096): "within 3"" is a distance through Blocking Terrain for whoever starts there, and walking up behind it calls for nothing', () => {
+    // RC531 14096 measures "within 3" of this Monster" (7832), where RC529 spoke of the Aura (2.7.3).
     const start = herald(['G#A', '.#.', '.#.', '.#.', '.#.'], { A: plain });
-    start.dice().start('A');
-    expect(has(start, 'A', 'frightened')).toBe(false);
+    start.dice([20, 1, 'Terror Aura']).start('A');
+    expect([has(start, 'A', 'frightened'), start.left]).toEqual([true, 0]);
     const enter = herald(['G#..A.', '.#....', '.#....', '.#....', '.#....'], { A: plain });
     enter.start('A').dice().move(3, 0);
     expect(has(enter, 'A', 'frightened')).toBe(false);
   });
   it('closer mon.tomb-herald.terror-aura (13992): starting in it is one Check, and moving about inside is none', () => {
     const t = herald(['G..A....', '........'], { A: plain });
-    t.dice([20, 20, 'Check']).start('A');
+    t.dice([20, 20, 'Terror Aura']).start('A');
     expect(t.left).toBe(0);
     t.dice().move(2, 0).move(2, 1);
     expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
@@ -355,9 +358,10 @@ describe('closing audit: the Terror Aura', () => {
     dead.start('A').dice().move(2, 0);
     expect(has(dead, 'A', 'frightened')).toBe(false);
   });
-  it('closer mon.tomb-herald.terror-aura (13992, 9725): another Monster with a Terror Aura keeps its own beside the Herald', () => {
+  it('closer mon.tomb-herald.terror-aura (14096, 9725, 497): beside a Demon, the Herald\'s Terror Aura is the same-named one, and one Check is made', () => {
+    // RC531 14096 gives the Herald the universal Terror Aura (7859). Under 2.1.2 (497) the build counts two Terror Auras once, as it does for any two Monsters.
     const t = table({ rows: ['X.AG', '....', '....'], who: { G: { m: H }, X: { m: 'mon.demon' }, A: plain } } as never);
-    t.dice([20, 20, 'Terror Aura'], [20, 20, 'Terror Aura']).start('A');
+    t.dice([20, 20, 'Terror Aura']).start('A');
     expect(t.left).toBe(0);
   });
 });
@@ -480,19 +484,18 @@ describe('closing audit: Swallow Whole', () => {
 });
 
 describe('sweep 3: the Terror Aura', () => {
-  it('mon.tomb-herald.terror-aura (13992), sweep 3: whoever leaves and enters again checks again, and an Aura is measured straight from centre to centre (737)', () => {
+  it('mon.tomb-herald.terror-aura (14096), sweep 3: whoever leaves and comes back within 3" in the same activation checks nothing more', () => {
+    // RC531 14096: one Check at the start of the activation, and none for entering again.
     const t = herald(['G..A......', '..........', '..........'], { A: { ...plain, hp: 60 } });
     t.set((s) => { s.units[t.id('A')].ap = 3; });
-    // (3, 1) lies 3.16" away, outside; (2, 2) lies 2.83" away, inside, although 3" by the count of squares.
-    t.dice([20, 20, 'Check']).start('A').move(5, 0).dice().move(3, 1);
-    expect(has(t, 'A', 'frightened')).toBe(false);
-    t.dice([20, 1, 'Check']).move(2, 2);
-    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+    t.dice([20, 20, 'Terror Aura']).start('A').move(5, 0).dice().move(3, 1).move(2, 2);
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
   });
-  it('mon.tomb-herald.terror-aura (13992), sweep 3: a teleport into it enters it, and the Herald and their own allies never check', () => {
+  it('mon.tomb-herald.terror-aura (14096), sweep 3: a teleport to within 3" calls for nothing, and the Herald and their own allies never check', () => {
+    // RC531 14096: only the start of an activation within 3" calls for the Check.
     const t = herald(['G.......A', '.X.......'], { A: plain, X: { m: 'mon.skeleton-warrior' } });
-    t.dice([20, 1, 'Check']).run((g) => g.push('place', { u: t.id('A'), sq: t.sq(2, 0), by: -1, k: 'teleport' }));
-    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+    t.dice().run((g) => g.push('place', { u: t.id('A'), sq: t.sq(2, 0), by: -1, k: 'teleport' }));
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
     t.free().start('X');
     expect(has(t, 'X', 'frightened')).toBe(false);
   });

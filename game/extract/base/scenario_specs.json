@@ -5,8 +5,8 @@
   "Greenmark 1": {
    "fig": "FIG-21",
    "tag": "Greenmark 1",
-   "insert_after_line": 12072,
-   "board_line": 12041,
+   "insert_after_line": 12174,
+   "board_line": 12142,
    "caption": "Hunt the Wild Beast: parties deploy within 6\" of opposite long battlefield edges, and the Great Forest Boar starts within 2\" of the Mud Wallow near the centre; key: FIG-20 (see 10.4, Greenmark Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -20,7 +20,7 @@
      "what": "Pristine Boar Pelt token",
      "why": "placed where the Boar falls during play",
      "lines": [
-      12076
+      12178
      ]
     }
    ],
@@ -38,11 +38,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12072
+      12174
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -58,11 +58,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12072
+      12174
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -78,7 +78,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12041
+      12142
      ]
     },
     {
@@ -94,7 +94,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12041
+      12142
      ],
      "label": "Trail 1–2\"",
      "lp": "b"
@@ -112,7 +112,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12041
+      12142
      ],
      "label": "Tree"
     },
@@ -129,7 +129,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12041
+      12142
      ],
      "label": "Thicket",
      "lp": "b"
@@ -147,7 +147,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12041
+      12142
      ],
      "label": "Wallow",
      "lp": "t"
@@ -162,7 +162,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12065
+      12167
      ],
      "label": "Boar·A",
      "anno": [
@@ -187,7 +187,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12043
+      12144
      ]
     },
     {
@@ -200,7 +200,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12043
+      12144
      ],
      "anno": [
       {
@@ -224,7 +224,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12043
+      12144
      ]
     },
     {
@@ -237,7 +237,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12069
+      12171
      ],
      "label": "G1·R",
      "anno": [
@@ -271,7 +271,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12070
+      12172
      ],
      "label": "G2·R",
      "anno": [
@@ -303,7 +303,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12078
+      12180
      ]
     }
    ]
@@ -311,8 +311,8 @@
   "Greenmark 2": {
    "fig": "FIG-22",
    "tag": "Greenmark 2",
-   "insert_after_line": 12143,
-   "board_line": 12109,
+   "insert_after_line": 12245,
+   "board_line": 12211,
    "caption": "The Whispering Grove: parties deploy in opposite 8\"×8\" corners; three Standing Stones stand 6–8\" apart in a Central Clearing about 12–15\" across; key: FIG-20 (see 10.4, Greenmark Scenario 2).",
    "detail_figures": [
     "FIG-16"
@@ -321,15 +321,13 @@
     "10.1 step 11 (alternate placing of Heroes; winner chooses the corner)"
    ],
    "foot": [],
-   "ambiguities": [
-    "'outer Standing Stone' (Group 1): the three Stones form a triangle, so no Stone is more 'outer' than another; the map shows Group 1 within 3\" of one Stone and any of the three is legal."
-   ],
+   "ambiguities": [],
    "undrawn": [
     {
      "what": "Antlered Warden",
      "why": "not placed at setup; placed adjacent to the first Standing Stone a Hero Interacts with (see FIG-16)",
      "lines": [
-      12135
+      12237
      ]
     }
    ],
@@ -347,11 +345,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12143
+      12245
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -367,11 +365,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12143
+      12245
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -386,7 +384,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12109
+      12211
      ],
      "label": "Clearing 12–15\"",
      "lp": "b"
@@ -401,8 +399,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12109,
-      12111
+      12211,
+      12213
      ],
      "label": "Stone",
      "lp": "tl"
@@ -417,8 +415,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12109,
-      12111
+      12211,
+      12213
      ],
      "anno": [
       {
@@ -440,8 +438,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12109,
-      12111
+      12211,
+      12213
      ]
     },
     {
@@ -457,8 +455,8 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12109,
-      12111
+      12211,
+      12213
      ],
      "label": "Tree"
     },
@@ -475,8 +473,8 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12109,
-      12111
+      12211,
+      12213
      ]
     },
     {
@@ -492,7 +490,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12109
+      12211
      ],
      "label": "Undergrowth"
     },
@@ -506,7 +504,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12111
+      12213
      ],
      "anno": [
       {
@@ -530,7 +528,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12111
+      12213
      ]
     },
     {
@@ -543,7 +541,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12139
+      12241
      ],
      "label": "G1·R",
      "anno": [
@@ -568,7 +566,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12140
+      12242
      ],
      "label": "G2·R",
      "anno": [
@@ -592,7 +590,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12141
+      12243
      ],
      "label": "G3·R",
      "anno": [
@@ -612,9 +610,9 @@
   "Greenmark 3": {
    "fig": "FIG-23",
    "tag": "Greenmark 3",
-   "insert_after_line": 12217,
-   "board_line": 12179,
-   "caption": "The Bandit's Toll: parties deploy within 6\" of the opposite short edges where a Trail 3–4\" wide runs, with at least two Heroes, or the only Hero, of each party on the Trail; the Barricade and Wagon 2 stand at the midpoint; key: FIG-20 (see 10.4, Greenmark Scenario 3).",
+   "insert_after_line": 12319,
+   "board_line": 12281,
+   "caption": "The Bandit's Toll: parties deploy within 6\" of the opposite short edges where a Trail 3–4\" wide runs, with at least two Heroes, or the only Hero, of each party on the Trail; the Barricade spans the Trail at the midpoint, with Wagon 2 and the Captain on the same side; key: FIG-20 (see 10.4, Greenmark Scenario 3).",
    "detail_figures": [
     "FIG-14"
    ],
@@ -625,16 +623,16 @@
     {
      "text": "R3: reinforcements enter at the edge nearest the Captain.",
      "lines": [
-      12223
+      12325
      ]
     },
     {
      "text": "W1 and W3 appear only if scaling places them.",
      "lines": [
-      12181,
-      12183,
-      12184,
-      12185
+      12283,
+      12285,
+      12286,
+      12287
      ]
     }
    ],
@@ -657,11 +655,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12217
+      12319
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ],
      "tokens": [
       [
@@ -692,11 +690,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12217
+      12319
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ],
      "tokens": [
       [
@@ -727,8 +725,8 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12179,
-      12217
+      12281,
+      12319
      ],
      "label": "Trail 3–4\"",
      "draw": "open",
@@ -743,17 +741,17 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      16.75,
+      16.25,
       17.75,
-      19.25,
+      19.75,
       18.25
      ],
      "terrain": "impassable",
      "status": "CONSTRAINED",
      "lines": [
-      12179
+      12281
      ],
-     "label": "Barricade 2–3\"",
+     "label": "Barricade",
      "lp": "r"
     },
     {
@@ -766,7 +764,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12189
+      12291
      ],
      "label": "W1 · 8\" from edge",
      "anno": [
@@ -795,7 +793,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12190
+      12292
      ],
      "label": "W2",
      "lp": "l"
@@ -810,7 +808,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12191
+      12293
      ],
      "label": "W3 · 8\" from edge",
      "anno": [
@@ -839,7 +837,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12209
+      12311
      ],
      "label": "Captain·A",
      "anno": [
@@ -868,7 +866,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12179
+      12281
      ],
      "label": "Tree"
     },
@@ -885,7 +883,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12179
+      12281
      ],
      "label": "Undergrowth"
     },
@@ -902,7 +900,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12179
+      12281
      ]
     },
     {
@@ -915,7 +913,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12213
+      12315
      ],
      "label": "G1·R",
      "anno": [
@@ -940,7 +938,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12214
+      12316
      ],
      "label": "G2·R",
      "anno": [
@@ -965,7 +963,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12215
+      12317
      ],
      "label": "G3·R",
      "anno": [
@@ -1006,7 +1004,7 @@
      "pos": 18,
      "status": "CONSTRAINED",
      "lines": [
-      12223
+      12325
      ],
      "label": "R3"
     }
@@ -1015,8 +1013,8 @@
   "Greenmark 4": {
    "fig": "FIG-24",
    "tag": "Greenmark 4",
-   "insert_after_line": 12285,
-   "board_line": 12256,
+   "insert_after_line": 12388,
+   "board_line": 12358,
    "caption": "The Spider's Silk Route: parties deploy within 6\" of opposite short edges on higher ground, either side of a Ravine 6–8\" wide that cuts across the midpoint with the first Silk Bundle in the central Webbed Section and two others at least 4\" away; key: FIG-20 (see 10.4, Greenmark Scenario 4).",
    "detail_figures": [
     "FIG-14"
@@ -1028,8 +1026,8 @@
     {
      "text": "Scaled games keep the central Bundle first.",
      "lines": [
-      12258,
-      12279
+      12360,
+      12382
      ]
     }
    ],
@@ -1049,7 +1047,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12285
+      12388
      ]
     },
     {
@@ -1065,7 +1063,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12285
+      12388
      ]
     },
     {
@@ -1081,7 +1079,7 @@
      "terrain": "difficult",
      "status": "CONSTRAINED",
      "lines": [
-      12256
+      12358
      ],
      "label": "Ravine 6–8\"",
      "lp": "c",
@@ -1102,8 +1100,8 @@
      "terrain": "difficult",
      "status": "CONSTRAINED",
      "lines": [
-      12256,
-      12258
+      12358,
+      12360
      ]
     },
     {
@@ -1118,8 +1116,8 @@
      "terrain": "difficult",
      "status": "CONSTRAINED",
      "lines": [
-      12256,
-      12258
+      12358,
+      12360
      ]
     },
     {
@@ -1134,8 +1132,8 @@
      "terrain": "difficult",
      "status": "CONSTRAINED",
      "lines": [
-      12256,
-      12258
+      12358,
+      12360
      ]
     },
     {
@@ -1150,7 +1148,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12256
+      12358
      ]
     },
     {
@@ -1165,7 +1163,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12256
+      12358
      ]
     },
     {
@@ -1178,7 +1176,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12258
+      12360
      ]
     },
     {
@@ -1191,8 +1189,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12258,
-      12279
+      12360,
+      12382
      ],
      "label": "Central Bundle",
      "anno": [
@@ -1223,7 +1221,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12258
+      12360
      ]
     },
     {
@@ -1236,7 +1234,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12279
+      12382
      ],
      "label": "Brood·A",
      "anno": [
@@ -1266,7 +1264,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12279
+      12382
      ],
      "anno": [
       {
@@ -1290,7 +1288,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12279
+      12382
      ],
      "label": "Tarantula·A",
      "lp": "r",
@@ -1309,7 +1307,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12279
+      12382
      ],
      "anno": [
       {
@@ -1328,7 +1326,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12279
+      12382
      ],
      "label": "Tarantula·R",
      "lp": "t",
@@ -1353,7 +1351,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12258
+      12360
      ],
      "anno": [
       {
@@ -1380,7 +1378,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12258
+      12360
      ],
      "anno": [
       {
@@ -1410,7 +1408,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12256
+      12358
      ],
      "label": "Tree",
      "lp": "b"
@@ -1428,7 +1426,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12256
+      12358
      ]
     },
     {
@@ -1441,7 +1439,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12283
+      12386
      ],
      "label": "G1·R"
     },
@@ -1458,7 +1456,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12301
+      12404
      ]
     }
    ]
@@ -1466,8 +1464,8 @@
   "Greenmark 5": {
    "fig": "FIG-25",
    "tag": "Greenmark 5",
-   "insert_after_line": 12361,
-   "board_line": 12327,
+   "insert_after_line": 12464,
+   "board_line": 12430,
    "caption": "The Ambushed Emissary: parties deploy in opposite 8\"×8\" corners; the Bandit Camp lies in one quadrant at least 8\" from every edge, with four Clue markers at least 6\" from each other and the Camp; key: FIG-20 (see 10.4, Greenmark Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
@@ -1477,7 +1475,7 @@
     {
      "text": "Roll-off winner chooses the Camp quadrant.",
      "lines": [
-      12327
+      12430
      ]
     }
    ],
@@ -1487,15 +1485,15 @@
      "what": "Forest-Road Reeve and the Emissary",
      "why": "not placed until the Camp is found (more than half the Clues deciphered)",
      "lines": [
-      12353,
-      12365
+      12456,
+      12468
      ]
     },
     {
      "what": "Diplomatic Satchel",
      "why": "held by the Emissary; not placed on the battlefield until the Emissary is placed",
      "lines": [
-      12329
+      12432
      ]
     }
    ],
@@ -1513,11 +1511,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12361
+      12464
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -1533,11 +1531,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12361
+      12464
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -1553,7 +1551,7 @@
      "terrain": "cover",
      "status": "CONSTRAINED",
      "lines": [
-      12327
+      12430
      ],
      "label": "Camp",
      "lp": "r",
@@ -1582,7 +1580,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ],
      "label": "Clue",
      "lp": "t"
@@ -1597,7 +1595,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ],
      "anno": [
       {
@@ -1621,7 +1619,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ],
      "anno": [
       {
@@ -1645,7 +1643,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ]
     },
     {
@@ -1658,7 +1656,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ],
      "anno": [
       {
@@ -1682,7 +1680,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12329
+      12432
      ]
     },
     {
@@ -1698,7 +1696,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12327
+      12430
      ],
      "label": "Tree"
     },
@@ -1715,7 +1713,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12327
+      12430
      ]
     },
     {
@@ -1731,7 +1729,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12327
+      12430
      ],
      "label": "Undergrowth",
      "lp": "b"
@@ -1746,7 +1744,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12357
+      12460
      ],
      "label": "G1·R",
      "anno": [
@@ -1771,7 +1769,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12358
+      12461
      ],
      "label": "G2·R",
      "anno": [
@@ -1796,7 +1794,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12359
+      12462
      ],
      "label": "G3·R",
      "anno": [
@@ -1823,7 +1821,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12375
+      12478
      ]
     }
    ]
@@ -1831,8 +1829,8 @@
   "Greenmark 6": {
    "fig": "FIG-26",
    "tag": "Greenmark 6",
-   "insert_after_line": 12445,
-   "board_line": 12410,
+   "insert_after_line": 12549,
+   "board_line": 12513,
    "caption": "Ritual of the Old Growth: the Setup Roll-off winner picks a long edge and deploys within 6\"; the Mother Tree at the centre has a Sacred Grove within 6\" of it, with three Treasure Chests evenly spaced on its outer edge; key: FIG-20 (see 10.4, Greenmark Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
@@ -1842,7 +1840,7 @@
     {
      "text": "Grove: Cover; Difficult for most Heroes.",
      "lines": [
-      12410
+      12513
      ]
     }
    ],
@@ -1852,7 +1850,7 @@
      "what": "Blighted Intruders group",
      "why": "appears during play within 3\" of the Mother Tree",
      "lines": [
-      12459
+      12563
      ]
     }
    ],
@@ -1870,7 +1868,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12445
+      12549
      ]
     },
     {
@@ -1886,7 +1884,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12445
+      12549
      ]
     },
     {
@@ -1901,7 +1899,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12410
+      12513
      ],
      "label": "Grove 6\"",
      "lp": "c",
@@ -1922,7 +1920,7 @@
      "terrain": "blocking",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12410
+      12513
      ],
      "label": "Mother Tree",
      "lp": "l"
@@ -1937,7 +1935,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12437
+      12541
      ],
      "label": "Treant·A",
      "lp": "b"
@@ -1952,7 +1950,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12412
+      12515
      ],
      "label": "Totem",
      "lp": "t"
@@ -1967,7 +1965,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12412
+      12515
      ],
      "draw": "open"
     },
@@ -1981,7 +1979,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12412
+      12515
      ],
      "draw": "open"
     },
@@ -1995,7 +1993,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12412
+      12515
      ],
      "draw": "open"
     },
@@ -2009,7 +2007,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12441
+      12545
      ],
      "label": "G1·R",
      "anno": [
@@ -2034,7 +2032,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12442
+      12546
      ],
      "label": "G2·R"
     },
@@ -2048,7 +2046,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12443
+      12547
      ],
      "label": "G3·R",
      "anno": [
@@ -2076,7 +2074,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12410
+      12513
      ],
      "label": "Tree"
     },
@@ -2093,7 +2091,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12410
+      12513
      ]
     },
     {
@@ -2109,7 +2107,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12410
+      12513
      ],
      "label": "Undergrowth"
     },
@@ -2126,7 +2124,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12461
+      12565
      ]
     }
    ]
@@ -2134,8 +2132,8 @@
   "Ashlands 1": {
    "fig": "FIG-27",
    "tag": "Ashlands 1",
-   "insert_after_line": 12528,
-   "board_line": 12494,
+   "insert_after_line": 12632,
+   "board_line": 12598,
    "caption": "The Fallen Observatory: parties deploy within 6\" of opposite long edges around a central 6\"×6\" Collapsed Dome holding the Star Lens, with two raised Platforms at least 10\" apart; key: FIG-20 (see 10.4, Ashlands Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -2158,11 +2156,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12528
+      12632
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2178,11 +2176,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12528
+      12632
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2198,7 +2196,7 @@
      "terrain": "open",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12494
+      12598
      ],
      "label": "Dome 6\"×6\"",
      "sw": 1.6,
@@ -2217,7 +2215,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12494
+      12598
      ],
      "label": "Wall",
      "lp": "l"
@@ -2235,7 +2233,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12494
+      12598
      ]
     },
     {
@@ -2251,7 +2249,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12494
+      12598
      ]
     },
     {
@@ -2267,7 +2265,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12494
+      12598
      ],
      "label": "Rubble",
      "lp": "t"
@@ -2285,7 +2283,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12494
+      12598
      ]
     },
     {
@@ -2301,7 +2299,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12494
+      12598
      ],
      "label": "Platform",
      "lp": "l"
@@ -2319,7 +2317,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12494
+      12598
      ],
      "anno": [
       {
@@ -2344,7 +2342,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12500
+      12604
      ]
     },
     {
@@ -2357,7 +2355,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12500
+      12604
      ]
     },
     {
@@ -2370,7 +2368,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12498
+      12602
      ],
      "label": "Lens",
      "lp": "l",
@@ -2380,41 +2378,116 @@
      ]
     },
     {
-     "id": "u1",
-     "kind": "marker",
-     "glyph": "haz",
-     "at": [
-      16.2,
-      16.2
+     "id": "uf1",
+     "kind": "feature",
+     "shape": "rect",
+     "g": [
+      15,
+      15,
+      17,
+      17
      ],
+     "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12494
+      12598
      ],
-     "lp": "l"
+     "typed_by_scenario": true,
+     "label": "Unstable 2\"×2\"",
+     "lp": "l",
+     "sw": 0.9
     },
     {
-     "id": "u2",
-     "kind": "marker",
-     "glyph": "haz",
-     "at": [
-      19.8,
-      16.2
+     "id": "uf2",
+     "kind": "feature",
+     "shape": "rect",
+     "g": [
+      19,
+      15,
+      21,
+      17
      ],
+     "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12494
+      12598
      ],
+     "typed_by_scenario": true,
      "anno": [
       {
        "t": "rel",
-       "of": "u1",
+       "of": "uf1",
        "d": 2,
        "label": "min 2\"",
        "rel": "ge",
        "style": "ruler",
        "hide": true
       }
+     ],
+     "sw": 0.9
+    },
+    {
+     "id": "uf3",
+     "kind": "feature",
+     "shape": "rect",
+     "g": [
+      16,
+      19,
+      18,
+      21
+     ],
+     "terrain": "open",
+     "status": "CONSTRAINED",
+     "lines": [
+      12598
+     ],
+     "typed_by_scenario": true,
+     "anno": [
+      {
+       "t": "rel",
+       "of": "uf1",
+       "d": 2,
+       "label": "min 2\"",
+       "rel": "ge",
+       "style": "ruler",
+       "hide": true
+      },
+      {
+       "t": "rel",
+       "of": "uf2",
+       "d": 2,
+       "label": "min 2\"",
+       "rel": "ge",
+       "style": "ruler",
+       "hide": true
+      }
+     ],
+     "sw": 0.9
+    },
+    {
+     "id": "u1",
+     "kind": "marker",
+     "glyph": "haz",
+     "at": [
+      16,
+      16
+     ],
+     "status": "CONSTRAINED",
+     "lines": [
+      12598
+     ]
+    },
+    {
+     "id": "u2",
+     "kind": "marker",
+     "glyph": "haz",
+     "at": [
+      20,
+      16
+     ],
+     "status": "CONSTRAINED",
+     "lines": [
+      12598
      ]
     },
     {
@@ -2422,12 +2495,12 @@
      "kind": "marker",
      "glyph": "haz",
      "at": [
-      18,
-      20.4
+      17,
+      20
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12494
+      12598
      ]
     },
     {
@@ -2440,7 +2513,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12521
+      12625
      ],
      "label": "Sentinel·A",
      "anno": [
@@ -2466,7 +2539,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12499
+      12603
      ],
      "label": "Orrery",
      "lp": "t"
@@ -2481,7 +2554,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12499
+      12603
      ]
     },
     {
@@ -2494,7 +2567,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12499
+      12603
      ]
     },
     {
@@ -2507,7 +2580,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12525
+      12629
      ],
      "label": "G1·R"
     },
@@ -2521,7 +2594,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12526
+      12630
      ],
      "label": "G2·R",
      "lp": "l"
@@ -2539,7 +2612,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12536
+      12640
      ]
     }
    ]
@@ -2547,21 +2620,28 @@
   "Ashlands 2": {
    "fig": "FIG-28",
    "tag": "Ashlands 2",
-   "insert_after_line": 12593,
-   "board_line": 12562,
+   "insert_after_line": 12697,
+   "board_line": 12666,
    "caption": "The Guardian's Test: parties deploy within 6\" of opposite short edges, with the Sealed Gateway in one long edge and three Trial Pedestals at least 5\" apart in a Courtyard about 15\"×15\"; key: FIG-20 (see 10.4, Ashlands Scenario 2).",
    "detail_figures": [],
    "setup_rules": [
     "10.1 steps 7 and 11 (Setup Roll-off winner chooses the short edge)"
    ],
-   "foot": [],
+   "foot": [
+    {
+     "text": "Archway: Blocking until the Gateway opens, then Open.",
+     "lines": [
+      12666
+     ]
+    }
+   ],
    "ambiguities": [],
    "undrawn": [
     {
      "what": "Guardian Construct",
      "why": "not placed at setup (see Awaken Protocol)",
      "lines": [
-      12586
+      12690
      ]
     }
    ],
@@ -2579,11 +2659,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12593
+      12697
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2599,11 +2679,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12593
+      12697
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2619,7 +2699,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12562
+      12666
      ],
      "label": "Courtyard 15\"×15\"",
      "lp": "i"
@@ -2637,7 +2717,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      12562
+      12666
      ],
      "label": "Gateway 4–6\"",
      "lp": "l",
@@ -2653,11 +2733,12 @@
       36,
       18.5
      ],
-     "terrain": "gap",
+     "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      12562
-     ]
+      12666
+     ],
+     "exempt": true
     },
     {
      "id": "pil1",
@@ -2672,7 +2753,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12562
+      12666
      ],
      "label": "Pillar",
      "lp": "t"
@@ -2690,7 +2771,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12562
+      12666
      ]
     },
     {
@@ -2706,7 +2787,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12562
+      12666
      ]
     },
     {
@@ -2722,7 +2803,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12562
+      12666
      ],
      "label": "Rubble"
     },
@@ -2736,7 +2817,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12562
+      12666
      ],
      "label": "Insight",
      "anno": [
@@ -2757,7 +2838,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12562
+      12666
      ],
      "label": "Might",
      "anno": [
@@ -2787,7 +2868,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12562
+      12666
      ],
      "label": "Will",
      "anno": [
@@ -2808,7 +2889,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12564
+      12668
      ]
     },
     {
@@ -2821,7 +2902,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12564
+      12668
      ]
     },
     {
@@ -2834,7 +2915,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12590
+      12694
      ],
      "label": "G1·R"
     },
@@ -2849,7 +2930,7 @@
      "pos": 8,
      "status": "CONSTRAINED",
      "lines": [
-      12591
+      12695
      ],
      "label": "G2 R3",
      "label_all": false,
@@ -2860,8 +2941,8 @@
   "Ashlands 3": {
    "fig": "FIG-29",
    "tag": "Ashlands 3",
-   "insert_after_line": 12651,
-   "board_line": 12636,
+   "insert_after_line": 12755,
+   "board_line": 12740,
    "caption": "The Shifting Sands of Time: parties deploy in opposite 8\"×8\" corners around a 4\"×4\" Central Ruin with four 3\"×3\" Unstable Ground zones at least 6\" apart; carriers escape by the two edges not touching their corner; key: FIG-20 (see 10.4, Ashlands Scenario 3).",
    "detail_figures": [],
    "setup_rules": [
@@ -2874,7 +2955,7 @@
      "what": "Treasure Chests",
      "why": "none start on the battlefield; they appear during play",
      "lines": [
-      12638
+      12742
      ]
     }
    ],
@@ -2892,11 +2973,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12651
+      12755
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2912,11 +2993,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12651
+      12755
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -2932,7 +3013,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12636
+      12740
      ],
      "label": "Ruin 4\"×4\"",
      "lp": "t",
@@ -2944,40 +3025,36 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      16.5,
-      5,
-      19.5,
-      8
+      21,
+      12,
+      24,
+      15
      ],
      "terrain": "hazard",
      "status": "CONSTRAINED",
      "lines": [
-      12636
+      12740
      ],
      "label": "Unstable 3\"×3\"",
-     "lp": "c",
-     "lat": [
-      18,
-      3.3
-     ]
+     "lp": "t"
     },
     {
      "id": "uz2",
      "kind": "feature",
      "shape": "rect",
      "g": [
-      27,
-      16.5,
-      30,
-      19.5
+      21,
+      21,
+      24,
+      24
      ],
      "terrain": "hazard",
      "status": "CONSTRAINED",
      "lines": [
-      12636
+      12740
      ],
      "label": "Unstable",
-     "lp": "b",
+     "lp": "r",
      "anno": [
       {
        "t": "rel",
@@ -2995,51 +3072,51 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      16.5,
-      28,
-      19.5,
-      31
+      12,
+      21,
+      15,
+      24
      ],
      "terrain": "hazard",
      "status": "CONSTRAINED",
      "lines": [
-      12636
+      12740
      ],
      "label": "Unstable",
-     "lp": "r"
+     "lp": "l"
     },
     {
      "id": "uz4",
      "kind": "feature",
      "shape": "rect",
      "g": [
-      6,
-      16.5,
-      9,
-      19.5
+      12,
+      12,
+      15,
+      15
      ],
      "terrain": "hazard",
      "status": "CONSTRAINED",
      "lines": [
-      12636
+      12740
      ],
      "label": "Unstable",
-     "lp": "b"
+     "lp": "l"
     },
     {
      "id": "wl1",
      "kind": "feature",
      "shape": "rect",
      "g": [
-      14,
-      11,
-      17,
-      12.2
+      15.5,
+      9.5,
+      18.5,
+      10.7
      ],
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12636
+      12740
      ]
     },
     {
@@ -3055,7 +3132,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12636
+      12740
      ],
      "label": "Wall",
      "lp": "r"
@@ -3065,15 +3142,15 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      23,
+      26.5,
       9,
-      24.2,
+      27.7,
       12.5
      ],
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12636
+      12740
      ]
     },
     {
@@ -3081,15 +3158,15 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      10,
+      7,
       23,
-      14,
+      11,
       26
      ],
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12636
+      12740
      ],
      "label": "Outcrop",
      "lp": "t"
@@ -3107,7 +3184,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12636
+      12740
      ]
     },
     {
@@ -3115,12 +3192,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      22.6,
-      6.5
+      26.2,
+      16.5
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12646
+      12750
      ],
      "label": "G1·R",
      "anno": [
@@ -3131,7 +3208,7 @@
        "label": "4\"",
        "rel": "le",
        "style": "ring",
-       "ang": -20
+       "ang": 200
       }
      ],
      "lp": "r"
@@ -3141,12 +3218,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      13.2,
-      30
+      10.5,
+      27.5
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12647
+      12751
      ],
      "label": "G2·R",
      "anno": [
@@ -3157,7 +3234,7 @@
        "label": "4\"",
        "rel": "le",
        "style": "ring",
-       "ang": 200
+       "ang": -30
       }
      ],
      "lp": "l"
@@ -3172,7 +3249,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12648
+      12752
      ],
      "label": "G3·R"
     },
@@ -3189,7 +3266,7 @@
      "pos": 22,
      "status": "CONSTRAINED",
      "lines": [
-      12649
+      12753
      ],
      "label": "G4 R2",
      "draw": "open"
@@ -3205,7 +3282,7 @@
      "pos": 14,
      "status": "CONSTRAINED",
      "lines": [
-      12665
+      12769
      ],
      "label": "A",
      "label_all": true
@@ -3221,7 +3298,7 @@
      "pos": 14,
      "status": "CONSTRAINED",
      "lines": [
-      12665
+      12769
      ],
      "label": "B",
      "label_all": true
@@ -3231,8 +3308,8 @@
   "Ashlands 4": {
    "fig": "FIG-30",
    "tag": "Ashlands 4",
-   "insert_after_line": 12727,
-   "board_line": 12691,
+   "insert_after_line": 12831,
+   "board_line": 12795,
    "caption": "The Sealed Archive: parties deploy within 6\" of opposite short edges around an 8\"×4\" Archive Hall with the Codex on its lectern, two side chambers and Tablet Caches two in one chamber and one in the other; key: FIG-20 (see 10.4, Ashlands Scenario 4).",
    "detail_figures": [],
    "setup_rules": [
@@ -3245,8 +3322,8 @@
      "what": "Tablet Cache values (Lesser/Greater)",
      "why": "face-down hidden information; the map shows identical markers only",
      "lines": [
-      12696,
-      12733
+      12800,
+      12837
      ]
     }
    ],
@@ -3264,11 +3341,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12727
+      12831
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -3284,11 +3361,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12727
+      12831
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -3304,7 +3381,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12691
+      12795
      ],
      "label": "Hall 8\"×4\"",
      "lp": "b",
@@ -3324,7 +3401,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ],
      "label": "Chamber",
      "lp": "t"
@@ -3342,7 +3419,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ],
      "label": "Chamber",
      "lp": "t"
@@ -3360,7 +3437,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ]
     },
     {
@@ -3376,7 +3453,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ]
     },
     {
@@ -3392,7 +3469,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ]
     },
     {
@@ -3408,7 +3485,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ],
      "label": "Shelves",
      "lp": "r"
@@ -3426,7 +3503,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12691
+      12795
      ]
     },
     {
@@ -3439,7 +3516,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12691
+      12795
      ],
      "label": "Dust",
      "anno": [
@@ -3460,7 +3537,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12691
+      12795
      ],
      "anno": [
       {
@@ -3479,7 +3556,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12691
+      12795
      ],
      "anno": [
       {
@@ -3498,7 +3575,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12695
+      12799
      ],
      "label": "Codex",
      "anno": [
@@ -3519,7 +3596,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12719
+      12823
      ],
      "label": "Warden·R",
      "anno": [
@@ -3545,7 +3622,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12696
+      12800
      ],
      "label": "Cache",
      "anno": [
@@ -3566,7 +3643,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12696
+      12800
      ],
      "anno": [
       {
@@ -3585,7 +3662,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12696
+      12800
      ],
      "anno": [
       {
@@ -3604,7 +3681,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12697
+      12801
      ],
      "label": "Chest",
      "lp": "l"
@@ -3619,7 +3696,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12697
+      12801
      ]
     },
     {
@@ -3632,7 +3709,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12723
+      12827
      ],
      "label": "G1·R",
      "anno": [
@@ -3652,7 +3729,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12724
+      12828
      ],
      "label": "G2·R",
      "anno": [
@@ -3672,7 +3749,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12725
+      12829
      ],
      "label": "G3·R"
     },
@@ -3689,7 +3766,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12742
+      12846
      ]
     }
    ]
@@ -3697,8 +3774,8 @@
   "Ashlands 5": {
    "fig": "FIG-31",
    "tag": "Ashlands 5",
-   "insert_after_line": 12806,
-   "board_line": 12776,
+   "insert_after_line": 12910,
+   "board_line": 12880,
    "caption": "The Reliquary of Broken Saints: parties deploy within 6\" of opposite long edges around a long central nave with the Reliquary on its altar platform, Bone Fragments in the two side aisles; key: FIG-20 (see 10.4, Ashlands Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
@@ -3723,11 +3800,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12806
+      12910
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -3743,11 +3820,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12806
+      12910
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -3763,7 +3840,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Nave",
      "lp": "i"
@@ -3781,7 +3858,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Aisle",
      "lp": "c",
@@ -3803,7 +3880,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ]
     },
     {
@@ -3819,7 +3896,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Altar",
      "lp": "b",
@@ -3835,7 +3912,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12780
+      12884
      ],
      "label": "Reliquary",
      "anno": [
@@ -3856,7 +3933,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12799
+      12903
      ],
      "label": "Revenants·R",
      "lp": "l"
@@ -3871,7 +3948,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12799
+      12903
      ]
     },
     {
@@ -3884,7 +3961,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12781
+      12885
      ],
      "label": "Bone",
      "anno": [
@@ -3905,7 +3982,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12781
+      12885
      ],
      "anno": [
       {
@@ -3924,7 +4001,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12782
+      12886
      ]
     },
     {
@@ -3937,7 +4014,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12782
+      12886
      ]
     },
     {
@@ -3953,7 +4030,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Statue",
      "lp": "r"
@@ -3971,7 +4048,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ]
     },
     {
@@ -3987,7 +4064,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Rubble",
      "lp": "r"
@@ -4005,7 +4082,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12776
+      12880
      ],
      "label": "Curtain",
      "lp": "c",
@@ -4024,7 +4101,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12803
+      12907
      ],
      "label": "G1·R",
      "anno": [
@@ -4044,7 +4121,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12804
+      12908
      ],
      "label": "G2·R",
      "anno": [
@@ -4067,7 +4144,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12814
+      12918
      ]
     }
    ]
@@ -4075,8 +4152,8 @@
   "Ashlands 6": {
    "fig": "FIG-32",
    "tag": "Ashlands 6",
-   "insert_after_line": 12893,
-   "board_line": 12850,
+   "insert_after_line": 12997,
+   "board_line": 12954,
    "caption": "The Iron-Vein Vault: parties deploy within 6\" of opposite long edges around a central 6\"×6\" Chamber with an iron door whose hinges and lock carry the Binding Points, and the Vault Record 3\" beyond the door; key: FIG-20 (see 10.4, Ashlands Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
@@ -4087,7 +4164,7 @@
     {
      "text": "Binding Points: hinges and lock on the iron door.",
      "lines": [
-      12850
+      12954
      ]
     }
    ],
@@ -4097,7 +4174,7 @@
      "what": "Vault Presence",
      "why": "placed adjacent to the iron door only when every Binding Point is Broken",
      "lines": [
-      12885
+      12989
      ]
     }
    ],
@@ -4115,11 +4192,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12893
+      12997
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -4135,11 +4212,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      12893
+      12997
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -4155,7 +4232,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      12850
+      12954
      ],
      "label": "Chamber 6\"×6\"",
      "lp": "b",
@@ -4174,7 +4251,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      12850
+      12954
      ],
      "label": "Door",
      "lp": "l"
@@ -4189,8 +4266,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12850,
-      12854
+      12954,
+      12958
      ],
      "lp": "t"
     },
@@ -4204,8 +4281,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12850,
-      12854
+      12954,
+      12958
      ]
     },
     {
@@ -4218,8 +4295,8 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12850,
-      12854
+      12954,
+      12958
      ]
     },
     {
@@ -4235,7 +4312,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12858
+      12962
      ],
      "label": "Vault",
      "lp": "r"
@@ -4250,7 +4327,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12858
+      12962
      ],
      "label": "Record",
      "anno": [
@@ -4280,7 +4357,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ],
      "label": "Entrance hall",
      "lp": "i"
@@ -4298,7 +4375,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ]
     },
     {
@@ -4314,7 +4391,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ]
     },
     {
@@ -4327,7 +4404,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12859
+      12963
      ],
      "anno": [
       {
@@ -4346,7 +4423,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12859
+      12963
      ],
      "anno": [
       {
@@ -4368,7 +4445,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ],
      "label": "Wall",
      "lp": "t"
@@ -4386,7 +4463,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ]
     },
     {
@@ -4402,7 +4479,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12850
+      12954
      ],
      "label": "Rubble"
     },
@@ -4416,7 +4493,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12889
+      12993
      ],
      "label": "G1·R",
      "anno": [
@@ -4436,7 +4513,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12890
+      12994
      ],
      "label": "G2·R",
      "anno": [
@@ -4456,7 +4533,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12891
+      12995
      ],
      "label": "G3·A",
      "lp": "b"
@@ -4474,7 +4551,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12913
+      13017
      ]
     }
    ]
@@ -4482,8 +4559,8 @@
   "Undermarches 1": {
    "fig": "FIG-33",
    "tag": "Undermarches 1",
-   "insert_after_line": 12976,
-   "board_line": 12946,
+   "insert_after_line": 13080,
+   "board_line": 13050,
    "caption": "The Crystal Harvest: parties deploy in opposite 8\"×8\" corners; two Main Caverns 8\"×8\" are linked by narrow passages, with a central Crystal Node midway between them; key: FIG-20 (see 10.4, Undermarches Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -4493,8 +4570,8 @@
     {
      "text": "Escape arrows are offset from the R3 arrival midpoints; any point on any edge qualifies.",
      "lines": [
-      12974,
-      12986
+      13078,
+      13090
      ]
     }
    ],
@@ -4514,11 +4591,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12976
+      13080
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -4534,11 +4611,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      12976
+      13080
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -4554,7 +4631,7 @@
      "pos": 18,
      "status": "CONSTRAINED",
      "lines": [
-      12974
+      13078
      ],
      "label": "G3 R3\nrandom edge",
      "lp": "r"
@@ -4572,7 +4649,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "label": "Cavern 8\"×8\"",
      "lp": "t"
@@ -4590,7 +4667,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ]
     },
     {
@@ -4606,7 +4683,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "label": "Passage 1–2\"",
      "lp": "b",
@@ -4625,7 +4702,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12948
+      13052
      ],
      "label": "Node",
      "lp": "t"
@@ -4640,7 +4717,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12948
+      13052
      ],
      "anno": [
       {
@@ -4659,7 +4736,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12948
+      13052
      ],
      "anno": [
       {
@@ -4678,7 +4755,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12948
+      13052
      ]
     },
     {
@@ -4691,7 +4768,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12948
+      13052
      ]
     },
     {
@@ -4704,7 +4781,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12968
+      13072
      ],
      "label": "Lurker·A",
      "anno": [
@@ -4730,7 +4807,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12972
+      13076
      ],
      "label": "G1·R",
      "anno": [
@@ -4755,7 +4832,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      12973
+      13077
      ],
      "label": "G2·R",
      "lp": "t"
@@ -4770,7 +4847,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12948
+      13052
      ]
     },
     {
@@ -4783,7 +4860,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12948
+      13052
      ]
     },
     {
@@ -4799,7 +4876,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "label": "Cave wall",
      "lp": "b"
@@ -4817,7 +4894,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ]
     },
     {
@@ -4833,7 +4910,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "label": "Stalagmite",
      "lp": "r"
@@ -4851,7 +4928,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ]
     },
     {
@@ -4864,7 +4941,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "label": "Fungi",
      "anno": [
@@ -4888,7 +4965,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      12946
+      13050
      ],
      "anno": [
       {
@@ -4913,7 +4990,7 @@
      "pos": 26,
      "status": "MANDATORY_POSITION",
      "lines": [
-      12986
+      13090
      ]
     }
    ]
@@ -4921,8 +4998,8 @@
   "Undermarches 2": {
    "fig": "FIG-34",
    "tag": "Undermarches 2",
-   "insert_after_line": 13042,
-   "board_line": 13012,
+   "insert_after_line": 13146,
+   "board_line": 13116,
    "caption": "The Chasm Crossing: both parties deploy within 8\" of one short edge, no Heroes within 6\" of an opposing Hero; the Chasm 8\" wide bisects the battlefield, with the Survey Map and the Stone each 3\" from the end ledges; key: FIG-20 (see 10.4, Undermarches Scenario 2).",
    "detail_figures": [
     "FIG-15"
@@ -4930,7 +5007,14 @@
    "setup_rules": [
     "10.1 step 11 (alternate placing is stated)"
    ],
-   "foot": [],
+   "foot": [
+    {
+     "text": "Chests sit in rock alcoves; the rest is Open.",
+     "lines": [
+      13116
+     ]
+    }
+   ],
    "ambiguities": [
     "The 'start' short edge (12997): the scenario names the 'start' side but not which short edge it is or who chooses it; the 10.1 step 11 default assigns different edges to the parties and so cannot be applied here. Drawn at the top as an illustration."
    ],
@@ -4939,7 +5023,7 @@
      "what": "Chasm Stalkers",
      "why": "placed at a numbered wall marker only when a Hero would have LOS to it or the Stalker attacks",
      "lines": [
-      13038
+      13142
      ]
     }
    ],
@@ -4957,11 +5041,11 @@
      "depth": "8\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13044
+      13148
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ],
      "tokens": [
       [
@@ -5017,7 +5101,7 @@
      "terrain": "chasm",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13012
+      13116
      ],
      "label": "Chasm 8\"",
      "lp": "i",
@@ -5036,7 +5120,7 @@
      "terrain": "ledge",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13012
+      13116
      ],
      "label": "Ledge",
      "lp": "r",
@@ -5055,7 +5139,7 @@
      "terrain": "crumbling",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13012
+      13116
      ],
      "label": "Crumbling",
      "lp": "l",
@@ -5074,7 +5158,7 @@
      "terrain": "ledge",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13012
+      13116
      ],
      "draw": "open"
     },
@@ -5088,7 +5172,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13016
+      13120
      ],
      "label": "Map",
      "anno": [
@@ -5115,7 +5199,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13016
+      13120
      ],
      "label": "Stone",
      "anno": [
@@ -5142,7 +5226,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13016
+      13120
      ]
     },
     {
@@ -5155,7 +5239,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13016
+      13120
      ]
     },
     {
@@ -5168,7 +5252,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13016
+      13120
      ]
     },
     {
@@ -5181,7 +5265,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13038
+      13142
      ],
      "label": "1",
      "lp": "l"
@@ -5196,7 +5280,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13038
+      13142
      ],
      "label": "2",
      "lp": "r"
@@ -5211,7 +5295,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13042
+      13146
      ],
      "label": "G1·R"
     }
@@ -5220,9 +5304,9 @@
   "Undermarches 3": {
    "fig": "FIG-35",
    "tag": "Undermarches 3",
-   "insert_after_line": 13109,
-   "board_line": 13082,
-   "caption": "The Quake: both parties deploy inside a central 8\"×8\" Safe Zone, no Hero within 3\" of an opposing Hero; the Setup Roll-off winner designates the Main Exit and the two perpendicular edges are Collapsed Tunnels; key: FIG-20 (see 10.4, Undermarches Scenario 3).",
+   "insert_after_line": 13213,
+   "board_line": 13186,
+   "caption": "The Quake: both parties deploy inside a central 8\"×8\" Safe Zone, no Hero within 3\" of an opposing Hero; the Setup Roll-off winner designates the Main Exit, and the two perpendicular edges are Collapsed Tunnels, each a 1\" strip of Blocking Terrain until opened; key: FIG-20 (see 10.4, Undermarches Scenario 3).",
    "detail_figures": [
     "FIG-14"
    ],
@@ -5233,7 +5317,7 @@
     {
      "text": "Roll-off winner designates the Main Exit edge.",
      "lines": [
-      13082
+      13186
      ]
     }
    ],
@@ -5241,16 +5325,16 @@
    "undrawn": [
     {
      "what": "Rock Elemental Guardian",
-     "why": "not placed at setup; erupts from a wall section at the end of Round 2",
+     "why": "not placed at setup; placed adjacent to Blocking Terrain at the end of Round 2",
      "lines": [
-      13102
+      13206
      ]
     },
     {
      "what": "Mining tunnel network",
      "why": "layout not fixed by the source",
      "lines": [
-      13082
+      13186
      ]
     }
    ],
@@ -5268,11 +5352,11 @@
      "depth": "8\"×8\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13109
+      13213
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ],
      "tokens": [
       [
@@ -5322,18 +5406,18 @@
      "g": [
       0,
       0,
-      0.8,
+      1,
       36
      ],
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ],
-     "label": "Collapsed edge",
+     "label": "Collapsed edge 1\"",
      "lp": "r",
      "lat": [
-      0.8,
+      1,
       9
      ],
      "exempt": true
@@ -5343,7 +5427,7 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      35.2,
+      35,
       0,
       36,
       36
@@ -5351,7 +5435,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ],
      "exempt": true
     },
@@ -5365,8 +5449,8 @@
      "pos": 18,
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082,
-      13121
+      13186,
+      13225
      ],
      "label": "Main Exit",
      "draw": "open"
@@ -5383,7 +5467,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ],
      "label": "Pocket 4–5\"",
      "lp": "t"
@@ -5400,7 +5484,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ]
     },
     {
@@ -5416,7 +5500,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ],
      "label": "Beam",
      "lp": "r"
@@ -5434,7 +5518,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ]
     },
     {
@@ -5450,7 +5534,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ]
     },
     {
@@ -5466,7 +5550,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ],
      "label": "Rubble",
      "lp": "t"
@@ -5484,7 +5568,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13082
+      13186
      ]
     },
     {
@@ -5497,7 +5581,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13084
+      13188
      ],
      "label": "Vein",
      "lp": "b"
@@ -5512,7 +5596,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13084
+      13188
      ]
     },
     {
@@ -5525,7 +5609,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13084
+      13188
      ]
     },
     {
@@ -5538,7 +5622,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13084
+      13188
      ]
     },
     {
@@ -5551,7 +5635,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13106
+      13210
      ],
      "label": "G1·R"
     },
@@ -5565,7 +5649,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13107
+      13211
      ],
      "label": "G2·R"
     }
@@ -5574,8 +5658,8 @@
   "Undermarches 4": {
    "fig": "FIG-36",
    "tag": "Undermarches 4",
-   "insert_after_line": 13212,
-   "board_line": 13151,
+   "insert_after_line": 13316,
+   "board_line": 13255,
    "caption": "The Undermarches Outpost Raid: parties deploy in opposite 8\"×8\" corners around an outpost with a central 3\"×3\" Command Tent holding the Battle Plans and 2–3 Guard Towers; key: FIG-20 (see 10.4, Undermarches Scenario 4).",
    "detail_figures": [],
    "setup_rules": [
@@ -5585,13 +5669,11 @@
     {
      "text": "Tent: Blocking walls; Open floor and entrance.",
      "lines": [
-      13151
+      13255
      ]
     }
    ],
-   "ambiguities": [
-    "Group 2 (13164): 'Place using normal alternating scenario placement' does not say who places the group or what limits apply; 10.1 step 7 and step 9 give an alternating rule only for terrain and weather markers. Group 2 is drawn as an unfixed (open) marker."
-   ],
+   "ambiguities": [],
    "undrawn": [],
    "elements": [
     {
@@ -5607,11 +5689,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      13212
+      13316
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -5627,11 +5709,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      13212
+      13316
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -5647,7 +5729,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      13151
+      13255
      ],
      "label": "Tent 3\"×3\"",
      "lp": "b",
@@ -5679,7 +5761,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "typed_by_scenario": true
     },
@@ -5700,7 +5782,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "typed_by_scenario": true
     },
@@ -5721,7 +5803,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "typed_by_scenario": true
     },
@@ -5735,7 +5817,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13153
+      13257
      ],
      "label": "Plans",
      "anno": [
@@ -5759,7 +5841,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "label": "Tower",
      "lp": "t"
@@ -5777,7 +5859,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ]
     },
     {
@@ -5793,7 +5875,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ]
     },
     {
@@ -5809,7 +5891,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ]
     },
     {
@@ -5825,7 +5907,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "label": "Low wall",
      "lp": "c",
@@ -5847,7 +5929,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "label": "Stalagmite",
      "lp": "r"
@@ -5865,7 +5947,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13151
+      13255
      ],
      "label": "Rubble",
      "lp": "t"
@@ -5880,7 +5962,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13153
+      13257
      ],
      "anno": [
       {
@@ -5899,7 +5981,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13153
+      13257
      ],
      "anno": [
       {
@@ -5918,7 +6000,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13205
+      13309
      ],
      "label": "Commander·A",
      "anno": [
@@ -5939,7 +6021,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13205
+      13309
      ],
      "label": "Guard·A",
      "lp": "r"
@@ -5954,7 +6036,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13205
+      13309
      ]
     },
     {
@@ -5967,7 +6049,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13209
+      13313
      ],
      "label": "G1·R"
     },
@@ -5981,7 +6063,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13210
+      13314
      ],
      "label": "G2·R"
     },
@@ -5998,7 +6080,7 @@
      "pos": 10,
      "status": "CONSTRAINED",
      "lines": [
-      13220
+      13324
      ],
      "label": "R4",
      "draw": "open"
@@ -6016,7 +6098,7 @@
      "pos": 26,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13222
+      13326
      ]
     }
    ]
@@ -6024,25 +6106,16 @@
   "Undermarches 5": {
    "fig": "FIG-37",
    "tag": "Undermarches 5",
-   "insert_after_line": 13285,
-   "board_line": 13258,
-   "caption": "The Shadowed Under Passage: Party A deploys within 6\" of the short edge farther from the Heart, Party B within 6\" of the opposite edge; a winding Under Passage runs between the two edges and the Heart lies at least 12\" from Party A's edge; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
+   "insert_after_line": 13389,
+   "board_line": 13362,
+   "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies at least 12\" from Party A's edge; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
     "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
    ],
-   "foot": [
-    {
-     "text": "Party A takes the end farther from the Heart.",
-     "lines": [
-      13258,
-      13285
-     ]
-    }
-   ],
+   "foot": [],
    "ambiguities": [
-    "Party A's edge (13214, 13239): Party A deploys at the end 'farther from the Heart' while the Heart lies at least 12\" from Party A's edge, so each rule is defined by the other; if the Heart is equidistant from both ends neither end is 'farther'. The map puts Party A at the top with the Heart in the lower half, which satisfies both.",
-    "Under Passage length (13212): the passage is 'about 18\" long' yet 'runs from one short battlefield edge to the other' of a 36\"×36\" battlefield; both cannot hold for a straight run. The map draws a winding passage between the two short edges and prints no length."
+    "Under Passage length (13362): the text gives only its width (4–6\") and says it runs from one short battlefield edge to the other; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
    ],
    "undrawn": [],
    "elements": [
@@ -6059,7 +6132,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13285
+      13389
      ]
     },
     {
@@ -6075,7 +6148,7 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13285
+      13389
      ]
     },
     {
@@ -6092,11 +6165,11 @@
        9
       ],
       [
-       19.5,
+       15,
        14
       ],
       [
-       19.5,
+       15,
        24
       ],
       [
@@ -6116,11 +6189,11 @@
        29
       ],
       [
-       24.5,
+       20,
        24
       ],
       [
-       24.5,
+       20,
        13
       ],
       [
@@ -6135,7 +6208,7 @@
      "terrain": "shade",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "label": "Deep Shadow",
      "draw": "open",
@@ -6144,7 +6217,7 @@
       13.5
      ],
      "lead": [
-      20,
+      17,
       13.6
      ]
     },
@@ -6165,7 +6238,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6179,18 +6252,18 @@
        9
       ],
       [
-       19.5,
+       15,
        14
       ],
       [
-       19.5,
+       15,
        19
       ]
      ],
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6200,11 +6273,11 @@
      "shape": "line",
      "g": [
       [
-       19.5,
+       15,
        22
       ],
       [
-       19.5,
+       15,
        24
       ],
       [
@@ -6219,7 +6292,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6237,18 +6310,18 @@
        8
       ],
       [
-       24.5,
+       20,
        13
       ],
       [
-       24.5,
+       20,
        15.5
       ]
      ],
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6258,18 +6331,18 @@
      "shape": "line",
      "g": [
       [
-       24.5,
+       20,
        19.8
       ],
       [
-       24.5,
+       20,
        20.8
       ]
      ],
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6279,18 +6352,18 @@
      "shape": "line",
      "g": [
       [
-       24.5,
+       20,
        24
       ],
       [
-       21.7,
+       18.8,
        25.75
       ]
      ],
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6311,7 +6384,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "exempt": true
     },
@@ -6328,7 +6401,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6336,15 +6409,15 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      24.5,
+      20,
       15.5,
-      28.5,
+      24,
       19.8
      ],
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6353,15 +6426,15 @@
      "shape": "poly",
      "g": [
       [
-       21.7,
+       18.8,
        25.75
       ],
       [
-       26,
+       23,
        25.75
       ],
       [
-       26,
+       23,
        30
       ],
       [
@@ -6376,7 +6449,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6384,15 +6457,15 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      24.5,
+      20,
       20.8,
-      28,
+      23.5,
       24
      ],
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6400,15 +6473,15 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      16,
+      11.5,
       19,
-      19.5,
+      15,
       22
      ],
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6421,7 +6494,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ],
      "label": "Font",
      "lp": "l"
@@ -6431,12 +6504,12 @@
      "kind": "marker",
      "glyph": "mk",
      "at": [
-      27,
+      22.5,
       18
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6444,12 +6517,12 @@
      "kind": "marker",
      "glyph": "mk",
      "at": [
-      21.5,
+      20.5,
       28.2
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13258
+      13362
      ]
     },
     {
@@ -6457,19 +6530,19 @@
      "kind": "marker",
      "glyph": "obj",
      "at": [
-      22,
+      17.5,
       21.5
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13260
+      13364
      ],
      "label": "Heart",
      "anno": [
       {
        "t": "rel",
        "of": [
-        22,
+        17.5,
         0
        ],
        "d": 12,
@@ -6488,12 +6561,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      22,
+      17.5,
       19.7
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13278
+      13382
      ],
      "label": "Shade·A",
      "anno": [
@@ -6514,12 +6587,12 @@
      "kind": "marker",
      "glyph": "chest",
      "at": [
-      26.2,
+      21.7,
       22.5
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13260
+      13364
      ]
     },
     {
@@ -6527,12 +6600,12 @@
      "kind": "marker",
      "glyph": "chest",
      "at": [
-      17.7,
+      13.2,
       20.5
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13260
+      13364
      ]
     },
     {
@@ -6545,7 +6618,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13282
+      13386
      ],
      "label": "G1·R",
      "lp": "r"
@@ -6555,12 +6628,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      26,
-      16.8
+      21.5,
+      16.6
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13283
+      13387
      ],
      "label": "G2·R",
      "anno": [
@@ -6589,7 +6662,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13295
+      13399
      ]
     }
    ]
@@ -6597,8 +6670,8 @@
   "Undermarches 6": {
    "fig": "FIG-38",
    "tag": "Undermarches 6",
-   "insert_after_line": 13364,
-   "board_line": 13331,
+   "insert_after_line": 13468,
+   "board_line": 13435,
    "caption": "The Ritual of Shadow Binding: Party A deploys within 6\" of one short edge and Party B within 6\" of the opposite one; three Shadow Orbs stand within 2\" of the 4\" Binding Circle at the centre of the central cavern; key: FIG-20 (see 10.4, Undermarches Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
@@ -6608,7 +6681,7 @@
     {
      "text": "Central cavern and tunnels: Deep Darkness (shaded).",
      "lines": [
-      13331
+      13435
      ]
     }
    ],
@@ -6628,11 +6701,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13364
+      13468
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -6648,11 +6721,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13364
+      13468
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -6668,7 +6741,7 @@
      "terrain": "shade",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ],
      "label": "Cavern",
      "lp": "b"
@@ -6686,7 +6759,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6702,7 +6775,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6718,7 +6791,7 @@
      "terrain": "shade",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6734,7 +6807,7 @@
      "terrain": "shade",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6750,7 +6823,7 @@
      "terrain": "shade",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ],
      "label": "Tunnel",
      "lp": "r"
@@ -6767,7 +6840,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      13331
+      13435
      ],
      "label": "Circle 4\"",
      "lp": "b",
@@ -6783,7 +6856,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13331
+      13435
      ],
      "label": "Orb",
      "anno": [
@@ -6809,7 +6882,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6822,7 +6895,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13331
+      13435
      ]
     },
     {
@@ -6835,7 +6908,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13357
+      13461
      ],
      "label": "Caller·A",
      "anno": [
@@ -6856,7 +6929,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13361
+      13465
      ],
      "label": "G1·A",
      "anno": [
@@ -6882,7 +6955,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13362
+      13466
      ],
      "label": "G2·R",
      "lp": "r"
@@ -6897,7 +6970,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13335
+      13439
      ]
     },
     {
@@ -6910,7 +6983,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13335
+      13439
      ]
     },
     {
@@ -6926,7 +6999,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ],
      "label": "Stalagmite",
      "lp": "r"
@@ -6944,7 +7017,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13331
+      13435
      ]
     }
    ]
@@ -6952,8 +7025,8 @@
   "Pale City 1": {
    "fig": "FIG-39",
    "tag": "Pale City 1",
-   "insert_after_line": 13450,
-   "board_line": 13432,
+   "insert_after_line": 13554,
+   "board_line": 13536,
    "caption": "Plunder of the Frozen Ruins: parties deploy in opposite 8\"×8\" corners; the five Chests are placed alternately at least 6\" apart and at least 8\" from any deployment zone; key: FIG-20 (see 10.4, Pale City Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -6964,7 +7037,7 @@
     {
      "text": "Two Monster Groups drawn; the number follows 10.6.4.",
      "lines": [
-      13448
+      13552
      ]
     }
    ],
@@ -6974,14 +7047,14 @@
      "what": "Chest contents markers",
      "why": "face-down hidden information; Chests are shown without contents",
      "lines": [
-      13434
+      13538
      ]
     },
     {
      "what": "Attention Group",
      "why": "generated during play within 6\" of the looting Hero",
      "lines": [
-      13456
+      13560
      ]
     }
    ],
@@ -6999,11 +7072,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      13450
+      13554
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7019,11 +7092,11 @@
      "depth": "8\"×8\"",
      "status": "CONSTRAINED",
      "lines": [
-      13450
+      13554
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7039,7 +7112,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ],
      "label": "Building",
      "lp": "t"
@@ -7057,7 +7130,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ]
     },
     {
@@ -7073,7 +7146,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ]
     },
     {
@@ -7089,7 +7162,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ],
      "label": "Wall",
      "lp": "c",
@@ -7111,7 +7184,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ]
     },
     {
@@ -7127,7 +7200,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13432
+      13536
      ],
      "label": "Rubble",
      "lp": "b"
@@ -7142,7 +7215,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13434
+      13538
      ]
     },
     {
@@ -7155,7 +7228,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13434
+      13538
      ],
      "anno": [
       {
@@ -7179,7 +7252,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13434
+      13538
      ]
     },
     {
@@ -7192,7 +7265,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13434
+      13538
      ],
      "anno": [
       {
@@ -7216,7 +7289,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13434
+      13538
      ]
     },
     {
@@ -7229,7 +7302,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13448
+      13552
      ],
      "label": "G1·R",
      "anno": [
@@ -7254,7 +7327,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13448
+      13552
      ],
      "label": "G2·R"
     },
@@ -7271,7 +7344,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13458
+      13562
      ]
     }
    ]
@@ -7279,8 +7352,8 @@
   "Pale City 2": {
    "fig": "FIG-40",
    "tag": "Pale City 2",
-   "insert_after_line": 13516,
-   "board_line": 13484,
+   "insert_after_line": 13620,
+   "board_line": 13588,
    "caption": "The Alchemist's Frozen Laboratory: parties deploy within 6\" of opposite short edges; the Laboratory, about 6\"×8\", holds three Reagent Chests and the Alchemical Golem; key: FIG-20 (see 10.4, Pale City Scenario 2).",
    "detail_figures": [],
    "setup_rules": [
@@ -7290,7 +7363,13 @@
     {
      "text": "Exposed ground is Slippery Terrain.",
      "lines": [
-      13484
+      13588
+     ]
+    },
+    {
+     "text": "Buildings: Blocking walls, open doorways, Open floors.",
+     "lines": [
+      13588
      ]
     }
    ],
@@ -7310,11 +7389,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13516
+      13620
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7330,11 +7409,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13516
+      13620
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7350,7 +7429,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      13484
+      13588
      ],
      "label": "Lab 6\"×8\"",
      "lp": "t",
@@ -7369,7 +7448,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ],
      "label": "Building",
      "lp": "t",
@@ -7388,7 +7467,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ],
      "anno": [
       {
@@ -7416,7 +7495,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ],
      "typed_by_scenario": true
     },
@@ -7433,7 +7512,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ],
      "label": "Ice Barricade",
      "lp": "r"
@@ -7451,7 +7530,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ]
     },
     {
@@ -7467,7 +7546,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13484
+      13588
      ],
      "label": "Debris",
      "lp": "b"
@@ -7482,7 +7561,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13486
+      13590
      ],
      "label": "Reagent",
      "anno": [
@@ -7503,7 +7582,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13486
+      13590
      ],
      "anno": [
       {
@@ -7522,7 +7601,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13486
+      13590
      ],
      "anno": [
       {
@@ -7541,7 +7620,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13486
+      13590
      ],
      "label": "Chest",
      "anno": [
@@ -7562,7 +7641,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13509
+      13613
      ],
      "label": "Golem·A",
      "anno": [
@@ -7583,7 +7662,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13513
+      13617
      ],
      "label": "G1·R",
      "lp": "t"
@@ -7598,7 +7677,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13514
+      13618
      ],
      "label": "G2·R",
      "anno": [
@@ -7621,7 +7700,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13528
+      13632
      ]
     }
    ]
@@ -7629,8 +7708,8 @@
   "Pale City 3": {
    "fig": "FIG-41",
    "tag": "Pale City 3",
-   "insert_after_line": 13587,
-   "board_line": 13554,
+   "insert_after_line": 13691,
+   "board_line": 13658,
    "caption": "The Haunted Mausoleum: parties deploy within 6\" of opposite short edges outside the mausoleum, which holds a Grand Hall, 3 Burial Crypts and exactly five Sarcophagi; key: FIG-20 (see 10.4, Pale City Scenario 3).",
    "detail_figures": [],
    "setup_rules": [
@@ -7643,15 +7722,15 @@
      "what": "Pale Court Magistrate and Restless Spirits",
      "why": "placed in the Grand Crypt when a Hero enters it or a Sarcophagus opens; Spirits appear when Sarcophagi are opened",
      "lines": [
-      13579,
-      13581
+      13683,
+      13685
      ]
     },
     {
      "what": "Heirloom / Empty markers",
      "why": "face-down hidden information beneath each Sarcophagus",
      "lines": [
-      13556
+      13660
      ]
     }
    ],
@@ -7669,11 +7748,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13587
+      13691
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7689,11 +7768,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13587
+      13691
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -7709,7 +7788,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Mausoleum",
      "lat": [
@@ -7731,7 +7810,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Grand Hall",
      "lp": "i"
@@ -7749,7 +7828,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Crypt",
      "lp": "i"
@@ -7767,7 +7846,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Crypt",
      "lp": "i"
@@ -7785,7 +7864,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Grand Crypt",
      "lp": "i"
@@ -7803,7 +7882,7 @@
      "terrain": "slippery",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Cracked ice",
      "lp": "b"
@@ -7821,7 +7900,7 @@
      "terrain": "slippery",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ]
     },
     {
@@ -7834,7 +7913,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ],
      "label": "Sarcophagus",
      "lp": "t"
@@ -7849,7 +7928,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ]
     },
     {
@@ -7862,7 +7941,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ]
     },
     {
@@ -7875,7 +7954,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ]
     },
     {
@@ -7888,7 +7967,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13554
+      13658
      ]
     },
     {
@@ -7901,7 +7980,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13556
+      13660
      ],
      "label": "Chest",
      "anno": [
@@ -7922,7 +8001,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13585
+      13689
      ],
      "label": "G1·R",
      "lp": "r"
@@ -7940,7 +8019,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13597
+      13701
      ]
     }
    ]
@@ -7948,8 +8027,8 @@
   "Pale City 4": {
    "fig": "FIG-42",
    "tag": "Pale City 4",
-   "insert_after_line": 13649,
-   "board_line": 13623,
+   "insert_after_line": 13753,
+   "board_line": 13727,
    "caption": "The Clockwork Menagerie: the Setup Roll-off winner picks any battlefield edge and deploys within 6\"; three Clockwork Guardians start Awake beside the Workbenches or within 3\" of the centre; key: FIG-20 (see 10.4, Pale City Scenario 4).",
    "detail_figures": [],
    "setup_rules": [
@@ -7959,8 +8038,8 @@
     {
      "text": "Two Workbenches drawn (the text allows 2–3).",
      "lines": [
-      13623,
-      13645
+      13727,
+      13749
      ]
     }
    ],
@@ -7980,11 +8059,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      13649
+      13753
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8000,11 +8079,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      13649
+      13753
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8020,7 +8099,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ],
      "label": "Workbench",
      "lp": "t"
@@ -8038,7 +8117,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ]
     },
     {
@@ -8054,7 +8133,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ],
      "label": "Platform",
      "lp": "r"
@@ -8072,7 +8151,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ]
     },
     {
@@ -8085,7 +8164,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ],
      "label": "Conduit",
      "lp": "l"
@@ -8100,7 +8179,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ]
     },
     {
@@ -8113,7 +8192,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ]
     },
     {
@@ -8126,7 +8205,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13623
+      13727
      ]
     },
     {
@@ -8139,7 +8218,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13625
+      13729
      ],
      "label": "Chest",
      "lp": "r"
@@ -8154,7 +8233,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13625
+      13729
      ]
     },
     {
@@ -8167,7 +8246,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13625
+      13729
      ]
     },
     {
@@ -8180,7 +8259,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13645
+      13749
      ],
      "label": "Guardian·A",
      "lp": "b"
@@ -8195,7 +8274,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13645
+      13749
      ]
     },
     {
@@ -8208,7 +8287,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13645
+      13749
      ],
      "anno": [
       {
@@ -8238,7 +8317,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13657
+      13761
      ]
     }
    ]
@@ -8246,8 +8325,8 @@
   "Pale City 5": {
    "fig": "FIG-43",
    "tag": "Pale City 5",
-   "insert_after_line": 13717,
-   "board_line": 13683,
+   "insert_after_line": 13821,
+   "board_line": 13787,
    "caption": "The Ice Wyrm's Hoard: parties deploy within 6\" of opposite edges where the frozen tunnels enter a central lair about 12\"×12\", with the Ice Wyrm at its centre and the Hoard within 2\" of it; key: FIG-20 (see 10.4, Pale City Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
@@ -8257,7 +8336,7 @@
     {
      "text": "Edges drawn long; text says only 'opposite edges'.",
      "lines": [
-      13717
+      13821
      ]
     }
    ],
@@ -8277,11 +8356,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      13717
+      13821
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8297,11 +8376,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      13717
+      13821
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8317,7 +8396,7 @@
      "terrain": "slippery",
      "status": "CONSTRAINED",
      "lines": [
-      13683
+      13787
      ],
      "label": "Lair 12\"×12\"",
      "lp": "t",
@@ -8336,7 +8415,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13683
+      13787
      ],
      "label": "Tunnel",
      "lp": "b"
@@ -8354,7 +8433,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13683
+      13787
      ]
     },
     {
@@ -8370,7 +8449,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13683
+      13787
      ],
      "label": "Pillar",
      "lp": "l"
@@ -8388,7 +8467,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13683
+      13787
      ]
     },
     {
@@ -8401,7 +8480,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13710
+      13814
      ],
      "label": "Wyrm·A",
      "lp": "b"
@@ -8416,7 +8495,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13685
+      13789
      ],
      "label": "Hoard",
      "anno": [
@@ -8442,7 +8521,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13685
+      13789
      ]
     },
     {
@@ -8455,7 +8534,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13685
+      13789
      ]
     },
     {
@@ -8468,7 +8547,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13714
+      13818
      ],
      "label": "G1·R",
      "lp": "t"
@@ -8483,7 +8562,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13715
+      13819
      ],
      "label": "G2·R"
     }
@@ -8492,8 +8571,8 @@
   "Pale City 6": {
    "fig": "FIG-44",
    "tag": "Pale City 6",
-   "insert_after_line": 13791,
-   "board_line": 13764,
+   "insert_after_line": 13895,
+   "board_line": 13868,
    "caption": "The Icebound Court: parties deploy within 6\" of opposite short edges around a central throne chamber where the Frost Bailiff Magistrate begins on the Ice Throne with Ice Mephit Bodyguards within 2\"; key: FIG-20 (see 10.4, Pale City Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
@@ -8503,8 +8582,8 @@
     {
      "text": "Ground is Slippery Terrain; one Mephit drawn.",
      "lines": [
-      13764,
-      13785
+      13868,
+      13889
      ]
     }
    ],
@@ -8524,11 +8603,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13791
+      13895
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8544,11 +8623,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13791
+      13895
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8564,7 +8643,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ],
      "label": "Throne\nchamber",
      "lp": "i"
@@ -8582,7 +8661,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13785
+      13889
      ],
      "label": "Ice Throne",
      "lp": "t"
@@ -8600,7 +8679,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ]
     },
     {
@@ -8616,7 +8695,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ]
     },
     {
@@ -8632,7 +8711,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ]
     },
     {
@@ -8648,7 +8727,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ]
     },
     {
@@ -8664,7 +8743,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ],
      "label": "Ice wall",
      "lp": "t"
@@ -8682,7 +8761,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13764
+      13868
      ]
     },
     {
@@ -8695,7 +8774,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13785
+      13889
      ],
      "label": "Bailiff·A",
      "lp": "b",
@@ -8716,7 +8795,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13785
+      13889
      ],
      "label": "Mephit·A",
      "anno": [
@@ -8742,7 +8821,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13766
+      13870
      ]
     },
     {
@@ -8755,7 +8834,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13766
+      13870
      ]
     },
     {
@@ -8768,7 +8847,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13789
+      13893
      ],
      "label": "G1·R",
      "anno": [
@@ -8792,7 +8871,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      13805
+      13909
      ]
     }
    ]
@@ -8800,8 +8879,8 @@
   "Sun-Drowned 1": {
    "fig": "FIG-45",
    "tag": "Sun-Drowned 1",
-   "insert_after_line": 13865,
-   "board_line": 13837,
+   "insert_after_line": 13969,
+   "board_line": 13941,
    "caption": "The Oasis Raiders: parties deploy within 6\" of opposite long edges around a central Oasis about 8\"×8\" with the Wellspring, the Raider Chieftain starting within 2\" of it; key: FIG-20 (see 10.4, Sun-Drowned Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -8824,11 +8903,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13865
+      13969
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8844,11 +8923,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13865
+      13969
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -8864,7 +8943,7 @@
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      13837
+      13941
      ],
      "label": "Oasis 8\"×8\"",
      "lp": "c",
@@ -8884,7 +8963,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13839
+      13943
      ],
      "label": "Wellspring",
      "anno": [
@@ -8908,7 +8987,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ],
      "label": "Palm",
      "lp": "l"
@@ -8926,7 +9005,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ]
     },
     {
@@ -8942,7 +9021,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ],
      "label": "Dune",
      "lp": "t"
@@ -8960,7 +9039,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ]
     },
     {
@@ -8976,7 +9055,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ]
     },
     {
@@ -8992,7 +9071,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ],
      "label": "Outcrop",
      "lp": "t"
@@ -9010,7 +9089,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13837
+      13941
      ]
     },
     {
@@ -9023,7 +9102,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13839
+      13943
      ]
     },
     {
@@ -9036,7 +9115,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13839
+      13943
      ]
     },
     {
@@ -9049,7 +9128,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13839
+      13943
      ]
     },
     {
@@ -9062,7 +9141,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13857
+      13961
      ],
      "label": "Chieftain·A",
      "anno": [
@@ -9088,7 +9167,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13861
+      13965
      ],
      "label": "G1·A",
      "anno": [
@@ -9114,7 +9193,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13862
+      13966
      ],
      "label": "G2·R"
     },
@@ -9128,7 +9207,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13863
+      13967
      ],
      "label": "G3·R"
     }
@@ -9137,8 +9216,8 @@
   "Sun-Drowned 2": {
    "fig": "FIG-46",
    "tag": "Sun-Drowned 2",
-   "insert_after_line": 13930,
-   "board_line": 13904,
+   "insert_after_line": 14034,
+   "board_line": 14008,
    "caption": "The Cinder Lord's Lost Brazier: parties deploy on opposite short edges converging on a plaza whose 2\"×2\" Altar has three Elemental Locus pillars 4–6\" from it; key: FIG-20 (see 10.4, Sun-Drowned Scenario 2).",
    "detail_figures": [],
    "setup_rules": [
@@ -9151,8 +9230,8 @@
      "what": "Flame Guardians and the Lost Brazier",
      "why": "spawned or revealed by successful Locus searches during play",
      "lines": [
-      13923,
-      13934
+      14027,
+      14038
      ]
     }
    ],
@@ -9170,11 +9249,11 @@
      "depth": "6\"\ndefault",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13930
+      14034
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9190,11 +9269,11 @@
      "depth": "6\"\ndefault",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13930
+      14034
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9210,7 +9289,7 @@
      "terrain": "impassable",
      "status": "MANDATORY_POSITION",
      "lines": [
-      13904
+      14008
      ],
      "label": "Altar 2\"×2\"",
      "lp": "b"
@@ -9225,7 +9304,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13904
+      14008
      ],
      "label": "Locus (Impassable)",
      "anno": [
@@ -9251,7 +9330,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13904
+      14008
      ],
      "anno": [
       {
@@ -9275,7 +9354,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13904
+      14008
      ],
      "anno": [
       {
@@ -9302,7 +9381,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13904
+      14008
      ],
      "label": "Wall",
      "lp": "t"
@@ -9320,7 +9399,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13904
+      14008
      ]
     },
     {
@@ -9336,7 +9415,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13904
+      14008
      ],
      "label": "Rubble",
      "lp": "t"
@@ -9354,7 +9433,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13904
+      14008
      ]
     },
     {
@@ -9367,7 +9446,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13906
+      14010
      ]
     },
     {
@@ -9380,7 +9459,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13906
+      14010
      ]
     },
     {
@@ -9393,7 +9472,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13927
+      14031
      ],
      "label": "G1·R",
      "anno": [
@@ -9419,7 +9498,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13928
+      14032
      ],
      "label": "G2·R"
     }
@@ -9428,8 +9507,8 @@
   "Sun-Drowned 3": {
    "fig": "FIG-47",
    "tag": "Sun-Drowned 3",
-   "insert_after_line": 14001,
-   "board_line": 13969,
+   "insert_after_line": 14105,
+   "board_line": 14073,
    "caption": "Tomb of the Sunken Kings: parties deploy in opposite corner zones (8\"×8\" by the 10.1 default) breaching a tomb complex with a Grand Hall about 5\"×10\" and three Royal Sarcophagi in separate chambers; key: FIG-20 (see 10.4, Sun-Drowned Scenario 3).",
    "detail_figures": [],
    "setup_rules": [
@@ -9439,13 +9518,13 @@
     {
      "text": "Herald guards the Sarcophagus nearest the centre.",
      "lines": [
-      13994
+      14098
      ]
     },
     {
      "text": "Place Pressure Plates before deployment (not drawn).",
      "lines": [
-      14005
+      14109
      ]
     }
    ],
@@ -9455,7 +9534,7 @@
      "what": "Pressure Plate markers",
      "why": "number is rolled (1d3) and placed alternately before Hero deployment",
      "lines": [
-      14005
+      14109
      ]
     }
    ],
@@ -9473,11 +9552,11 @@
      "depth": "8\"×8\"\ndefault",
      "status": "CONSTRAINED",
      "lines": [
-      14001
+      14105
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9493,11 +9572,11 @@
      "depth": "8\"×8\"\ndefault",
      "status": "CONSTRAINED",
      "lines": [
-      14001
+      14105
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9510,7 +9589,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13994
+      14098
      ],
      "label": "Herald·A",
      "guards": {
@@ -9536,7 +9615,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ],
      "label": "Hall 5\"×10\"",
      "lp": "i"
@@ -9554,7 +9633,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ],
      "label": "Chamber",
      "lp": "b"
@@ -9572,7 +9651,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ]
     },
     {
@@ -9588,7 +9667,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ]
     },
     {
@@ -9604,7 +9683,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ]
     },
     {
@@ -9620,7 +9699,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ],
      "label": "Wall",
      "lp": "r"
@@ -9638,7 +9717,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ]
     },
     {
@@ -9654,7 +9733,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ],
      "label": "Fallen Pillar",
      "lp": "r"
@@ -9672,7 +9751,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      13969
+      14073
      ],
      "label": "Deep Sand",
      "lp": "t"
@@ -9687,7 +9766,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13971
+      14075
      ],
      "anno": [
       {
@@ -9706,7 +9785,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13971
+      14075
      ],
      "anno": [
       {
@@ -9725,7 +9804,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13971
+      14075
      ],
      "anno": [
       {
@@ -9744,7 +9823,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      13971
+      14075
      ],
      "label": "Chest",
      "lp": "b"
@@ -9759,7 +9838,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13998
+      14102
      ],
      "label": "G1·R",
      "anno": [
@@ -9780,7 +9859,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      13999
+      14103
      ],
      "label": "G2·R",
      "anno": [
@@ -9804,7 +9883,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14011
+      14115
      ]
     }
    ]
@@ -9812,8 +9891,8 @@
   "Sun-Drowned 4": {
    "fig": "FIG-48",
    "tag": "Sun-Drowned 4",
-   "insert_after_line": 14064,
-   "board_line": 14037,
+   "insert_after_line": 14168,
+   "board_line": 14141,
    "caption": "The Sandwyrm's Lair: parties deploy within 6\" of opposite battlefield edges around a broad sand basin with a central Shifting Sands Zone where the burrowed Sandwyrm first appears; key: FIG-20 (see 10.4, Sun-Drowned Scenario 4).",
    "detail_figures": [],
    "setup_rules": [
@@ -9823,7 +9902,7 @@
     {
      "text": "Edges drawn long; text says only 'opposite edges'.",
      "lines": [
-      14064
+      14168
      ]
     }
    ],
@@ -9833,15 +9912,15 @@
      "what": "Great Sandwyrm",
      "why": "starts burrowed and off-battlefield; placed within the Shifting Sands Zone on its first activation",
      "lines": [
-      14053,
-      14057
+      14157,
+      14161
      ]
     },
     {
      "what": "Hoard of the Wastes",
      "why": "placed where the Sandwyrm falls",
      "lines": [
-      14039
+      14143
      ]
     }
    ],
@@ -9859,11 +9938,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14064
+      14168
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9879,11 +9958,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14064
+      14168
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -9898,7 +9977,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14037
+      14141
      ],
      "label": "Shifting\nSands\nZone",
      "lp": "c",
@@ -9921,7 +10000,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14037
+      14141
      ],
      "label": "Dune ridge",
      "lp": "t"
@@ -9939,7 +10018,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14037
+      14141
      ]
     },
     {
@@ -9955,7 +10034,7 @@
      "terrain": "obstacle",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14037
+      14141
      ],
      "label": "Rocks",
      "lp": "t"
@@ -9970,7 +10049,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14039
+      14143
      ]
     },
     {
@@ -9983,7 +10062,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14039
+      14143
      ]
     },
     {
@@ -9996,7 +10075,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14061
+      14165
      ],
      "label": "G1·R"
     },
@@ -10010,7 +10089,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14062
+      14166
      ],
      "label": "G2·R"
     }
@@ -10019,8 +10098,8 @@
   "Sun-Drowned 5": {
    "fig": "FIG-49",
    "tag": "Sun-Drowned 5",
-   "insert_after_line": 14137,
-   "board_line": 14099,
+   "insert_after_line": 14241,
+   "board_line": 14203,
    "caption": "The Cursed Colossus of the Waste: parties deploy within 6\" of opposite battlefield edges around a large central Colossus of Blocking Terrain bearing the Glowing Rune and holding the Heartstone; key: FIG-20 (see 10.4, Sun-Drowned Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
@@ -10030,7 +10109,7 @@
     {
      "text": "Edges drawn long; text says only 'opposite edges'.",
      "lines": [
-      14137
+      14241
      ]
     }
    ],
@@ -10040,7 +10119,7 @@
      "what": "Cursed Colossus (Boss)",
      "why": "inert and treated as terrain under Awaken Protocol; it is the central feature drawn",
      "lines": [
-      14130
+      14234
      ]
     }
    ],
@@ -10058,11 +10137,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14137
+      14241
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10078,11 +10157,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14137
+      14241
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10098,7 +10177,7 @@
      "terrain": "blocking",
      "status": "CONSTRAINED",
      "lines": [
-      14099
+      14203
      ],
      "label": "Colossus",
      "lp": "b",
@@ -10114,7 +10193,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14099
+      14203
      ],
      "label": "Rune",
      "anno": [
@@ -10135,7 +10214,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14103
+      14207
      ],
      "label": "Heartstone",
      "anno": [
@@ -10159,7 +10238,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14099
+      14203
      ],
      "label": "Dune",
      "lp": "t"
@@ -10177,7 +10256,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14099
+      14203
      ]
     },
     {
@@ -10193,7 +10272,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14099
+      14203
      ],
      "label": "Statuary",
      "lp": "t"
@@ -10208,7 +10287,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14103
+      14207
      ]
     },
     {
@@ -10221,7 +10300,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14103
+      14207
      ]
     },
     {
@@ -10234,7 +10313,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14134
+      14238
      ],
      "label": "G1·R"
     },
@@ -10248,7 +10327,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14135
+      14239
      ],
      "label": "G2·R"
     },
@@ -10265,7 +10344,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14147
+      14251
      ]
     }
    ]
@@ -10273,9 +10352,9 @@
   "Sun-Drowned 6": {
    "fig": "FIG-50",
    "tag": "Sun-Drowned 6",
-   "insert_after_line": 14216,
-   "board_line": 14181,
-   "caption": "The Cinder Lord's Obsidian Prison: parties deploy within 6\" of opposite short edges around a central Obsidian Dais with three Glyphic Stones evenly arranged around it; key: FIG-20 (see 10.4, Sun-Drowned Scenario 6).",
+   "insert_after_line": 14320,
+   "board_line": 14285,
+   "caption": "The Cinder Lord's Obsidian Prison: parties deploy within 6\" of opposite short edges around a central Obsidian Dais, 6\"×6\" and 2\" high, with three Glyphic Stones evenly arranged around it; key: FIG-20 (see 10.4, Sun-Drowned Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
     "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
@@ -10284,7 +10363,7 @@
     {
      "text": "Dais: Impassable body; climbable sides; Open top.",
      "lines": [
-      14181
+      14285
      ]
     }
    ],
@@ -10294,7 +10373,7 @@
      "what": "Bound Cinder Lord",
      "why": "not placed at setup; appears only if the prison is broken",
      "lines": [
-      14207
+      14311
      ]
     }
    ],
@@ -10312,11 +10391,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14216
+      14320
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10332,11 +10411,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14216
+      14320
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10344,17 +10423,17 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      15.5,
-      15.5,
-      20.5,
-      20.5
+      15,
+      15,
+      21,
+      21
      ],
      "terrain": "open",
      "status": "CONSTRAINED",
      "lines": [
-      14181
+      14285
      ],
-     "label": "Dais",
+     "label": "Dais 6\"×6\"",
      "lp": "b",
      "draw": "open",
      "typed_by_scenario": true
@@ -10369,7 +10448,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14181
+      14285
      ],
      "label": "Stone (Impassable)",
      "lp": "r",
@@ -10385,7 +10464,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14181
+      14285
      ],
      "on": "impassable"
     },
@@ -10399,7 +10478,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14181
+      14285
      ],
      "on": "impassable"
     },
@@ -10416,7 +10495,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14181
+      14285
      ],
      "label": "Column",
      "lp": "r"
@@ -10434,7 +10513,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14181
+      14285
      ]
     },
     {
@@ -10450,7 +10529,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14181
+      14285
      ],
      "label": "Heated",
      "lp": "b"
@@ -10468,7 +10547,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14181
+      14285
      ]
     },
     {
@@ -10481,7 +10560,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14183
+      14287
      ]
     },
     {
@@ -10494,7 +10573,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14183
+      14287
      ]
     },
     {
@@ -10507,7 +10586,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14207
+      14311
      ],
      "label": "Mephit·A",
      "lp": "t"
@@ -10522,7 +10601,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14207
+      14311
      ]
     },
     {
@@ -10535,7 +10614,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14213
+      14317
      ],
      "label": "G1·R"
     },
@@ -10549,7 +10628,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14214
+      14318
      ],
      "label": "G2·R"
     }
@@ -10558,8 +10637,8 @@
   "The Mire 1": {
    "fig": "FIG-51",
    "tag": "The Mire 1",
-   "insert_after_line": 14302,
-   "board_line": 14265,
+   "insert_after_line": 14406,
+   "board_line": 14369,
    "caption": "The Reliquary of Edrava Salttide: parties deploy within 6\" of opposite short edges on the driest banks around a central Sunken Barrow whose flooded sanctum holds the Reliquary; key: FIG-20 (see 10.4, The Mire Scenario 1).",
    "detail_figures": [],
    "setup_rules": [
@@ -10569,41 +10648,31 @@
     {
      "text": "Barrow: Impassable outside; Open inside.",
      "lines": [
-      14265
+      14369
      ]
     },
     {
      "text": "G2 Resting: patrol murky water; area not delimited (10.4).",
      "lines": [
-      14300,
-      14306
+      14404,
+      14410
      ]
     }
    ],
-   "ambiguities": [
-    "Group 2 (14252) patrols murky water, while the only named Murky Water rule (14258) refers to water within the Sunken Barrow mound. The patrol area's extent is not delimited. No spatial Group 2 glyph is drawn; the footer preserves its required Resting state and patrol instruction."
-   ],
+   "ambiguities": [],
    "undrawn": [
     {
      "what": "Salttide's Shade",
      "why": "placed adjacent to the Reliquary when a Hero first attempts to take it",
      "lines": [
-      14291
+      14395
      ]
     },
     {
      "what": "second Giant Leech Swarm",
      "why": "present only if the 1d2 roll is 2; placed Resting in adjacent floodwater outside the Sanctum",
      "lines": [
-      14293
-     ]
-    },
-    {
-     "what": "Random Monster Group 2",
-     "why": "Resting and patrolling murky water; the source does not delimit its patrol area, so no particular starting point is asserted.",
-     "lines": [
-      14300,
-      14306
+      14397
      ]
     }
    ],
@@ -10621,11 +10690,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14302
+      14406
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10641,11 +10710,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14302
+      14406
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -10705,7 +10774,7 @@
      "terrain": "impassable",
      "status": "CONSTRAINED",
      "lines": [
-      14265
+      14369
      ],
      "label": "Barrow",
      "lp": "t"
@@ -10723,7 +10792,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ],
      "label": "Entrance",
      "lp": "b",
@@ -10742,8 +10811,8 @@
      "terrain": "water",
      "status": "CONSTRAINED",
      "lines": [
-      14265,
-      14267
+      14369,
+      14371
      ],
      "label": "Sanctum",
      "lp": "c",
@@ -10763,7 +10832,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14267
+      14371
      ],
      "label": "Reliquary",
      "anno": [
@@ -10784,7 +10853,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14293
+      14397
      ],
      "label": "Leeches·A",
      "anno": [
@@ -10808,7 +10877,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ],
      "label": "Shallow",
      "lp": "t"
@@ -10826,7 +10895,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ]
     },
     {
@@ -10842,7 +10911,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ],
      "label": "Reeds",
      "lp": "t"
@@ -10860,7 +10929,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ]
     },
     {
@@ -10875,7 +10944,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14265
+      14369
      ],
      "label": "Island",
      "lp": "r"
@@ -10890,7 +10959,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14267
+      14371
      ]
     },
     {
@@ -10903,7 +10972,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14267
+      14371
      ]
     },
     {
@@ -10916,7 +10985,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14267
+      14371
      ]
     },
     {
@@ -10929,10 +10998,31 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14299
+      14403
      ],
      "label": "G1·R",
      "lp": "b"
+    },
+    {
+     "id": "g2",
+     "kind": "monster",
+     "sz": "M",
+     "at": [
+      30,
+      25
+     ],
+     "status": "ILLUSTRATIVE",
+     "lines": [
+      14404
+     ],
+     "label": "G2·R",
+     "anno": [
+      {
+       "t": "inside",
+       "of": "sw2"
+      }
+     ],
+     "lp": "l"
     },
     {
      "id": "x",
@@ -10947,7 +11037,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14310
+      14414
      ]
     }
    ]
@@ -10955,8 +11045,8 @@
   "The Mire 2": {
    "fig": "FIG-52",
    "tag": "The Mire 2",
-   "insert_after_line": 14373,
-   "board_line": 14341,
+   "insert_after_line": 14477,
+   "board_line": 14445,
    "caption": "The Lizardfolk's Stolen Offerings: parties deploy within 6\" of opposite battlefield edges around a swamp encampment where three Offering Piles are placed alternately; key: FIG-20 (see 10.4, The Mire Scenario 2).",
    "detail_figures": [],
    "setup_rules": [
@@ -10966,13 +11056,13 @@
     {
      "text": "Edges drawn long; text says only 'opposite edges'.",
      "lines": [
-      14373
+      14477
      ]
     },
     {
      "text": "One Swamp Goblin drawn (count 2 + APL/2, max 6).",
      "lines": [
-      14367
+      14471
      ]
     }
    ],
@@ -10982,14 +11072,14 @@
      "what": "Group 1 (Monsters)",
      "why": "not on the battlefield until the encampment is attacked; only its numbered reeds marker is placed",
      "lines": [
-      14371
+      14475
      ]
     },
     {
      "what": "Offering Pile contents",
      "why": "face-down hidden information",
      "lines": [
-      14343
+      14447
      ]
     }
    ],
@@ -11007,11 +11097,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14373
+      14477
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11027,11 +11117,11 @@
      "depth": "6\"",
      "status": "CONSTRAINED",
      "lines": [
-      14373
+      14477
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11047,7 +11137,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14381
+      14485
      ]
     },
     {
@@ -11063,7 +11153,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14341
+      14445
      ],
      "label": "Encampment",
      "lp": "i"
@@ -11081,7 +11171,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14341
+      14445
      ],
      "label": "Shallow",
      "lp": "t"
@@ -11099,7 +11189,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14341
+      14445
      ]
     },
     {
@@ -11115,7 +11205,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14341
+      14445
      ]
     },
     {
@@ -11131,7 +11221,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14341
+      14445
      ],
      "label": "Reed screen",
      "lp": "c",
@@ -11150,7 +11240,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14343
+      14447
      ],
      "label": "Pile",
      "anno": [
@@ -11171,7 +11261,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14343
+      14447
      ],
      "anno": [
       {
@@ -11190,7 +11280,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14343
+      14447
      ],
      "anno": [
       {
@@ -11209,7 +11299,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14367
+      14471
      ],
      "label": "Shaman·A",
      "anno": [
@@ -11230,7 +11320,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14367
+      14471
      ],
      "label": "Swamp Goblins·A",
      "lp": "r"
@@ -11245,7 +11335,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14371
+      14475
      ],
      "label": "Reeds 1",
      "lp": "r"
@@ -11255,8 +11345,8 @@
   "The Mire 3": {
    "fig": "FIG-53",
    "tag": "The Mire 3",
-   "insert_after_line": 14450,
-   "board_line": 14416,
+   "insert_after_line": 14554,
+   "board_line": 14520,
    "caption": "The Mire Titan's Fen: parties deploy in opposite corner zones on the outer banks (8\"×8\" by the 10.1 default), around a central Bubbling Fen where the Mire Titan starts Awake; key: FIG-20 (see 10.4, The Mire Scenario 3).",
    "detail_figures": [],
    "setup_rules": [
@@ -11266,13 +11356,13 @@
     {
      "text": "Fen: Difficult deep mud with Shallow Water pools.",
      "lines": [
-      14416
+      14520
      ]
     },
     {
      "text": "Escape applies to The Heist only.",
      "lines": [
-      14456
+      14560
      ]
     }
    ],
@@ -11282,7 +11372,7 @@
      "what": "Group 1 (Monsters)",
      "why": "not on the battlefield until a Hero enters or uses Interact within 6\" of its numbered marker",
      "lines": [
-      14447
+      14551
      ]
     }
    ],
@@ -11300,11 +11390,11 @@
      "depth": "8\"×8\"\ndefault",
      "status": "CONSTRAINED",
      "lines": [
-      14450
+      14554
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11320,11 +11410,11 @@
      "depth": "8\"×8\"\ndefault",
      "status": "CONSTRAINED",
      "lines": [
-      14450
+      14554
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11339,7 +11429,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ],
      "label": "Fen (deep mud)",
      "lp": "t",
@@ -11357,7 +11447,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ]
     },
     {
@@ -11372,7 +11462,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ],
      "label": "Shallow pool",
      "lp": "r"
@@ -11389,7 +11479,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ]
     },
     {
@@ -11404,7 +11494,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ],
      "label": "Hummock",
      "lp": "l",
@@ -11422,7 +11512,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ],
      "knockout": true
     },
@@ -11439,7 +11529,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ],
      "label": "Razor Reeds",
      "lp": "t"
@@ -11457,7 +11547,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14416
+      14520
      ]
     },
     {
@@ -11470,7 +11560,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14418
+      14522
      ],
      "label": "Geode",
      "lp": "t"
@@ -11485,7 +11575,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14418
+      14522
      ]
     },
     {
@@ -11498,7 +11588,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14418
+      14522
      ]
     },
     {
@@ -11511,7 +11601,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14443
+      14547
      ],
      "label": "Titan·A",
      "anno": [
@@ -11532,7 +11622,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14447
+      14551
      ],
      "label": "Reeds 1",
      "anno": [
@@ -11556,7 +11646,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14448
+      14552
      ],
      "label": "G2·R"
     },
@@ -11573,7 +11663,7 @@
      "pos": 18,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14456
+      14560
      ]
     }
    ]
@@ -11581,8 +11671,8 @@
   "The Mire 4": {
    "fig": "FIG-54",
    "tag": "The Mire 4",
-   "insert_after_line": 14525,
-   "board_line": 14491,
+   "insert_after_line": 14629,
+   "board_line": 14595,
    "caption": "The Blighted Heartwood: parties deploy within 6\" of opposite short edges around a central Blighted Grove about 8\"×8\" of Thorny Vines with the Heartwood at its centre; key: FIG-20 (see 10.4, The Mire Scenario 4).",
    "detail_figures": [],
    "setup_rules": [
@@ -11592,7 +11682,7 @@
     {
      "text": "Thorny Vines: Cover, Difficult, Dangerous (1 piercing damage when entered).",
      "lines": [
-      14491
+      14595
      ]
     }
    ],
@@ -11602,7 +11692,7 @@
      "what": "second Thornling Sprout group",
      "why": "not on the battlefield until a Hero enters or uses Interact within 6\" of its numbered vine marker",
      "lines": [
-      14517
+      14621
      ]
     }
    ],
@@ -11620,11 +11710,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14525
+      14629
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11640,11 +11730,11 @@
      "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14525
+      14629
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11660,7 +11750,7 @@
      "terrain": "coverdiff",
      "status": "CONSTRAINED",
      "lines": [
-      14491
+      14595
      ],
      "label": "Thorny Vines 8\"×8\"",
      "lp": "b"
@@ -11675,7 +11765,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14491
+      14595
      ],
      "label": "Heartwood",
      "anno": [
@@ -11699,7 +11789,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14491
+      14595
      ],
      "label": "Shallow",
      "lp": "t"
@@ -11717,7 +11807,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14491
+      14595
      ],
      "label": "Mangroves",
      "lp": "t"
@@ -11735,7 +11825,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14491
+      14595
      ],
      "label": "Muck",
      "lp": "b"
@@ -11753,7 +11843,7 @@
      "terrain": "difficult",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14491
+      14595
      ]
     },
     {
@@ -11766,7 +11856,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14493
+      14597
      ],
      "anno": [
       {
@@ -11785,7 +11875,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14493
+      14597
      ],
      "anno": [
       {
@@ -11804,7 +11894,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14517
+      14621
      ],
      "label": "Treant·A",
      "lp": "r"
@@ -11819,7 +11909,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14517
+      14621
      ],
      "label": "Thornlings·A",
      "lp": "t"
@@ -11834,7 +11924,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14517
+      14621
      ],
      "label": "Vine 1",
      "anno": [
@@ -11858,7 +11948,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14523
+      14627
      ],
      "label": "G1·R",
      "lp": "r"
@@ -11868,8 +11958,8 @@
   "The Mire 5": {
    "fig": "FIG-55",
    "tag": "The Mire 5",
-   "insert_after_line": 14602,
-   "board_line": 14570,
+   "insert_after_line": 14706,
+   "board_line": 14674,
    "caption": "Salttide's Reckoning: parties deploy along the outer banks within 6\" of opposite long edges (10.1 default) around a central Ritual Island holding Edrava Salttide and three Cursed Effigies; key: FIG-20 (see 10.4, The Mire Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
@@ -11879,8 +11969,8 @@
     {
      "text": "Escape arrows are offset from the R3 arrival midpoints; any point on any edge qualifies.",
      "lines": [
-      14600,
-      14616
+      14704,
+      14720
      ]
     }
    ],
@@ -11900,11 +11990,11 @@
      "depth": "6\"\ndefault",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14602
+      14706
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11920,11 +12010,11 @@
      "depth": "6\"\ndefault",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14602
+      14706
      ],
      "shared": [
-      11115,
-      11111
+      11216,
+      11212
      ]
     },
     {
@@ -11938,7 +12028,7 @@
      "pos": 18,
      "status": "CONSTRAINED",
      "lines": [
-      14600
+      14704
      ],
      "label": "G1 R3\nrandom\nshort edge",
      "lp": "r"
@@ -11954,7 +12044,7 @@
      "pos": 10,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14616
+      14720
      ]
     },
     {
@@ -11968,7 +12058,7 @@
      "pos": 14,
      "status": "MANDATORY_POSITION",
      "lines": [
-      14616
+      14720
      ]
     },
     {
@@ -11984,7 +12074,7 @@
      "terrain": "water",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14570
+      14674
      ],
      "draw": "open"
     },
@@ -12000,7 +12090,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14570
+      14674
      ],
      "sw": 1.4,
      "knockout": true,
@@ -12023,7 +12113,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14570
+      14674
      ],
      "label": "Islet",
      "lp": "r",
@@ -12041,7 +12131,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14572
+      14676
      ],
      "knockout": true
     },
@@ -12057,7 +12147,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14572
+      14676
      ],
      "knockout": true
     },
@@ -12074,7 +12164,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14570
+      14674
      ],
      "label": "Reeds",
      "lp": "t"
@@ -12089,7 +12179,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14596
+      14700
      ],
      "label": "Salttide·A",
      "anno": [
@@ -12110,7 +12200,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14570
+      14674
      ],
      "label": "Effigy",
      "anno": [
@@ -12131,7 +12221,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14570
+      14674
      ],
      "anno": [
       {
@@ -12150,7 +12240,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14570
+      14674
      ],
      "anno": [
       {
@@ -12169,7 +12259,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14596
+      14700
      ],
      "label": "Croc·A",
      "lp": "b"
@@ -12184,7 +12274,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14596
+      14700
      ]
     },
     {
@@ -12197,7 +12287,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14572
+      14676
      ],
      "anno": [
       {
@@ -12216,7 +12306,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14572
+      14676
      ],
      "anno": [
       {
@@ -12230,18 +12320,18 @@
   "The Mire 6": {
    "fig": "FIG-56",
    "tag": "The Mire 6",
-   "insert_after_line": 14681,
-   "board_line": 14647,
-   "caption": "The Serpent's Sunken Hoard: parties deploy outside the Sinkhole area within 6\" of opposite short edges (6\" is the 10.1 default), around a central Deep Water Sinkhole Pool 10–12\" across holding three Hoard Chests; key: FIG-20 (see 10.4, The Mire Scenario 6).",
+   "insert_after_line": 14786,
+   "board_line": 14751,
+   "caption": "The Serpent's Sunken Hoard: parties deploy within 6\" of opposite short edges and more than 6\" from the Sinkhole Pool, a central pool of Deep Water 10–12\" across holding three Hoard Chests; key: FIG-20 (see 10.4, The Mire Scenario 6).",
    "detail_figures": [],
    "setup_rules": [
-    "10.1 step 11 (6\" depth applies because the scenario states none; the Setup Roll-off winner chooses the short edge)"
+    "10.1 step 11 (the Setup Roll-off winner chooses the short edge)"
    ],
    "foot": [
     {
      "text": "Pool edges: Crumbling Banks (Difficult).",
      "lines": [
-      14647
+      14751
      ]
     }
    ],
@@ -12251,7 +12341,7 @@
      "what": "Great Swamp Serpent",
      "why": "not placed at setup; placed in the Sinkhole Pool when its Lurker in the Deep rule triggers",
      "lines": [
-      14674
+      14779
      ]
     }
    ],
@@ -12266,14 +12356,10 @@
       36,
       6
      ],
-     "depth": "6\"\ndefault",
+     "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14681
-     ],
-     "shared": [
-      11115,
-      11111
+      14786
      ]
     },
     {
@@ -12286,14 +12372,10 @@
       36,
       36
      ],
-     "depth": "6\"\ndefault",
+     "depth": "6\"",
      "status": "MANDATORY_POSITION",
      "lines": [
-      14681
-     ],
-     "shared": [
-      11115,
-      11111
+      14786
      ]
     },
     {
@@ -12308,7 +12390,7 @@
      "terrain": "water",
      "status": "CONSTRAINED",
      "lines": [
-      14647
+      14751
      ],
      "label": "Sinkhole 10–12\"",
      "lp": "t"
@@ -12323,7 +12405,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14649
+      14753
      ],
      "anno": [
       {
@@ -12342,7 +12424,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14649
+      14753
      ],
      "anno": [
       {
@@ -12361,7 +12443,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      14649
+      14753
      ],
      "label": "Hoard",
      "anno": [
@@ -12384,7 +12466,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14647
+      14751
      ],
      "label": "Bog Island",
      "lp": "t"
@@ -12401,7 +12483,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14647
+      14751
      ]
     },
     {
@@ -12417,7 +12499,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      14647
+      14751
      ],
      "label": "Reeds",
      "lp": "t"
@@ -12432,7 +12514,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14678
+      14783
      ],
      "label": "G1·R",
      "lp": "r"
@@ -12447,7 +12529,7 @@
      ],
      "status": "ILLUSTRATIVE",
      "lines": [
-      14679
+      14784
      ],
      "label": "G2·R",
      "lp": "l"
@@ -12465,32 +12547,23 @@
    "check_width": 210,
    "step7": false,
    "std_note": "Schematic. Grey dashed = position not fixed.",
-   "insert_after_line": 16426,
-   "board_line": 16152,
+   "insert_after_line": 16536,
+   "board_line": 16262,
    "spans": [
     [
-     16148,
-     16166
+     16258,
+     16276
     ],
     [
-     16227,
-     16263
+     16337,
+     16373
     ],
     [
-     16403,
-     16426
+     16513,
+     16536
     ]
    ],
-   "foot": [
-    {
-     "text": "Satchel and Wolves: one legal arrangement (the ruin side is not stated).",
-     "lines": [
-      16235,
-      16237,
-      16413
-     ]
-    }
-   ],
+   "foot": [],
    "elements": [
     {
      "id": "zB",
@@ -12505,8 +12578,8 @@
      "depth": "4\"",
      "status": "CONSTRAINED",
      "lines": [
-      16239,
-      16409
+      16349,
+      16519
      ],
      "tokens": [],
      "dim_at": 3
@@ -12524,8 +12597,8 @@
      "depth": "4\"",
      "status": "CONSTRAINED",
      "lines": [
-      16239,
-      16409
+      16349,
+      16519
      ],
      "tokens": [],
      "dim_at": 3
@@ -12543,7 +12616,7 @@
      "terrain": "blocking",
      "status": "MANDATORY_POSITION",
      "lines": [
-      16162
+      16272
      ],
      "label": "Ruin",
      "lp": "i",
@@ -12562,7 +12635,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      16163
+      16273
      ],
      "label": "Low wall",
      "lp": "t",
@@ -12576,7 +12649,7 @@
        "label": "4–6\"",
        "lo": 4,
        "hi": 6,
-       "lp": "b"
+       "hide": true
       }
      ]
     },
@@ -12593,7 +12666,7 @@
      "terrain": "coverdiff",
      "status": "ILLUSTRATIVE",
      "lines": [
-      16164
+      16274
      ],
      "label": "Rubble",
      "lp": "t",
@@ -12607,7 +12680,7 @@
        "label": "4–6\"",
        "lo": 4,
        "hi": 6,
-       "hide": true
+       "lp": "b"
       }
      ]
     },
@@ -12624,7 +12697,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      16165
+      16275
      ]
     },
     {
@@ -12640,7 +12713,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      16165
+      16275
      ]
     },
     {
@@ -12648,16 +12721,16 @@
      "kind": "marker",
      "glyph": "obj",
      "at": [
-      12,
-      14.6
+      9.4,
+      10.9
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16235,
-      16413
+      16345,
+      16523
      ],
      "label": "Satchel",
-     "lp": "b",
+     "lp": "l",
      "anno": [
       {
        "t": "rel",
@@ -12674,12 +12747,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      9.9,
-      14.6
+      9.4,
+      12.6
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16237
+      16529
      ],
      "label": "Wolves·A",
      "lp": "l",
@@ -12699,12 +12772,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      14.1,
-      14.6
+      10.9,
+      9.4
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16237
+      16530
      ],
      "anno": [
       {
@@ -12722,12 +12795,35 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      10.9,
-      16.6
+      9.4,
+      14.8
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16237
+      16531
+     ],
+     "anno": [
+      {
+       "t": "rel",
+       "of": "ruin",
+       "d": 2,
+       "label": "2\"",
+       "rel": "le",
+       "hide": true
+      }
+     ]
+    },
+    {
+     "id": "w4",
+     "kind": "monster",
+     "sz": "M",
+     "at": [
+      9.4,
+      8.9
+     ],
+     "status": "CONSTRAINED",
+     "lines": [
+      16532
      ],
      "anno": [
       {
@@ -12741,30 +12837,6 @@
      ]
     },
     {
-     "id": "w4",
-     "kind": "monster",
-     "sz": "M",
-     "at": [
-      13.1,
-      16.6
-     ],
-     "status": "ILLUSTRATIVE",
-     "lines": [
-      16237
-     ],
-     "anno": [
-      {
-       "t": "rel",
-       "of": "sat",
-       "d": 2,
-       "label": "2\"",
-       "rel": "le",
-       "style": "ring",
-       "ang": 60
-      }
-     ]
-    },
-    {
      "id": "chest",
      "kind": "marker",
      "glyph": "chest",
@@ -12774,7 +12846,7 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      16414
+      16524
      ],
      "label": "Chest",
      "lp": "b",
@@ -12805,7 +12877,7 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      16415
+      16525
      ],
      "label": "Edric",
      "lp": "t"
@@ -12820,7 +12892,7 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      16416
+      16526
      ],
      "label": "Mara",
      "lp": "t",
@@ -12851,7 +12923,7 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      16417
+      16527
      ],
      "label": "Varek",
      "lp": "b"
@@ -12866,7 +12938,7 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      16418
+      16528
      ],
      "label": "Senna",
      "lp": "b",
@@ -12900,7 +12972,7 @@
      "pos": 12,
      "status": "MANDATORY_POSITION",
      "lines": [
-      16249
+      16359
      ]
     }
    ]
@@ -12914,20 +12986,20 @@
    "check_width": 210,
    "step7": false,
    "std_note": "Schematic. Grey dashed = position not fixed.",
-   "insert_after_line": 17645,
-   "board_line": 17637,
+   "insert_after_line": 17755,
+   "board_line": 17747,
    "spans": [
     [
-     17635,
-     17658
+     17745,
+     17768
     ]
    ],
    "foot": [
     {
      "text": "Group and Satchel are drawn beside each Entry marker; groups are assigned at random.",
      "lines": [
-      17643,
-      17645
+      17753,
+      17755
      ]
     }
    ],
@@ -12945,7 +13017,7 @@
      "depth": "4\"",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17641
+      17751
      ],
      "dim_at": 3
     },
@@ -12962,7 +13034,7 @@
      "depth": "4\"",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17641
+      17751
      ],
      "dim_at": 3
     },
@@ -12979,7 +13051,7 @@
      "terrain": "open",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ],
      "label": "Road",
      "lp": "i"
@@ -12997,7 +13069,7 @@
      "terrain": "blocking",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ],
      "label": "Ruin",
      "lp": "r",
@@ -13028,7 +13100,7 @@
      "terrain": "impassable",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ],
      "label": "Cart or wall",
      "lp": "r",
@@ -13059,7 +13131,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ],
      "label": "Cover",
      "lp": "b"
@@ -13077,7 +13149,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ]
     },
     {
@@ -13093,7 +13165,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ]
     },
     {
@@ -13109,7 +13181,7 @@
      "terrain": "cover",
      "status": "ILLUSTRATIVE",
      "lines": [
-      17639
+      17749
      ]
     },
     {
@@ -13122,8 +13194,8 @@
      ],
      "status": "MANDATORY_POSITION",
      "lines": [
-      17645,
-      17643
+      17755,
+      17753
      ],
      "label": "Strongbox",
      "lp": "b",
@@ -13151,7 +13223,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ],
      "label": "Entry",
      "lp": "b",
@@ -13185,7 +13257,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ],
      "anno": [
       {
@@ -13217,7 +13289,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ],
      "anno": [
       {
@@ -13249,7 +13321,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ],
      "label": "Group·R",
      "lp": "t"
@@ -13264,7 +13336,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ]
     },
     {
@@ -13277,7 +13349,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17643
+      17753
      ]
     },
     {
@@ -13290,7 +13362,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17645
+      17755
      ],
      "label": "Satchel",
      "lp": "t"
@@ -13305,7 +13377,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17645
+      17755
      ]
     },
     {
@@ -13318,7 +13390,7 @@
      ],
      "status": "CONSTRAINED",
      "lines": [
-      17645
+      17755
      ]
     },
     {
@@ -13332,7 +13404,7 @@
      "pos": 12,
      "status": "MANDATORY_POSITION",
      "lines": [
-      17653
+      17763
      ]
     }
    ]

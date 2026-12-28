@@ -12,11 +12,12 @@ import { lightOf as shine } from '../../src/engine/space.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { addCond } from '../../src/engine/unit.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 let db: Db;
 beforeAll(async () => { db = await ready('gear', 'poison-1'); });
 
-const MS = ['', ...readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n')];
+const MS = ['', ...readManuscript().lines];
 type Ab = [number, number, number, number];
 const items = (l: string[]): ItemInst[] => l.map((x) => { const [e, slot] = x.split('@'); return { e, q: 1, ...(slot ? { slot: slot as 'main' } : {}) }; });
 const hero = (l: string[] = [], x: Partial<Who> = {}, ab: Ab = [0, 0, 0, 0]): Who => ({ plain: ab, rec: { items: items(l) }, ...x });
@@ -153,14 +154,13 @@ describe('the rules of gear (7.1 to 7.5)', () => {
 /* ------------------------------------------------------------ 7.11 tables */
 
 describe('the Enhanced tables (7.11)', () => {
-  // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
-  const FACES: Record<string, string> = { 'Gorgon-Faced Wall Shield': '16–17', 'Bulwark of the Ancients': '18–20', 'The Aegis': '', 'Wall of the World': '' };
+  // RC531 prints the owner's ruling on the Tier 5 Enhanced Shield Table: no Legendary Artifact, and 16 to 17 and 18 to 20 (4215, 4216).
   const check = (id: string, line: number): void => {
     let at = line;
     while (!MS[at].startsWith('|')) at++;
     let faces = 0;
     for (at += 2; MS[at]?.startsWith('|'); at++) {
-      const [printed, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim()), r = id === 'tier-5-enhanced-shield-table' ? FACES[name] ?? printed : printed; if (!r) continue;
+      const [printed, name, value] = MS[at].split('|').slice(1, -1).map((x) => x.replace(/\*/g, '').trim()), r = printed;
       const [lo, hi = lo] = r.split('–').map(Number);
       for (let d = lo; d <= hi; d++, faces++) {
         const t = put(['A...B'], { A: hero(), B: foe() });
@@ -172,21 +172,21 @@ describe('the Enhanced tables (7.11)', () => {
     }
     expect(faces).toBe(20);
   };
-  it('rule.7-11.tier-1-enhanced-weapon-table (3784): twenty faces with their items and values', () => check('tier-1-enhanced-weapon-table', 3784));
-  it('rule.7-11.tier-1-enhanced-armour-table (3809): twenty faces with their items and values', () => check('tier-1-enhanced-armour-table', 3809));
-  it('rule.7-11.tier-1-enhanced-shield-table (3834): twenty faces with their items and values', () => check('tier-1-enhanced-shield-table', 3834));
-  it('rule.7-11.tier-2-enhanced-weapon-table (3859): twenty faces with their items and values', () => check('tier-2-enhanced-weapon-table', 3859));
-  it('rule.7-11.tier-2-enhanced-armour-table (3884): twenty faces with their items and values', () => check('tier-2-enhanced-armour-table', 3884));
-  it('rule.7-11.tier-2-enhanced-shield-table (3909): twenty faces with their items and values', () => check('tier-2-enhanced-shield-table', 3909));
-  it('rule.7-11.tier-3-enhanced-weapon-table (3934): twenty faces with their items and values', () => check('tier-3-enhanced-weapon-table', 3934));
-  it('rule.7-11.tier-3-enhanced-armour-table (3959): twenty faces with their items and values', () => check('tier-3-enhanced-armour-table', 3959));
-  it('rule.7-11.tier-3-enhanced-shield-table (3984): twenty faces with their items and values', () => check('tier-3-enhanced-shield-table', 3984));
-  it('rule.7-11.tier-4-enhanced-weapon-table (4009): twenty faces with their items and values', () => check('tier-4-enhanced-weapon-table', 4009));
-  it('rule.7-11.tier-4-enhanced-armour-table (4034): twenty faces with their items and values', () => check('tier-4-enhanced-armour-table', 4034));
-  it('rule.7-11.tier-4-enhanced-shield-table (4059): twenty faces with their items and values', () => check('tier-4-enhanced-shield-table', 4059));
-  it('rule.7-11.tier-5-enhanced-weapon-table (4078): twenty faces with their items and values', () => check('tier-5-enhanced-weapon-table', 4078));
-  it('rule.7-11.tier-5-enhanced-armour-table (4103): twenty faces with their items and values', () => check('tier-5-enhanced-armour-table', 4103));
-  it('rule.7-11.tier-5-enhanced-shield-table (4128): twenty faces with their items and values', () => check('tier-5-enhanced-shield-table', 4128));
+  it('rule.7-11.tier-1-enhanced-weapon-table (3784): twenty faces with their items and values', () => check('tier-1-enhanced-weapon-table', 3857));
+  it('rule.7-11.tier-1-enhanced-armour-table (3809): twenty faces with their items and values', () => check('tier-1-enhanced-armour-table', 3882));
+  it('rule.7-11.tier-1-enhanced-shield-table (3834): twenty faces with their items and values', () => check('tier-1-enhanced-shield-table', 3907));
+  it('rule.7-11.tier-2-enhanced-weapon-table (3859): twenty faces with their items and values', () => check('tier-2-enhanced-weapon-table', 3932));
+  it('rule.7-11.tier-2-enhanced-armour-table (3884): twenty faces with their items and values', () => check('tier-2-enhanced-armour-table', 3957));
+  it('rule.7-11.tier-2-enhanced-shield-table (3909): twenty faces with their items and values', () => check('tier-2-enhanced-shield-table', 3982));
+  it('rule.7-11.tier-3-enhanced-weapon-table (3934): twenty faces with their items and values', () => check('tier-3-enhanced-weapon-table', 4007));
+  it('rule.7-11.tier-3-enhanced-armour-table (3959): twenty faces with their items and values', () => check('tier-3-enhanced-armour-table', 4032));
+  it('rule.7-11.tier-3-enhanced-shield-table (3984): twenty faces with their items and values', () => check('tier-3-enhanced-shield-table', 4057));
+  it('rule.7-11.tier-4-enhanced-weapon-table (4009): twenty faces with their items and values', () => check('tier-4-enhanced-weapon-table', 4082));
+  it('rule.7-11.tier-4-enhanced-armour-table (4034): twenty faces with their items and values', () => check('tier-4-enhanced-armour-table', 4107));
+  it('rule.7-11.tier-4-enhanced-shield-table (4059): twenty faces with their items and values', () => check('tier-4-enhanced-shield-table', 4132));
+  it('rule.7-11.tier-5-enhanced-weapon-table (4078): twenty faces with their items and values', () => check('tier-5-enhanced-weapon-table', 4151));
+  it('rule.7-11.tier-5-enhanced-armour-table (4103): twenty faces with their items and values', () => check('tier-5-enhanced-armour-table', 4176));
+  it('rule.7-11.tier-5-enhanced-shield-table (4128): twenty faces with their items and values', () => check('tier-5-enhanced-shield-table', 4201));
 });
 
 /* ------------------------------------------------------------ 7.13 to 7.17 */

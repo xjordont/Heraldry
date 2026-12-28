@@ -1,5 +1,5 @@
 {
- "b4_sha256": "081cf965d1bf2c3207dcff8b491227a38127bca8b4296d4d16ed6aeda78f374b",
+ "b4_sha256": "f4b09594ea08b5019786c318a838173004e5d9e0a252d20cb56dd2cccbbfd91c",
  "reminders": {
   "Darkvision": {
    "head": "Darkvision (12\") Reminder",
@@ -318,7 +318,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -814,7 +814,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -1060,7 +1060,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -2459,7 +2459,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -2683,7 +2683,11 @@
       {
        "runs": [
         ["Versatile:", true],
-        [" If used two-handed, use the higher listed damage die.", false]
+        [" If your other hand is empty, you may use this weapon two-handed for an attack or ", false],
+        ["Parry", true],
+        ["; it then uses the higher listed damage die. A ", false],
+        ["Versatile", true],
+        [" weapon used two-handed is not a two-handed weapon for other rules.", false]
        ],
        "sub": []
       },
@@ -2718,7 +2722,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -3237,7 +3241,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -4413,7 +4417,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -4983,7 +4987,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5315,7 +5319,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5647,7 +5651,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5877,7 +5881,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -6150,7 +6154,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -6744,7 +6748,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make with this weapon during an activation does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],

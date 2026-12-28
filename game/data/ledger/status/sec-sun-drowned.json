@@ -23,12 +23,13 @@
   "status": "audited",
   "tests": [
    "sec.sun-drowned.shimmering-oasis-contested (11694, 11695, 11696)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.shimmering-oasis-contested (11693, 11694): the water can be entered"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.shimmering-oasis-contested (11693, 11694): the water can be entered",
+   "tests/unit/audit-rc531-05.test.ts#sec.sun-drowned.shimmering-oasis-contested (11795)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "\"Near the centre\" is within 3\", and the water is Shallow Water.",
-  "auditedBy": "sec-sun-drowned auditor",
-  "auditedHash": "56210dbbb3317183"
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "32fd2d2bfa9456e9"
  },
  {
   "id": "sec.sun-drowned.giant-scorpions-guarded-nest",
@@ -41,13 +42,16 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.giant-scorpions-guarded-nest (11701): the target makes the STR Check"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "auditedBy": "sec-sun-drowned auditor",
-  "auditedHash": "e0edd881b310ad3c"
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "74e95604cf30b9b9"
  },
  {
   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "audited", "auditedBy": "placed-e3", "auditedHash": "e55397407bd235ba",
-  "tests": ["tests/scenario/audit-placed-e3.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, 1409)", 
+  "status": "audited",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "3a4e6ac597583aaa",
+  "tests": [
+   "tests/scenario/audit-placed-e3.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, 1409)",
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710): any combatant sets it off",
@@ -57,11 +61,13 @@
    "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.ancient-tomb-entrance-hazard",
    "tests/scenario/audit-consistency-e3.test.ts#e3 sec.sun-drowned.ancient-tomb-entrance-hazard",
    "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.ancient-tomb-entrance-hazard",
-   "tests/scenario/scenario-fix-4.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11706)"
+   "tests/scenario/scenario-fix-4.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11706)",
+   "tests/scenario/or-8.test.ts#D-820: a triggered Pressure Plate can be neither found nor neutralized",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11808) with hire.scout (15686)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "The archway is an entrance that can be walked through: a doorway, or the gap in the wall of a ruin or tomb. On a map with neither, the plate goes on open ground (D-820).",
-  "note": "Corrected (scenario-fix-4): on the boards of scn.sun-drowned-2 and scn.sun-drowned-5 the plate lay inside a solid wall, where nobody could step on it, and on that of scn.sun-drowned-3 it did not lie in a doorway of the tomb. It lies in the entrance now (11706). For another auditor. Earlier: Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327). Audited (placed-e3): a Jump over it leaves it, a Jump onto it springs it, and a Large Monster springs it with one square."
+  "note": "Engine corrected for RC531: \"an INT Check to spot the hazard\" (11808) is an Interact Check made to spot, so Keen Scout (15686) gives it Advantage; the DEX Check to neutralize is not. Earlier: Corrected (scenario-fix-4): on the boards of scn.sun-drowned-2 and scn.sun-drowned-5 the plate lay inside a solid wall, where nobody could step on it, and on that of scn.sun-drowned-3 it did not lie in a doorway of the tomb. It lies in the entrance now (11706). For another auditor. Earlier: Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327). Audited (placed-e3): a Jump over it leaves it, a Jump onto it springs it, and a Large Monster springs it with one square."
  },
  {
   "id": "sec.sun-drowned.sunstone-monoliths-blessing-curse",
@@ -85,12 +91,13 @@
    "sec.sun-drowned.lost-caravans-secure-strongbox (11724)",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11721): the wreck is Cover and Difficult Terrain that can be entered",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11724): deep sand is sand",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11724, second audit): in deep sand the Hide dis"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11724, second audit): in deep sand the Hide dis",
+   "tests/unit/audit-rc531-05.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11824)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "note": "Corrected by the auditor: deep sand counts as sand for the Desert Veil.",
-  "auditedBy": "sec-sun-drowned closer",
-  "auditedHash": "e511ab8732db8e97"
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "4120d6623e442dde"
  },
  {
   "id": "sec.sun-drowned.curse-of-the-desiccated-king",
@@ -108,8 +115,8 @@
  {
   "id": "sec.sun-drowned.constrictor-ambush",
   "status": "audited",
-  "auditedBy": "placed-e1",
-  "auditedHash": "e7e2da8a5ab8d782",
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "b0073a597519ce7d",
   "tests": [
    "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.constrictor",
    "sec.sun-drowned.constrictor-ambush (11732)",
@@ -169,13 +176,14 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): the party of the fallen Hero pays",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748, second audit): two who fall to one blow ",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748, second audit): in a campaign the -2 coun",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): a fall in the Monster Phase"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): a fall in the Monster Phase",
+   "tests/unit/audit-rc531-05.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11849)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "Once in the adventure.",
   "note": "Corrected by the closer: a fallen Hero who dies or leaves takes the marker off without effect (R-248), so nothing is lost for them.",
-  "auditedBy": "sweep-3 auditor c1",
-  "auditedHash": "b6484ec3b83ca3b4"
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "018d75327ddd314a"
  },
  {
   "id": "sec.sun-drowned.scorched-earth-scar",
@@ -301,11 +309,12 @@
   "tests": [
    "sec.sun-drowned.treasure-map-piece-desert-ruin (11792, 11793)",
    "sec.sun-drowned.treasure-map-piece-desert-ruin (11792)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.treasure-map-piece-desert-ruin (11791, 11793): the Piece is paid once"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.treasure-map-piece-desert-ruin (11791, 11793): the Piece is paid once",
+   "tests/unit/audit-rc531-05.test.ts#sec.sun-drowned.treasure-map-piece-desert-ruin (11893)"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "auditedBy": "sec-sun-drowned auditor",
-  "auditedHash": "48e8db6cc13ca958"
+  "auditedBy": "rc531 auditor 05",
+  "auditedHash": "8d1aeb7b67ac32a3"
  },
  {
   "id": "sec.sun-drowned.the-solar-reflector-array",

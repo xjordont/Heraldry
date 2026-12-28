@@ -85,7 +85,7 @@ const powers = Object.fromEntries(Object.entries(specs).map(([id, p]) => [id, { 
 
 export default {
   batch: 'druidic-2',
-  source: '6909-7029',
+  source: '6984-7104',
   // The mark of those whom Spike Growth has had this round.
   rules: { 'fx.druidic-2.spiked': { name: 'Spiked' } },
   powers,

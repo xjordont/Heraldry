@@ -15,7 +15,7 @@ import { moved, touch } from '../engine/query.ts';
 import type { GroupState, Hostile, Json, Op, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { T } from './data.ts';
 import { DEF } from './registry.ts';
-import { groupSpots } from './placing.ts';
+import { groupSpots, markRoom } from './placing.ts';
 import { roleOf, swarm } from './random.ts';
 import type { SpotSpec } from './types.ts';
 
@@ -47,7 +47,7 @@ function placesRim(s: State, at: Sq, sz: SizeCode, mates: Unit[]): Sq[] {
   const l = placesWithin(s, at, sz, w + h).filter((q) => (x === 0 && q % w === 0) || (x === w - 1 && (q % w) + sz >= w) || (y === 0 && q < w) || (y === h - 1 && ((q / w) | 0) + sz >= h)), q = roomNear(s, at, sz, 3, mates, new Set(l));
   return q === null ? l : [q, ...l.filter((c) => c !== q)];
 }
-export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean; /** A party has chosen `at`: exactly there, however near another of them stands. */ exact?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
+export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; /** The board's mark it starts at, whose printed distances hold for each of its Monsters (7680). */ mark?: string; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean; /** A party has chosen `at`: exactly there, however near another of them stands. */ exact?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
 /** The printed name of a Monster, or the one that this scenario tells it apart by. */
 export const calls = (s: State, m: string): string => DEF.of(s)?.names?.[m] ?? D.profile(m).name;
 const naming = (s: State, m: string, own?: string): string => { const p = calls(s, m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p} ${n + 1}` : p); };
@@ -56,9 +56,10 @@ export function layGroup(g: G, d: Lay): GroupState {
   const s = g.s, gr = group(s, d.name, d.guard ?? d.at, !!d.awake && !d.wait), mates: Unit[] = [];
   if (d.hostileToAll) gr.hostileToAll = true;
   gr.x = { ...(d.x ?? {}), ...(d.wait ? { wait: 1, wake: d.awake ? 1 : 0 } : {}) };
-  // By the size of the Monster, and before the first of them stands: a distance to 'monsters' is one to those of other Groups.
+  // By the size of the Monster, and before the first of them stands: a distance to 'monsters' is one to those of other Groups. Without terms of the
+  // scenario's own, or with a start that breaks them, the printed distances of the Group's mark hold for each Monster (7680).
   const may = new Map<SizeCode, Set<Sq> | null>();
-  if (d.spot && !d.wait) for (const y of d.units) { const sz = D.profile(y.m).sz; if (!may.has(sz)) may.set(sz, groupSpots(s, d.spot, d.at, sz)); }
+  if ((d.spot || d.mark) && !d.wait) for (const y of d.units) { const sz = D.profile(y.m).sz; if (!may.has(sz)) may.set(sz, (d.spot ? groupSpots(s, d.spot, d.at, sz) : null) ?? (d.mark ? markRoom(s, d.mark, d.at, sz) : null)); }
   for (const y of d.units) {
     const p = D.profile(y.m), u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, y.m, y.name), noCv: d.noCv }));
     if (y.key) (u.x ??= {}).key = y.key;

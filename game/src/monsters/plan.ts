@@ -17,7 +17,7 @@ import { bandsFlat } from '../engine/geom.ts';
 import { isEnemy, speed, steered } from '../engine/unit.ts';
 import type { Op, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { placements } from './area.ts';
-import { closeIn, crowd, home, meleeBands, nav, nearTo, places, shotAt, shotRange, straight, toNearest, toReach, toward, untilMet, within, type Go, type Nav } from './route.ts';
+import { closeIn, crowd, home, meleeBands, nav, nearTo, places, shotAt, shotRange, stay, straight, toNearest, toReach, toward, untilMet, within, type Go, type Nav } from './route.ts';
 import { from, lurkers, sees, visible } from './sight.ts';
 import { canStrike, forms, can, type StrikeArgs } from './strike.ts';
 import { choose, foes, primaryOf, valid } from './target.ts';
@@ -45,7 +45,9 @@ export function strikePlan(n: Nav, x: Unit): Plan | null {
     // Those whom the Monster does not see are not avoided on the way: whoever they bump into Engages them (7673).
     if (l.length) return { t: x.id, goes: meet(n, l), hit: true, fire: true };
   }
-  const l = near > 0 ? toReach(n, nearTo(n, x, closeIn(s, u, x, near))) : far > 0 ? toReach(n, shotAt(n, x, far)) : [];
+  let l = near > 0 ? toReach(n, nearTo(n, x, closeIn(s, u, x, near))) : far > 0 ? toReach(n, shotAt(n, x, far)) : [];
+  // No legal route Engages a target already within melee distance: the Monster attacks from where it stands (7758).
+  if (!l.length && near > 1 && nearTo(n, x, near)(u.sq, u.z)) l = [stay(n)];
   return l.length ? { t: x.id, goes: meet(n, l), hit: true, fire: near <= 0 } : null;
 }
 const meet = (n: Nav, l: Go[]): Go[] => { const seen = new Set<Sq>(); return l.map((g) => untilMet(n, g)).filter((g) => !seen.has(g.end) && seen.add(g.end)); };

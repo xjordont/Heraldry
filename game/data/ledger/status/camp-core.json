@@ -26,11 +26,14 @@
   "status": "audited",
   "tests": [
    "rule.11-1-3.starting-roster (15081): 4 Heroes at Level 1, one rare ancestry at most, an em",
-   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):",
+   "tests/campaign/camp-core.test.ts#rule.11-1-2 (15067): a Roster of up to 8, an Active Party of up to 4",
+   "tests/campaign/camp-core.test.ts#rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody"
   ],
   "implementedBy": "camp-core author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "8d159fb6139c1166"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "02d272f162f64985",
+  "ruling": "15193: the lower number is taken from the Heroes on each Roster when the Active Parties are chosen. A party that begins an adventure with nobody on its Roster can no longer recruit or resurrect anyone, and has lost."
  },
  {
   "id": "rule.11-1-3.starting-treasury-and-storage",
@@ -132,8 +135,8 @@
   ],
   "implementedBy": "camp-core author",
   "ruling": "14877: a party with nobody on its Roster when an adventure begins has lost the campaign.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "c8f7f95a0da069ae"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "a2291a5504a09cda"
  },
  {
   "id": "rule.11-1-5.recover-gear",
@@ -156,8 +159,8 @@
   ],
   "implementedBy": "camp-core author",
   "ruling": "15179: 'one Hero' is one in each Town Phase.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "478bd00d79cd86c2"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "e639288c3fb5c7a3"
  },
  {
   "id": "rule.11-1-5.retirement-payout",
@@ -297,11 +300,14 @@
    "rule.11-2-3.step-3-journey-home (15295): a d20 on the table of the Climate, for living Her",
    "rule.11-2-3.step-3-journey-home (15295): nobody begins below 1 HP, Frightened comes from t",
    "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-3-journey-home (15299):",
-   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-3-journey-home (15401):"
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-3-journey-home (15401):",
+   "tests/campaign/camp-core.test.ts#the vocabulary: coins, items, Checks with Luck",
+   "tests/campaign/camp-core.test.ts#exp.6 (15263): one Tier 1 or 2 consumable at half its price",
+   "tests/campaign/camp-journey-2.test.ts#jny.pale-city.11 (15394): one random hidden hazard is revealed"
   ],
   "implementedBy": "camp-core author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "fe321530206fb330"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "3dc1d0f117eace77"
  },
  {
   "id": "exp.1",
@@ -367,8 +373,8 @@
   ],
   "implementedBy": "camp-core author",
   "ruling": "15263: the party may decline the purchase, and any Hero of the Active Party is eligible to carry the item.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "22470df3e8e91cf4"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "2bab7f9fd03b804f"
  },
  {
   "id": "exp.7",
@@ -390,8 +396,8 @@
    "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1, exp.8 (15254, 15265):"
   ],
   "implementedBy": "camp-core author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "971bc176e1b68a59"
+  "auditedBy": "rc531 auditor 06",
+  "auditedHash": "174bb93bbfd0105c"
  },
  {
   "id": "exp.9",

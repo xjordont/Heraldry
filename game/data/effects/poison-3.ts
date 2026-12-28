@@ -16,7 +16,7 @@ const P4 = 'psn.t4.', P5 = 'psn.t5.';
 
 export default {
   batch: 'poison-3',
-  source: '4405-4449',
+  source: '4478-4522',
   rules: {
     [`${P4}basilisk-gall`]: after([venom('1d6')], { op: 'cond', to: 'tgt', c: 'stunned' }, give('Basilisk Gall', [{ q: 'av', v: 4 }, { q: 'noForced' }])),
     [`${P4}chimera-venom`]: { mods: [venom('2d6'), venom('2d6', 'fire')] },

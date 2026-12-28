@@ -10,7 +10,7 @@ import type { State } from '../../src/engine/types.ts';
 
 const G = 'wea.greenmark.', A = 'wea.ashlands.', U = 'wea.undermarches.';
 const ALL = [...['blackwater-deluge', 'heavy-rain-and-mud', 'thick-morning-fog', 'strong-gusting-winds', 'intermittent-showers', 'dappled-sunlight'].map((x) => G + x),
-  ...['ashfall-blackout', 'dust-haze', 'blistering-sun', 'unsettling-stillness', 'sudden-sand-gusts', 'clear-skies-hot-air'].map((x) => A + x),
+  ...['ashfall-blackout', 'dust-haze', 'blistering-sun', 'unsettling-stillness', 'sudden-ash-gusts', 'clear-skies-hot-air'].map((x) => A + x),
   ...['deep-gloom-and-condensation', 'quiet-still-and-dark', 'disorienting-echoes', 'minor-cave-tremors', 'stagnant-foul-air', 'phosphorescent-bloom'].map((x) => U + x)];
 let db: Awaited<ReturnType<typeof ready>>;
 beforeAll(async () => { db = await ready('weather-1'); });
@@ -133,8 +133,8 @@ describe('the Ashlands', () => {
     t.dice([20, 18], [20, 2]).start('A').act('spot', 'B');
     expect([t.evs('check')[0].total, t.left]).toEqual([2, 0]);
   });
-  it('wea.ashlands.sudden-sand-gusts (11958): on 1-2 one Hero of each party slides 1" and is Blinded on a failed STR Check', () => {
-    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A...B.', '.......'], pair());
+  it('wea.ashlands.sudden-ash-gusts (12059): on 1-2 one Hero of each party slides 1" and is Blinded on a failed STR Check', () => {
+    const t = sky(A + 'sudden-ash-gusts', ['.......', '.A...B.', '.......'], pair());
     t.set((s) => { s.parties[0]!.leader = t.id('A'); s.parties[1]!.leader = t.id('B'); });
     const [a, b] = [t.u('A').sq, t.u('B').sq];
     t.dice([6, 3]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));

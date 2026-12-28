@@ -55,7 +55,7 @@ function repairable(s: State, bench: Obj): Unit[] {
 
 export default {
   batch: 'scn-pale-city-2',
-  source: '13534-13661',
+  source: '13638-13765',
   scenarios: [{
     id: M,
     rounds: 8,

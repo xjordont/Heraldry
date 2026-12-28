@@ -107,9 +107,9 @@ const consumables: ExtractModule = {
         if (m) { read(s, m); count++; } else if (tables(s).length) fail(s.n, `${s.title}: a table outside the tiers`);
       }
       expectCount(`${k.kind} tables`, count, k.tables, top.n);
-      const [size] = subtree(top).flatMap(bullets).flatMap((i) => { const m = /^Each ([a-z]+) table contains \*\*(\d+) entries\*\*, numbered/.exec(i.x); return m ? [{ m, n: i.n }] : []; });
+      const [size] = subtree(top).flatMap(bullets).flatMap((i) => { const m = /^Each (scroll|Tier|[a-z]+) table contains \*\*(\d+) entries\*\*, numbered/.exec(i.x); return m ? [{ m, n: i.n }] : []; });
       expectCount(`${k.kind}s`, found.length, count * parseInt(must(size, top.n, 'no rule for the size of the tables').m[2], 10), size.n);
-      if (size.m[1] !== 'scroll') oddities.push({ line: size.n, what: `This rule speaks of a ${size.m[1]} table, but the headings of the tables print a Tier`, reading: 'It means the Tier tables of this section.' });
+      if (size.m[1] !== 'scroll' && size.m[1] !== 'Tier') oddities.push({ line: size.n, what: `This rule speaks of a ${size.m[1]} table, but the headings of the tables print a Tier`, reading: 'It means the Tier tables of this section.' });
       const same = new Map<string, Consumable>();
       for (const c of found) {
         const twin = same.get(c.effect);

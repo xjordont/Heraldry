@@ -65,7 +65,7 @@ const veilSpots = (s: State, u: Unit, c: Ctx) => placements(s, u, VEIL, c, [], t
 
 export default {
   batch: 'scn-undermarches-2',
-  source: '13062-13231',
+  source: '13166-13335',
   scenarios: [{
     id: Q,
     rounds: 7,
@@ -289,8 +289,8 @@ export default {
   fns: {
     /** Is there anything for Umbral Veil to do? */
     veilUse: (c: ECtx, a: Uid) => (a >= 0 && on(c.s.units[a]) && (veilSpots(c.s, c.s.units[a], ctx({ self: a, own: a, ent: `${ELF}.umbral-veil` })).length || inSight(c.s, c.s.units[a]).length) ? 1 : 0),
-    /** 13174: a Deep Elf or Spider Monster. */
-    underling: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u?.kind === 'monster' && (u.tags.includes('spider') || u.tags.includes('deep-elf') || u.key.startsWith('mon.deep-elf-')) ? 1 : 0; },
+    /** 13278 (RC531): a Deep Elf, Giant Black Widow, or Giant Tarantula Monster. No other spider, such as a Broodmother Spider. */
+    underling: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u?.kind === 'monster' && (u.key === 'mon.giant-black-widow' || u.key === 'mon.giant-tarantula' || u.tags.includes('deep-elf') || u.key.startsWith('mon.deep-elf-')) ? 1 : 0; },
     /** On Cover Terrain itself, as against an area that gives Cover without changing the ground (797). */
     onCover: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u && spaceOf(c.s.map.w, u.sq, u.sz).some((q) => G2(c.s).type[q] === T_COVER) ? 1 : 0; },
     commanderUp: (c: ECtx) => (c.s.units.some((u) => u.x?.key === 'commander' && u.at !== 'dead' && u.at !== 'gone') ? 1 : 0),

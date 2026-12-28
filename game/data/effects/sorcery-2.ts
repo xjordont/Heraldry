@@ -122,4 +122,4 @@ const specs: Record<string, Printed> = {
 
 const powers = Object.fromEntries(Object.entries(specs).map(([id, p]) => [id, { id, ...p }]));
 
-export default { batch: 'sorcery-2', source: '6485-6603', powers } satisfies EffectFile;
+export default { batch: 'sorcery-2', source: '6560-6678', powers } satisfies EffectFile;

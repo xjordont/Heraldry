@@ -8,7 +8,7 @@ const DRAIN = 'mon.stirge.blood-drain';
 
 export default {
   batch: 'monsters-12',
-  source: '9730-9903',
+  source: '9823-9996',
   rules: {
     'mon.blue-dragon.lightning-breath': {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'area', shape: { line: [16, 1] }, hits: 'any' }], do: [{ op: 'damage', to: 'area', roll: '4d8', type: 'lightning' }] }],

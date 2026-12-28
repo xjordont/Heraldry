@@ -63,13 +63,14 @@
       "tests/scenario/audit-close-1.test.ts#clock.swarm: nothing before Round 3",
       "tests/scenario/audit-close-1.test.ts#clock.swarm: another Resting Group",
       "tests/scenario/scenario-fix-9.test.ts#clock.swarm",
-      "tests/scenario/audit-finish-2.test.ts#clock.swarm"
+      "tests/scenario/audit-finish-2.test.ts#clock.swarm",
+      "tests/unit/audit-rc531-01.test.ts#clock.swarm (14901): the Resting Group that wakes is chosen by Random Determination"
     ],
     "implementedBy": "adventure-1 author",
     "ruling": "14794: at the end of Round 8 a battlefield without any Monster Group has no Resting one, so that \"all Monster Groups are Awake\" holds.",
     "note": "Corrected (scenario-fix-9): the log says which Group gains the Swarm bonus. For another auditor. Earlier: Corrected (scenario-fix-5): the inert Colossus is no Group for the clock, neither to wake nor to hold off the loss of Round 8 (R-340).",
-    "auditedBy": "finish-audit",
-    "auditedHash": "539b2237ad893696"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "c328eaf94917ee6c"
   },
   {
     "id": "rule.10-1.asymmetric-role-assignment",
@@ -113,11 +114,15 @@
     "tests": [
       "tests/scenario/layer.test.ts#rule.10-1.preparation-steps (11105):",
       "tests/scenario/audit-adventure.test.ts#audit rule.10-1.preparation-steps (11105): the loser places",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10-1 (11074), rule.10-1.preparation-steps (11112)"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10-1 (11074), rule.10-1.preparation-steps (11112)",
+      "tests/unit/audit-rc531-01.test.ts#rule.10-1.preparation-steps (11213): no marker may cut off",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13448, R-263)",
+      "tests/scenario/or-4.test.ts#the Emergency Clearance (13210)",
+      "tests/scenario/or-8.test.ts#D-826: on a board without a dune"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "1fe90a54b3f3245a"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "73827829ae9be309"
   },
   {
     "id": "rule.10-1.random-direction",
@@ -160,11 +165,13 @@
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10-2.generating-secondary-objectives (11181):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10-2.generating-secondary-objectives (11181): the"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10-2.generating-secondary-objectives (11181): the",
+      "tests/scenario/or-8.test.ts#D-826: on a board without a dune",
+      "tests/scenario/or-9.test.ts#D-820, D-1137: a board without an archway"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "80cd41c76be98782"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "915a5a5956622429"
   },
   {
     "id": "rule.10-2.reward-claims",
@@ -194,33 +201,51 @@
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.carried-objectives (11023):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.carried-objectives (11023): 0 HP drops it besi"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.carried-objectives (11023): 0 HP drops it besi",
+      "tests/scenario/or-8.test.ts#X1: in competitive play a Hero may leave empty-handed",
+      "tests/scenario/or-8.test.ts#X1: where the Escape Conditions are None"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "5de97afcf4a06858"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "a911f5357e900a42"
   },
   {
     "id": "rule.10.contesting-objectives",
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.contesting-objectives (11025):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.contesting-objectives (11025): who cannot cont"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.contesting-objectives (11025): who cannot cont",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.contesting-objectives (11120): a Knocked Out Hero"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "5677d54cc2990b67"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "0de75e1a8f5b99a1"
+  },
+  {
+    "id": "rule.10.attacking-scenario-objects",
+    "status": "audited",
+    "tests": [
+      "tests/scenario/fix1-rc531-objects.test.ts#rule.10.attacking-scenario-objects (11122)",
+      "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.glyphic-stones (14220)",
+      "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-binding-points (12897)"
+    ],
+    "implementedBy": "fix1 engine author",
+    "note": "RC531 new entry (11122), checked: any combatant may attack and damage a scenario object with HP; the party named in a heading limits only its Interact actions. Party A may attack a Binding Point (Breaking (Party B), 13011) and may not force one; the Jailers may attack a Glyphic Stone (Shatter (Party B), 14330) and the Liberators may not Reinforce; the Corruptors may attack the Heartwood (Destroying (Party A), 14635), and its fall still pays Party A. No engine change was needed.",
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "0e67b1613d313f15"
   },
   {
     "id": "rule.10.defeated-heroes",
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.defeated-heroes (11019):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.defeated-heroes (11019): one Hero dead, one Kn"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.defeated-heroes (11019): one Hero dead, one Kn",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.defeated-heroes (11112): the end is judged after the Injuries Roll",
+      "tests/scenario/or-4.test.ts#all surviving Heroes have escaped only when"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "326ed62e233704f7"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "9a0d62202374436a"
   },
   {
     "id": "rule.10.defeated-monster-groups",
@@ -241,11 +266,30 @@
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.escorted-npcs (11029):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.escorted-npcs (11029): an NPC that cannot keep"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.escorted-npcs (11029): an NPC that cannot keep",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): an area that affects each enemy",
+      "tests/scenario/audit-sec-greenmark.test.ts#mon.lost-child (11260): no Monster attacks the Child (R-24)",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): the area rule leaves ordinary targeting alone"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "361fcb147a69fedf"
+    "note": "Engine corrected for RC531: relation() in src/engine/target.ts takes an `area` flag, set by selHits and by the area op in lands.ts, and an area that affects each enemy leaves out a scenario NPC (side 2, kind npc), whoever makes it (11126). Ordinary targeting is unchanged, so an attack may still choose the NPC. Earlier: RC531 (11126): \"an area that affects each enemy does not\" affect a scenario NPC. The engine counts a scenario NPC as an enemy for an area with hits: 'enemy' when a Hero makes it (relation in src/engine/target.ts, used by lands.ts:201 and target.ts:233, takes isFoe, which includes neutral combatants), so a Hero's area hurts the Lost Child. A Monster's does not. The failing test shows it. Engine work.",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "1b105bf1584da989"
+  },
+  {
+    "id": "rule.10.touching-objects",
+    "status": "audited",
+    "tests": [
+      "tests/scenario/fix1-rc531-objects.test.ts#rule.10.touching-objects (11128)",
+      "tests/scenario/scn-ashlands-3.test.ts#mon.broken-saint-revenant (12799): touching the altar",
+      "tests/scenario/scn-ashlands-3.test.ts#mon.broken-saint-revenant (12799): a Chest is no touch",
+      "tests/scenario/sec-pale-city.test.ts#sec.pale-city.awakening-frozen-statue (11575): touching the statue",
+      "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432, 12457): a failed attempt to pry the Totem loose touches it"
+    ],
+    "implementedBy": "fix1 engine author",
+    "note": "RC531 new entry (11128), checked: a Hero touches an object when they Interact with it or carry it. The game reads every \"touches\" so: the Saints wake on an Interact with or a pickup of the altar, the Reliquary, or a Bone Fragment (12903, interacted and pickedUp), and not on standing beside them; the Frozen Statue's Touch is an Interact (11676); the Heartwood Totem is touched by an Interact on it, a failed one too, and by carrying it into a round (12536, 12553). No engine change was needed.",
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "941e2a021ff5f453"
   },
   {
     "id": "rule.10.monsters-placed-after-setup",
@@ -295,19 +339,21 @@
     ],
     "implementedBy": "adventure-1 author",
     "note": "Corrected by gaps-7: an NPC of the Core Scenario stays behind when its Hero leaves by a fallback edge: it is not saved, and pays nothing (EXITS.go). One of a Secondary Objective is saved there.",
-    "auditedBy": "sweep auditor 2",
-    "auditedHash": "6d83190df2af092c"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "173cfc7f91d8dd4b"
   },
   {
     "id": "rule.10-2.interaction-template",
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10-2.interaction-template (11185):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10-2.interaction-template (11185): Success and Fa"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10-2.interaction-template (11185): Success and Fa",
+      "tests/scenario/sec-sun-drowned.test.ts#sec.sun-drowned.sunstone-monoliths-blessing-curse (11716, 11717)",
+      "tests/scenario/or-8.test.ts#D-847: a natural 1 at the Beacon"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "b6b7536504c6e7d7"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "4101f45ebd802ab7"
   },
   {
     "id": "rule.10-2.resolving-interactions",
@@ -354,25 +400,32 @@
       "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): \"within 3",
       "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): \"within 1 inch",
       "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): the 2\" beside",
-      "tests/scenario/audit-adventure.test.ts#sweep3c rule.10 (11037)"
+      "tests/scenario/audit-adventure.test.ts#sweep3c rule.10 (11037)",
+      "tests/unit/audit-rc531-01.test.ts#rule.10 (11122): any combatant may attack a scenario object",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): an area that affects each enemy",
+      "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12889): combat in the entrance hall",
+      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
+      "tests/scenario/audit-aud4-rc531.test.ts#rule.10 (11114): a harmful Power from inside"
     ],
     "implementedBy": "adventure-1 author",
-    "note": "Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
+    "note": "Corrected by the auditor: \"Combat occurs when a combatant attacks, deals damage to, or resolves a harmful Power against an enemy\" (11114). The located wake triggers of scn.ashlands-2 (Courtyard), scn.ashlands-6 (entrance hall), scn.greenmark-5 (Camp), and scn.greenmark-6 (Grove) took any attack, harmful casting, or damage, an ally's or one at a scenario object too; they now need an enemy combatant on the other end (enemy() and not a thing). Earlier: Engine corrected for RC531: the Escorted NPCs paragraph (11126) is met, see rule.10.escorted-npcs. Earlier: RC531 (11126): the Escorted NPCs paragraph is not met: a Hero's area that affects each enemy hurts a scenario NPC (see rule.10.escorted-npcs). Every other changed clause (Combat occurs, Attacking Scenario Objects, Touching Objects, reward items, placement within 3\") is met and tested. Earlier: Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
     "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\".",
-    "auditedBy": "sweep-3 auditor b3",
-    "auditedHash": "c964dc3059d933c2"
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "1d997b277b4c8c3c"
   },
   {
     "id": "rule.10.scenario-reward-items",
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.scenario-reward-items (11031):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.scenario-reward-items (11031): two different r"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.scenario-reward-items (11031): two different r",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.scenario-reward-items (11130): a reward stays with the Hero"
     ],
     "implementedBy": "adventure-1 author",
     "note": "The mechanism: a rule granted until 'adventure'. Each token is tested with its own objective.",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "824b00e7133f0f40"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "cd948f7160f1250a"
   },
   {
     "id": "rule.10.reading-a-scenario-before-setup",
@@ -392,12 +445,13 @@
     "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.scenario-scaling-field-reference (11049):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10.scenario-scaling-field-reference (11049): the"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10.scenario-scaling-field-reference (11049): the",
+      "tests/unit/audit-rc531-01.test.ts#rule.10.scenario-scaling-field-reference (11170): \"near\" is within 3\""
     ],
     "implementedBy": "adventure-1 author",
     "note": "A reading aid. Every definition that is in the build is held against its printed fields.",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "e87bcab88cda7a07"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "29fcaa86d53a8ab4"
   },
   {
     "id": "rule.10-1",
@@ -417,12 +471,13 @@
       "tests/scenario/layer.test.ts#rule.10-1-1 (11122): 1d6",
       "tests/scenario/layer.test.ts#rule.10-1-1 (11122): what is selected",
       "tests/scenario/layer.test.ts#rule.10-1-1 (11126):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10-1-1 (11122): the 36 pairs of rolls give the 36"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10-1-1 (11122): the 36 pairs of rolls give the 36",
+      "tests/unit/audit-rc531-01.test.ts#rule.10-1-1 (11225): what the parties have not both agreed on is rolled"
     ],
     "implementedBy": "adventure-1 author",
     "note": "chooseGround in src/scenarios/choose.ts. No screen calls it yet; the campaign has its own roll of the same table.",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "e9b5cf8c9527b0cc"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "d4e1d5ee21e6fe32"
   },
   {
     "id": "rule.10-2",
@@ -431,11 +486,14 @@
       "tests/scenario/layer.test.ts#rule.10-2 (11179):",
       "tests/scenario/layer.test.ts#rule.10-2 (11183):",
       "tests/scenario/layer.test.ts#rule.10-2 (11191):",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10-2 (11183), rule.10-2.resolving-interactions (1"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10-2 (11183), rule.10-2.resolving-interactions (1",
+      "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.breaking-a-binding-point (12907): a failed attempt may be repeated at once",
+      "tests/scenario/or-8.test.ts#D-826: on a board without a dune",
+      "tests/scenario/or-8.test.ts#D-847: a natural 1 at the Beacon"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "183ea2653cf09d43"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "e34ea65ced2fa96a"
   },
   {
     "id": "rule.10-3.climate-3-undermarches-cavern-conditions-table",

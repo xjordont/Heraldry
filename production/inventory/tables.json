@@ -2868,10 +2868,10 @@ null
 1.6,
 21.6,
 1.0,
-147.2
+148.0
 ],
 "row_lengths_ok": true,
-"cell_sha256": "1b337d8585ad12e442e6da83f3526f70bc4b85f81de262adb7b37a628a86ecca"
+"cell_sha256": "55c9d32b4a2b498099e279c9894e72544fac40af76d97e9ce11d655c09c5f956"
 },
 {
 "id": "T069",
@@ -15934,17 +15934,17 @@ null,
 null
 ],
 "cells": 22,
-"max_cell_chars": 104,
+"max_cell_chars": 90,
 "col_max_chars": [
 16,
-104
+90
 ],
 "col_avg_chars": [
 9.3,
-60.4
+62.5
 ],
 "row_lengths_ok": true,
-"cell_sha256": "359e1b3b6d3a2c0341aba71d65ef3560e21f28af792385aecea62d866d2417eb"
+"cell_sha256": "578c347d1c671e356c201793c609104fb65e3ab7d72ddd8c9cc768a3e0bafb47"
 },
 {
 "id": "T322",

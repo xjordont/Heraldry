@@ -4,7 +4,7 @@ import { onHit } from './universal-2.ts';
 
 export default {
   batch: 'monsters-1',
-  source: '7830-7985',
+  source: '7923-8078',
   rules: {
     // 7878. "Engaged" is adjacent to an enemy that is not Knocked Out (1173). The target of each claw is chosen as it strikes (D-655), and then the activation ends. A tie follows 7683, which `nearest` applies to `enemies` alone.
     'mon.beastman.ravage': {

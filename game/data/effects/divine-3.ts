@@ -18,7 +18,7 @@ const DIVINE_COST: Mod = { q: 'costAp', v: -1, min: 1, if: "e('kind') == 'power'
 
 export default {
   batch: 'divine-3',
-  source: '6203-6327',
+  source: '6278-6402',
   rules: { [MARK]: { name: 'Within the Spirit Guardians', on: [{ at: 'attached', once: 'adventure', do: [{ op: 'custom', fn: 'divine3.zoneDie' }] }] } },
   powers: ids({
     'pow.divine.divine-wrath': { target: [square(6, 18)], do: [holy('4d8 + SPI', 'area')] },

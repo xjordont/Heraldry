@@ -81,7 +81,11 @@ describe('audit: universal abilities, second half', () => {
   it('audit sa.reach (7756, 1484): Reach goes by square bands: 2 squares of diagonal are within Reach 2, and 3 are not, and only a Knocked Out target is attacked without being Engaged (Q10)', () => {
     const f = (rows: string[], a: Partial<Who> = { hp: 0, cond: { knockedOut: true, prone: true } }): string[] => attacks(field(rows, { W: { m: 'wolf', spd: 0, rules: [{ r: 'sa.reach', v: { x: 2 } }] } }, { A: a }).start('W'));
     expect([f(['A.W']), f(['A..', '...', '..W']), f(['A...', '', '...W'])]).toEqual([['Bite>A'], ['Bite>A'], []]);
-    expect([f(['AW'], {}), f(['A.W'], {}), f(['A..', '...', '..W'], {})]).toEqual([['Bite>A'], [], []]);
+    // RC531 7758 (Q10 revised): "The same applies when a standing **Primary Target** is already within that melee distance and no legal route lets the **Monster** become **Engaged** with them this activation." This Monster has Speed 0, so no route does.
+    expect([f(['AW'], {}), f(['A.W'], {}), f(['A..', '...', '..W'], {})]).toEqual([['Bite>A'], ['Bite>A'], ['Bite>A']]);
+    // With a route open, it still closes until Engaged before it attacks.
+    const t = field(['A.W'], { W: { m: 'wolf', rules: [{ r: 'sa.reach', v: { x: 2 } }] } }).start('W');
+    expect([attacks(t), t.u('W').sq - t.u('A').sq]).toEqual([['Bite>A'], 1]);
   });
   it('audit sa.regenerate (7757, 8160): fire during their own last activation came before its end, and fire that did nothing does not stop it', () => {
     const r = rule('smother', smothers('fire acid')), burnt = rule('ember', { on: [{ at: 'actStart', do: [{ op: 'damage', to: 'self', roll: '9', type: 'fire' }] }] });

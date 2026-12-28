@@ -6115,7 +6115,7 @@
    ],
    "foot": [],
    "ambiguities": [
-    "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield must be a little longer than 36\"; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
+    "Under Passage length (13362): the text gives only its width (4–6\") and says it runs from one short battlefield edge to the other; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
    ],
    "undrawn": [],
    "elements": [
@@ -12563,16 +12563,7 @@
      16536
     ]
    ],
-   "foot": [
-    {
-     "text": "Satchel and Wolves: one legal arrangement (the ruin side is not stated).",
-     "lines": [
-      16345,
-      16347,
-      16523
-     ]
-    }
-   ],
+   "foot": [],
    "elements": [
     {
      "id": "zB",
@@ -12658,7 +12649,7 @@
        "label": "4–6\"",
        "lo": 4,
        "hi": 6,
-       "lp": "b"
+       "hide": true
       }
      ]
     },
@@ -12689,7 +12680,7 @@
        "label": "4–6\"",
        "lo": 4,
        "hi": 6,
-       "hide": true
+       "lp": "b"
       }
      ]
     },
@@ -12730,16 +12721,16 @@
      "kind": "marker",
      "glyph": "obj",
      "at": [
-      14.2,
-      14.2
+      9.4,
+      10.9
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
       16345,
       16523
      ],
      "label": "Satchel",
-     "lp": "b",
+     "lp": "l",
      "anno": [
       {
        "t": "rel",
@@ -12756,12 +12747,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      14.0,
-      16.2
+      9.4,
+      12.6
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16347
+      16529
      ],
      "label": "Wolves·A",
      "lp": "l",
@@ -12781,12 +12772,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      16.2,
-      14.2
+      10.9,
+      9.4
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16347
+      16530
      ],
      "anno": [
       {
@@ -12804,17 +12795,17 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      12.2,
-      14.4
+      9.4,
+      14.8
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16347
+      16531
      ],
      "anno": [
       {
        "t": "rel",
-       "of": "sat",
+       "of": "ruin",
        "d": 2,
        "label": "2\"",
        "rel": "le",
@@ -12827,12 +12818,12 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      14.6,
-      12.7
+      9.4,
+      8.9
      ],
-     "status": "ILLUSTRATIVE",
+     "status": "CONSTRAINED",
      "lines": [
-      16347
+      16532
      ],
      "anno": [
       {
@@ -12841,8 +12832,7 @@
        "d": 2,
        "label": "2\"",
        "rel": "le",
-       "style": "ring",
-       "ang": 60
+       "hide": true
       }
      ]
     },

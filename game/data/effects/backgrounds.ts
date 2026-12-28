@@ -11,7 +11,7 @@ const OTHER = "it != by && !it.monster && !it.boss && enemy(by, it) && (it.hp > 
 
 export default {
   batch: 'backgrounds',
-  source: '2393-2580',
+  source: '2460-2647',
   rules: {
     // The engine reads these three from the rule: the record of a Hero holds the maximums without them.
     'bg.farmer': { mods: [{ q: 'hpMax', v: 3 }] },

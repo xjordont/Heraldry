@@ -11,7 +11,7 @@ const UNHOLY = "sees(self, it) && (it.undead || it.fiend)";
 
 export default {
   batch: 'divine-1',
-  source: '5915-6077',
+  source: '5990-6152',
   powers: ids({
     'pow.divine.sacred-spark': { target: [one(10)], do: [holy('1d4')] },
     'pow.divine.sign-of-warding': { target: [one(6, 'allyOrSelf')], do: [give('t0', 'Sign of Warding', { mods: [{ q: 'av', v: 1, once: 'next' }] })] },

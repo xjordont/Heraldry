@@ -91,6 +91,7 @@ function casts(name: string, targets: Record<string, unknown[]>, x: { rows?: str
 
 describe('the sheets repeat their entries', () => {
   it('a rule marked as differing from its entry is one of those that were read', () => {
+    // RC531 (BOOK-08 to BOOK-21): the sheets now print Agile and Versatile as 3653 and 3669 do (16820, 17153, and others), so neither differs any more.
     const read = ['gen.bulwark', 'bg.vagabond', 'trait.sweep', 'trait.thrown', 'anc.human.versatile', 'anc.human.determined-resolve', 'bg.pauper', 'gen.inner-light', 'anc.demonborn.infernal-resistance', 'bg.noble', 'tal.wizard.arcane-reserve', 'bg.artisan', 'mat.masterwork', 'bg.farmer', 'gen.weapon-specialist', 'bg.courier', 'anc.drakeblood.draconic-resistance', 'anc.drakeblood.breath-weapon', 'tal.paladin.lay-on-hands', 'tal.druid.wild-shape', 'bg.alchemist', 'rule.8-5', 'anc.deep-elf.sunlight-sensitivity', 'anc.deep-elf.deep-elf-magic', 'bg.apprentice', 'bg.merchant'];
     const all = (db.raw as unknown as { heroes: { rules: { e: string; vs?: string }[] }[] }).heroes.flatMap((h) => h.rules);
     expect([...new Set(all.filter((r) => r.vs !== 'same' && !read.includes(r.e)).map((r) => r.e))]).toEqual([]);

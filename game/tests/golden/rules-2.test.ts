@@ -9,6 +9,7 @@ import { TAG, type CondName, type EffectFile, type Feature, type PathStep, type 
 import { addCond } from '../../src/engine/unit.ts';
 import { KINDS } from '../../src/setup/terrain.ts';
 import { C, legal, ready, table, type On, type Table, type TableOpts, type Who } from '../kit.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 /* ------------------------------------------------------------------- tools */
 
@@ -613,7 +614,7 @@ describe('2.9.1 Terrain Types', () => {
   });
   it('rule.2-9-1 (852): the generator uses the standard assignments of the table', () => {
     // The rows of the table: features, type, and tags.
-    const rows = readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n').slice(855, 880).map((l) => l.split('|').slice(1, 4).map((x) => x.trim()));
+    const rows = readManuscript().lines.slice(877, 902).map((l) => l.split('|').slice(1, 4).map((x) => x.trim()));
     expect(rows[0][0]).toMatch(/^Roads, floors/);
     expect(rows[rows.length - 1][0]).toMatch(/^Stable upper surfaces/);
     const TYPE = ['**Open Terrain**', '**Cover Terrain**', '**Impassable Terrain**', '**Blocking Terrain**'], WORD: Record<string, string> = { difficult: 'Difficult Terrain', dangerous: 'Dangerous Terrain', slippery: 'Slippery Terrain', shallow: 'Shallow Water', deep: 'Deep Water', natural: 'Natural' };

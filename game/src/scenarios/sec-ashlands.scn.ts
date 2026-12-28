@@ -538,7 +538,7 @@ const secondaries: SecondaryDef[] = [
 ];
 
 export default {
-  batch: 'sec-ashlands', source: '11312-11440',
+  batch: 'sec-ashlands', source: '11413-11541',
   secondaries, specs, ops: OPS, fns: FNS,
   numbers: {
     [STATUE]: '1.5": adjacent, a diagonal included (1.5.1).', [GRAVE]: '1.5": adjacent, a diagonal included.', [RIDDLE]: '1.5": adjacent, a diagonal included.', [TOMB]: '1.5": adjacent, a diagonal included.',

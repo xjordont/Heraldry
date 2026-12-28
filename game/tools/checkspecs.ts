@@ -26,6 +26,7 @@ const books: [string, unknown][] = [...effects, ...scenarios.map(([f, x]): [stri
 /* ------------------------------------------------------------ vocabulary */
 
 import { readFileSync } from 'node:fs';
+import { readManuscript } from '../extract/lib/source.ts';
 const types = readFileSync(join(root, 'src/engine/types.ts'), 'utf8');
 /** The literals of a string union in types.ts, so that the list lives in one place. */
 const union = (name: string): Set<string> => { const at = types.indexOf(`export type ${name} =`), end = types.indexOf(';', at); return new Set([...types.slice(at, end).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/'([^']+)'/g)].map((m) => m[1])); };
@@ -69,7 +70,7 @@ function numbers(x: unknown, k: string, out: Set<string>): void {
 const known = (id: string): boolean => C.names.has(id) || C.rules.has(id) || C.powers.has(id) || C.uses.has(id) || C.acts.has(id) || C.reacts.has(id) || C.progs.has(id);
 const ID = /^(psn|pot|scr|itm|gear|wpn|arm|shd|trait|qual|mat|tal|gen|anc|bg|cls|pow|mon|sa|cond|act|react|inj|clock|trinket|rule|sec|wea|scn|jny|exp|town|hire|pet|comp|vet|tboss|tobj|pkg|fx|core)\.[a-z0-9]/;
 const ledger = new Map((JSON.parse(readFileSync(join(root, 'data/ledger/entries.json'), 'utf8')) as { id: string; lines: [number, number] }[]).map((e) => [e.id, e.lines]));
-const book = readFileSync(join(root, '../source', `${JSON.parse(readFileSync(join(root, '../source/versions.json'), 'utf8')).active_file ?? 'Heraldry_RC529.md'}`), 'utf8').split('\n');
+const book = readManuscript().lines;
 /** The entry's own text, or the lines that the ledger gives it. */
 function textFor(id: string): string | null {
   // The adapter attaches '<quality>#shield' to a shield: what counts is the Shield half of that quality (7.11), if it has one.

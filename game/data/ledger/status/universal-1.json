@@ -20,5 +20,45 @@
 {"id": "sa.immune", "status": "audited", "tests": ["sa.immune (7744): no damage of the type, no listed condition, no Poisoned for those Immune to poison, and everything else", "tests/unit/audit-universal-1.test.ts#audit sa.immune (7744): of a blow of two types, only the one they are Immune to is lost"], "implementedBy": "universal-1 author", "auditedBy": "universal-1 auditor", "auditedHash": "e20d01ab069e15a3"},
 {"id": "sa.incorporeal", "status": "audited", "tests": ["sa.incorporeal (7745): through any wall and through other models, never ending in one", "sa.incorporeal (7745): in their activation they come through the wall to whom they see", "sa.incorporeal (7745): half of non-magical weapon damage, and all of a magical weapon and of a Power", "tests/unit/audit-universal-1.test.ts#audit sa.incorporeal (7745, 5.1.1): halved after the AV: 5 less 2 is 3, and half of it 1", "tests/unit/audit-universal-1.test.ts#audit sa.incorporeal (7745): in their activation through a friend in a narrow passage, to the Hero behind"], "implementedBy": "universal-1 author", "note": "Natural attacks count as weapon damage here, as in the worded line of 9547.", "auditedBy": "universal-1 auditor", "auditedHash": "828d015f42bf400c"},
 {"id": "sa.light-aversion", "status": "audited", "tests": ["sa.light-aversion (7747, R-170): Disadvantage in Light, and none in Darkness", "sa.light-aversion (7747): a Torch in the Darkness is Light, and only where the Monster stands", "tests/unit/audit-universal-1.test.ts#audit sa.light-aversion (7747): a ranged attack in Light has the Disadvantage as well"], "implementedBy": "universal-1 author", "auditedBy": "universal-1 auditor", "auditedHash": "df28341e7de9c5f3"},
-{"id": "sa.lycanthrope", "status": "audited", "tests": ["sa.lycanthrope (7748): half of non-magical weapon damage, all of silvered and magical weapons, and all of what is no weapon", "sa.lycanthrope (7748): the holy part of a non-magical weapon attack is not halved", "tests/unit/audit-universal-1.test.ts#audit sa.lycanthrope (7748): a magical weapon that is not silver does full damage"], "implementedBy": "universal-1 author", "auditedBy": "universal-1 auditor", "auditedHash": "4ff14383ac98fa71"}
+{"id": "sa.lycanthrope", "status": "audited", "tests": ["sa.lycanthrope (7748): half of non-magical weapon damage, all of silvered and magical weapons, and all of what is no weapon", "sa.lycanthrope (7748): the holy part of a non-magical weapon attack is not halved", "tests/unit/audit-universal-1.test.ts#audit sa.lycanthrope (7748): a magical weapon that is not silver does full damage"], "implementedBy": "universal-1 author", "auditedBy": "universal-1 auditor", "auditedHash": "4ff14383ac98fa71"},
+ {
+  "id": "mon.great-forest-boar.beast",
+  "status": "audited",
+  "tests": [
+   "tests/unit/audit-rc531-15.test.ts#mon.great-forest-boar.beast (12161): a Beast, and nothing else"
+  ],
+  "implementedBy": "universal-1 author",
+  "auditedBy": "lead, RC531 merge",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.broodmother-spider.beast",
+  "status": "audited",
+  "tests": [
+   "tests/unit/audit-rc531-15.test.ts#mon.broodmother-spider.beast (12377): a Beast, and nothing else"
+  ],
+  "implementedBy": "universal-1 author",
+  "auditedBy": "lead, RC531 merge",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.great-swamp-serpent.beast",
+  "status": "audited",
+  "tests": [
+   "tests/unit/audit-rc531-15.test.ts#mon.great-swamp-serpent.beast (14772): a Beast, and nothing else"
+  ],
+  "implementedBy": "universal-1 author",
+  "auditedBy": "lead, RC531 merge",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.giant-leech-swarm.beast",
+  "status": "audited",
+  "tests": [
+   "tests/unit/audit-rc531-15.test.ts#mon.giant-leech-swarm.beast (14399): a Beast, and nothing else"
+  ],
+  "implementedBy": "universal-1 author",
+  "auditedBy": "lead, RC531 merge",
+  "auditedHash": "b193c07a0756c1ab"
+ }
 ]

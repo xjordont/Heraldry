@@ -91,7 +91,7 @@ const interact = (x: Omit<ActSpec, 'id' | 'cost' | 'interact'>, ap = 1): ActSpec
 
 export default {
   batch: 'gear',
-  source: '4639-4665',
+  source: '4714-4740',
   rules: {
     // A closed door or a wall is no place that a point may be: it is chosen as the piece that it is.
     'gear.bell': {

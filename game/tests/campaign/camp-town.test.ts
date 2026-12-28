@@ -427,7 +427,7 @@ describe('the Guild of Keys', () => {
     const sal = out(new Camp(t.c), [6, 3, 'Contract term']);
     const got = new Camp(sal.c).dice(home).win((u, s) => { u('h1').at = 'escaped'; s.objs.push({ id: 1, kind: 'loot', key: 'x', name: 'Chest', sq: -1, held: -1, gone: true, owner: 0, x: { out: 1, by: 0 } } as never); });
     expect(got.p().coins).toBe(35);
-    expect(got.c.log.find((e) => e.ent === 'town.accept-contract' && e.k === 'coins')).toMatchObject({ n: 15, line: 15523 });
+    expect(got.c.log.find((e) => e.ent === 'town.accept-contract' && e.k === 'coins')).toMatchObject({ n: 15, line: 15633 }); // RC531 moved town.accept-contract to line 15633.
     // Over in either case, and a new one may be accepted.
     expect(no(got, 'town.accept-contract')).toBeUndefined();
     const not = new Camp(sal.c).dice(home).win((u) => { u('h1').at = 'escaped'; });

@@ -34,6 +34,12 @@ export const plusOf = (it: Finished): number => Math.max(it.plus ?? 0, ...(it.qu
 export const itemId = (it: Finished): string => `${it.e}|${(it.qual ?? []).filter((q) => !PLUS.test(q)).sort().join()}|${plusOf(it)}`;
 const group = (l: Row[]): Map<string, Row[]> => { const m = new Map<string, Row[]>(); for (const x of l ?? []) { const a = m.get(x.climate); if (a) a.push(x); else m.set(x.climate, [x]); } return m; };
 
+/** 4757 (RC531): the Tier 5 Legendary Shields join the Tier 5 Legendary Artifact Armour and Shields, and Random Determination chooses among all of them. */
+const joinShields = (raw: Raw): Row[] => (raw.treasure?.tables ?? []).map((x: Row) => {
+  if (x.id !== 'tier-5-legendary-artifact-armour-and-shields') return x;
+  const more = (raw.treasure?.tables ?? []).find((y: Row) => y.id === 'tier-5-legendary-shields')?.entries ?? [];
+  return { ...x, die: 0, entries: [...x.entries, ...more].map(({ roll: _r, ...e }: Row) => e) };
+});
 /** Owner, on 4126 to 4145: the two Legendary Artifacts have a table of their own, and their results go to the Tier 4 shields, as in the Tier 4 table. */
 const noArtifacts = (l: Row[]): Row[] => l.filter((x) => !['itm.the-aegis', 'itm.wall-of-the-world'].includes(x.item?.e)).map((x) => (x.item?.e === 'itm.gorgon-faced-wall-shield' ? { ...x, roll: [16, 17] } : x.item?.e === 'itm.bulwark-of-the-ancients' ? { ...x, roll: [18, 20] } : x));
 export function setTables(raw: Raw): void {
@@ -46,7 +52,7 @@ export function setTables(raw: Raw): void {
   for (const x of raw['special-items'] ?? []) if (x.tier === 5) legend.add(x.id);
   T = {
     scenarios: new Map((raw.scenarios ?? []).map((x: Row) => [x.id, x])), secondary: group(raw.secondary), weather: group(raw.weather), random: raw['random-monsters'] ?? [],
-    treasure: raw.treasure?.rows ?? [], tables: new Map((raw.treasure?.tables ?? []).map((x: Row) => [x.id, x.id === 'tier-5-enhanced-shield-table' ? { ...x, entries: noArtifacts(x.entries) } : x])), maps: new Map((raw.maps ?? []).map((x: Row) => [`scn.${x.id}`, x])),
+    treasure: raw.treasure?.rows ?? [], tables: new Map(joinShields(raw).map((x: Row) => [x.id, x.id === 'tier-5-enhanced-shield-table' ? { ...x, entries: noArtifacts(x.entries) } : x])), maps: new Map((raw.maps ?? []).map((x: Row) => [`scn.${x.id}`, x])),
     roles, cost, finished, tiers, legend, own: new Set((raw['scenario-monsters'] ?? []).map((x: Row) => x.id)), glance: raw['adventure-tables']?.scenarios ?? [],
   };
 }

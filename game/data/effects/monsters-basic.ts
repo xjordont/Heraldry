@@ -9,7 +9,7 @@ const falls: Op[] = [{ op: 'check', who: 'tgt', ab: 'STR', against: 'prone', fai
 
 export default {
   batch: 'monsters-basic',
-  source: '7726-7774, 7895-7912, 8089-8109, 8375-8394, 10181-10203, 13687-13708, 16220-16225, 17585-17633',
+  source: '7817-7865, 7988-8005, 8182-8202, 8468-8487, 10274-10296, 13791-13812, 16330-16335, 17695-17743',
   rules: {
     /* --------------------------------------------------- universal abilities */
     'sa.charge': { mods: [{ q: 'dmg', v: '1d6', if: 'atk.attack && self.acting && run(self, tgt) >= 4', once: 'act' }] },
@@ -76,12 +76,7 @@ export default {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'area', shape: { cone: 8 }, hits: 'enemy' }], do: [{ op: 'damage', to: 'area', roll: '2d6 + apl', type: 'ice' }, { op: 'cond', to: 'area', c: 'slowed' }] }],
     },
     'mon.ice-wyrm.multi-attack': plain,
-    // 13707: "starts an activation within the Aura", which stops at Blocking Terrain (706, 739). The universal rule (7768) measures "within the listed range"
-    // through walls, so the Wyrm's own is silenced, as with the Herald of the Endless Noon (13992).
-    'mon.ice-wyrm.terror-aura': { name: 'Terror Aura of the Ice Wyrm', aura: [
-      { r: 6, who: 'enemy', area: true, on: [{ at: 'actStart', if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
-      { r: 6, who: 'enemy', mods: [{ q: 'unaffected', if: "atk.ent == 'sa.terror-aura' && same(by, own)" }], name: 'Terror Aura of the Ice Wyrm: its measure' },
-    ] },
+    // 13811 (RC531): "within 6" of this Monster" is the universal Terror Aura (7859, 7832), measured as a distance through walls (2.6), so 'sa.terror-aura' does it.
     'mon.ice-wyrm.tail-sweep': {
       on: [{ at: 'actStart', do: [
         { op: 'damage', to: 'enemies(self, 2)', if: 'tgt != self.primary', roll: '1d8 + apl / 2', type: 'blunt', also: [{ roll: 'max(1, apl / 2)', type: 'ice' }], sep: false },

@@ -648,7 +648,7 @@ const secondaries: SecondaryDef[] = [
 
 export default {
   batch: 'sec-mire',
-  source: '11804-11927',
+  source: '11905-12028',
   secondaries,
   specs,
   ops: OPS,

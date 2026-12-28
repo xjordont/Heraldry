@@ -318,8 +318,10 @@ describe('the Forest-Road Reeve', () => {
       const t = scene(E, { size: 2 }), g = t.s.groups.filter((x) => x.x?.rnd)[2];
       const c = t.cells('camp')[0], w = t.s.map.w;
       at(t, t.id('A1'), near ? c % w : (c % w) < 18 ? 33 : 1, near ? Math.floor(c / w) - 3 : 1);
-      at(t, t.id('A2'), near ? c % w + 1 : (c % w) < 18 ? 32 : 2, near ? Math.floor(c / w) - 3 : 1);
-      t.hurt('A1', 'A2', 1);
+      // RC531 11114: "Combat occurs when a combatant attacks, deals damage to, or resolves a harmful Power against an enemy", so the blow comes from an enemy: a Monster of another Group.
+      const m = t.s.units.find((u) => u.kind === 'monster' && u.group !== g.n)!;
+      at(t, m.id, near ? c % w + 1 : (c % w) < 18 ? 32 : 2, near ? Math.floor(c / w) - 3 : 1);
+      t.hurt('A1', m.id as never, 1);
       expect(t.s.groups[g.n - 1].awake).toBe(near);
     }
   });
@@ -577,8 +579,9 @@ describe('scn.greenmark-6: the ritual', () => {
   it('scn.greenmark-6 (12441): combat in the Grove wakes Group 1', () => {
     const t = scene(R, { mode: 'pvpve', size: 2 }), g = t.s.groups.filter((x) => x.x?.rnd)[0];
     const d = t.cells('mother-tree')[0];
-    at(t, t.id('A1'), d % 36 - 3, Math.floor(d / 36) + 1); at(t, t.id('A2'), d % 36 - 4, Math.floor(d / 36) + 1);
-    t.hurt('A1', 'A2', 1);
+    // RC531 11114: combat is against an enemy, so the blow comes from B1 of the other party.
+    at(t, t.id('A1'), d % 36 - 3, Math.floor(d / 36) + 1); at(t, t.id('B1'), d % 36 - 4, Math.floor(d / 36) + 1);
+    t.hurt('A1', 'B1', 1);
     expect(t.s.groups[g.n - 1].awake).toBe(true);
   });
 });

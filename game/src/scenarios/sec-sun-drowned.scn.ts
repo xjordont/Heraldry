@@ -312,7 +312,8 @@ const specs: Record<string, RuleSpec> = {
       fact({ sprung: 1 }), { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'damage', to: 'self', roll: '1d10', type: 'piercing' }] },
     ] as Op[] })),
     acts: [
-      open('spot', 'Spot the hazard', 1, { if: "self.contests && !o('spotted') && !o('safe') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'trap', pass: [fact({ spotted: 1 })] }] }),
+      // 11808: a Check made to spot is a search too, as Keen Scout (15686) counts it, like the other hazards that must be spotted.
+      open('spot', 'Spot the hazard', 1, { if: "self.contests && !o('spotted') && !o('safe') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'trap search', pass: [fact({ spotted: 1 })] }] }),
       open('disarm', 'Neutralize the hazard', 1, { if: "self.contests && o('spotted') && !o('safe') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'trap', pass: [
         fact({ safe: 1 }), claim(PLATE, coins(3), { op: 'item', to: 'self', e: 'wpn.dagger', qual: ['qual.w.silvered'] }),
       ] }] }),
@@ -636,7 +637,7 @@ const secondaries: SecondaryDef[] = [
 
 export default {
   batch: 'sec-sun-drowned',
-  source: '11686-11800',
+  source: '11787-11901',
   secondaries,
   specs,
   numbers: Object.fromEntries([NEST, TOMB, CRAWLER, FX('ambush-spring'), FX('cairn-blank'), FX('tomb-wake')].map((id) => [id, 'Adjacent, and within a place, is within 1.5" on the grid.'])),

@@ -68,7 +68,7 @@ const owed = mark("Salttide's Ledger", 'self.cv * 2');
 
 export default {
   batch: 'items-5',
-  source: '4872-5200',
+  source: '4947-5275',
   rules: {
     // 4987. After a failure the HP goes when the Arcane Mishap is over (D-512). A casting that is cancelled never finishes resolving, and the next one does not pay for it.
     [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', after: true, do: pay }] },
@@ -242,9 +242,10 @@ export default {
         ],
       }],
     },
+    // 5153: a standing stone, whether a piece of the map or a scenario's marker, or a terrain feature with the Natural tag.
     'itm.old-wodes-iron-shod-staff': {
       acts: [{
-        id: 'strike', name: 'Strike the landmark three times', cost: { ap: 2 }, limit: 'adventure', harmful: false, if: "nearTerrain(self, 'natural', 'adj')",
+        id: 'strike', name: 'Strike the landmark three times', cost: { ap: 2 }, limit: 'adventure', harmful: false, if: "nearTerrain(self, 'natural standing-stone', 'adj') || fn('items-5.stone')",
         do: [{ op: 'check', who: 'self', ab: 'SPI', tn: 12, pass: [
           { op: 'heal', to: 'allies(self, 6)', roll: '1d6' },
           { op: 'grant', to: 'allies(self, 6)', until: 'adventure', rule: { name: 'Answered Strikes', mods: [{ q: 'check', v: 1, type: 'SPI', once: 'next' }] } },

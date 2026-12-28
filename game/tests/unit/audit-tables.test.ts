@@ -16,10 +16,11 @@ import { printed } from '../../src/setup/heroes.ts';
 import { nameOf, setDb } from '../../src/ui/book.ts';
 import { Log } from '../../src/ui/log.ts';
 import { board as grid, legal, ready, table, Table, type Db, type Roll } from '../kit.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 /* ------------------------------------------------------------ the manuscript */
 
-const BOOK = ['', ...readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n')];
+const BOOK = ['', ...readManuscript().lines];
 const plain = (x: string): string => x.replaceAll('**', '').trim();
 interface Line { n: number; c: string[] }
 /** The table whose heading is at line n: its column names and its rows. */
@@ -74,10 +75,14 @@ function named(): void {
     more.set(name, l);
   }
   for (const [name, l] of more) { const c = CHARTS.get(name); CHARTS.set(name, { name, die: 0, rows: [...(c?.rows ?? []), ...l.map((x) => ({ f: [0, 0] as [number, number], x }))] }); }
+  // 4757 (RC531): "the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**", and Random Determination chooses among all of them.
+  expect(BOOK[4757]).toContain('and the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**');
+  const ls = CHARTS.get('Tier 5 Legendary Shields')!, la = CHARTS.get('Tier 5 Legendary Artifact Armour and Shields')!;
+  CHARTS.set(la.name, { name: la.name, die: 0, rows: [...la.rows, ...ls.rows].map((r) => ({ f: [0, 0] as [number, number], x: r.x })) }); CHARTS.delete(ls.name);
 }
 interface Result { n: number; f: [number, number]; coins: number; refs: string[]; item?: string }
 const RESULTS = new Map<number, Result[]>();
-const HEADS = [3486, 3501, 3519, 3538, 3557];
+const HEADS = [3557, 3572, 3590, 3609, 3628];
 function results(): void {
   HEADS.forEach((at, i) => {
     expect(BOOK[at]).toMatch(new RegExp(`^#### Tier ${i + 1} Treasure Table \\(APL ${2 * i + 1}–${2 * i + 2}\\)$`));
@@ -92,7 +97,7 @@ const slug = (x: string): string => x.toLowerCase().replace(/[^a-z]+/g, '-');
 const BANDS: Omit<Band, 'rows'>[] = [];
 {
   let climate = '';
-  for (let n = 10553; n < 11014; n++) {
+  for (let n = 10646; n < 11107; n++) {
     const h = /^#### (.+) Random Monster Table$/.exec(BOOK[n]), b = /^\*\*APL (\d+)–(\d+) \(d10\)\*\*$/.exec(BOOK[n]);
     if (h) climate = slug(h[1].replace(/^The /, ''));
     if (b) BANDS.push({ id: `rule.9-8.${climate}-apl-${b[1]}-${b[2]}`, climate, apl: Number(b[1]), line: n, end: read(n).end });
@@ -105,8 +110,8 @@ const role = new Map<string, string>();
 beforeAll(async () => {
   db = await ready(); setDb(db);
   for (let n = lineOf('### 7.11 Item Qualities'); n < lineOf('#### 7.17.3 Named Special Items and Artifacts'); n++) if (BOOK[n].startsWith('#### Tier ')) chart(n);
-  // Owner, on 4126 to 4145: the two Legendary Artifacts leave the Tier 5 Enhanced Shield Table, and their results go to the Tier 4 shields: 16 to 17, and 18 to 20.
-  const SH = CHARTS.get('Tier 5 Enhanced Shield Table')!; for (const r of SH.rows) { const e = r.x.item.e; r.f = (e === 'itm.gorgon-faced-wall-shield' ? [16, 17] : e === 'itm.bulwark-of-the-ancients' ? [18, 20] : ['itm.the-aegis', 'itm.wall-of-the-world'].includes(e) ? [] : r.f) as never; }
+  // RC531 prints the owner's ruling on the Tier 5 Enhanced Shield Table: no Legendary Artifact, and 16 to 17 and 18 to 20 (4215, 4216).
+  expect(CHARTS.get('Tier 5 Enhanced Shield Table')!.rows.slice(-2).map((r) => [r.x.item.e, r.f])).toEqual([['itm.gorgon-faced-wall-shield', [16, 17]], ['itm.bulwark-of-the-ancients', [18, 20]]]);
   named(); results();
   for (const x of raw('monsters')) { const m = /^#+ (.+?) \[(\w+)\]$/.exec(BOOK[x.lines[0]]); if (m) { MONS.set(m[1], { id: x.id, role: m[2] }); role.set(x.id, m[2]); } }
 });
@@ -210,8 +215,8 @@ describe('Treasure Tables (7.6)', () => {
       }
       if (long) { const die = SMALLEST.find((x) => x >= c.rows.length)!; expect(c.rows.map((_, i) => itemId(play(board(), [[die, i + 1, c.name]], (g) => rollTable(g, id)))).sort(), c.name).toEqual(c.rows.map((r) => r.x.id).sort()); }
     }
-    // 290 enhanced rows, 100 potions, 100 poisons, 120 scrolls, and 143 special items.
-    expect(n).toBe(290 + 100 + 100 + 120 + 143);
+    // 288 enhanced rows (RC531 took The Aegis and Wall of the World off the Tier 5 Enhanced Shield Table, 4215, 4216), 100 potions, 100 poisons, 120 scrolls, and 143 special items.
+    expect(n).toBe(288 + 100 + 100 + 120 + 143);
   });
 });
 
@@ -294,9 +299,9 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
       expect([t.s.apl, t.evs('note').filter((e) => e.k === 'treasure').map((e) => [e.tier, e.r])], `${a} and ${b}`).toEqual([apl, [[tier, 1]]]);
     }
   });
-  it('rule.7-6-2 (3475): 600 battles begun with artifacts in Storage, with Hirelings, in hand, and in the account, for both parties, know exactly those of the party that rolls', () => {
+  it('rule.7-6-2 (3475): 800 battles begun with artifacts in Storage, with Hirelings, in hand, and in the account, for both parties, know exactly those of the party that rolls', () => {
     const seen = { owned: 0, half: 0, rival: 0, stored: 0 };
-    for (let seed = 1; seed <= 600; seed++) {
+    for (let seed = 1; seed <= 800; seed++) {
       const p = dicer(300000 + seed), duel = p(2) === 1, many = (): number => (p(3) === 1 ? 12 : p(4) - 1);
       const mine: Kept = { hero: some(p, many()), hireling: some(p, p(3) - 1), ...(p(4) > 1 ? { owned: some(p, many()) } : {}) }, theirs: Kept = { hero: some(p, many()), hireling: some(p, 1), owned: some(p, many()) };
       const before = JSON.stringify([mine, theirs]), t = begun(9, duel ? [mine, theirs] : [mine]), inHand = some(p, p(2) - 1), banked = some(p, p(2) - 1), unbanked = some(p, p(2) - 1), rival = duel ? some(p, 3) : [];
@@ -318,6 +323,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
       const other = treasure(5, 'normal', { own: new Set([...theirs.hero!, ...theirs.hireling!, ...theirs.owned!, ...rival]), full: false }, p, 77 + p(23)), theirGot = play(t, other.dice, (g) => treasureRoll(g, 1, 5, 'normal'));
       expect([theirGot.coins, listed(theirGot.items)], `seed ${seed}, the rivals`).toEqual([other.coins, other.items]);
     }
+    // 800, not 600: with the Legendary Shields joined to their table in RC531 (4757), 600 gave only 8 halves, too few to count.
     expect(Object.entries(seen).filter(([, n]) => n < 10)).toEqual([]);
   });
   it('rule.7-6-1 and rule.7-6-2 (3453, 3459, 3460, 3483): 500 random markers, with other contents or without, go where their rule says, and every report is that of its own roll', () => {
@@ -381,7 +387,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
   });
   // The act `open` in src/scenarios/objects.ts hands x.coins and x.items of the chest to the treasure step.
   it('rule.7-6-1 (3459, 11325, 13437): a chest that holds more than its rolls gives all of it to the Hero who opens it', () => {
-    expect(BOOK[11325]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
+    expect(BOOK[11426]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
     const t = board(), dagger = { e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 };
     t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' }, x: { coins: 5, items: [dagger] } }); });
     t.start('A').dice([100, 27], [100, 40]).act(legal.actions(t.s, t.id('A')).find((a) => a.id.includes('core.chest'))!.id);
@@ -390,7 +396,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
   });
   // `drop` in src/engine/battle.ts names the owner of the object, and owns() in src/scenarios/treasure.ts looks at it.
   it('rule.7-6-2 (3475, 18151): an artifact that a Hero has only put down is still the party\'s, so that a chest does not give a second copy of it', () => {
-    expect(plain(BOOK[18151])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
+    expect(plain(BOOK[18265])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
     const t = board({ apl: 9, items: [{ e: 'itm.whisper', q: 1, slot: 'main' } as Item] }), c = CHARTS.get('Tier 5 Legendary Artifact Weapons')!, i = c.rows.findIndex((r) => r.x.item.e === 'itm.whisper') + 1, row = RESULTS.get(5)!.find((r) => r.refs[0] === c.name)!;
     expect(i).toBeGreaterThan(0);
     t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: {} }); });

@@ -193,7 +193,7 @@
 | D-185 | 1896 | How does Hidden work with an attack inside an ability, and with a failed Casting Check? | The attack uses its own benefit, and a failed Casting Check does not end Hidden. This is how the engine already worked. |
 | D-186 | 1899 | Is a Casting Check a Check that 'the acting combatant makes', for the Hidden benefit? | Yes. A Hidden caster of a harmful Power with no base damage dice makes the Casting Check with Advantage. With base damage dice, only the dice have it. |
 | D-187 | 1899 | Is a Casting Check a Check that the Hidden combatant makes? | Yes. A Hidden caster of a harmful Power without base damage dice makes it with Advantage. |
-| D-188 | 1900 | Which Check of a target has Disadvantage against a Hidden user, and how many? | Only the first one, whatever the number of targets. A Dodge is a Check of the target like any other, so it can be that first one. |
+| D-188 | 1900 (RC531 1963) | Which Check of a target has Disadvantage against a Hidden user, and how many? | Each target makes its own first such Check with Disadvantage, and only that one. A Dodge is a Check of the target like any other, so it can be that first one. |
 | D-189 | 1916 | Does a Reaction that finishes in the middle of an enemy's Move count as a moment to lose Hidden? | No. The check waits until that movement ends. (From lane close-rules-6.) |
 | D-190 | 1938, 4474 | Do the Auras of a Knocked Out Hero go on? They cannot use Special Abilities, but an Aura is not "used". | The engine lets passive Auras go on while the Hero is on the board, and stops them at death. Nothing in 5.8 or 5.9 ends them, so I kept that. |
 | D-191 | 2022, 2024, 2026 |  | While the Party Leader is off the battlefield, the player of the nominated stand-in decides for the side. Without a stand-in, the player of the Leader does. |
@@ -423,7 +423,7 @@
 | D-415 | 4447 |  | "One form change or transformation effect" is the form that they have taken, or else one timed effect that changes their Size. |
 | D-416 | 4481 with 3.2 |  | A Hero who returns in a later round than the one of their death has no AP until the next round starts. One who returns in the same round keeps the AP they had. |
 | D-417 | 4481, 1817 |  | A returned Hero has no condition but Prone. Lingering injuries stay, effects that are not yet over go on, and a tie for the space is rolled. |
-| D-418 | 4487, 5517, 1439 |  | Dodge, Block, and Parry answer one roll. Any other Reaction may answer the whole use, once and from one pool, or one roll. A Reaction to the whole use counts against the limit for every roll of it. |
+| D-418 | 4487, 5517, 1439 (RC531 1491) |  | Dodge and Parry answer one damage instance. Block, like any other Reaction, may answer the whole use, once and from one pool, or one roll. A Reaction to the whole use counts against the limit for every roll of it. |
 | D-419 | 8.2, 4487 |  | The extra die of a Critical Cast belongs to the first of the separate rolls that is made. |
 | D-420 | 4488, 4494, 4523, 4564, 4593, 4599, 4615, 4619, 4624, 4627; 3421 to 3424 | Is AV from a scroll an item bonus or a Power bonus? | An item bonus, as the engine has it (R-17). It therefore does not add to another item bonus of the same kind. |
 | D-421 | 4489 | What is an eligible target for the Scroll of Mage Hand? | What the Mage Hand Power may touch: nothing locked, and no objective is completed. |
@@ -723,7 +723,7 @@
 | D-715 | 10085 | Does "ends their movement" include forced movement? | No. Only the end of the enemy's own Move or Shift. |
 | D-716 | 10098 | Must Created Monsters be placed within LOS? (also 10214, 10258, 10281, 10305) | Yes, as the summon op places them. |
 | D-717 | 10120 | How are the three Tentacle attacks of Drag Under shared out? | Each enemy in reach once before any twice, nearest first, preferring one who is not adjacent and can be Pulled. |
-| D-718 | 10165 |  | A Boss is spared noMove, noAct, an unconditional noAttack, a Speed cap of 0, a changed target priority, and steering from an enemy effect. A Speed that only drops still counts. Zones and Auras spare the Boss without the penalty, unless the entry shakes it. |
+| D-718 | 10165 (RC531 10258) |  | A Boss is spared noMove, noAct, an unconditional noAttack, a Speed cap of 0, a changed target priority, and steering from an enemy effect, and takes the penalty of 9.7 instead. A Speed that only drops still counts. An enemy zone or Aura that would restrict the Boss so gives the same penalty: at the start of each of their activations while it reaches them, and when they walk into it during one (RC531, and the owner chose the book on 2026-12-28). |
 | D-719 | 10165, 12353, 12437 | Does 'Boss Deployment' make the Reeve and the Treant Bosses? | No. Bosses are the LVL 10 capstone Monsters; these two follow the ordinary Monster rules, as the engine data has them. |
 | D-720 | 10190, 500 | Do two Unmaking Breaths reduce Max HP by 6? | No. Same-named effects do not add up, so it stays at 3. The tests do not cover a second breath. |
 | D-721 | 10190, 500 | Does a second Unmaking Breath lower Max HP by another 3? | No. It is an ongoing effect of the same name, so one instance counts. |

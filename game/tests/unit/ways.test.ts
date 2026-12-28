@@ -56,7 +56,7 @@ describe('the terms on the map', () => {
   });
   it('say what the Pressure Clock does each round, and how to hold it back', () => {
     const l = (db.raw as unknown as { clocks: Parameters<typeof clockFact>[0][] }).clocks.map(clockFact);
-    expect(l[0]).toMatch(/Dangerous Terrain/); expect(l[1]).toMatch(/Wake one additional/); expect(l[3]).toMatch(/Increase the Pursuit value/);
+    expect(l[0]).toMatch(/Dangerous Terrain/); expect(l[1]).toMatch(/Wake one \*\*Resting\*\* Monster Group chosen by \*\*Random Determination\*\*/); // RC531 14901 expect(l[3]).toMatch(/Increase the Pursuit value/);
     expect(l[2]).toMatch(/Advance the Pressure Ritual by \*\*1\*\*[\s\S]*your party loses[\s\S]*To hold it back:\*\* \*\*Interact \[2 AP\]/);
     const p = plan('scn.ashlands-6', 'pve'), s = begin(p).state;
     expect(briefing(db, s, p, []).clock!.text).toMatch(/adds 1 .* at 6 your party loses.* Interact \[2 AP\] beside the Pressure Ritual marker at [A-Z]+\d+/);

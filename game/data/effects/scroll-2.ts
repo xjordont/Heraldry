@@ -29,10 +29,10 @@ export default {
   powers: ids({
     [`${T2}hold-person`]: { target: [one(12)], do: [{ op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'stunned' }] }] },
     [`${T2}arcane-shield`]: { target: SELF, do: [give('self', 'Arcane Shield', [{ q: 'av', v: 4 }])] },
-    // R-110: one rule, zone, or Summon of a Power or a special item. No condition, potion, or scroll.
+    // 3476 (RC531): one rule, zone, Summon, condition, or Temporary HP of a Power or a special item. No potion or scroll.
     [`${T2}dispel-magic`]: {
       if: "fn('scroll2.dispellable') > 0", target: [], harmful: false,
-      do: [{ op: 'dispel', of: 'power item summon', within: 12, los: true, with: "e('made') == 'power' || e('made') == 'item'" }],
+      do: [{ op: 'dispel', of: 'power item marks', within: 12, los: true }],
     },
     [`${T2}web`]: {
       target: square(2),

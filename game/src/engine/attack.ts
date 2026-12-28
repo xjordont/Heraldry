@@ -269,7 +269,11 @@ defOps({
     const src = f.step > 0 && a.sid !== undefined ? g.srcOpt(a.sid) : null;
     /** Felled in its own activation while the attack is under way: the activation is over, on its feet again or not (5.8 step 1). */
     const halted = (): boolean => cut(u) && !a.via && !a.late;
-    const lost = (why: string): void => { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why }); f.step = 10; };
+    const lost = (why: string): void => {
+      g.emit('note', { k: 'fails', u: u.id, src: a.sid, why }); f.step = 10;
+      // Lost before its damage dice: it does not count toward a limited number of attacks (3473). Every loss comes before them.
+      if (a.counted) { u.used['act:attacks'] = Math.max(0, (u.used['act:attacks'] ?? 0) - 1); a.counted = 0; }
+    };
     switch (f.step) {
       case 0: {
         const no = attackNo(s, u, a);
@@ -283,7 +287,7 @@ defOps({
         if (cut(u)) a.late = 1;
         const chained = !a.via && !a.noChain && u.acting && (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion');
         if (chained) u.chain++;
-        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; withEntry(u, a); }
+        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; a.counted = 1; withEntry(u, a); }
         const n = openSrc(g, { k: 'attack', by: u.id, ent: p.ent, name: p2 ? `${p.name} and ${p2.name}` : p.name, melee: p.melee, ranged: p.ranged, thrown: p.thrown, tg: [...a.t], aff: [...a.t], viaReaction: !!a.via });
         a.sid = n.id;
         a.ws = p2 ? [a.w, a.w2!] : [a.w];

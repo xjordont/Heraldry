@@ -110,10 +110,11 @@ describe('mon.ice-wyrm.terror-aura', () => {
   const W = 'mon.ice-wyrm', A = { plain: [0, 0, 0, 0] as never }, n = (rows: string[], who: object): number => table({ rows, who: { A, ...who } } as never).start('A').last.filter((e) => e.t === 'check').length;
   /** A stands `x` right of and `y` below the last square of the Wyrm. */
   const off = (x: number, y: number): string[] => Array.from({ length: Math.max(2, y + 2) }, (_, r) => Array.from({ length: x + 3 }, (_, c) => (r < 2 && c < 2 ? 'W' : r === y + 1 && c === x + 1 ? 'A' : '.')).join(''));
-  it('c4 mon.ice-wyrm.terror-aura (13707, 2.7.3): an Aura goes by the straight line between centres, so 5" by 3" is inside, and 5" by 4" and 7" are not', () => {
-    expect([[6, 0], [5, 3], [5, 4], [7, 0]].map(([x, y]) => n(off(x, y), { W: { m: W } }))).toEqual([1, 1, 0, 0]);
+  // RC531 13811: "within 6" of this Monster" is a distance counted on the grid (2.6: 1.5" a diagonal), no longer an Aura (RC529 13707).
+  it('c4 mon.ice-wyrm.terror-aura (13811, 2.6): a grid distance, so 6" straight is within, and 5" by 3" (6.5"), 5" by 4", and 7" are not', () => {
+    expect([[6, 0], [5, 3], [5, 4], [7, 0]].map(([x, y]) => n(off(x, y), { W: { m: W } }))).toEqual([1, 0, 0, 0]);
   });
-  it('c4 mon.ice-wyrm.terror-aura (13707, 706): with two Wyrms, only the one with a free line asks', () => {
+  it('c4 mon.ice-wyrm.terror-aura (13811, 500): with two Wyrms, one beyond a wall, one Check is made', () => {
     expect(n(['WW.A.#.XX', 'WW...#.XX', '.....#...', '.....#...'], { W: { m: W }, X: { m: W } })).toBe(1);
   });
 });

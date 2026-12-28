@@ -3,6 +3,9 @@ import type { ActorProfile, ArmourProfile, EngineDb, Flat, PowerProfile, Term, W
 import type { DmgType, EffectFile, ItemInst, Mod, NatAttack, RuleSpec, Slot, Tradition } from '../engine/types.ts';
 import type { Armour, Consumable, DmgExpr, MonsterAttackGen, MonsterGen, Quality, Req, Shield, Weapon } from './gen.ts';
 
+/** 3467, R-37: adventuring equipment that its use hangs, places, throws, or drives in, and so is expended. A set (Candles (5)) holds that many uses. */
+export const LEFT_BEHIND: ReadonlySet<string> = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron', 'gear.rope', 'gear.grappling-hook']);
+
 /** Every generated file by name, as the bundle ships it. */
 export type Raw = Record<string, any>;
 type Row = { id: string; name: string; [k: string]: any };
@@ -113,8 +116,7 @@ export function adapt(raw: Raw): Adapted {
   };
   // The profile comes last, because an Elven weapon asks for 1 DEX less than its row says (3622).
   const asks = (it: ItemInst): ReturnType<EngineDb['asks']> => { const x = special.get(it.e), w = weapon(it), req = { ...x?.req, ...(w ?? armour(it) ?? shield(it))?.req }; if (w?.traits.includes('elven') && !w.req.DEX) delete req.DEX; return { req, two: x?.hands === 2 }; };
-  // 3400 names potions, poisons, scrolls, and Bandages. Gear that is hung, placed, thrown, or driven in is expended too (R-37).
-  const LEFT_BEHIND = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron', 'gear.rope', 'gear.grappling-hook']);
+  // 3467 names potions, poisons, scrolls, Bandages, and Waterskins; gear that its use hangs, places, throws, or drives in is expended too (R-37).
   const usesOf = (e: string): number => { if (/^(pot|psn|scr)\./.test(e)) return 1; const g = gear.get(e); return g && (g.consumable || LEFT_BEHIND.has(e)) ? Number(g.qty ?? 1) : 0; };
   const itemRules = (it: ItemInst): string[] => memo('r', it, () => {
     const out = new Set<string>();

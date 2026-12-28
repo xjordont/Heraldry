@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadDb } from '../src/data/load.ts';
 import { coverage } from './coverage.ts';
+import { readManuscript } from '../extract/lib/source.ts';
 
 const root = join(import.meta.dirname, '..'), db = await loadDb(), args = process.argv.slice(2), all = coverage().entries;
-const book = readFileSync(join(root, '../source/Heraldry_RC529.md'), 'utf8').split('\n');
+const book = readManuscript().lines;
 const opt = (k: string): string | undefined => { const i = args.indexOf(`--${k}`); return i < 0 ? undefined : args.splice(i, 2)[1]; };
 const lines = opt('lines')?.split('-').map(Number), kind = opt('kind'), short = args.includes('--ids');
 const ids = lines || kind ? all.filter((e) => (!lines || (e.lines[0] >= lines[0] && e.lines[0] <= (lines[1] ?? lines[0]))) && (!kind || e.kind === kind)).map((e) => e.id) : args.filter((a) => !a.startsWith('-'));

@@ -19,7 +19,7 @@ const CALM = (when: string): Mod[] => [{ q: 'defNoCrit', if: when }, { q: 'defNo
 
 export default {
   batch: 'armour',
-  source: '3705-3780, 4149-4167',
+  source: '3778-3853, 4220-4238',
   rules: {
     'arm.fur-coat': { mods: [{ q: 'resist', v: 'ice' }] },
     'arm.full-plate': { mods: [{ q: 'dropExplode', v: 1 }] },

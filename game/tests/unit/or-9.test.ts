@@ -63,6 +63,6 @@ describe('sections 11 and 12, and the errata', () => {
   });
   it('Enchanted armour (3775): only armour with an AD die', () => {
     const line = (a: { id: string }): number | undefined => { const q = db.qualities.all.find((x) => /^qual\.a\.enchanted-1/.test(x.id))!.id; return qualityNo(db, { e: a.id, qual: [q] }, q)?.line; };
-    const l = db.armours.all.filter((a) => !/shield|buckler/i.test(a.id)); expect(l.some((a) => line(a) === 3775)).toBe(true); expect(l.some((a) => line(a) === undefined)).toBe(true);
+    const l = db.armours.all.filter((a) => !/shield|buckler/i.test(a.id)); expect(l.some((a) => line(a) === 3838)).toBe(true); expect(l.some((a) => line(a) === undefined)).toBe(true);
   });
 });

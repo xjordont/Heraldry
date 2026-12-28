@@ -279,10 +279,11 @@ describe('Ice Wyrm (13687)', () => {
   it('mon.ice-wyrm.terror-aura and mon.ice-wyrm.ice-glide are attached', () => {
     expect(field(['A..WW', '...WW'], { W: WYRM }).u('W').rules.map((r) => r.r)).toEqual(expect.arrayContaining(['sa.terror-aura', 'sa.ice-glide']));
   });
-  it('mon.ice-wyrm.terror-aura (13707, 706, 739): "within the Aura" stops at Blocking Terrain, and one Check is made in the open', () => {
+  it('mon.ice-wyrm.terror-aura (13811): "within 6\" of this Monster" is a distance, which Blocking Terrain does not stop, and one Check is made', () => {
     const go = (rows: string[]): number => { const t = field(rows, { W: WYRM }); t.dice([20, 3, 'Terror Aura']); return t.start('A').last.filter((e) => e.t === 'check').length; };
     expect(go(['A...WW', '....WW'])).toBe(1);
-    expect(go(['A.#.WW', '..#.WW', '..#...', '..#...'])).toBe(0);
+    // RC531 13811: "An enemy non-Monster combatant that starts their activation within 6" of this Monster" (RC529 13707 said "within the Aura"). 2.6: obstacles do not change a distance.
+    expect(go(['A.#.WW', '..#.WW', '..#...', '..#...'])).toBe(1);
     // The wall stands before one half of the Wyrm, and the other half has a free line.
     expect(go(['..#.WW', 'A...WW'])).toBe(1);
   });

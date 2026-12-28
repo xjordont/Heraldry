@@ -1,7 +1,7 @@
 {
-  "source": "source/Heraldry_RC530.md",
-  "source_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
-  "source_created_at": "2026-12-27T23:44:13.930643+00:00",
+  "source": "source/Heraldry_RC531.md",
+  "source_sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
+  "source_created_at": "2026-12-28T19:22:32.980080+00:00",
   "scenarios": [
     {
       "key": "Greenmark 1",
@@ -873,7 +873,7 @@
       "undrawn_conditional": [],
       "unresolved_elements": [],
       "ambiguities": [
-        "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield must be a little longer than 36\"; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
+        "Under Passage length (13362): the text gives only its width (4–6\") and says it runs from one short battlefield edge to the other; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
       ],
       "iconography": "shared-v2",
       "status": "drawn",
@@ -1939,15 +1939,15 @@
       "insert_after": "B16536",
       "elements": {
         "mandatory": 7,
-        "constrained": 2,
-        "illustrative": 9,
+        "constrained": 7,
+        "illustrative": 4,
         "unresolved": 0
       },
       "iconography": "shared-v2",
       "status": "drawn with the shared map renderer and glyph set; compact key strip on the figure",
       "map_size_pt": {
         "width": 504,
-        "height": 506.2
+        "height": 516.8
       },
       "review": {
         "figure": "FIG-18",

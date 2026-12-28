@@ -86,9 +86,9 @@ const OPS: ScenarioFile['ops'] = {
     let side = -1;
     if (s.opts.mode === 'pve') { if (!heroes.length && hurt.some((u) => u.kind === 'monster')) side = 0; }
     else if (heroes.length) {
-      // Heroes of both parties in one fall: whose opponent is paid is settled by Random Determination.
-      const sides = [...new Set(heroes.map((u) => u.side))] as number[];
-      side = 1 - (sides.length > 1 ? sides[g.rd(sides.length, 'who sprang the icicles first', ['Party 1', 'Party 2'])] : sides[0]);
+      // RC531 11666: more than one Hero first hurt at once: Random Determination among those Heroes. Of one party only, the roll could change nothing.
+      const one = new Set(heroes.map((u) => u.side)).size === 1;
+      side = 1 - (one ? heroes[0] : heroes[g.rd(heroes.length, 'who sprang the icicles first', heroes.map((u) => u.name))]).side;
     }
     const p = side < 0 ? undefined : s.parties[side];
     if (p) run(g, p.leader >= 0 ? p.leader : p.heroes[0], `${ICICLE}#on.${ARRIVES.length + 1}.do`);
@@ -823,7 +823,7 @@ const secondaries: SecondaryDef[] = [
 
 export default {
   batch: 'sec-pale-city',
-  source: '11560-11682',
+  source: '11661-11783',
   secondaries,
   specs,
   ops: OPS,

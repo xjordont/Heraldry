@@ -313,11 +313,12 @@
   "id": "rule.7-11.armour-and-shield-qualities",
   "status": "audited",
   "tests": [
-   "rule.7-11.armour-and-shield-qualities (3765)"
+   "rule.7-11.armour-and-shield-qualities (3765)",
+   "tests/unit/audit-rc531-13.test.ts#rule.7-11.armour-and-shield-qualities (3838)"
   ],
   "implementedBy": "armour author",
-  "auditedBy": "armour auditor",
-  "auditedHash": "2e9c28ea9a8a3da6"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "d59fe2da7ba46c6d"
  },
  {
   "id": "qual.a.masterwork",

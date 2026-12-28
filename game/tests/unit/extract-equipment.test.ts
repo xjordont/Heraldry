@@ -303,7 +303,8 @@ describe('Enhanced and Treasure tables', () => {
       if (r.plus > 3) expect(r.tier).toBeGreaterThan(3);
     }
     expect(enhanced.filter((r) => r.item).every((r) => r.of === 'shield' && r.value === get<SpecialItem>(r.item!).cost)).toBe(true);
-    expect(new Set(enhanced.filter((r) => r.item).map((r) => r.name)).size).toBe(10);
+    // RC531 prints 8: The Aegis and Wall of the World left the Tier 5 Enhanced Shield Table (4215, 4216).
+    expect(new Set(enhanced.filter((r) => r.item).map((r) => r.name)).size).toBe(8);
   });
 
   it('put the entries of 7.17.3 into the pools', () => {
@@ -340,7 +341,8 @@ describe('Enhanced and Treasure tables', () => {
 
   it('name the lower table for each table that holds a Legendary Artifact (7.6.2)', () => {
     expect(Object.fromEntries(treasure.tables.filter((t) => t.instead).map((t) => [t.id, t.instead]))).toEqual({
-      'tier-5-enhanced-shield-table': 'tier-4-special-armour-and-shields', 'tier-5-legendary-shields': 'tier-4-special-armour-and-shields',
+      // RC531 prints no Legendary Artifact on the Tier 5 Enhanced Shield Table (4215, 4216), so it names no lower table.
+      'tier-5-legendary-shields': 'tier-4-special-armour-and-shields',
       'tier-5-legendary-artifact-armour-and-shields': 'tier-4-special-armour-and-shields', 'tier-5-legendary-artifacts': 'tier-4-special-items',
       'tier-5-legendary-artifact-weapons': 'tier-4-special-weapons',
     });
@@ -358,7 +360,8 @@ describe('the run', () => {
       expect(ctx.at(o.line).num ?? '7', o.what).toBeTruthy();
       expect(o.what.length * o.reading.length).toBeGreaterThan(0);
     }
-    expect(oddities.map((o) => o.line)).toEqual([3400, 4144, 4181, 4322, 4383, 4489, 4495, 4549, 4631, 4721, 4753, 5095, 5176]);
+    // RC531 settles four of RC529's: 7.2 now names Bandages and spent gear (3467), the Aegis left the Tier 5 Enhanced Shield Table (4215, 4216), and both rarity rules say "Each Tier table" (4254, 4395).
+    expect(oddities.map((o) => o.line)).toEqual([4456, 4564, 4570, 4624, 4706, 4796, 4828, 5170, 5251]);
   });
 
   it('leaves the prose of the chapter to rules, without the catalogue tables', () => {

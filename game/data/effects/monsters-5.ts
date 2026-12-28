@@ -7,7 +7,7 @@ const plain: RuleSpec = {};
 
 export default {
   batch: 'monsters-5',
-  source: '8516-8690',
+  source: '8609-8783',
   rules: {
     'mon.basilisk.petrifying-gaze': {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 6, rank: '-dist(self, tgt)' }], do: [

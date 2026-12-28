@@ -3,7 +3,7 @@
 "term": "Acid",
 "key": "g-acid",
 "locators": [
-"B17906"
+"B18071"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -11,9 +11,9 @@
 "term": "Active Party",
 "key": "g-active-party",
 "locators": [
-"B17908",
+"B18073",
 "h-1112-active-party-roster-and-bench",
-"B15056"
+"B15177"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -21,8 +21,8 @@
 "term": "Adamantine",
 "key": "g-adamantine",
 "locators": [
-"B17910",
-"h-76-treasure-tables"
+"B18075",
+"h-711-item-qualities"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -30,7 +30,7 @@
 "term": "Adjacent",
 "key": "g-adjacent",
 "locators": [
-"B17912"
+"B18077"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -38,25 +38,25 @@
 "term": "Advantage",
 "key": "g-advantage",
 "locators": [
-"B17914",
+"B18079",
 "h-241-attack-advantage-and-disadvantage",
-"B03448"
+"B03531"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
 {
 "term": "Aftermath",
 "see": "Aftermath Phase",
-"source": "B17916"
+"source": "B18081"
 },
 {
 "term": "Aftermath Phase",
 "key": "g-aftermath-phase",
 "locators": [
-"B17918",
+"B18083",
 "h-112-the-campaign-cycle",
-"B15234",
-"B17883"
+"B15355",
+"B18048"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -64,7 +64,7 @@
 "term": "AI Step",
 "key": "g-ai-step",
 "locators": [
-"B17920",
+"B18085",
 "h-d-ai-step-abilities",
 "h-hostile-ai-step-1-example"
 ],
@@ -74,7 +74,7 @@
 "term": "Allied",
 "key": "g-allied",
 "locators": [
-"B17922",
+"B18087",
 "h-1051-allied-force-size"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -83,7 +83,7 @@
 "term": "Ally",
 "key": "g-ally",
 "locators": [
-"B17924"
+"B18089"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -91,12 +91,12 @@
 "term": "AP",
 "key": "g-ap",
 "locators": [
-"B17926",
+"B18091",
 "h-332-unspent-ap-and-reactions",
 "h-431-interact-1-ap",
 "h-432-hide-1-ap",
-"B00412",
-"B03152"
+"B00416",
+"B03232"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -104,12 +104,12 @@
 "term": "APL",
 "key": "g-apl",
 "locators": [
-"B17928",
+"B18093",
 "h-614-average-party-level-apl",
 "h-tier-1-treasure-table-apl-12",
 "h-tier-2-treasure-table-apl-34",
-"B03227",
-"B14853"
+"B03307",
+"B14974"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -117,7 +117,7 @@
 "term": "Arcane",
 "key": "g-arcane",
 "locators": [
-"B17930",
+"B18095",
 "h-tier-1-arcane-scrolls",
 "h-tier-2-arcane-scrolls",
 "h-tier-3-arcane-scrolls"
@@ -128,7 +128,7 @@
 "term": "Area of Effect",
 "key": "g-area-of-effect",
 "locators": [
-"B17932",
+"B18097",
 "h-273-areas-of-effect"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -137,8 +137,8 @@
 "term": "Armour Dice (AD)",
 "key": "g-armour-dice-ad",
 "locators": [
-"B17934",
-"B01615"
+"B18099",
+"B01678"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -146,8 +146,8 @@
 "term": "Armour Value (AV)",
 "key": "g-armour-value-av",
 "locators": [
-"B17936",
-"B01610"
+"B18101",
+"B01673"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -155,7 +155,7 @@
 "term": "Aura",
 "key": "g-aura",
 "locators": [
-"B17938",
+"B18103",
 "h-273-areas-of-effect",
 "h-26-measurement-size-distances-and-rounding"
 ],
@@ -165,11 +165,11 @@
 "term": "Awake",
 "key": "g-awake",
 "locators": [
-"B17940",
+"B18105",
 "h-1066-monster-deployment-and-awake-groups",
 "h-1067-scenario-specific-awake-groups",
-"B07606",
-"B07636"
+"B07700",
+"B07734"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -177,7 +177,7 @@
 "term": "Base Damage Dice",
 "key": "g-base-damage-dice",
 "locators": [
-"B17942"
+"B18107"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -185,10 +185,10 @@
 "term": "Beast",
 "key": "g-beast",
 "locators": [
-"B17944",
-"B07712",
-"B07830",
-"B07929"
+"B18109",
+"B07816",
+"B07936",
+"B08035"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -196,9 +196,9 @@
 "term": "Bench",
 "key": "g-bench",
 "locators": [
-"B17946",
+"B18111",
 "h-1112-active-party-roster-and-bench",
-"B15058"
+"B15179"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -206,9 +206,9 @@
 "term": "Bleeding",
 "key": "g-bleeding",
 "locators": [
-"B17948",
+"B18113",
 "h-bleeding",
-"B01849"
+"B01925"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -216,9 +216,9 @@
 "term": "Blinded",
 "key": "g-blinded",
 "locators": [
-"B17950",
+"B18115",
 "h-blinded",
-"B01855"
+"B01931"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -226,7 +226,7 @@
 "term": "Block",
 "key": "g-block",
 "locators": [
-"B17952",
+"B18117",
 "h-551-block-1-ap"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -235,8 +235,8 @@
 "term": "Blocking Terrain",
 "key": "g-blocking-terrain",
 "locators": [
-"B17954",
-"B00842"
+"B18119",
+"B00868"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -244,10 +244,10 @@
 "term": "Blood Price",
 "key": "g-blood-price",
 "locators": [
-"B17956",
-"B06321",
-"B17334",
-"B17367"
+"B18121",
+"B06409",
+"B17487",
+"B17526"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -255,8 +255,9 @@
 "term": "Blood Surge",
 "key": "g-blood-surge",
 "locators": [
-"B17958",
-"B03128"
+"B18123",
+"h-613-hero-classes",
+"B03208"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -264,8 +265,8 @@
 "term": "Blunt",
 "key": "g-blunt",
 "locators": [
-"B17960",
-"B17811"
+"B18125",
+"B17976"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -273,7 +274,7 @@
 "term": "Boss",
 "key": "g-boss",
 "locators": [
-"B17962"
+"B18127"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -281,7 +282,7 @@
 "term": "Boss Scale",
 "key": "g-boss-scale",
 "locators": [
-"B17964",
+"B18129",
 "h-97-the-bestiary"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -290,7 +291,7 @@
 "term": "Burning",
 "key": "g-burning",
 "locators": [
-"B17966",
+"B18131",
 "h-burning"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -299,7 +300,7 @@
 "term": "Carried Objective",
 "key": "g-carried-objective",
 "locators": [
-"B17968"
+"B18133"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -307,8 +308,8 @@
 "term": "Caster Supremacy",
 "key": "g-caster-supremacy",
 "locators": [
-"B17970",
-"B02722"
+"B18135",
+"B02802"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -316,7 +317,7 @@
 "term": "Casting Check",
 "key": "g-casting-check",
 "locators": [
-"B17972"
+"B18137"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -324,7 +325,7 @@
 "term": "Celestial",
 "key": "g-celestial",
 "locators": [
-"B17974"
+"B18139"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -332,7 +333,7 @@
 "term": "Check",
 "key": "g-check",
 "locators": [
-"B17976",
+"B18141",
 "h-23-ability-checks"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -341,7 +342,7 @@
 "term": "Climb",
 "key": "g-climb",
 "locators": [
-"B17978",
+"B18143",
 "h-448-climb"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -350,7 +351,7 @@
 "term": "Coin Value",
 "key": "g-coin-value",
 "locators": [
-"B17980"
+"B18145"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -358,7 +359,7 @@
 "term": "Coins",
 "key": "g-coins",
 "locators": [
-"B17982"
+"B18147"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -366,7 +367,7 @@
 "term": "Collision",
 "key": "g-collision",
 "locators": [
-"B17984",
+"B18149",
 "h-446-forced-movement"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -375,7 +376,7 @@
 "term": "Combatant",
 "key": "g-combatant",
 "locators": [
-"B17986",
+"B18151",
 "h-331-activating-a-combatant"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -384,8 +385,8 @@
 "term": "Contesting Objectives",
 "key": "g-contesting-objectives",
 "locators": [
-"B17988",
-"B11012"
+"B18153",
+"B11120"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -393,13 +394,13 @@
 "term": "Cover",
 "key": "g-cover",
 "locators": [
-"B17990",
+"B18155",
 "h-28-cover-light-hidden-and-visibility",
 "h-284-cover",
 "h-grid-los-and-cover-example",
-"B00760",
-"B00804",
-"B00810"
+"B00784",
+"B00830",
+"B00836"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -407,9 +408,9 @@
 "term": "Cover Terrain",
 "key": "g-cover-terrain",
 "locators": [
-"B17992",
-"B00690",
-"B00838"
+"B18157",
+"B00702",
+"B00864"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -417,9 +418,9 @@
 "term": "Critical Cast",
 "key": "g-critical-cast",
 "locators": [
-"B17994",
+"B18159",
 "h-82-casting-powers",
-"B05462"
+"B05550"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -427,7 +428,7 @@
 "term": "Critical Failure",
 "key": "g-critical-failure",
 "locators": [
-"B17996"
+"B18161"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -435,9 +436,9 @@
 "term": "Critical Hit",
 "key": "g-critical-hit",
 "locators": [
-"B17998",
-"B01541",
-"B04954"
+"B18163",
+"B01602",
+"B05042"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -445,7 +446,7 @@
 "term": "Critical Success",
 "key": "g-critical-success",
 "locators": [
-"B18000"
+"B18165"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -453,10 +454,10 @@
 "term": "Cursed",
 "key": "g-cursed",
 "locators": [
-"B18002",
+"B18167",
 "h-cursed",
-"B01867",
-"B14111"
+"B01943",
+"B14228"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -464,10 +465,10 @@
 "term": "Dangerous Terrain",
 "key": "g-dangerous-terrain",
 "locators": [
-"B18004",
+"B18169",
 "h-294-dangerous-terrain",
-"B00888",
-"B18469"
+"B00914",
+"B18638"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -475,11 +476,11 @@
 "term": "Darkness",
 "key": "g-darkness",
 "locators": [
-"B18006",
+"B18171",
 "h-283-darkness",
-"B00769",
-"B00787",
-"B18474"
+"B00793",
+"B00811",
+"B18643"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -487,8 +488,8 @@
 "term": "Darkvision",
 "key": "g-darkvision",
 "locators": [
-"B18008",
-"B02182"
+"B18173",
+"B02262"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -496,7 +497,7 @@
 "term": "Declared State",
 "key": "g-declared-state",
 "locators": [
-"B18010",
+"B18175",
 "h-261-declared-movement-and-positional-state"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -505,10 +506,10 @@
 "term": "Deep Water",
 "key": "g-deep-water",
 "locators": [
-"B18012",
+"B18177",
 "h-297-deep-water",
-"B00891",
-"B18471"
+"B00917",
+"B18640"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -516,7 +517,7 @@
 "term": "DEX Check",
 "key": "g-dex-check",
 "locators": [
-"B18014"
+"B18179"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -524,7 +525,7 @@
 "term": "DEX Pen",
 "key": "g-dex-pen",
 "locators": [
-"B18016",
+"B18181",
 "h-710-armour"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -533,11 +534,11 @@
 "term": "Difficult Terrain",
 "key": "g-difficult-terrain",
 "locators": [
-"B18018",
+"B18183",
 "h-293-difficult-terrain",
-"B00887",
-"B00893",
-"B01382"
+"B00913",
+"B00919",
+"B01431"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -545,7 +546,7 @@
 "term": "Disadvantage",
 "key": "g-disadvantage",
 "locators": [
-"B18020",
+"B18185",
 "h-241-attack-advantage-and-disadvantage"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -554,9 +555,11 @@
 "term": "Dodge",
 "key": "g-dodge",
 "locators": [
-"B18022",
+"B18187",
 "h-552-dodge-1-ap",
-"B01514"
+"B01491",
+"B01575",
+"B17946"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -564,10 +567,10 @@
 "term": "Elevation",
 "key": "g-elevation",
 "locators": [
-"B18024",
+"B18189",
 "h-299-elevation",
-"B00941",
-"B18476"
+"B00967",
+"B18645"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -575,10 +578,10 @@
 "term": "Empower",
 "key": "g-empower",
 "locators": [
-"B18026",
+"B18191",
 "h-82-casting-powers",
 "h-empower",
-"B05345"
+"B05433"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -586,7 +589,7 @@
 "term": "Enemy",
 "key": "g-enemy",
 "locators": [
-"B18028"
+"B18193"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -594,9 +597,9 @@
 "term": "Engaged",
 "key": "g-engaged",
 "locators": [
-"B18030",
+"B18195",
 "h-51-combat-basics",
-"B07659"
+"B07757"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -604,7 +607,7 @@
 "term": "Explosion",
 "key": "g-explosion",
 "locators": [
-"B18032",
+"B18197",
 "h-273-areas-of-effect"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -613,7 +616,7 @@
 "term": "Extract",
 "key": "g-extract",
 "locators": [
-"B18034"
+"B18199"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -621,7 +624,7 @@
 "term": "Falling",
 "key": "g-falling",
 "locators": [
-"B18036",
+"B18201",
 "h-4410-falling"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -630,10 +633,10 @@
 "term": "Fiend",
 "key": "g-fiend",
 "locators": [
-"B18038",
-"B07726",
-"B09311",
-"B09390"
+"B18203",
+"B07830",
+"B09417",
+"B09496"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -641,11 +644,11 @@
 "term": "Finesse",
 "key": "g-finesse",
 "locators": [
-"B18040",
+"B18205",
 "h-77-weapon-traits",
-"B16695",
-"B16766",
-"B16804"
+"B16819",
+"B16890",
+"B16929"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -653,7 +656,7 @@
 "term": "Fire",
 "key": "g-fire",
 "locators": [
-"B18042"
+"B18207"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -661,7 +664,7 @@
 "term": "Footprint",
 "key": "g-footprint",
 "locators": [
-"B18044",
+"B18209",
 "h-26-measurement-size-distances-and-rounding"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -670,9 +673,9 @@
 "term": "Forced Movement",
 "key": "g-forced-movement",
 "locators": [
-"B18046",
+"B18211",
 "h-446-forced-movement",
-"B01354"
+"B01395"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -680,9 +683,9 @@
 "term": "Frightened",
 "key": "g-frightened",
 "locators": [
-"B18048",
+"B18213",
 "h-frightened",
-"B01873"
+"B01949"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -690,7 +693,7 @@
 "term": "Guard Point",
 "key": "g-guard-point",
 "locators": [
-"B18050"
+"B18215"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -698,7 +701,7 @@
 "term": "Heal / Healing",
 "key": "g-heal-healing",
 "locators": [
-"B18052"
+"B18217"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -706,9 +709,9 @@
 "term": "Heard the Song",
 "key": "g-heard-the-song",
 "locators": [
-"B18054",
+"B18219",
 "h-97-the-bestiary",
-"B10392"
+"B10498"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -716,7 +719,7 @@
 "term": "Hero",
 "key": "g-hero",
 "locators": [
-"B18056",
+"B18221",
 "h-damaging-a-knocked-out-hero",
 "h-63-core-hero-creation-rules",
 "h-64-hero-attributes"
@@ -727,13 +730,13 @@
 "term": "Hidden",
 "key": "g-hidden",
 "locators": [
-"B18058",
+"B18223",
 "h-59-conditions",
 "h-28-cover-light-hidden-and-visibility",
 "h-285-hidden-and-invisible",
 "h-hidden",
-"B00682",
-"B00706"
+"B00694",
+"B00718"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -741,7 +744,7 @@
 "term": "Hireling",
 "key": "g-hireling",
 "locators": [
-"B18060"
+"B18225"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -749,7 +752,7 @@
 "term": "Holy",
 "key": "g-holy",
 "locators": [
-"B18062"
+"B18227"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -757,13 +760,13 @@
 "term": "HP",
 "key": "g-hp",
 "locators": [
-"B18064",
+"B18229",
 "h-541-hp-loss-and-untyped-harm",
 "h-542-temporary-hp",
 "h-reduced-to-0-hp",
-"B01665",
-"B03153",
-"B07547"
+"B01731",
+"B03233",
+"B07635"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -771,7 +774,7 @@
 "term": "HP loss",
 "key": "g-hp-loss",
 "locators": [
-"B18066",
+"B18231",
 "h-54-damage-types-av-and-damage-modifiers",
 "h-541-hp-loss-and-untyped-harm"
 ],
@@ -781,7 +784,7 @@
 "term": "Huge (H)",
 "key": "g-huge-h",
 "locators": [
-"B18068"
+"B18233"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -789,7 +792,7 @@
 "term": "Ice",
 "key": "g-ice",
 "locators": [
-"B18070"
+"B18235"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -797,9 +800,9 @@
 "term": "Immobilized",
 "key": "g-immobilized",
 "locators": [
-"B18072",
+"B18237",
 "h-immobilized",
-"B01911"
+"B01989"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -807,11 +810,11 @@
 "term": "Immune",
 "key": "g-immune",
 "locators": [
-"B18074",
+"B18239",
 "h-544-immune-resistant-and-vulnerable",
-"B01627",
-"B08170",
-"B08193"
+"B01690",
+"B01691",
+"B08276"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -819,8 +822,8 @@
 "term": "Impassable Terrain",
 "key": "g-impassable-terrain",
 "locators": [
-"B18076",
-"B00840"
+"B18241",
+"B00866"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -828,10 +831,10 @@
 "term": "Initiative",
 "key": "g-initiative",
 "locators": [
-"B18078",
+"B18243",
 "h-32-initiative-phase",
 "h-1054-pve-initiative",
-"B02007"
+"B02087"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -839,11 +842,11 @@
 "term": "Initiative Bonus",
 "key": "g-initiative-bonus",
 "locators": [
-"B18080",
+"B18245",
 "h-64-hero-attributes",
 "h-32-initiative-phase",
 "h-1054-pve-initiative",
-"B02070"
+"B02150"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -851,7 +854,7 @@
 "term": "Initiative Winner",
 "key": "g-initiative-winner",
 "locators": [
-"B18082"
+"B18247"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -859,7 +862,7 @@
 "term": "Injuries Table",
 "key": "g-injuries-table",
 "locators": [
-"B18084",
+"B18249",
 "h-581-injuries-table"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -868,7 +871,15 @@
 "term": "INT Check",
 "key": "g-int-check",
 "locators": [
-"B18086"
+"B18251"
+],
+"basis": "glossary + cited sections + titled sections + definitional bold"
+},
+{
+"term": "Interact Check",
+"key": "g-interact-check",
+"locators": [
+"B18253"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -876,10 +887,10 @@
 "term": "Invisible",
 "key": "g-invisible",
 "locators": [
-"B18088",
+"B18255",
 "h-285-hidden-and-invisible",
 "h-invisible",
-"B01921"
+"B01999"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -887,7 +898,7 @@
 "term": "Journey Table",
 "key": "g-journey-table",
 "locators": [
-"B18090",
+"B18257",
 "h-1123-phase-3-aftermath"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -896,7 +907,7 @@
 "term": "Jump",
 "key": "g-jump",
 "locators": [
-"B18092",
+"B18259",
 "h-449-jump"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -905,12 +916,12 @@
 "term": "Knocked Out",
 "key": "g-knocked-out",
 "locators": [
-"B18094",
+"B18261",
 "h-58-knocked-out-wounds-and-death",
 "h-damaging-a-knocked-out-hero",
 "h-knocked-out",
-"B01780",
-"B01929"
+"B01848",
+"B02009"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -918,7 +929,7 @@
 "term": "Large (L)",
 "key": "g-large-l",
 "locators": [
-"B18096"
+"B18263"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -926,7 +937,7 @@
 "term": "Legendary Artifact",
 "key": "g-legendary-artifact",
 "locators": [
-"B18098",
+"B18265",
 "h-762-treasure-generation-rules",
 "h-717-permanent-special-items",
 "h-tier-5-legendary-artifact-weapons-apl-910",
@@ -938,7 +949,7 @@
 "term": "Legendary Veteran",
 "key": "g-legendary-veteran",
 "locators": [
-"B18100",
+"B18267",
 "h-114-legendary-veterans"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -947,8 +958,8 @@
 "term": "Light Source",
 "key": "g-light-source",
 "locators": [
-"B18102",
-"B18473"
+"B18269",
+"B18642"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -956,7 +967,7 @@
 "term": "Lightning",
 "key": "g-lightning",
 "locators": [
-"B18104"
+"B18271"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -964,7 +975,18 @@
 "term": "Line of Sight (LOS)",
 "key": "g-line-of-sight-los",
 "locators": [
-"B18106"
+"B18273"
+],
+"basis": "glossary + cited sections + titled sections + definitional bold"
+},
+{
+"term": "Lingering Injury",
+"key": "g-lingering-injury",
+"locators": [
+"B18275",
+"h-581-injuries-table",
+"h-1124-phase-4-town-phase",
+"h-58-knocked-out-wounds-and-death"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -972,8 +994,8 @@
 "term": "Living Combatant",
 "key": "g-living-combatant",
 "locators": [
-"B18108",
-"B18427"
+"B18277",
+"B18596"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -981,7 +1003,7 @@
 "term": "Luck (Luck Points)",
 "key": "g-luck-luck-points",
 "locators": [
-"B18110",
+"B18279",
 "h-210-luck-points"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -990,8 +1012,8 @@
 "term": "Magical Darkness",
 "key": "g-magical-darkness",
 "locators": [
-"B18112",
-"B00789"
+"B18281",
+"B00813"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -999,8 +1021,8 @@
 "term": "Magical Weapon",
 "key": "g-magical-weapon",
 "locators": [
-"B18114",
-"B18428"
+"B18283",
+"B18597"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1008,7 +1030,7 @@
 "term": "Martial Supremacy",
 "key": "g-martial-supremacy",
 "locators": [
-"B18116"
+"B18285"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1016,7 +1038,7 @@
 "term": "Max HP",
 "key": "g-max-hp",
 "locators": [
-"B18118",
+"B18287",
 "h-62-character-creation-procedure"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1025,7 +1047,7 @@
 "term": "Max NRG",
 "key": "g-max-nrg",
 "locators": [
-"B18120",
+"B18289",
 "h-64-hero-attributes"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1034,8 +1056,9 @@
 "term": "Max Speed",
 "key": "g-max-speed",
 "locators": [
-"B18122",
-"h-710-armour"
+"B18291",
+"h-710-armour",
+"h-712-shields"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1043,7 +1066,7 @@
 "term": "Medium (M)",
 "key": "g-medium-m",
 "locators": [
-"B18124"
+"B18293"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1051,12 +1074,12 @@
 "term": "Metal Equipment",
 "key": "g-metal-equipment",
 "locators": [
-"B18126",
+"B18295",
 "h-72-universal-item-rules",
 "h-82-casting-powers",
 "h-metal-equipment-and-traditions",
-"B03378",
-"B18495"
+"B03458",
+"B18664"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1064,7 +1087,7 @@
 "term": "Monster",
 "key": "g-monster",
 "locators": [
-"B18128",
+"B18297",
 "h-34-monster-phase",
 "h-341-monster-wake-up",
 "h-342-monster-group-activation-order"
@@ -1075,7 +1098,7 @@
 "term": "Monster Allegiance",
 "key": "g-monster-allegiance",
 "locators": [
-"B18130"
+"B18299"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1083,7 +1106,7 @@
 "term": "Monster Group",
 "key": "g-monster-group",
 "locators": [
-"B18132",
+"B18301",
 "h-342-monster-group-activation-order"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1092,13 +1115,13 @@
 "term": "Monster Phase",
 "key": "g-monster-phase",
 "locators": [
-"B18134",
+"B18303",
 "h-34-monster-phase",
 "h-the-monster-phase",
 "h-a9-monster-phase",
-"B01003",
-"B16267",
-"B16453"
+"B01031",
+"B16390",
+"B16576"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1106,9 +1129,9 @@
 "term": "Move",
 "key": "g-move",
 "locators": [
-"B18136",
+"B18305",
 "h-442-move-1-ap",
-"B16302"
+"B16425"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1116,9 +1139,9 @@
 "term": "Natural",
 "key": "g-natural",
 "locators": [
-"B18138",
-"B00886",
-"B18475"
+"B18307",
+"B00912",
+"B18644"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1126,7 +1149,7 @@
 "term": "Necrotic",
 "key": "g-necrotic",
 "locators": [
-"B18140"
+"B18309"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1134,7 +1157,7 @@
 "term": "Negative Condition",
 "key": "g-negative-condition",
 "locators": [
-"B18142"
+"B18311"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1142,7 +1165,7 @@
 "term": "NRG",
 "key": "g-nrg",
 "locators": [
-"B18144"
+"B18313"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1150,7 +1173,7 @@
 "term": "Off-Hand Weapon",
 "key": "g-off-hand-weapon",
 "locators": [
-"B18146",
+"B18315",
 "h-613-hero-classes"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1159,8 +1182,8 @@
 "term": "Open Terrain",
 "key": "g-open-terrain",
 "locators": [
-"B18148",
-"B00836"
+"B18317",
+"B00862"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1168,10 +1191,10 @@
 "term": "Parry",
 "key": "g-parry",
 "locators": [
-"B18150",
+"B18319",
 "h-553-parry-1-ap",
-"B01678",
-"B12193"
+"B01744",
+"B12308"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1179,7 +1202,7 @@
 "term": "Party",
 "key": "g-party",
 "locators": [
-"B18152",
+"B18321",
 "h-33-party-phase",
 "h-61-party-structure",
 "h-party-leader"
@@ -1190,10 +1213,10 @@
 "term": "Party Leader",
 "key": "g-party-leader",
 "locators": [
-"B18154",
+"B18323",
 "h-61-party-structure",
 "h-party-leader",
-"B02011"
+"B02091"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1201,12 +1224,12 @@
 "term": "Party Phase",
 "key": "g-party-phase",
 "locators": [
-"B18156",
+"B18325",
 "h-33-party-phase",
 "h-the-party-phase",
-"B00997",
-"B16266",
-"B17668"
+"B01025",
+"B16389",
+"B17831"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1214,7 +1237,7 @@
 "term": "Party Treasury",
 "key": "g-party-treasury",
 "locators": [
-"B18158"
+"B18327"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1222,8 +1245,8 @@
 "term": "Piercing",
 "key": "g-piercing",
 "locators": [
-"B18160",
-"B17810"
+"B18329",
+"B17975"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1231,7 +1254,7 @@
 "term": "Poison",
 "key": "g-poison",
 "locators": [
-"B18162",
+"B18331",
 "h-7141-poison-use-rules"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1240,7 +1263,7 @@
 "term": "Poisoned [dX]",
 "key": "g-poisoned-dx",
 "locators": [
-"B18164",
+"B18333",
 "h-poisoned-dx"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1249,7 +1272,7 @@
 "term": "Power",
 "key": "g-power",
 "locators": [
-"B18166",
+"B18335",
 "h-power-navigation",
 "h-power-entry-format",
 "h-power-durations"
@@ -1260,11 +1283,11 @@
 "term": "Pressure Clock",
 "key": "g-pressure-clock",
 "locators": [
-"B18168",
+"B18337",
 "h-1057-pressure-clocks",
-"B12026",
-"B12094",
-"B12164"
+"B12140",
+"B12209",
+"B12279"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1272,7 +1295,7 @@
 "term": "Primary Casting Score",
 "key": "g-primary-casting-score",
 "locators": [
-"B18170",
+"B18339",
 "h-64-hero-attributes",
 "h-613-hero-classes",
 "h-82-casting-powers"
@@ -1283,9 +1306,9 @@
 "term": "Primary Target",
 "key": "g-primary-target",
 "locators": [
-"B18172",
+"B18341",
 "h-95-universal-monster-ai-principles",
-"B07626"
+"B07724"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1293,7 +1316,7 @@
 "term": "Primary Weapon",
 "key": "g-primary-weapon",
 "locators": [
-"B18174",
+"B18343",
 "h-613-hero-classes"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1302,9 +1325,9 @@
 "term": "Prone",
 "key": "g-prone",
 "locators": [
-"B18176",
+"B18345",
 "h-prone",
-"B01949"
+"B02029"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1312,7 +1335,7 @@
 "term": "Psychic",
 "key": "g-psychic",
 "locators": [
-"B18178",
+"B18347",
 "h-psychic-feedback-psions",
 "h-87-psychic-abilities",
 "h-tier-0-psychic-techniques-psion"
@@ -1323,7 +1346,7 @@
 "term": "Psychic Ability",
 "key": "g-psychic-ability",
 "locators": [
-"B18180",
+"B18349",
 "h-87-psychic-abilities"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1332,8 +1355,8 @@
 "term": "Pull X\"",
 "key": "g-pull-x",
 "locators": [
-"B18182",
-"B01358"
+"B18351",
+"B01401"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1341,8 +1364,8 @@
 "term": "Push X\"",
 "key": "g-push-x",
 "locators": [
-"B18184",
-"B01356"
+"B18353",
+"B01399"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1350,9 +1373,9 @@
 "term": "Random Determination",
 "key": "g-random-determination",
 "locators": [
-"B18186",
+"B18355",
 "h-263-random-determination",
-"B07676"
+"B07776"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1360,9 +1383,9 @@
 "term": "Reach",
 "key": "g-reach",
 "locators": [
-"B18188",
-"B01474",
-"B01480"
+"B18357",
+"B01533",
+"B01539"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1370,7 +1393,7 @@
 "term": "Reaction",
 "key": "g-reaction",
 "locators": [
-"B18190",
+"B18359",
 "h-45-reactions",
 "h-512-combat-reaction-guide"
 ],
@@ -1380,8 +1403,8 @@
 "term": "Recharge X-Y",
 "key": "g-recharge-x-y",
 "locators": [
-"B18192",
-"B07631"
+"B18361",
+"B07729"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1389,7 +1412,7 @@
 "term": "Reflex Attack",
 "key": "g-reflex-attack",
 "locators": [
-"B18194",
+"B18363",
 "h-554-reflex-attack-1-ap"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1398,7 +1421,7 @@
 "term": "Relentless Assault",
 "key": "g-relentless-assault",
 "locators": [
-"B18196",
+"B18365",
 "h-97-the-bestiary"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1407,7 +1430,7 @@
 "term": "Reload [1 AP]",
 "key": "g-reload-1-ap",
 "locators": [
-"B18198",
+"B18367",
 "h-435-reload-1-ap"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1416,9 +1439,9 @@
 "term": "Resistance",
 "key": "g-resistance",
 "locators": [
-"B18200",
+"B18369",
 "h-544-immune-resistant-and-vulnerable",
-"B01629"
+"B01693"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1426,11 +1449,11 @@
 "term": "Resistant",
 "key": "g-resistant",
 "locators": [
-"B18202",
+"B18371",
 "h-544-immune-resistant-and-vulnerable",
-"B01628",
-"B07899",
-"B08008"
+"B01692",
+"B08005",
+"B08114"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1438,7 +1461,7 @@
 "term": "Riposte",
 "key": "g-riposte",
 "locators": [
-"B18204"
+"B18373"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1446,9 +1469,9 @@
 "term": "Roster",
 "key": "g-roster",
 "locators": [
-"B18206",
+"B18375",
 "h-1112-active-party-roster-and-bench",
-"B15057"
+"B15178"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1456,7 +1479,7 @@
 "term": "Round",
 "key": "g-round",
 "locators": [
-"B18208",
+"B18377",
 "h-31-overview-of-a-round",
 "h-35-end-of-round",
 "h-a6-round-structure"
@@ -1467,7 +1490,7 @@
 "term": "Same-Named Effects",
 "key": "g-same-named-effects",
 "locators": [
-"B18210",
+"B18379",
 "h-212-same-named-effects"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1476,7 +1499,7 @@
 "term": "Setup Roll-off",
 "key": "g-setup-roll-off",
 "locators": [
-"B18212",
+"B18381",
 "h-101-adventure-preparation-sequence",
 "h-setup-roll-off"
 ],
@@ -1486,10 +1509,10 @@
 "term": "Shallow Water",
 "key": "g-shallow-water",
 "locators": [
-"B18214",
+"B18383",
 "h-296-shallow-water",
-"B00890",
-"B18470"
+"B00916",
+"B18639"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1497,9 +1520,9 @@
 "term": "Shift",
 "key": "g-shift",
 "locators": [
-"B18216",
+"B18385",
 "h-444-shift-1-ap",
-"B16305"
+"B16428"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1507,9 +1530,9 @@
 "term": "Silenced",
 "key": "g-silenced",
 "locators": [
-"B18218",
+"B18387",
 "h-silenced",
-"B01955"
+"B02035"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1517,7 +1540,7 @@
 "term": "Size (Sz)",
 "key": "g-size-sz",
 "locators": [
-"B18220",
+"B18389",
 "h-26-measurement-size-distances-and-rounding"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1526,8 +1549,8 @@
 "term": "Slashing",
 "key": "g-slashing",
 "locators": [
-"B18222",
-"B17812"
+"B18391",
+"B17977"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1535,10 +1558,10 @@
 "term": "Sleeping",
 "key": "g-sleeping",
 "locators": [
-"B18224",
+"B18393",
 "h-sleeping",
-"B01961",
-"B01963"
+"B02041",
+"B02043"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1546,9 +1569,9 @@
 "term": "Slippery Terrain",
 "key": "g-slippery-terrain",
 "locators": [
-"B18226",
+"B18395",
 "h-295-slippery-terrain",
-"B00889"
+"B00915"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1556,9 +1579,9 @@
 "term": "Slowed",
 "key": "g-slowed",
 "locators": [
-"B18228",
+"B18397",
 "h-slowed",
-"B01969"
+"B02049"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1566,7 +1589,7 @@
 "term": "Small (S)",
 "key": "g-small-s",
 "locators": [
-"B18230"
+"B18399"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1574,7 +1597,7 @@
 "term": "Sorcery",
 "key": "g-sorcery",
 "locators": [
-"B18232",
+"B18401",
 "h-85-sorceries"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1583,7 +1606,7 @@
 "term": "Space",
 "key": "g-space",
 "locators": [
-"B18234",
+"B18403",
 "h-26-measurement-size-distances-and-rounding"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1592,7 +1615,7 @@
 "term": "Speed (SPD)",
 "key": "g-speed-spd",
 "locators": [
-"B18236"
+"B18405"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1600,7 +1623,7 @@
 "term": "SPI Check",
 "key": "g-spi-check",
 "locators": [
-"B18238"
+"B18407"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1608,12 +1631,12 @@
 "term": "Spot",
 "key": "g-spot",
 "locators": [
-"B18240",
+"B18409",
 "h-59-conditions",
 "h-43-interact-hide-spot-and-read-scroll",
 "h-433-spot-1-ap",
-"B01268",
-"B01270"
+"B01303",
+"B01305"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1621,7 +1644,7 @@
 "term": "Stand",
 "key": "g-stand",
 "locators": [
-"B18242"
+"B18411"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1629,9 +1652,9 @@
 "term": "Storage",
 "key": "g-storage",
 "locators": [
-"B18244",
+"B18413",
 "h-1114-treasury-and-storage",
-"B15102"
+"B15223"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1639,7 +1662,7 @@
 "term": "STR Check",
 "key": "g-str-check",
 "locators": [
-"B18246"
+"B18415"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1647,7 +1670,7 @@
 "term": "Stronghold",
 "key": "g-stronghold",
 "locators": [
-"B18248",
+"B18417",
 "h-113-building-the-stronghold",
 "h-the-stronghold-chapel"
 ],
@@ -1657,7 +1680,7 @@
 "term": "Stronghold Component",
 "key": "g-stronghold-component",
 "locators": [
-"B18250",
+"B18419",
 "h-113-building-the-stronghold"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1666,9 +1689,9 @@
 "term": "Stunned",
 "key": "g-stunned",
 "locators": [
-"B18252",
+"B18421",
 "h-stunned",
-"B01975"
+"B02055"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1676,7 +1699,7 @@
 "term": "Summon",
 "key": "g-summon",
 "locators": [
-"B18254",
+"B18423",
 "h-251-summon-limits",
 "h-summon-power-standard"
 ],
@@ -1686,8 +1709,8 @@
 "term": "Sunder",
 "key": "g-sunder",
 "locators": [
-"B18256",
-"B02721"
+"B18425",
+"B02801"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1695,9 +1718,9 @@
 "term": "Swim (X\")",
 "key": "g-swim-x",
 "locators": [
-"B18258",
-"B00925",
-"B07754"
+"B18427",
+"B00951",
+"B07858"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1705,7 +1728,7 @@
 "term": "TAP",
 "key": "g-tap",
 "locators": [
-"B18260",
+"B18429",
 "h-train-1-tap"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1714,11 +1737,11 @@
 "term": "Target",
 "key": "g-target",
 "locators": [
-"B18262",
+"B18431",
 "h-e-target-priorities-and-tie-breakers",
-"B05460",
-"B05467",
-"B05473"
+"B05548",
+"B05555",
+"B05561"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1726,11 +1749,11 @@
 "term": "Target Priority",
 "key": "g-target-priority",
 "locators": [
-"B18264",
+"B18433",
 "h-95-universal-monster-ai-principles",
-"B07627",
-"B12040",
-"B12110"
+"B07725",
+"B12154",
+"B12225"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1738,10 +1761,10 @@
 "term": "Temporary HP",
 "key": "g-temporary-hp",
 "locators": [
-"B18266",
+"B18435",
 "h-542-temporary-hp",
-"B01575",
-"B01583"
+"B01638",
+"B01646"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1749,11 +1772,11 @@
 "term": "Terrain",
 "key": "g-terrain",
 "locators": [
-"B18268",
+"B18437",
 "h-29-terrain",
 "h-291-terrain-types",
 "h-292-terrain-tags",
-"B17586"
+"B17749"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1761,7 +1784,7 @@
 "term": "Terrain Check",
 "key": "g-terrain-check",
 "locators": [
-"B18270",
+"B18439",
 "h-23-ability-checks"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1770,7 +1793,7 @@
 "term": "Terrain Tag",
 "key": "g-terrain-tag",
 "locators": [
-"B18272"
+"B18441"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1778,7 +1801,7 @@
 "term": "Terrain Type",
 "key": "g-terrain-type",
 "locators": [
-"B18274"
+"B18443"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1786,9 +1809,9 @@
 "term": "Total Miss",
 "key": "g-total-miss",
 "locators": [
-"B18276",
+"B18445",
 "h-53-critical-hits-and-exploding-damage-dice",
-"B01543"
+"B01604"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1796,7 +1819,7 @@
 "term": "Treasure roll",
 "key": "g-treasure-roll",
 "locators": [
-"B18278",
+"B18447",
 "h-761-treasure-rolls"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1805,7 +1828,7 @@
 "term": "Treasury",
 "key": "g-treasury",
 "locators": [
-"B18280",
+"B18449",
 "h-112-the-campaign-cycle",
 "h-1114-treasury-and-storage"
 ],
@@ -1815,10 +1838,10 @@
 "term": "Triumph",
 "key": "g-triumph",
 "locators": [
-"B18282",
+"B18451",
 "h-1154-triumph-finale",
-"B00429",
-"B15148"
+"B00433",
+"B15269"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1826,7 +1849,7 @@
 "term": "Vault Reserve",
 "key": "g-vault-reserve",
 "locators": [
-"B18284",
+"B18453",
 "h-113-building-the-stronghold"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
@@ -1835,7 +1858,7 @@
 "term": "Visible",
 "key": "g-visible",
 "locators": [
-"B18286"
+"B18455"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1843,11 +1866,11 @@
 "term": "Vulnerable",
 "key": "g-vulnerable",
 "locators": [
-"B18288",
+"B18457",
 "h-544-immune-resistant-and-vulnerable",
-"B01630",
-"B08148",
-"B08171"
+"B01694",
+"B08254",
+"B08277"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1855,9 +1878,9 @@
 "term": "Weakened",
 "key": "g-weakened",
 "locators": [
-"B18290",
+"B18459",
 "h-weakened",
-"B01981"
+"B02061"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1865,7 +1888,7 @@
 "term": "Weather Shift",
 "key": "g-weather-shift",
 "locators": [
-"B18292"
+"B18461"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1873,8 +1896,8 @@
 "term": "Wild Shape",
 "key": "g-wild-shape",
 "locators": [
-"B18294",
-"h-612-general-talents"
+"B18463",
+"h-613-hero-classes"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1882,7 +1905,8 @@
 "term": "Wound",
 "key": "g-wound",
 "locators": [
-"B18296"
+"B18465",
+"h-58-knocked-out-wounds-and-death"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },
@@ -1890,7 +1914,7 @@
 "term": "Wounded",
 "key": "g-wounded",
 "locators": [
-"B18298"
+"B18467"
 ],
 "basis": "glossary + cited sections + titled sections + definitional bold"
 },

@@ -90,4 +90,4 @@ const rules: Record<string, RuleSpec> = {
   [HELD]: { name: 'Mind Control', mods: [{ q: 'steer', v: 'path', once: 'next' }], on: [{ at: 'roundEnd', once: 'next', do: [{ op: 'revoke', to: 'self', rule: HELD }] }] },
 };
 
-export default { batch: 'psychic-2', source: '7306-7424', rules, powers } satisfies EffectFile;
+export default { batch: 'psychic-2', source: '7381-7499', rules, powers } satisfies EffectFile;
