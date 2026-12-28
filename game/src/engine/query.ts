@@ -328,6 +328,18 @@ export function restrains(r: CRule): boolean | 'all' {
   const l = Object.values(r.mods).flat(), n = l.filter(curbs).length;
   return n > 0 && (n === l.length && !r.on.length && !r.acts.length && !r.reacts.length && !r.aura.length ? 'all' : true);
 }
+/**
+ * 10258, D-718: the enemy zone or Aura that would now restrict this Boss in a way it is spared, so that the Boss pays the penalty instead
+ * (`shake`). Its name, or null. Granted rules pay when they are granted (ops.ts); zones and Auras pay when they reach the Boss.
+ */
+export function curbedBy(s: State, u: Unit): string | null {
+  if (!u.mon?.boss || u.at !== 'in' || u.still) return null;
+  const hits = (r: CRule, own: Uid, v: unknown, names?: Record<string, unknown>): boolean => own >= 0 && own !== u.id && !!s.units[own] && !allied(s, s.units[own], u)
+    && [...CURBS].some((q) => (r.mods[q] ?? []).some((m) => curbs(m) && (!m.if || !!m.if({ s, self: u.id, tgt: -1, by: -1, own, it: -1, src: null, v, names } as ECtx))));
+  for (const ref of auras(s)) { const own = ref.en.u >= 0 ? ref.en.u : ref.en.own; if (hits(ref.a.rule, own, ref.en.inst?.v, ref.en.o === undefined ? undefined : { obj: ref.en.o }) && auraReaches(s, ref, u)) return ref.a.rule.name || ref.en.r.name; }
+  for (const en of zoneEntries(s)) if (hits(en.r, en.own, en.inst?.v) && SPACE.inZone(s, u, en.z!)) return s.zones[en.z!].name || en.r.name;
+  return null;
+}
 const LESS: ReadonlySet<string> = new Set<QKey>(['forcedOn', 'costAp', 'costNrg', 'costBlood', 'defDmg']);
 /** Does this modifier hold its owner back, as far as its text shows without a battle? */
 export const burden = (m: CMod): boolean => BURDEN.has(m.q) || (m.q !== 'dmgType' && m.q !== 'defDmg' && !NAMED.has(m.q) && (typeof m.raw === 'number' ? (LESS.has(m.q) ? m.raw > 0 : m.raw < 0) : typeof m.raw === 'string' && /^\s*-/.test(m.raw) && !LESS.has(m.q)));

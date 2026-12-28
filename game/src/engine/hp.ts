@@ -6,7 +6,7 @@ import { bothHands } from './actors.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, human, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy, uncoat, harms } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, human, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy, uncoat } from './unit.ts';
 import { dent } from './object.ts';
 import { PHYSICAL, type Choice, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
 
@@ -395,7 +395,7 @@ defOps({
           a.final = l.reduce((x, p) => x + p.n, 0);
         }
         const n = a.final as number;
-        if (src) { src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n; if (n > 0) harms(g.s, src, u); }
+        if (src) src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n;
         g.emit('damage', { u: u.id, by: a.by, src: a.sid, n, raw: a.rawAll, parts: a.parts, crit: a.crit, type: a.parts[0]?.type, ent: src?.ent });
         if (n <= 0) { f.step = 7; return; }
         f.step = 5;

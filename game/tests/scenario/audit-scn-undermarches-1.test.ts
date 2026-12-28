@@ -1,7 +1,8 @@
 // The auditor's tests of The Crystal Harvest (12926) and The Chasm Crossing (12992). Expected values are worked out from the manuscript.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
-import { inPit } from '../../src/engine/geom.ts';
+import { distHalf, inPit } from '../../src/engine/geom.ts';
+import type { SizeCode } from '../../src/engine/types.ts';
 import { flag, mods } from '../../src/engine/query.ts';
 import { G2, view } from '../../src/engine/space.ts';
 import { priority } from '../../src/monsters/target.ts';
@@ -33,6 +34,16 @@ describe('The Crystal Harvest', () => {
       const occ = t.s.units.filter((u) => u.at === 'in' && u.key !== 'mon.vaultfang').flatMap((u) => t.cells(String(u.x?.key ?? '') === 'lurker' ? 'lurker' : u.sq));
       expect(new Set(occ).size).toBe(occ.length);
     }
+  });
+  it('scn.undermarches-1 (13076): Group 1 is placed "within 4\" of one Crystal Node (not the central one)", and a start 4" away is not pulled in to 3"', () => {
+    const near = (t: Scene, q: number, sz: SizeCode): number => Math.min(...t.s.objs.filter((o) => o.kind === 'node' && o.key !== 'n0').map((o) => distHalf(t.s.map.w, q, sz, o.sq, 1) / 2));
+    for (let seed = 1; seed <= 30; seed++) for (const size of [1, 4]) {
+      const t = scene(H, { mode: 'pvpve', size, seed });
+      for (const u of t.s.units.filter((x) => x.group === 1)) expect(near(t, u.sq, u.sz), `seed ${seed}, size ${size}`).toBeLessThanOrEqual(4);
+    }
+    // Seed 2: the map puts Group 1 4" from a Node. That is within 4", so the start stands where the map drew it.
+    const t = scene(H, { mode: 'pvpve', size: 1, seed: 2 }), g = t.s.map.marks.g1[0];
+    expect([(t.s.scen.marks as Record<string, number> | undefined)?.g1, near(t, g, 1)]).toEqual([undefined, 4]);
   });
   it('scn.undermarches-1 (12974): Group 3 arrives Awake at the start of Round 3 at the midpoint of an edge', () => {
     const t = scene(H, { mode: 'pvpve', size: 4, seed: 3 }), g = t.s.groups.filter((x) => x.x?.rnd)[2], mine = [...g.units];

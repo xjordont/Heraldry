@@ -139,10 +139,15 @@ describe('The learning game (A.3, A.11)', () => {
     // The worked example is played on the board in tests/golden/worked-example.test.ts: the ruin covers columns and rows 11 to 13.
     const src = readFileSync(join(import.meta.dirname, '../golden/worked-example.test.ts'), 'utf8'), at = (k: string): [number, number] => { const m = new RegExp(`${k}: \\[sq\\((\\d+), (\\d+)\\)\\]`).exec(src)!; return [Number(m[1]), Number(m[2])]; };
     const [sx, sy] = at('sat'), ruin = (x: number, y: number): boolean => x >= 11 && x <= 13 && y >= 11 && y <= 13;
-    const side: Record<string, (x: number, y: number) => boolean> = { w1: (_, y) => y > sy, w2: (x) => x > sx, w3: (x) => x < sx, w4: (_, y) => y < sy };
-    for (const w of ['w1', 'w2', 'w3', 'w4']) {
+    const side: Record<string, (x: number, y: number) => boolean> = { w1: (_, y) => y > sy, w2: (x) => x > sx, w4: (_, y) => y < sy };
+    for (const w of ['w1', 'w2', 'w4']) {
       const [x, y] = at(w);
       expect([w, distHalf(24, y * 24 + x, 1, sy * 24 + sx, 1) <= 4, side[w](x, y), ruin(x, y)]).toEqual([w, true, true, false]);
     }
+    // RC531 16531 (BOOK-07) measures Dire Wolf 3 from the ruin, not from the Satchel: "Within 2\" west of the centre ruin".
+    const [x3, y3] = at('w3'), toRuin = Math.min(...[11, 12, 13].flatMap((rx) => [11, 12, 13].map((ry) => distHalf(24, y3 * 24 + x3, 1, ry * 24 + rx, 1))));
+    expect([toRuin <= 4, x3 < 11, ruin(x3, y3)]).toEqual([true, true, false]);
+    // 16523: the Satchel itself lies adjacent to the ruin, diagonals included, and outside it.
+    expect([ruin(sx, sy), [11, 12, 13].some((rx) => [11, 12, 13].some((ry) => Math.max(Math.abs(rx - sx), Math.abs(ry - sy)) === 1))]).toEqual([false, true]);
   });
 });

@@ -1,8 +1,12 @@
-// A.11, Sample Opening: Two Full Rounds of Play (16403 to 16545), played through the real scenario with the printed rolls.
+// A.11, Sample Opening: Two Full Rounds of Play (RC531 16513 to 16654), played through the real scenario with the printed rolls.
 //
-// The example is told in inches on an open table. On 1" squares the positions stand on the nearest legal squares (16426), with two
-// arrangements that the text itself asks for: "the centre ruin leaves no open space for Dire Wolf 3 or Dire Wolf 4", and the wolves "cannot reach through the scrum". Eight
-// squares surround a combatant, so here a broken wall of the ruin takes two of them, and Dire Wolves 3 and 4 cannot move at all.
+// The example is told in inches on an open table. On 1" squares the positions stand on the nearest legal squares (16534). RC531 puts
+// Dire Wolves 1, 2, and 4 within 2" of the Satchel to its south, east, and north, and Dire Wolf 3 within 2" west of the ruin (16529 to 16532).
+// No 1" board keeps that and also lets Edric pick up the Satchel unengaged (16355) on the ruin's east side and Varek engage Edric
+// with two Moves: Varek falls 1" short. So the Satchel lies at the north end of the ruin's west face, Edric (on the centre line's west square)
+// comes up the west side, and every printed roll, HP, and AP holds. What differs from the text: Wolf 3 is not behind the ruin from Edric's
+// approach (16531); Wolf 2 ends adjacent to Edric but not to Wolf 1 in Round 1 (16582), and to Varek but not to Wolf 1 in Round 2 (16642),
+// though Pack Tactics still applies both times; and Dire Wolves 3 and 4 are held still, because open squares remain beside Edric (16534, 16584, 16586, 16644, 16646).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { board, legal, ready } from '../kit.ts';
 import { cloneState } from '../../src/engine/clone.ts';
@@ -19,9 +23,8 @@ const W = 24, sq = (x: number, y: number): number => y * W + x;
 function map(): MapData {
   const rows = Array.from({ length: 24 }, () => '.'.repeat(24).split(''));
   for (let y = 11; y < 14; y++) for (let x = 11; x < 14; x++) rows[y][x] = '#';
-  rows[12][15] = rows[13][15] = 'i';
   const m = board(rows.map((r) => r.join(''))), all = Array.from({ length: W * W }, (_, i) => i);
-  m.marks = { sat: [sq(14, 12)], chest: [sq(17, 12)], w1: [sq(14, 15)], w2: [sq(16, 12)], w3: [sq(9, 13)], w4: [sq(15, 10)] };
+  m.marks = { sat: [sq(10, 11)], chest: [sq(17, 12)], w1: [sq(10, 13)], w2: [sq(11, 10)], w3: [sq(10, 14)], w4: [sq(10, 9)] };
   m.zones = { A: all.filter((q) => q >= 20 * W), B: all.filter((q) => q < 4 * W), x: all.filter((q) => { const x = q % W, y = (q / W) | 0; return !x || !y || x === 23 || y === 23; }) };
   return m;
 }
@@ -84,14 +87,14 @@ function opening(...rolls: [number, number][]): Play {
   const p = new Play([...SETUP, ...rolls]);
   // Party A has won the Setup Roll-off, and takes the south short edge.
   while (p.q.point !== 'deploy' && p.q.point !== 'initiative.order') p.pick(p.q.options.find((o) => /south/i.test(o.label))?.label ?? p.q.options[0].id);
-  const at: Record<string, number> = { Edric: sq(12, 20), Mara: sq(18, 20), Varek: sq(12, 3), Senna: sq(18, 3) };
+  const at: Record<string, number> = { Edric: sq(11, 20), Mara: sq(18, 20), Varek: sq(12, 3), Senna: sq(18, 3) };
   for (let i = 0; i < 12 && p.q.point !== 'initiative.order'; i++) {
     const q = p.q, who = Object.keys(at).find((n) => q.u >= 0 && p.u(n).id === q.u);
     if (who) p.pick(at[who]); else p.decide(legal.fallback(p.s, q));
   }
   return p;
 }
-/** Dire Wolves 3 and 4 find no way to anyone (16480, 16482, 16536, and 16538). */
+/** Dire Wolves 3 and 4 find no way to anyone (16584, 16586, 16644, and 16646). */
 function held(p: Play): Play {
   p.s = cloneState(p.s);
   for (const u of p.s.units.filter((x) => x.kind === 'monster').slice(2)) u.spd = 0;
@@ -104,10 +107,10 @@ const choose = (p: Play, who: string): Play => (p.q.point === 'activate' ? p.pic
 function round1(p: Play): Play {
   held(p);
   p.pick('Road Wardens');
-  choose(p, 'Edric').move(12, 15).calm().move(14, 13).calm();
+  choose(p, 'Edric').move(9, 16).calm().move(9, 11).calm();
   p.press(legal.actions(p.s, p.q.u).find((b) => b.id.startsWith('interact:'))!.id).calm();
   p.done('Edric');
-  choose(p, 'Varek').move(14, 7).calm().move(14, 12).calm().press('attack:0', 'Edric').calm();
+  choose(p, 'Varek').move(10, 7).calm().move(8, 11).calm().press('attack:0', 'Edric').calm();
   p.done('Varek');
   choose(p, 'Mara').move(14, 17).calm();
   p.act(legal.declare(p.s, p.q.u, 'attack:0', [{ u: [wolf(p, 3).id] }])).calm();
@@ -119,7 +122,7 @@ function round1(p: Play): Play {
 describe('A.11 worked example', () => {
   it('example.a-11.initial-positions-and-values (16409 to 16426): positions, HP, and AP', () => {
     const p = held(opening(...ROUND1));
-    expect(p.s.units.map((u) => [u.name.split(/[ ,]/)[0], u.sq % W, (u.sq / W) | 0]).filter(([n]) => n !== 'Dire')).toEqual([['Edric', 12, 20], ['Mara', 18, 20], ['Varek', 12, 3], ['Senna', 18, 3]]);
+    expect(p.s.units.map((u) => [u.name.split(/[ ,]/)[0], u.sq % W, (u.sq / W) | 0]).filter(([n]) => n !== 'Dire')).toEqual([['Edric', 11, 20], ['Mara', 18, 20], ['Varek', 12, 3], ['Senna', 18, 3]]);
     expect(['Edric', 'Mara', 'Varek', 'Senna'].map((n) => line(p, n))).toEqual([[16, 3], [12, 3], [15, 3], [11, 3]]);
     expect([1, 2, 3, 4].map((n) => [wolf(p, n).hp, p.s.groups[0].awake])).toEqual([[15, true], [15, true], [15, true], [15, true]]);
     expect(p.u('Varek').weapons.map((w) => w.w)).toEqual(['wpn.battleaxe', 'wpn.javelin']);

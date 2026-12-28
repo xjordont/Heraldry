@@ -25,6 +25,11 @@ describe('items-5', () => {
     const marker = (name: string, at = 0): string | null => table({ rows: ['.A......'], who: { A: held('itm.old-wodes-iron-shod-staff') } }).run((g) => { addObj(g, { at, kind: 'stone', key: 's1', name } as never); }).start('A').no(STRIKE);
     expect([marker('Standing Stone'), marker('Cairn'), marker('Standing Stone', 4)].map((x) => x === null)).toEqual([true, false, false]);
   });
+  it('itm.old-wodes-iron-shod-staff (5153): "a standing stone or a terrain feature with the Natural tag": any adjacent Natural piece will do, and not one 2 squares off', () => {
+    // 'n' is Natural Difficult Terrain, and '~' Natural Shallow Water; neither is a standing stone.
+    const at = (row: string): string | null => table({ rows: [row], who: { A: held('itm.old-wodes-iron-shod-staff') } }).start('A').no(STRIKE);
+    expect([at('nA......'), at('~A......'), at('n.A.....'), at('dA......')].map((x) => x === null)).toEqual([true, true, false, false]);
+  });
   it('itm.the-three-strike-staff (5179): a failed Strike the Ground spends the use, and the staff still frightens a Beast it strikes', () => {
     const GROUND = 'ability:itm.the-three-strike-staff#act.ground';
     const t = table({ rows: ['A...M...'], who: { A: held('itm.the-three-strike-staff', 'both', [3, 0, 0, 0], { hp: 10 }), M: { m: 'mon.dire-wolf', hp: 30 } } });
@@ -114,6 +119,26 @@ describe('scn-sun-drowned-3', () => {
     t.set((s) => { s.units[t.id('A')].ap = 3; s.units[t.id('A')].acted = false; }).end().start('A').dice([20, 15]);
     t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[q - 1, 'j']] } as never });
     expect([t.u('A').sq, hp - t.u('A').hp, t.left]).toEqual([q - 1, 4, 0]);
+  });
+  it('mon.bound-cinder-lord.cinder-wall (14297): "each combatant\'s first entry or crossing each round" burns once across all walls, not once per wall', () => {
+    const t = table({ rows: ['L.....A...', '......B...', '..........', '..........', '..........', '..........', '..........'], who: { L: { m: 'mon.bound-cinder-lord' }, A: { plain: [3, 3, 0, 0], hp: 60 }, B: { plain: [0, 0, 0, 0], hp: 60 } } });
+    t.set((s) => { s.global.push({ r: 'fx.scn-sun-drowned-3.cinder-leap', id: s.nextId++, own: -1 } as never); });
+    t.start('L').end();
+    const z = t.s.zones.find((x) => x.name === 'Cinder Wall')!, w = t.s.map.w;
+    const q = z.cells.find((c) => t.s.patches.some((x) => x.name === 'Cinder Wall' && x.cells.includes(c)) && !z.cells.includes(c - 1) && !z.cells.includes(c + 1) && c % w > 0 && c % w < w - 5 && !t.s.units.some((u) => [c - 1, c + 1, c + 3, c + 4, c + 5].includes(u.sq)))!;
+    // A second wall in the same round, 4 squares east of the first: q + 4 is on it, and q + 3 and q + 5 are not on either.
+    t.set((s) => { const z0 = s.zones.find((x) => x.id === z.id)!; s.zones.push({ ...z0, id: s.nextId++, cells: z0.cells.map((c) => c + 4) }); const a = s.units[t.id('A')]; a.sq = q - 1; a.ap = 3; });
+    const z2 = t.s.zones[t.s.zones.length - 1];
+    expect([z2.cells.includes(q + 4), [q + 3, q + 5].some((c) => z.cells.includes(c) || z2.cells.includes(c))]).toEqual([true, false]);
+    const hp = t.u('A').hp;
+    // The first Jump crosses the first wall and burns for 4.
+    t.dice([20, 15], [8, 4]).start('A');
+    t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[q + 1, 'j']] } as never });
+    expect([t.u('A').sq, hp - t.u('A').hp, t.left]).toEqual([q + 1, 4, 0]);
+    // Then, the same round, A crosses the second wall: their first crossing this round is spent, so no second 1d8.
+    t.set((s) => { const a = s.units[t.id('A')]; a.sq = q + 3; a.ap = 3; a.acted = false; }).end().start('A').dice([20, 15]);
+    t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[q + 5, 'j']] } as never });
+    expect([t.u('A').sq, hp - t.u('A').hp, t.left]).toEqual([q + 5, 4, 0]);
   });
   it('scn.sun-drowned-6 (14285): the Obsidian Dais is 6" by 6" and 2" high, whatever the seed', () => {
     for (let seed = 1; seed <= 8; seed++) {

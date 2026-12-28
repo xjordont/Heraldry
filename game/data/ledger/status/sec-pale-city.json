@@ -167,12 +167,13 @@
       "sec.pale-city.oracles-frozen-scrying-shard (11618, R-221): solo, a success shows a face-down marker as well, and pays 2 x the unit",
       "sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage",
       "sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face",
-      "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.oracles-frozen-scrying-shard ("
+      "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.oracles-frozen-scrying-shard (",
+      "tests/unit/audit-rc531-14.test.ts#sec.pale-city.oracles-frozen-scrying-shard (11719)"
     ],
     "implementedBy": "sec-pale-city author",
     "ruling": "The shard cracks after a success too (11719). With no face-down marker on the battlefield there is nothing to look at, and the party is still paid (11719).",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "d78bc82ba239dbe2",
+    "auditedBy": "rc531 auditor 14",
+    "auditedHash": "f2806d5de134349d",
     "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
   },
   {

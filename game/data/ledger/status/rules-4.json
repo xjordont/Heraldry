@@ -375,7 +375,7 @@
   },
   {
     "id": "rule.4-4-5",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "rule.4-4-5 (1353): places a combatant past terrain and enemies, without a Reflex Attack",
       "rule.4-4-5 (1355): the destination must be legal, supported, and within the distance",
@@ -386,12 +386,13 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): neither Prone nor Immobilized prevents it, both stay, and a Hidden or a Knocked Out enemy fills a space",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-5 (1355): slippery ground asks for no Check, for a teleport moves through nothing (907)",
       "tests/unit/audit-arcane-3.test.ts#audit pow.arcane.chrono-reversal (5904)",
-      "tests/unit/divine-2.test.ts#pow.divine.holy-stride (6143, R-198)"
+      "tests/unit/divine-2.test.ts#pow.divine.holy-stride (6143, R-198)",
+      "tests/unit/fol2-rc531.test.ts#1391 with 4551",
+      "tests/unit/fol2-rc531.test.ts#scr.arcane.t3.scroll-of-teleport (4615, 1391)"
     ],
     "implementedBy": "engine lead",
     "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325). They stand at the rim first, and someone who hovers stays there. Monsters and automatic choices never take empty air.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "62b2028f7b329007"
+    "note": "Engine corrected for RC531: a scroll that teleports somebody else (4551 applies 1391 to it) keeps the place within the farthest Range its targets print, measured from its reader, and in the reader's LOS, as a Power does (printedRange in src/engine/ops.ts). The Scroll of Teleport already kept its ally beside the reader."
   },
   {
     "id": "rule.4-4-6",
@@ -575,13 +576,15 @@
       "tests/unit/audit-rc531-04.test.ts#rule.4-5.declaration-timing (1479)",
       "tests/unit/or-5.test.ts#D-125 (1439)",
       "tests/unit/general.test.ts#gen.counter-attack (2624)",
-      "tests/scenario/or-2.test.ts#R-207 (after 1453)"
+      "tests/scenario/or-2.test.ts#R-207 (after 1453)",
+      "tests/unit/audit-rc531-14.test.ts#rule.4-5 (1491)",
+      "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool"
     ],
     "implementedBy": "engine lead",
     "ruling": "1491 is read with 1489 and 1710: Block, Dodge, and Parry each answer one source; a Block against a whole use spends one shield roll across its effects in order (D-125).",
     "note": "Corrected by an earlier auditor, and audited since: a Monster that a rule allows to react pays no AP (1122, 1443), whatever a rule adds to the cost.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "c972ea443a9b7377"
+    "auditedBy": "rc531 auditor 14",
+    "auditedHash": "e88b97227e440df2"
   },
   {
     "id": "rule.4-5.declaration-timing",

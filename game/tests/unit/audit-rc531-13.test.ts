@@ -105,6 +105,24 @@ describe('sec-greenmark', () => {
       expect([t.s.groups[g.group - 1].awake, t.left]).toEqual([woke, 0]);
     }
   });
+  it('sec.greenmark.sleeping-forest-guardian (11342): one move that brings an enemy within 6" and makes them newly visible within 12" rolls two dice, and the second can wake it', () => {
+    // "Roll once each time an enemy moves within 6" of the Guardian and once for each enemy that newly becomes visible within 12"."
+    for (const [n, woke] of [[5, false], [6, true]] as const) {
+      const t = go(GUARD), g = t.s.units.find((u) => t.s.groups[u.group - 1]?.x?.sec === GUARD)!, w = t.s.map.w, c = (t.s.map.h >> 1) * w + (w >> 1);
+      t.set((s) => {
+        s.patches.push({ id: 9997, cells: Array.from({ length: 31 * 9 }, (_, i) => c + (i % 31) - 15 + (((i / 31) | 0) - 4) * w), name: 'Lawn', type: 0, clearTags: 0xffff, elev: 0 } as never);
+        s.patches.push({ id: 9998, cells: [c + 5 - w, c + 5, c + 5 + w], name: 'Wall', type: 3, clearTags: 0xffff, elev: 0 } as never);
+        s.terrKey = `${s.terrKey}p` as never;
+        const u = s.units[g.id]; u.at = 'in'; u.sq = c;
+        for (const x of s.units) if (x.side === 0 && x.kind === 'hero') x.sq = x.id;
+        s.units[t.id('A1')].sq = c + 6 + w;
+      });
+      expect([t.gap(t.u('A1').sq, t.s.units[g.id].sq), view(t.s, t.u('A1'), t.s.units[g.id]).ok]).toEqual([6.5, false]);
+      // From 6.5" away behind the wall, a step past its end to 6" away and in sight: two dice, a 5 first.
+      t.start('A1').dice([6, 5], [6, n]).move((c + 5) % w, ((c + 5) / w | 0) + 2).end();
+      expect([t.gap(t.u('A1').sq, t.s.units[g.id].sq), view(t.s, t.u('A1'), t.s.units[g.id]).ok, t.s.groups[g.group - 1].awake, t.left]).toEqual([6, true, woke, 0]);
+    }
+  });
 });
 
 describe('class-1', () => {

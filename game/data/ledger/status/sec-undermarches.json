@@ -132,15 +132,16 @@
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
   "status": "audited",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "e7eedd4e90f9a9ed",
+  "auditedBy": "rc531 auditor 14",
+  "auditedHash": "d9e3a9e09ad4eeb5",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11490)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.ancient-cave-hazard-swinging-log",
-   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.ancient-cave-hazard-swinging-log"
+   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.ancient-cave-hazard-swinging-log",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.ancient-cave-hazard-swinging-log (11492): whoever crosses it at a slant"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
@@ -233,8 +234,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "R-221. Once for both parties together.",
   "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "3af4358322c97160"
+  "auditedBy": "rc531 auditor 14",
+  "auditedHash": "4f27749057cad7c2"
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",

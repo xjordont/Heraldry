@@ -218,8 +218,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player. A loss that a combatant did not choose, as from a condition, a trigger, or a failed Check, comes off Temporary HP.",
-    "auditedBy": "rc531 auditor 10",
-    "auditedHash": "e78343b8acef141d"
+    "auditedBy": "rc531 auditor 14",
+    "auditedHash": "3f2c00f7d4b0f1c5"
   },
   {
     "id": "rule.5-4-3",

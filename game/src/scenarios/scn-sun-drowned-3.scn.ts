@@ -72,8 +72,8 @@ function crossed(s: State, u: Unit, trail: unknown): number[] {
   return walls(s).filter((z) => z.cells.some((c) => over.has(c))).map((z) => z.id);
 }
 const inWalls = (s: State, u: Unit): number[] => { const mine = cellsOf(s.map.w, u.sq, u.sz); return walls(s).filter((z) => z.cells.some((c) => mine.includes(c))).map((z) => z.id); };
-/** Has the wall burnt them this round? */
-const burnt = (s: State, u: Unit, z: number): boolean => (u.x?.cinder as Record<string, number> | undefined)?.[z] === s.round;
+/** 14297: has a Cinder Wall burnt them this round? Each combatant's first entry or crossing each round burns, across all walls. */
+const burnt = (s: State, u: Unit): boolean => u.x?.cinder === s.round;
 
 const s1 = (s: State, by: Uid, u: Uid): void => { const k = `${by}>${u}`; if (s.damage[k]) s.damage[k]--; };
 
@@ -224,7 +224,7 @@ const SPECS: Record<string, RuleSpec> = {
   [`${LORD}.cinder-wall`]: { acts: [{ id: 'step', cost: {}, if: "count('enemies', self, 8) >= 2", target: [{ t: 'area', shape: { line: [6, 1] }, range: 8, hits: 'enemy' }], do: [
     { op: 'zone', at: 'area', name: 'Cinder Wall', until: 'roundEnd', rule: { name: 'Cinder Wall', on: [
       // D-989: Impassable Terrain (`sd3Line`), so a Jump or a flying Move may cross it, and burns as it does. A Jump enters none of its squares,
-      // so `${FX}.cinder-leap` hears it. 14297: the first entry or crossing of each wall in a round, whichever comes first.
+      // so `${FX}.cinder-leap` hears it. 14297: each combatant's first entry or crossing each round, of any wall, whichever comes first.
       { at: 'enters', who: 'any', if: "fn('sd3Fresh', self)", do: [{ op: 'custom', fn: 'sd3Burnt' }, { op: 'damage', to: 'self', roll: '1d8', type: 'fire', noDodge: true }] },
       ...(['leaves', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'sd3Line' }] })),
     ] } },
@@ -482,11 +482,10 @@ export default {
       }
       return g.pop();
     },
-    /** 14297: the walls that they entered, or leapt over (`leap`), have burnt them this round. */
+    /** 14297: a Cinder Wall has burnt them this round. */
     sd3Burnt(g: G, f: Frame) {
-      const c = f.v.c as Ctx, s = g.s, u = s.units[c.self], leap = (f.v.a as { leap?: number } | undefined)?.leap;
-      const l = leap ? crossed(s, u, c.e?.trail) : inWalls(s, u), was = (u.x?.cinder ?? {}) as Record<string, number>;
-      u.x = { ...u.x, cinder: { ...was, ...Object.fromEntries(l.map((z) => [z, s.round])) } } as never; touch(s);
+      const s = g.s, u = s.units[(f.v.c as Ctx).self];
+      u.x = { ...u.x, cinder: s.round } as never; touch(s);
       return g.pop();
     },
     /** 14222: a Stone is Reinforced once, gains so much Max HP, and regains as much. */
@@ -590,10 +589,10 @@ export default {
     sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && x.z <= surface(c.s, x) && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
     sd3Fireproof: (c: ECtx, u: Uid) => (u >= 0 && mult(c.s, c.s.units[u], 'fire', null, -1).m < 1 ? 1 : 0),
     sd3Lord: (c: ECtx) => lord(c.s)?.id ?? -1,
-    /** 14297: they stand in a Cinder Wall that has not burnt them this round. */
-    sd3Fresh: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && inWalls(c.s, x).some((z) => !burnt(c.s, x, z)) ? 1 : 0; },
-    /** 14297: the Jump of this step passed over a Cinder Wall that has not burnt them this round. */
-    sd3Leapt: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && crossed(c.s, x, c.e?.trail).some((z) => !burnt(c.s, x, z)) ? 1 : 0; },
+    /** 14297: they stand in a Cinder Wall, and none has burnt them this round. */
+    sd3Fresh: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && !burnt(c.s, x) && inWalls(c.s, x).length ? 1 : 0; },
+    /** 14297: the Jump of this step passed over a Cinder Wall, and none has burnt them this round. */
+    sd3Leapt: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && !burnt(c.s, x) && crossed(c.s, x, c.e?.trail).length ? 1 : 0; },
     sd3Jailer: (c: ECtx, u: Uid) => (u >= 0 && roleOf(c.s, c.s.units[u].side) === 'Jailers' ? 1 : 0),
   },
   specs: SPECS,

@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.undermarches-1",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.undermarches-1 (12926)",
    "scn.undermarches-1 (12942)",
@@ -12,10 +12,11 @@
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12974)",
    "scn.undermarches-1 (12942): once enough",
    "tests/scenario/audit-close-2.test.ts#scn.undermarches-1 (12942) and scn.undermarches-3",
-   "tests/scenario/or-8.test.ts#D-918"
+   "tests/scenario/or-8.test.ts#D-918",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (13076)"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Look 7: the panel leaves no Node open once enough Clusters are out.",
+  "note": "Engine corrected for RC531: Group 1 starts within 4\" of one Crystal Node that is not the central one (13076); the start is no longer pulled in to 3\". Earlier: Look 7: the panel leaves no Node open once enough Clusters are out.",
   "auditedBy": "rc531 auditor 10",
   "auditedHash": "3747fc73be5a9307"
  },

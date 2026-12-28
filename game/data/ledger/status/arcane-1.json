@@ -66,14 +66,16 @@
  },
  {
   "id": "pow.arcane.arcane-salvo",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "pow.arcane.arcane-salvo (5513): three instances of 1d4 + 2, with the INT points shared among them",
-   "pow.arcane.arcane-salvo (5513): Empower gives a fourth instance, for 1 NRG"
+   "pow.arcane.arcane-salvo (5513): Empower gives a fourth instance, for 1 NRG",
+   "tests/unit/arcane-1.test.ts#pow.arcane.arcane-salvo (5592) with react.dodge (1491)"
   ],
   "implementedBy": "arcane-1 author",
   "auditedBy": "arcane-1 auditor",
-  "auditedHash": "5d5e47fd51ce7a53"
+  "auditedHash": "5d5e47fd51ce7a53",
+  "note": "Engine corrected for RC531: nothing to correct; each instance is its own effect for Reactions (5592), so a Dodge answers one damage instance (1491, BOOK-02) and the others still hit, as a new test shows."
  },
  {
   "id": "pow.arcane.arcane-bolt",

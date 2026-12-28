@@ -12,8 +12,8 @@ import { arrive, settle, speedOf, stir, wakeCheck, wakeGroup, type Mode } from '
 import { bandsFlat, canPlace, emptyOcc, nearestPlaces, sunk } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, adj, besideObj, dist, occ, on, view } from './space.ts';
-import { ability, allied, amount, best, calm, flag, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, type Applied, type Part } from './query.ts';
-import { addCond, attach, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
+import { ability, allied, amount, best, calm, curbedBy, flag, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, type Applied, type Part } from './query.ts';
+import { addCond, attach, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, shake, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Sel, Side, Sq, State, TargetSpec, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
@@ -428,6 +428,8 @@ defOps({
         for (const w of u.weapons) if (w.out) { delete w.out; back = true; }
         for (const it of u.items) if (it.out) { delete it.out; back = true; }
         if (u.mon) { u.mon.shakenNow = !!u.mon.shaken; if (u.mon.shaken && !u.mon.boss) u.mon.shakenRoll = true; u.mon.shaken = false; v.later = u.mon.boss && (u.mon.bossActs ?? 0) > 0 ? 1 : 0; u.mon.bossActs = (u.mon.bossActs ?? 0) + 1; }
+        // 10258, D-718: an enemy zone or Aura that would restrict the Boss gives this activation the penalty instead.
+        if (u.mon?.boss) { const why = curbedBy(s, u); if (why) { shake(g, u, why); u.mon.shaken = false; } }
         touch(s);
         g.emit('act.start', { u: u.id, ap: u.ap, extra: !!v.extra, assault: v.assault, later: !!v.later, returns: back });
         if (u.x?.surge) { delete u.x.surge; gainAp(g, u, 1, 'Adrenaline Surge'); }

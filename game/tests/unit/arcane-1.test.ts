@@ -99,6 +99,12 @@ describe('arcane Tier 1', () => {
     t.dice([20, 15], [4, 1], [4, 1], [4, 1], [4, 1]).act(cast('arcane-salvo'), 'B', 'B', 'B', 'B', { opts: ['emp:0'] });
     expect([lost(t, 'B'), t.u('A').nrg, t.left]).toEqual([12, 6, 0]);
   });
+  it('pow.arcane.arcane-salvo (5592) with react.dodge (1491): "Dodge and Parry each answer one damage instance": a Dodge of the first instance leaves the other two', () => {
+    const t = put(['A...B'], { A: mage('arcane-salvo', {}, 0), B: foe({ ap: 3 }) }).start('A');
+    // The first instance: 1d4 shows 2, and the Dodge passes (12 against 12). The second and third, which B does not Dodge: 3 + 2 and 2 + 2.
+    t.say('react.dodge').dice([20, 15], [4, 2], [20, 12], [4, 3], [4, 2]).act(cast('arcane-salvo'), 'B', 'B', 'B');
+    expect([lost(t, 'B'), t.u('B').ap, t.evs('dodge').map((e) => e.ok), t.evs('damage').map((e) => e.n), t.left]).toEqual([9, 2, [true], [5, 4], 0]);
+  });
   it('pow.arcane.arcane-bolt (5520): 1d12 + INT lightning, or 2d8 with Empower', () => {
     const t = put(['A...B'], { A: mage('arcane-bolt'), B: foe() }).start('A').dice([20, 15], [12, 7]).act(cast('arcane-bolt'), 'B');
     expect([lost(t, 'B'), t.u('A').nrg]).toEqual([9, 8]);

@@ -47,7 +47,7 @@
  },
  {
   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "audited",
+  "status": "tested",
   "auditedBy": "rc531 auditor 05",
   "auditedHash": "3a4e6ac597583aaa",
   "tests": [
@@ -62,11 +62,12 @@
    "tests/scenario/audit-consistency-e3.test.ts#e3 sec.sun-drowned.ancient-tomb-entrance-hazard",
    "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.ancient-tomb-entrance-hazard",
    "tests/scenario/scenario-fix-4.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11706)",
-   "tests/scenario/or-8.test.ts#D-820: a triggered Pressure Plate can be neither found nor neutralized"
+   "tests/scenario/or-8.test.ts#D-820: a triggered Pressure Plate can be neither found nor neutralized",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11808) with hire.scout (15686)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "The archway is an entrance that can be walked through: a doorway, or the gap in the wall of a ruin or tomb. On a map with neither, the plate goes on open ground (D-820).",
-  "note": "Corrected (scenario-fix-4): on the boards of scn.sun-drowned-2 and scn.sun-drowned-5 the plate lay inside a solid wall, where nobody could step on it, and on that of scn.sun-drowned-3 it did not lie in a doorway of the tomb. It lies in the entrance now (11706). For another auditor. Earlier: Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327). Audited (placed-e3): a Jump over it leaves it, a Jump onto it springs it, and a Large Monster springs it with one square."
+  "note": "Engine corrected for RC531: \"an INT Check to spot the hazard\" (11808) is an Interact Check made to spot, so Keen Scout (15686) gives it Advantage; the DEX Check to neutralize is not. Earlier: Corrected (scenario-fix-4): on the boards of scn.sun-drowned-2 and scn.sun-drowned-5 the plate lay inside a solid wall, where nobody could step on it, and on that of scn.sun-drowned-3 it did not lie in a doorway of the tomb. It lies in the entrance now (11706). For another auditor. Earlier: Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and a flight, or a fall, that ends on the plate sets it off (1325, R-327). Audited (placed-e3): a Jump over it leaves it, a Jump onto it springs it, and a Large Monster springs it with one square."
  },
  {
   "id": "sec.sun-drowned.sunstone-monoliths-blessing-curse",

@@ -60,6 +60,13 @@ const sub = (r: Run, path: string, u?: Uid, it = false): boolean => {
 };
 const name = (r: Run): string => C.name(r.c.ent ?? r.path.split('#')[0]);
 const entOf = (r: Run): string => r.c.ent ?? r.path.split('#')[0];
+/** The printed Range of a Power, or the farthest Range that a scroll's targets give (4547): what limits a teleport of somebody else (R-198). */
+const printedRange = (e: string): number | undefined => {
+  if (e.startsWith('pow.')) return D.power(e).range;
+  if (!e.startsWith('scr.')) return undefined;
+  const l = (C.uses.get(e)?.spec.target ?? []).map((t) => (typeof t.range === 'number' ? t.range : -1));
+  return l.length && Math.max(...l) >= 0 ? Math.max(...l) : undefined;
+};
 const SPELL = /^(pow|scr)\./;
 /** The Power or scroll that this program is part of, by the id of its Source, or 0. */
 const fxOf = (r: Run): number => r.c.fx ?? (SPELL.test(entOf(r)) ? r.g.srcOpt(r.c.src)?.id ?? 0 : 0);
@@ -347,11 +354,11 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       let to = -1;
       if (o.to) { to = squareOf(r, o.to); if (to < 0) return r.st + 2; r.f.v.$ = [String(to)]; return r.st + 1; }
       const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: near2(num(o.near[1], ex(r, u.id))) } : undefined;
-      const by = chooser(r), far = by && by.id !== u.id && on(by) && entOf(r).startsWith('pow.') ? D.power(entOf(r)).range : undefined;
-      // R-198: the place must also be within the Range of the Power that teleports somebody else.
+      // R-198 (1391, 4551): the place must also be within the Range of the Power, or of the scroll, that teleports somebody else, and in its user's LOS.
+      const by = chooser(r), far = by && by.id !== u.id && on(by) ? printedRange(entOf(r)) : undefined;
       const reach = far === undefined ? null : rangeOfSpec(s, by!, { t: 'unit', range: far }, r.c), hold = near ?? (typeof reach === 'number' ? { u: by!, d: reach } : undefined);
       // Only a player sends a flyer into empty air (1355): whoever has no controller takes a place that holds them.
-      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near: hold, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
+      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: far === undefined ? o.los : true, clear: o.clear, near: hold, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
       if (o.near && !near) qs = qs.filter(beside(r, u, o.near));
       if (o.where) { const f = compile(o.where), e = ex(r, u.id); qs = qs.filter((q) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } })); }
       if (!qs.length) { r.f.v.$ = ['no']; return r.st + 1; }

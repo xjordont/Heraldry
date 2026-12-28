@@ -49,8 +49,9 @@ describe('scn.undermarches-1: the board', () => {
         expect(t.s.groups[t.u('lurker').group - 1].awake).toBe(true);
         // 12972 to 12974.
         const rnd = t.s.groups.filter((g) => g.x?.rnd);
-        const first = t.s.units[rnd[0].units[0]].sq;
-        expect(Math.min(...n.slice(1).map((o) => t.gap(first, o.sq)))).toBeLessThanOrEqual(4);
+        // RC531 13076: "Place within 4\" of one Crystal Node (not the central one)", measured from the nearest square of a Large Monster too.
+        const first = t.s.units[rnd[0].units[0]];
+        expect(Math.min(...n.slice(1).map((o) => distHalf(t.s.map.w, first.sq, first.sz, o.sq, 1) / 2))).toBeLessThanOrEqual(4);
         expect(rnd.slice(0, 2).map((g) => g.awake)).toEqual([false, false].slice(0, rnd.length));
         if (rnd.length > 2) { expect([rnd[2].x?.round, t.s.units[rnd[2].units[0]]?.at ?? 'reserve']).toEqual([3, expect.not.stringMatching(/^in$/)]); t.clear(); }
         // 12976: opposite corners.
