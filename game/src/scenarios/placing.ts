@@ -1,5 +1,5 @@
 // Where a marker may stand: the printed distances of the board (10.4), and the terms of Secondary Objectives and Weather (10.2, 10.3).
-import { distHalf, distSq, emptyOcc, canPlace } from '../engine/geom.ts';
+import { distHalf, distSq, emptyOcc, canPlace, markerBlocks } from '../engine/geom.ts';
 import { G2, objCells } from '../engine/space.ts';
 import { TAG, type SizeCode, type Sq, type State, type TagName } from '../engine/types.ts';
 import { flood, failures, foot, type Constraint } from '../setup/terrain.ts';
@@ -49,7 +49,23 @@ export const held = (s: State): Sq[] => (s.scen.$held ? Object.values(s.scen.$he
 export const covered = (s: State, c: SpotSpec, q: Sq): Sq[] => c.lays?.(s).get(q) ?? c.covers?.(s, q) ?? foot(s.map.w, s.map.h, q, c.size ?? 1) ?? [q];
 /** Every square on which a marker stands, or will. */
 export const occupied = (s: State): Set<Sq> => new Set([...held(s), ...placesOf(s, 'objects')]);
-export function keep(s: State, id: string, key: string, l: Sq[]): void { ((s.scen.$held ??= {}) as Held)[id] = { ...(s.scen.$held as Held)[id], [key]: l }; }
+/** `solid`: what of it nobody will be able to cross. */
+export function keep(s: State, id: string, key: string, l: Sq[], solid: Sq[] = []): void {
+  ((s.scen.$held ??= {}) as Held)[id] = { ...(s.scen.$held as Held)[id], [key]: l };
+  if (solid.length) s.scen.$shut = [...((s.scen.$shut ?? []) as Sq[]), ...solid];
+}
+/** Whether these squares, once nobody can cross them, would cut a part of the ground about them off from the rest, or something that stands there. What the markers before it will close counts as closed. */
+export function parts(s: State, shut: readonly Sq[]): boolean {
+  if (!shut.length) return false;
+  const { w, h } = s.map, g = G2(s), own = new Set(shut), closed = new Set((s.scen.$shut ?? []) as Sq[]), things = s.objs.filter(markerBlocks).map(objCells).filter((l) => !l.some((q) => own.has(q)));
+  for (const l of things) for (const q of l) closed.add(q);
+  const free = (q: Sq): boolean => g.type[q] <= 1 && !closed.has(q) && !own.has(q), next = (q: Sq): Sq[] => { const x = q % w, y = (q / w) | 0; return [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1].filter((c) => c >= 0 && free(c)); };
+  const ring = new Set(shut.flatMap((q) => near4(w, h, q))), rest = new Set(shut.flatMap(next)), beside = things.filter((l) => l.some((q) => near4(w, h, q).some((c) => own.has(c))));
+  const walk = (ok: (q: Sq) => boolean): Set<Sq> => { const todo = [...rest].slice(0, 1), seen = new Set(todo); for (let q = todo.pop(); q !== undefined; q = todo.pop()) for (const c of next(q)) if (!seen.has(c) && ok(c)) { seen.add(c); todo.push(c); } return seen; };
+  const whole = (seen: Set<Sq>): boolean => [...rest].every((q) => seen.has(q)) && beside.every((l) => l.some((q) => near4(w, h, q).some((c) => seen.has(c))));
+  // Most often the way round it is short.
+  return !whole(walk((q) => ring.has(q))) && !whole(walk(() => true));
+}
 /** Lets go of what this objective holds, before it is laid out, and says what it was. */
 export function release(s: State, id: string): Record<string, Sq[]> { const h = s.scen.$held as Held | undefined, l = h?.[id] ?? {}; if (h) delete h[id]; return l; }
 /** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. `terms`: by the printed terms alone, whoever or whatever stands there now. */
@@ -75,6 +91,8 @@ export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
     if (min.some(([p, d]) => p.some((x) => cs.some((y) => distSq(w, x, y) < d)))) continue;
     if (max.some(([p, d]) => !p.some((x) => cs.some((y) => distSq(w, x, y) <= d)))) continue;
     if (c.test && !c.test(s, q)) continue;
+    // Whoever lays rooms has looked at that already.
+    if (c.solid && !terms && !laid && parts(s, c.solid(s, q, all))) continue;
     out.push(q);
   }
   return out;
@@ -93,6 +111,12 @@ export function groupSpots(s: State, c: SpotSpec, at: Sq, sz: SizeCode): Set<Sq>
 export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
   let l = spots(s, c);
   if (l.length) return l;
+  // Rather nearer to something than across the only way.
+  if (c.solid) {
+    if (c.min) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
+    const { solid: _, ...x } = c;
+    return spotsOrNear(s, x);
+  }
   // Something stands where it belongs, such as the centre: as near to that as may be.
   if (c.max) for (const more of [1, 2, 3, 4, 6, 8]) { l = spots(s, { ...c, max: c.max.map(([w, d]) => [w, d + more]) }); if (l.length) return l; }
   // What covers more ground than its first square would lie across something else without its test: it comes nearer first.

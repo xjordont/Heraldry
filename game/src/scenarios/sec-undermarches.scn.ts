@@ -14,7 +14,7 @@ import { mods, moved, touch } from '../engine/query.ts';
 import { D } from '../engine/data.ts';
 import { TAG, T_BLOCKING, type Frame, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { credit, peek, reveal } from './objects.ts';
-import { held, occupied, placesOf } from './placing.ts';
+import { held, occupied, parts, placesOf } from './placing.ts';
 import type { Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -56,23 +56,19 @@ function bare(s: State, q: Sq): boolean {
   return g.type[q] === 0 && g.elev[q] === 0 && !g.tags[q] && !held(s).includes(q) && !zoned(s).includes(q)
     && !s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).includes(q)) && canPlace(g, occ(s), q, 1);
 }
-/** Every square on which a block may be laid whose first square it is, with the squares of the block. It lies on bare ground 3" from the battlefield edges, because an exit there may fall in and terrain would cover what can be attacked. Where the cavern has no such room it is turned, then it comes nearer to an edge, then it takes rough ground or Cover too, and at the very last it is smaller. `solid`: what of it nobody can cross. That cuts no part of the cavern off while there is any other way. */
-function rooms(s: State, sizes: readonly [number, number][], solid?: (s: State, l: Sq[]) => Sq[]): Map<Sq, Sq[]> {
+/** Every square on which a block may be laid whose first square it is, with the squares of the block. It lies on bare ground 3" from the battlefield edges, because an exit there may fall in and terrain would cover what can be attacked. It lies either way round. Where the cavern has no such room it comes nearer to an edge, then it takes rough ground or Cover too, and at the very last it is smaller. `solid`: what of it nobody can cross. That cuts no part of the cavern off while there is any other way. */
+function rooms(s: State, sizes: readonly [number, number][], solid?: (s: State, l: Sq[]) => Sq[], fit: (s: State, l: Sq[]) => boolean = () => true): Map<Sq, Sq[]> {
   const { w, h } = s.map, g = G2(s), all = squares(s), taken = new Set([...occupied(s), ...zoned(s), ...s.units.filter((u) => u.at === 'in').flatMap((u) => cells(s, u))]);
   const soft = all.map((q) => g.type[q] <= 1 && g.elev[q] === 0 && !taken.has(q)), clear = all.map((q) => soft[q] && g.type[q] === 0 && !g.tags[q]), edge = all.map((q) => { const [x, y] = xy(s, q); return Math.min(x, y, w - 1 - x, h - 1 - y); });
-  for (const whole of solid ? [true, false] : [false]) for (const size of sizes) for (const ok of [clear, soft]) for (const far of [3, 2, 1, 0]) for (const [a, b] of size[0] === size[1] ? [size] : [size, [size[1], size[0]]]) {
+  for (const whole of solid ? [true, false] : [false]) for (const size of sizes) for (const ok of [clear, soft]) for (const far of [3, 2, 1, 0]) {
     const out = new Map<Sq, Sq[]>();
-    for (const q of all) { const l = ok[q] ? block(s, q, a, b) : null; if (l?.every((c) => ok[c] && edge[c] >= far) && (!whole || !parts(s, solid!(s, l)))) out.set(q, l); }
+    for (const [a, b] of size[0] === size[1] ? [size] : [size, [size[1], size[0]]] as [number, number][]) for (const q of all) {
+      if (out.has(q)) continue;
+      const l = ok[q] ? block(s, q, a, b) : null; if (l?.every((c) => ok[c] && edge[c] >= far) && (!whole || (fit(s, l) && !parts(s, solid!(s, l))))) out.set(q, l);
+    }
     if (out.size) return out;
   }
   return new Map();
-}
-/** Whether these squares, once nobody can cross them, would part the ground about them. */
-function parts(s: State, shut: readonly Sq[]): boolean {
-  const { w, h } = s.map, g = G2(s), no = new Set(shut), next = (q: Sq): Sq[] => { const x = q % w, y = (q / w) | 0; return [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1].filter((c) => c >= 0 && g.type[c] <= 1 && !no.has(c)); };
-  const rest = new Set(shut.flatMap(next)), todo = [...rest].slice(0, 1), seen = new Set(todo);
-  for (let q = todo.pop(); q !== undefined && rest.size; q = todo.pop()) { rest.delete(q); for (const c of next(q)) if (!seen.has(c)) { seen.add(c); todo.push(c); } }
-  return rest.size > 0;
 }
 /** 11445: the 1" of the block that the Rock Bridge takes, across the middle of the 3" that the chasm is wide. */
 const planks = (s: State, l: readonly Sq[]): Sq[] => { const down = turned(s, l), k = down ? 0 : 1, v = [...new Set(l.map((q) => xy(s, q)[k]))].sort((a, b) => a - b), mid = v[v.length >> 1]; return l.filter((q) => xy(s, q)[k] === mid); };
@@ -151,32 +147,29 @@ function passage(s: State, q: Sq): Sq[] | null {
   }
   return best;
 }
+/** What a tunnel may lie on. */
+type Ground = (q: Sq) => boolean;
 /** 11543: a tunnel section 4" long from q, with its two sides: rock that stands there, or bare ground for a wall. It runs from west to east or from north to south. */
 interface Tunnel { cells: Sq[]; walls: Sq[]; /** Before its two mouths. */ ends: Sq[]; down: boolean }
-function tunnel(s: State, q: Sq, across: number, down: boolean, strict: boolean): Tunnel | null {
+function tunnel(s: State, q: Sq, across: number, down: boolean, strict: boolean, ok: Ground): Tunnel | null {
   const [x, y] = xy(s, q), w = s.map.w, at = (i: number, j: number): Sq => { const a = x + (down ? j : i), b = y + (down ? i : j); return inside(s, a, b) ? b * w + a : -1; };
   const long = [0, 1, 2, 3], cells: Sq[] = [], walls: Sq[] = [];
-  for (let j = 0; j < across; j++) for (const i of long) { const c = at(i, j); if (c < 0 || !bare(s, c)) return null; cells.push(c); }
-  for (const j of [-1, across]) for (const i of long) { const c = at(i, j); if (c < 0) return null; if (bare(s, c)) walls.push(c); else if (strict || G2(s).type[c] !== T_BLOCKING) return null; }
+  for (let j = 0; j < across; j++) for (const i of long) { const c = at(i, j); if (c < 0 || !ok(c)) return null; cells.push(c); }
+  for (const j of [-1, across]) for (const i of long) { const c = at(i, j); if (c < 0) return null; if (ok(c)) walls.push(c); else if (strict || G2(s).type[c] !== T_BLOCKING) return null; }
   const ends = [at(-1, 0), at(4, 0)];
-  if (ends.some((c) => c < 0 || !bare(s, c))) return null;
-  if (strict) return { cells, walls, ends, down };
+  if (ends.some((c) => c < 0 || !ok(c))) return null;
   // The new walls may cut nothing off.
-  const g = G2(s), seen = new Set<Sq>([ends[0]]), todo = [ends[0]], ok = (c: Sq): boolean => g.type[c] <= 1, reach = (shut: readonly Sq[]): number => {
-    seen.clear(); seen.add(ends[0]); todo.length = 0; todo.push(ends[0]);
-    for (let c = todo.pop(); c !== undefined; c = todo.pop()) { const [a, b] = xy(s, c); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (b + dy) * w + a + dx; if (inside(s, a + dx, b + dy) && ok(n) && !shut.includes(n) && !seen.has(n)) { seen.add(n); todo.push(n); } } }
-    return seen.size;
-  };
-  return reach([]) - reach(walls) === walls.length ? { cells, walls, ends, down } : null;
+  return parts(s, walls) ? null : { cells, walls, ends, down };
 }
-const plainTunnel = (s: State, q: Sq): Tunnel | null => tunnel(s, q, 2, false, true);
+const plainTunnel = (s: State, q: Sq, ok: Ground = (c) => bare(s, c)): Tunnel | null => tunnel(s, q, 2, false, true, ok);
 /** Where no broad section fits in the open: along the rock, from north to south, or one square broad. */
-const anyTunnel = (s: State, q: Sq): Tunnel | null => { for (const across of [2, 1]) for (const down of [false, true]) { const l = tunnel(s, q, across, down, false); if (l) return l; } return null; };
+const anyTunnel = (s: State, q: Sq, ok: Ground = (c) => bare(s, c)): Tunnel | null => { for (const across of [2, 1]) for (const down of [false, true]) { const l = tunnel(s, q, across, down, false, ok); if (l) return l; } return null; };
 /** Where no wall can be put up either: 4" of any free way. */
 const narrows = (s: State, q: Sq): Tunnel | null => { const g = G2(s), no = occupied(s), zone = zoned(s); for (const down of [false, true]) { const l = down ? block(s, q, 1, 4) : block(s, q, 4, 1); if (l?.every((c) => g.type[c] <= 1 && !no.has(c) && !zone.includes(c))) return { cells: l, walls: [], ends: [], down }; } return null; };
 /** Every place for the flooded section, with all that it covers. */
 function tunnels(s: State): Map<Sq, Sq[]> {
-  for (const kind of [plainTunnel, anyTunnel, narrows]) { const out = new Map<Sq, Sq[]>(); for (const q of squares(s)) { const l = kind(s, q); if (l) out.set(q, [...l.cells, ...l.walls, ...l.ends]); } if (out.size) return out; }
+  const clean = squares(s).map((q) => bare(s, q)), ok: Ground = (q) => clean[q];
+  for (const kind of [plainTunnel, anyTunnel, narrows]) { const out = new Map<Sq, Sq[]>(); for (const q of squares(s)) { const l = kind(s, q, ok); if (l) out.set(q, [...l.cells, ...l.walls, ...l.ends]); } if (out.size) return out; }
   return new Map();
 }
 const squares = (s: State): Sq[] => Array.from({ length: s.map.w * s.map.h }, (_, i) => i);
@@ -912,7 +905,16 @@ const goals = (id: string, n: number) => (j: J, side: number): Goal[] => j.s.obj
 const sent = (j: J, key: string) => j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sent === key);
 const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], kind = 'marker', more: Record<string, unknown> = {}): Place => [{ key, what: name, spot, obj: { kind, name, acts: acts(id, ...does), ...more } }];
 /** A marker that needs a rectangle of ground: `sizes` from the printed one down. */
-const bareSpot = (key: string, what: string, sizes: [number, number][], solid?: (s: State, l: Sq[]) => Sq[]): Place => [{ key, what, spot: { lays: (s) => rooms(s, sizes, solid) } }];
+const bareSpot = (key: string, what: string, sizes: [number, number][], solid?: (s: State, l: Sq[]) => Sq[], fit?: (s: State, l: Sq[]) => boolean): Place => [{ key, what, spot: { lays: (s) => rooms(s, sizes, solid, fit), ...(solid ? { solid: (s: State, _: Sq, l: Sq[]) => solid(s, l) } : {}) } }];
+/** The ground of a marker: what it was to cover when it was put there, or in a battle that an older version kept, the room at its square or nearest to it. */
+const ground = (a: Setup, lies: Record<string, Sq[]> | undefined, key: string, q: Sq, sizes: [number, number][], solid?: (s: State, l: Sq[]) => Sq[]): Sq[] => {
+  if (lies?.[key]) return lies[key];
+  const m = rooms(a.s, sizes, solid), near = [...m.keys()].sort((x, y) => distHalf(a.s.map.w, x, 1, q, 1) - distHalf(a.s.map.w, y, 1, q, 1) || x - y)[0];
+  return m.get(q) ?? m.get(near) ?? [q];
+};
+const gap = (s: State, l: Sq[]): Sq[] => { const b = planks(s, l); return l.filter((q) => !b.includes(q)); };
+/** 11447: one can step onto the bridge from both sides. */
+const landed = (s: State, l: Sq[]): boolean => { const b = planks(s, l), [d] = turned(s, l) ? [s.map.w] : [1], g = G2(s), full = occupied(s); return [b[0] - d, b[b.length - 1] + d].every((q) => { const [x, y] = xy(s, q), [i, j] = xy(s, b[0]); return q >= 0 && q < g.n && (d === 1 ? y === j : x === i) && g.type[q] <= 1 && !full.has(q); }); };
 const pit = (_: State, l: Sq[]): Sq[] => l;
 const put = (a: Setup, id: string, key: string, kind: string, name: string, l: Sq[], more: Record<string, unknown> = {}): Obj => {
   const o = a.add({ at: l[0], key, kind, name, ...more, x: { sec: id, ...(more.x as object) } } as never) as unknown as Obj;
@@ -922,11 +924,13 @@ const put = (a: Setup, id: string, key: string, kind: string, name: string, l: S
   return real;
 };
 
+const BRIDGE_ROOM: [number, number][] = [[3, 5], [3, 3]], ABYSS: [number, number][] = [[3, 6], [3, 4], [2, 3]], ECHOES: [number, number][] = [[2, 4], [2, 2]], GROVE: [number, number][] = [[4, 4], [3, 3]], DECK: [number, number][] = [[3, 3], [2, 2]], SMALL: [number, number][] = [[2, 2]];
+
 const secondaries: SecondaryDef[] = [
-  { id: BRIDGE, rules: [BRIDGE], place: bareSpot('span', 'the chasm with its Rock Bridge', [[3, 5], [3, 3]], (s, l) => { const b = planks(s, l); return l.filter((q) => !b.includes(q)); }),
+  { id: BRIDGE, rules: [BRIDGE], place: bareSpot('span', 'the chasm with its Rock Bridge', BRIDGE_ROOM, gap, landed),
     prepare: (a, sq, lies) => {
       // 11445: a chasm 3" wide, and a bridge 1" wide over the middle of it.
-      const l = lies?.span ?? [sq.span], down = turned(a.s, l), bridge = planks(a.s, l), at = bridge.map((q) => xy(a.s, q)[down ? 1 : 0]);
+      const l = ground(a, lies, 'span', sq.span, BRIDGE_ROOM, gap), down = turned(a.s, l), bridge = planks(a.s, l), at = bridge.map((q) => xy(a.s, q)[down ? 1 : 0]);
       chasm(a.g, l.filter((q) => !bridge.includes(q)), 'Chasm');
       lay(a.g, bridge, 'Rock Bridge', { addTags: TAG.bridge });
       a.s.scen.span = [Math.min(...at), Math.max(...at)] as never;
@@ -937,7 +941,7 @@ const secondaries: SecondaryDef[] = [
   { id: GEODE, rules: [GEODE], place: marker(GEODE, 'geode', 'the Geode', { by: 'wall' }, ['crack']), reserve: 1, goals: goals(GEODE, 1) },
   { id: EGGS, rules: [FX('sacs')], place: bareSpot('ledge', 'the high ledge with its Egg Sacs', [[2, 2]]),
     prepare: (a, sq, lies) => {
-      const l = lies?.ledge ?? [sq.ledge];
+      const l = ground(a, lies, 'ledge', sq.ledge, SMALL);
       lay(a.g, l, 'High ledge', { elev: 2, addTags: TAG.climbable });
       const n = Math.min(l.length, a.roll('1d2', 'how many Egg Sacs'));
       for (let i = 0; i < n; i++) {
@@ -946,12 +950,12 @@ const secondaries: SecondaryDef[] = [
       }
     }, reserve: 1, goals: goals(EGGS, 1) },
   { id: SPRING, place: marker(SPRING, 'spring', 'the Bubbling Spring', { on: 'open' }, ['drink']), goals: goals(SPRING, 1) },
-  { id: FUNGUS, rules: [FUNGUS], place: bareSpot('grove', 'the Fungus Grove', [[4, 4], [3, 3]]), prepare: (a, sq, lies) => { a.s.scen.grove = (lies?.grove ?? [sq.grove]) as never; },
+  { id: FUNGUS, rules: [FUNGUS], place: bareSpot('grove', 'the Fungus Grove', GROVE), prepare: (a, sq, lies) => { a.s.scen.grove = ground(a, lies, 'grove', sq.grove, GROVE) as never; },
     // 11468: two of one party, and the first party only.
     goals: (j, side) => { const got = (scen(j.s).attuned ?? []) as number[], n = (x: number) => got.filter((i) => j.s.units[i].side === x).length, l = scen(j.s).grove as number[] | undefined; return !l?.length || n(0) >= 2 || n(1) >= 2 || j.heroes(side).length < 2 ? [] : j.heroes(side).filter((h) => h.at === 'in' && !got.includes(h.id)).slice(0, 2 - n(side)).map((h) => ({ k: 'hold' as const, sq: l[0], who: h.id, worth: j.coin })); } },
   { id: MINER, rules: [], place: marker(MINER, 'remains', 'the Skeletal Remains', { by: 'wall' }, ['examine']), goals: goals(MINER, 2) },
-  { id: ECHO, rules: [ECHO], place: bareSpot('abyss', 'the large chasm', [[3, 6], [3, 4], [2, 3]], pit),
-    prepare: (a, sq, lies) => { const l = lies?.abyss ?? [sq.abyss]; chasm(a.g, l, 'Chasm'); put(a, ECHO, 'chasm', 'chasm', 'Echoing Chasm of Nightmares', l); }, reserve: 1, goals: (j) => sent(j, 'nightmare').map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin })) },
+  { id: ECHO, rules: [ECHO], place: bareSpot('abyss', 'the large chasm', ABYSS, pit),
+    prepare: (a, sq, lies) => { const l = ground(a, lies, 'abyss', sq.abyss, ABYSS, pit); chasm(a.g, l, 'Chasm'); put(a, ECHO, 'chasm', 'chasm', 'Echoing Chasm of Nightmares', l); }, reserve: 1, goals: (j) => sent(j, 'nightmare').map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin })) },
   { id: KOBOLD, rules: [KOBOLD], place: [{ key: 'tunnel', what: 'the Tunnel Exit', spot: { max: [['edge', 0]], min: [['zone', 6]] }, obj: { kind: 'exit', name: 'Tunnel Exit', x: { pass: true } } }], reserve: 1,
     // 11483: the loot that one carries decides the Reward, and the count of the defeated who gets it.
     goals: (j) => sent(j, 'scavengers').map((u) => ({ k: 'kill' as const, u: u.id, worth: (u.carry.length ? 2 : 0.5) * j.coin })),
@@ -959,24 +963,24 @@ const secondaries: SecondaryDef[] = [
   { id: LOG, rules: [LOG], place: [{ key: 'gap', what: 'the Tension Wire', spot: { min: [['zone', 4]], test: (s, q) => !!choke(s, q), covers: choke } }],
     prepare: (a, sq) => { const l = choke(a.s, sq.gap) ?? [sq.gap]; put(a, LOG, 'wire', 'wire', 'Tension Wire', l, { acts: acts(LOG, 'secure'), tags: ['trap', 'mechanical'], x: { pass: true } }); }, goals: goals(LOG, 3) },
   { id: COINS, rules: [COINS], place: bareSpot('ledge', 'the ledge with a Coin Pile', [[2, 2]]),
-    prepare: (a, sq, lies) => { const l = lies?.ledge ?? [sq.ledge]; lay(a.g, l, 'Ledge', { elev: 2, addTags: TAG.climbable }); put(a, COINS, 'coins', 'coins', 'Coin Pile', [l[0]], { acts: acts(COINS, 'take') }); }, reserve: 1, goals: goals(COINS, 1) },
+    prepare: (a, sq, lies) => { const l = ground(a, lies, 'ledge', sq.ledge, SMALL); lay(a.g, l, 'Ledge', { elev: 2, addTags: TAG.climbable }); put(a, COINS, 'coins', 'coins', 'Coin Pile', [l[0]], { acts: acts(COINS, 'take') }); }, reserve: 1, goals: goals(COINS, 1) },
   { id: SULPHUR, rules: [SULPHUR], place: bareSpot('basin', 'the Sulphur Pool', [[2, 2]]),
-    prepare: (a, sq, lies) => { const l = lies?.basin ?? [sq.basin]; a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: (j, side) => (j.s.scen.vented ? [] : goals(SULPHUR, 4)(j, side)) },
+    prepare: (a, sq, lies) => { const l = ground(a, lies, 'basin', sq.basin, SMALL); a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: (j, side) => (j.s.scen.vented ? [] : goals(SULPHUR, 4)(j, side)) },
   { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { min: [['zone', 4]], test: (s, q) => wet(s, q) || (!Array.from({ length: s.map.w * s.map.h }, (_, i) => i).some((c) => wet(s, c)) && !!block(s, q, 2, 2)?.every((c) => { const [x, y] = xy(s, c); return bare(s, c) && Math.min(x, y, s.map.w - 1 - x, s.map.h - 1 - y) >= 3; })), covers: (s, q) => (wet(s, q) ? [q] : block(s, q, 2, 2)) }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }],
     // 11508: where the cavern has no water, the dark pool comes with the Lure.
     prepare: (a, sq) => { if (wet(a.s, sq.glow)) return; const [x, y] = xy(a.s, sq.glow), l = [[0, 0], [1, 0], [0, 1], [1, 1]].filter(([i, j]) => inside(a.s, x + i, y + j) && G2(a.s).type[(y + j) * a.s.map.w + x + i] === 0).map(([i, j]) => (y + j) * a.s.map.w + x + i); lay(a.g, l, 'Dark pool', { addTags: TAG.shallow }); }, reserve: 1, goals: goals(GLOW, 5) },
   { id: ELF, place: marker(ELF, 'alcove', 'the candles and the Obsidian Knife', { by: 'wall' }, ['examine']), goals: goals(ELF, 1) },
-  { id: GUANO, rules: [GUANO], place: bareSpot('deck', 'the platform', [[3, 3], [2, 2]]),
-    prepare: (a, sq, lies) => { const l = lies?.deck ?? [sq.deck]; a.s.scen.platform = l as never; lay(a.g, l, 'Unstable Guano Platform', {}); }, goals: () => [] as Goal[] },
-  { id: WARNING, place: bareSpot('abyss', 'the Echoing chasm', [[2, 4], [2, 2]], pit),
-    prepare: (a, sq, lies) => { const l = lies?.abyss ?? [sq.abyss]; chasm(a.g, l, 'Chasm'); put(a, WARNING, 'echo', 'chasm', 'Echoing chasm', l, { acts: acts(WARNING, 'shout') }); }, goals: (j, side) => (j.s.scen.shouted ? [] : goals(WARNING, 1)(j, side)) },
+  { id: GUANO, rules: [GUANO], place: bareSpot('deck', 'the platform', DECK),
+    prepare: (a, sq, lies) => { const l = ground(a, lies, 'deck', sq.deck, DECK); a.s.scen.platform = l as never; lay(a.g, l, 'Unstable Guano Platform', {}); }, goals: () => [] as Goal[] },
+  { id: WARNING, place: bareSpot('abyss', 'the Echoing chasm', ECHOES, pit),
+    prepare: (a, sq, lies) => { const l = ground(a, lies, 'abyss', sq.abyss, ECHOES, pit); chasm(a.g, l, 'Chasm'); put(a, WARNING, 'echo', 'chasm', 'Echoing chasm', l, { acts: acts(WARNING, 'shout') }); }, goals: (j, side) => (j.s.scen.shouted ? [] : goals(WARNING, 1)(j, side)) },
   { id: LODE, rules: [LODE], place: [{ key: 'lodestone', what: 'the Lodestone', spot: { min: [['zone', 4]] }, obj: { kind: 'lodestone', name: 'Lodestone', rule: FX('lodestone'), acts: [`${FX('lodestone')}#act.pry`] } }], goals: goals(LODE, 4) },
   { id: EMBER, rules: [EMBER], place: [
     { key: 'formation', what: 'the rock formation', spot: { min: [['zone', 6]] }, obj: { kind: 'formation', name: 'Humanoid rock formation', acts: acts(EMBER, 'awaken') } },
     { key: 'guardians', what: 'the Guardians', spot: { max: [['formation', 1]] }, group: { name: EMBER, awake: false, units: [{ m: 'mon.troglodyte', n: 'apl <= 2' }, { m: 'mon.troglodyte', n: '2 * (apl >= 3 && apl <= 4)' }, { m: 'mon.vault-ooze', n: 'apl >= 5' }] } }],
     goals: (j) => (!j.s.scen.emberWoke ? j.s.objs.filter((o) => o.key === 'formation').map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin }))
       : j.s.units.filter((u) => u.at === 'in' && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sec === EMBER).map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin }))) },
-  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { lays: tunnels } }],
+  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { lays: tunnels, solid: (s, q) => (plainTunnel(s, q) ?? anyTunnel(s, q))?.walls ?? [] } }],
     // 11543: a tunnel has walls on both sides, so that one goes through it from end to end.
     prepare: (a, sq) => {
       const s = a.s, l = plainTunnel(s, sq.section) ?? anyTunnel(s, sq.section) ?? narrows(s, sq.section) ?? { cells: [sq.section], walls: [], ends: [], down: false };

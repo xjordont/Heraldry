@@ -338,7 +338,7 @@ defOps({
         if (x.k === 'mark') { (s.scen.marks as Record<string, Sq>)[x.id] = at; const o = s.objs.find((y) => y.key === x.id); if (o) { o.sq = at; g.emit('place', { obj: o.id, sq: at, kind: o.kind, name: o.name, how: 'object' }); moved(s); touch(s); } break; }
         const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
         const key = x.k === 'sec' ? `${p.key}${x.j === undefined ? '' : x.j + 1}` : '';
-        if (x.k === 'sec' && !p.spot.of) { const l = covered(s, p.spot, at); if (l.length > 1 || !p.obj) keep(s, x.id, key, l); }
+        if (x.k === 'sec' && !p.spot.of) { const l = covered(s, p.spot, at); if (l.length > 1 || !p.obj) keep(s, x.id, key, l, spec(x).solid?.(s, at, l)); }
         if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
         if (p.spot.of) ((s.scen as Record<string, unknown>).$named = { ...(s.scen.$named as Record<string, Sq> | undefined), [p.key]: at });
         if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);
@@ -347,7 +347,7 @@ defOps({
       case 12: {
         def.prepare?.(a);
         for (const id of (s.scen.sec ?? []) as string[]) SCN.secondaries.get(id)?.prepare?.(a, (v.sec as Record<string, Record<string, Sq>>)[id] ?? {}, release(s, id));
-        delete s.scen.$held;
+        delete s.scen.$held; delete s.scen.$shut;
         SCN.weathers.get(String(s.scen.wea ?? ''))?.prepare?.(a, v.wea as Sq[]);
         // Random Monster Groups are rolled and numbered first (11035).
         const own = (v.groups = def.groups?.(a) ?? []) as GroupDef[], late = (v.late ?? []) as { id: string }[], keep = own.length + (def.reserve ?? 0) + late.length + ((s.scen.sec ?? []) as string[]).reduce<number>((n, id) => n + (SCN.secondaries.get(id)?.reserve ?? 0), 0);
@@ -452,6 +452,7 @@ defOps({
           const d = SCN.secondaries.get(x.id)!.place![x.i].group!;
           layGroup(g, { name: d.name, at: x.at, units: d.units.flatMap((y) => Array.from({ length: swarm(s, y.m, a.roll(y.n, d.name), !!def.minionSwarm) }, () => ({ m: y.m }))), awake: d.awake, hostileToAll: d.hostileToAll, noCv: d.noCv, x: { ...(d.x ?? {}), sec: x.id }, guard: x.at });
         }
+        for (const id of (s.scen.sec ?? []) as string[]) SCN.secondaries.get(id)?.settled?.(s);
         const rules = [...(def.rules ?? []), ...((s.scen.sec ?? []) as string[]).flatMap((id) => SCN.secondaries.get(id)?.rules ?? []), 'core.bearer', 'core.arrivals'];
         // 14789: a scenario that assigns no clock rolls for one.
         const clock = !a.pve ? undefined : def.clock ?? (core ? CLOCKS[g.roll(4, 'Pressure Clock') - 1] : undefined);
@@ -509,7 +510,7 @@ defOps({
       default: throw new Error(`adventure: step ${f.step}`);
     }
 
-    function spec(x: Spot): SpotSpec { const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i]; return x.k === 'wea' ? { ...p.spot, size: p.spot.size ?? 1 } : p.spot; }
+    function spec(x: Spot): SpotSpec { const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i]; return x.k === 'wea' ? { ...p.spot, size: p.spot.size ?? 1 } : p.obj && !p.spot.solid && (Number((p.obj.terrain as { type?: number } | undefined)?.type ?? 0) >= 2 || (p.obj.x && 'pass' in p.obj.x && p.obj.x.pass !== true)) ? { ...p.spot, solid: (_, _q, l) => l } : p.spot; }
   },
 });
 /** Set by clock.ts: what a Pressure Clock puts on the board. */

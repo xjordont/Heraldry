@@ -1,7 +1,7 @@
 // The markers of two Secondary Objectives, set down as close together as the questions allow: nothing may end inside or across something else.
 import { describe, expect, it } from 'vitest';
 import { picker } from '../../src/ai/random.ts';
-import { distSq } from '../../src/engine/geom.ts';
+import { cellsOf, distSq, grid, markerBlocks } from '../../src/engine/geom.ts';
 import { step } from '../../src/engine/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { fingerprint } from '../../tools/invariants.ts';
@@ -82,6 +82,33 @@ describe('markers that are set down close together', () => {
       if (at >= 0) expect(s.scen.flood, `${seed}`).toContain(at);
       expect((s.scen.flood as number[]).length).toBeGreaterThanOrEqual(4);
     }
+  });
+  /** What stands beside no square that the first Hero can walk to, by open ground alone. */
+  const sealed = (s: State): string[] => {
+    const g = grid(s), { w, h } = s.map, hero = s.units.find((u) => u.kind === 'hero' && u.at === 'in')!, l = s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0), shut = new Set(l.filter(markerBlocks).flatMap(objCells));
+    const next = (q: number): number[] => { const x = q % w, y = (q / w) | 0; return [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1].filter((c) => c >= 0); };
+    const seen = new Set([hero.sq]), todo = [hero.sq];
+    for (let q = todo.pop(); q !== undefined; q = todo.pop()) for (const c of next(q)) if (!seen.has(c) && g.type[c] <= 1 && !shut.has(c)) { seen.add(c); todo.push(c); }
+    const off = (cells: number[]): boolean => !cells.some((q) => seen.has(q) || next(q).some((c) => seen.has(c)));
+    return [...l.filter((o) => o.kind !== 'study' && off(objCells(o))).map((o) => o.name), ...s.units.filter((u) => u.at === 'in' && u.kind !== 'thing' && off(cellsOf(w, u.sq, u.sz))).map((u) => u.name)];
+  };
+  it.each([
+    ['undermarches-5', 'flooded-section-with-hidden-current', '', 'pve', [10322, 10343]],
+    ['undermarches-1', 'flooded-section-with-hidden-current', '', 'pve', [10307]],
+    ['undermarches-1', 'flooded-section-with-hidden-current', 'echoing-chasm-of-nightmares', 'pvpve', [10184, 10140]],
+    ['undermarches-5', 'flooded-section-with-hidden-current', 'echoing-chasm-of-nightmares', 'pvpve', [10362, 32040, 3008]],
+    ['undermarches-1', 'flooded-section-with-hidden-current', 'unstable-rock-bridge-hazard', 'pvpve', [10184, 10140]],
+    ['undermarches-1', 'chasm-echoes-of-warning', '', 'pve', [926]],
+    ['pale-city-1', 'frozen-sages-hidden-study', '', 'pve', [1]],
+    ['pale-city-5', 'frozen-sages-hidden-study', '', 'pve', [11, 17, 60014, 60335, 60256]],
+    ['pale-city-6', 'frozen-sages-hidden-study', '', 'pve', [24, 60034, 60223, 60332, 60405]],
+    ['pale-city-3', 'frozen-sages-hidden-study', '', 'pvpve', [51447, 60331, 60543, 52815]],
+    ['pale-city-3', 'shifting-mirror-maze-illusory-ice-walls', 'ice-bound-supply-cache', 'pvpve', [40557, 40015]],
+    ['pale-city-2', 'shifting-mirror-maze-illusory-ice-walls', '', 'pve', [52989]],
+    ['sun-drowned-3', 'abandoned-smugglers-sandcrawler', '', 'pve', [2218]],
+  ] as [string, string, string, 'pve' | 'pvpve', number[]][])('nothing is walled off: %s, %s %s', (at, a, b, mode, seeds) => {
+    const S = (k: string): string => `sec.${at.replace(/-\d$/, '')}.${k}`;
+    for (const seed of seeds) for (const size of [1, 2, 4]) expect(sealed(easy(`scn.${at}`, seed, [a, b].filter(Boolean).map(S), mode, size)), `${at}, ${seed}, ${size}`).toEqual([]);
   });
   it('13645: a battle that is kept and opened again between two Clockwork Guardians still offers the same squares', () => {
     let s = newGame(db, { seed: 1, scenario: 'scn.pale-city-4', mode: 'pvpve', size: 2 }, picker(1)).state, n = 0;

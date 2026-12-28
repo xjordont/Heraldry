@@ -236,7 +236,7 @@ describe('audit: watch, maze, oracle, and ice', () => {
     }
   }, 60000);
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): after the change the old solid wall can be walked into and blocks sight, and the new one cannot be entered`, () => {
-    const t = go(MAZE), was = solidOf(t);
+    const t = go(MAZE, { seed: 4 }), was = solidOf(t);
     t.free().round().round();
     const now = solidOf(t), veils = t.s.zones.filter((z) => z.name?.startsWith('Ice Wall')).map((z) => z.name).sort();
     // 11613: a Check has "to reveal whether that wall is solid or Illusory", so all three carry the same veil under a name that tells nothing.
@@ -339,13 +339,13 @@ describe('closer: the maze keeps its secret', () => {
     }
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): all three walls carry the same veil, so sight and Cover tell nothing either`, () => {
-    const t = go(MAZE), z = t.s.zones.filter((x) => /^Ice Wall/.test(x.name ?? ''));
+    const t = go(MAZE, { seed: 4 }), z = t.s.zones.filter((x) => /^Ice Wall/.test(x.name ?? ''));
     expect(z.map((x) => [...x.cells!].sort((a, b) => a - b))).toEqual(expect.arrayContaining(wallsOf(t)));
     expect(new Set(z.map((x) => JSON.stringify({ ...x, id: 0, name: '', cells: [], ent: '' }))).size).toBe(1);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Check tells only the party of the Hero, of a solid wall and of an Illusory one`, () => {
     for (const pick of ['solid', 'ghost'] as const) {
-      const t = go(MAZE, { mode: 'pvpve', seed: 6 }), k = pick === 'solid' ? solidOf(t) : [0, 1, 2].find((x) => x !== solidOf(t))!;
+      const t = go(MAZE, { mode: 'pvpve', seed: 4 }), k = pick === 'solid' ? solidOf(t) : [0, 1, 2].find((x) => x !== solidOf(t))!;
       t.put('A1', gate(t, k)[0]).start('A1').dice([20, 19]).act(t.way(`wall${k}`, 'reveal'));
       const says = (side: 0 | 1): string => JSON.stringify(filterEvents(t.ev, side).filter((e) => e.t === 'note'));
       expect(says(0)).toContain(`Ice Wall ${k + 1} is ${pick === 'solid' ? 'solid' : 'Illusory'}.`);
@@ -354,18 +354,18 @@ describe('closer: the maze keeps its secret', () => {
     }
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a failed Check tells nothing`, () => {
-    const t = go(MAZE), k = solidOf(t);
+    const t = go(MAZE, { seed: 4 }), k = solidOf(t);
     t.put('A1', gate(t, k)[0]).start('A1').dice([20, 1]).act(t.way(`wall${k}`, 'reveal'));
     expect([t.evs('note').length, grid(viewFor(t.s, 0)).type[wallsOf(t)[k][0]], t.u('A1').apMax - t.u('A1').ap]).toEqual([0, 0, 1]);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever walks into the solid wall stops before it, all four inches are known then, and nothing is paid`, () => {
-    const t = go(MAZE, { mode: 'pvpve', seed: 6 }), k = solidOf(t), [a, q] = gate(t, k);
+    const t = go(MAZE, { mode: 'pvpve', seed: 4 }), k = solidOf(t), [a, q] = gate(t, k);
     t.put('A1', a).start('A1').move(...xy(t, q));
     expect([t.u('A1').sq, paid(t, MAZE)]).toEqual([a, 0]);
     for (const side of [0, 1] as const) expect(wallsOf(t)[k].map((c) => grid(viewFor(t.s, side)).type[c])).toEqual([3, 3, 3, 3]);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall that was found turns Illusory at the end of Round 2, and which one is solid now is unknown again after a roll`, () => {
-    const t = go(MAZE), k = solidOf(t), [a, q, b] = gate(t, k);
+    const t = go(MAZE, { seed: 4 }), k = solidOf(t), [a, q, b] = gate(t, k);
     t.put('A1', a).start('A1').move(...xy(t, q)).end().put('A1', 0).free().round().round();
     const now = solidOf(t);
     expect(now).not.toBe(k);
@@ -384,7 +384,7 @@ describe('closer: the maze keeps its secret', () => {
     expect([0, 1].map((s) => grid(viewFor(t.s, s as 0)).type[c])).toEqual([0, 3]);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): with somebody in each Illusory wall nothing changes, and nobody hears that it did`, () => {
-    const t = go(MAZE), k = solidOf(t), [x, y] = [0, 1, 2].filter((n) => n !== k);
+    const t = go(MAZE, { seed: 4 }), k = solidOf(t), [x, y] = [0, 1, 2].filter((n) => n !== k);
     t.put('A1', wallsOf(t)[x][1]).put('A2', wallsOf(t)[y][2]).free().round().round();
     expect([solidOf(t), t.evs('note').some((e) => /shift/.test(String(e.why)))]).toEqual([k, false]);
   });
@@ -590,12 +590,12 @@ describe('sweep 3: the maze', () => {
     throw new Error('no wall with room on both sides');
   };
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall and goes on in the next has moved entirely through it`, () => {
-    const t = go(MAZE), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
     t.put('A2', 0).put('A1', a).start('A1').move(...xy(t, q)).end(); expect(paid(t, MAZE)).toBe(0);
     t.round().start('A1').move(...xy(t, b)); expect(paid(t, MAZE)).toBe(18);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through gains nobody anything, and does not use the Reward up`, () => {
-    const t = go(MAZE), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
     const m = monsters(t, 'mon.tundra-wolf')[0].id;
     for (const [f, to] of [[a, q], [q, b]]) t.run((g) => { g.s.units[m].sq = to; g.fire('moveStep', { u: m, e: { trail: [f, to], kind: 'walk' } }); });
@@ -604,7 +604,7 @@ describe('sweep 3: the maze', () => {
     expect(paid(t, MAZE)).toBe(18);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Knocked Out Hero and a Monster are combatants in the footprint, nothing changes in Round 3, and Round 4 changes it again`, () => {
-    const t = go(MAZE), k = solidOf(t), [x, y] = ghosts(t);
+    const t = go(MAZE, { seed: 4 }), k = solidOf(t), [x, y] = ghosts(t);
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
     const m = monsters(t, 'mon.tundra-wolf')[0].id;
     t.set((s) => { const u = s.units[t.id('A2')]; u.sq = wall(t, x)[0]; u.hp = 0; s.units[m].sq = wall(t, y)[0]; s.round = 2; }).fire('roundEnd');

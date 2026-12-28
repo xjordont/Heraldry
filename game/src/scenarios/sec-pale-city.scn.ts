@@ -16,7 +16,7 @@ import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../en
 import { J } from './judge.ts';
 import { addObj, peek, removeObj } from './objects.ts';
 import { DEF } from './registry.ts';
-import { held } from './placing.ts';
+import { held, occupied, walkable } from './placing.ts';
 import type { Setup } from './setup.ts';
 import type { Coin, Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
@@ -648,6 +648,14 @@ function wallFrom(s: State, q: Sq): Sq[] | null {
   for (const [w, h] of [[4, 1], [1, 4]]) if (inside(s, q, w, h) && bare(s, block(s, q, w, h))) return block(s, q, w, h);
   return null;
 }
+const SHUT = 'The closed study';
+/** The squares of the study's walls that are no corner, and the way out from each, from its first square. */
+const STUDY_WALL = (w: number): [number, number][] => [[1, -w], [2, -w], [w, -1], [2 * w, -1], [w + 3, 1], [2 * w + 3, 1], [3 * w + 1, w], [3 * w + 2, w]];
+/** 11674: where the Secret Door may be, so that a Hero can stand before it. */
+function doors(s: State, at: Sq): Sq[] {
+  const { w, h } = s.map, g = grid(s), full = occupied(s), walk = walkable(s);
+  return STUDY_WALL(w).filter(([q, d]) => { const x = (at + q) % w, y = ((at + q) / w) | 0, a = x + (d === 1 ? 1 : d === -1 ? -1 : 0), b = y + (d === w ? 1 : d === -w ? -1 : 0), o = b * w + a; return a >= 0 && b >= 0 && a < w && b < h && g.type[o] <= 1 && walk[o] && !full.has(o); }).map(([q]) => at + q);
+}
 /** An earlier wall lies across this place: the nearest that has room (11037). */
 function nearestWall(s: State, at: Sq): Sq[] | null {
   const l = Array.from({ length: s.map.w * s.map.h }, (_, q) => q).sort((a, b) => dist1(s, a, at) - dist1(s, b, at) || a - b);
@@ -694,7 +702,7 @@ const secondaries: SecondaryDef[] = [
   { id: RUNE, rules: [RUNE], place: [{ key: 'rune', n: '1d2', what: 'a Frost Rune', spot: spot({ on: 'open' }), obj: snare(obj(RUNE, 'rune', 'Frost Rune', 'spot', 'neutralize'), 'on-rune') }], goals: goals(RUNE, 2) },
   one(PROPHECY, 'etchings', 'the etched ice wall', obj(PROPHECY, 'etchings', 'Glacial Etchings', 'decipher'), spot({ by: 'wall' })),
   {
-    id: CACHE, rules: [CACHE], place: [{ key: 'crate-mark', what: 'the iced-over crate', spot: spot({}, 2) }],
+    id: CACHE, rules: [CACHE], place: [{ key: 'crate-mark', what: 'the iced-over crate', spot: spot({ solid: (_, _q, l) => l }, 2) }],
     prepare: (a, sq) => {
       const cells = corner(a, sq['crate-mark'], 2);
       const o = a.add({ at: cells[0], key: 'crate', kind: 'crate', name: 'Iced-over Crate', hp: 20, av: 1, rule: FX('crate-ice'), x: { sec: CACHE } });
@@ -715,7 +723,7 @@ const secondaries: SecondaryDef[] = [
   { ...one(LAIR, 'crack', 'the crack in the ice', obj(LAIR, 'crack', 'Cracked Ice', 'search')), reserve: 1 },
   {
     id: MAZE, rules: [MAZE, FX('wall0'), FX('wall1'), FX('wall2')],
-    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q), covers: wallFrom } })),
+    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q), covers: wallFrom, solid: (_: State, _q: Sq, l: Sq[]) => l } })),
     prepare: (a, sq, lies) => {
       const solid = a.g.rd(3, 'which ice wall is solid', undefined, NOBODY);
       for (const k of [0, 1, 2]) {
@@ -771,17 +779,22 @@ const secondaries: SecondaryDef[] = [
   one(GLYPH, 'glyph', 'the glyph', snare(obj(GLYPH, 'glyph', 'Glyph of Absolute Zero', 'spot', 'neutralize'), 'on-glyph'), spot({ on: 'doorway bridge floor open' })),
   { id: AURORA, rules: [AURORA], goals: goals(AURORA, 2) },
   {
-    id: STUDY, rules: [STUDY], place: [{ key: 'study-mark', what: 'the ruined building with the Secret Door', spot: spot({ on: 'open' }, 4) }],
+    id: STUDY, rules: [STUDY], place: [{ key: 'study-mark', what: 'the ruined building with the Secret Door', spot: { ...spot({ on: 'open' }, 4), test: (s, q) => clear(4, 4)(s, q) && doors(s, q).length > 0, solid: (_, _q, l) => l } }],
     prepare: (a, sq) => {
       const w = a.s.map.w, cells = corner(a, sq['study-mark'], 4), at = cells[0];
-      const room = block(a.s, at + w + 1, 2, 2);
-      const door = a.rd([1, 2, w, 2 * w, w + 3, 2 * w + 3, 3 * w + 1, 3 * w + 2], 'where the Secret Door is') + at;
+      const room = block(a.s, at + w + 1, 2, 2), l = doors(a.s, at);
+      // 11674: a Hero has to stand outside and adjacent to it.
+      const door = a.rd(l.length ? l : STUDY_WALL(w).map(([q]) => at + q), 'where the Secret Door is');
       sites(a.s).study = room;
       patch(a, cells.filter((q) => q !== door && !room.includes(q)), 'Ruined walls', 3);
       a.add({ at: door, key: 'secret-door', kind: 'door', name: 'Secret Door', acts: [`${STUDY}#act.spot`, `${STUDY}#act.force`], terrain: { type: 3 }, x: { sec: STUDY } });
       a.add({ at: room[0], key: 'study', kind: 'study', name: 'Frozen Sage\'s Study', acts: [`${STUDY}#act.search`], x: { pass: true, sec: STUDY } });
       spread(a, 'study', room);
+      // Until everybody has their place the room is shut, so that nobody starts inside. `ready` opens it.
+      a.s.patches.push({ id: a.g.id(), cells: room, name: SHUT, type: 3, obj: a.s.objs.find((o) => o.key === 'study')!.id });
+      a.s.terrKey = terrKeyOf(a.s); moved(a.s); touch(a.s);
     },
+    settled: (s) => { s.patches = s.patches.filter((p) => p.name !== SHUT); s.terrKey = terrKeyOf(s); moved(s); touch(s); },
     goals: goals(STUDY, 1),
   },
   {

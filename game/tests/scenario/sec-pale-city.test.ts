@@ -399,7 +399,7 @@ describe('9: the Mirror Maze', () => {
   const ghost = (t: Scene): number => [0, 1, 2].find((k) => k !== solid(t))!;
   const flat = (t: Scene, k: number): boolean => wall(t, k)[1] - wall(t, k)[0] === 1;
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11612): three walls 4" long, one solid, two Illusory: open to walk into, blocking for sight`, () => {
-    const t = go(MAZE);
+    const t = go(MAZE, { seed: 4 });
     for (const k of [0, 1, 2]) expect(wall(t, k)).toHaveLength(4);
     expect(t.s.patches.filter((p) => p.name === 'Solid Ice Wall' && p.type === 3)).toHaveLength(1);
     const g = ghost(t), q = wall(t, g)[1], f = flat(t, g), from = at(t, q, f ? 0 : -1, f ? -1 : 0);
@@ -409,7 +409,7 @@ describe('9: the Mirror Maze', () => {
     expect(t.u('A1').sq).toBe(q);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the first party to move a Hero entirely through an Illusory wall gains 3 x the unit; going in and back out is not through`, () => {
-    const t = go(MAZE), g = ghost(t), q = wall(t, g)[1], f = flat(t, g);
+    const t = go(MAZE, { seed: 4 }), g = ghost(t), q = wall(t, g)[1], f = flat(t, g);
     const near = at(t, q, f ? 0 : -1, f ? -1 : 0), far = at(t, q, f ? 0 : 1, f ? 1 : 0);
     t.put('A1', near).start('A1').move(...xy(t, q)).move(...xy(t, near));
     expect(paid(t, MAZE)).toBe(0);
@@ -417,7 +417,7 @@ describe('9: the Mirror Maze', () => {
     expect(paid(t, MAZE)).toBe(18);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): at the end of Rounds 2 and 4 an empty Illusory wall turns solid and the solid one Illusory`, () => {
-    const t = go(MAZE), was = solid(t);
+    const t = go(MAZE, { seed: 4 }), was = solid(t);
     t.free().round();
     expect(solid(t)).toBe(was);
     t.round();
@@ -428,7 +428,7 @@ describe('9: the Mirror Maze', () => {
     expect(solid(t)).not.toBe(now);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a wall with somebody in it is not eligible`, () => {
-    const t = go(MAZE), ghosts = [0, 1, 2].filter((k) => k !== solid(t));
+    const t = go(MAZE, { seed: 4 }), ghosts = [0, 1, 2].filter((k) => k !== solid(t));
     t.put('A1', wall(t, ghosts[0])[1]).free().round().round();
     expect(solid(t)).toBe(ghosts[1]);
   });
@@ -440,7 +440,7 @@ describe('9: the Mirror Maze', () => {
     expect([q.side, q.options!.length]).toEqual([0, 2]);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Hero beside a wall learns what it is with an INT Check for 1 AP`, () => {
-    const t = go(MAZE), g = ghost(t);
+    const t = go(MAZE, { seed: 4 }), g = ghost(t);
     use(t, 'A1', `wall${g}`, 'reveal', 19);
     expect((t.evs('note') as { why?: string }[]).some((e) => e.why === `Ice Wall ${g + 1} is Illusory.`)).toBe(true);
   });
@@ -613,7 +613,7 @@ describe('the clauses that need more than one rule', () => {
     }
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall cannot be walked into`, () => {
-    const t = go(MAZE), l = sites(t)[`w${solidOf(t)}`], flat = l[1] - l[0] === 1, q = l[1];
+    const t = go(MAZE, { seed: 4 }), l = sites(t)[`w${solidOf(t)}`], flat = l[1] - l[0] === 1, q = l[1];
     t.put('A1', at(t, q, flat ? 0 : -1, flat ? -1 : 0)).start('A1');
     // 11613: whether a wall is solid must be revealed, so the way is offered, and the Hero stops before the wall.
     const was = t.u('A1').sq;

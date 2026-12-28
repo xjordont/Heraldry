@@ -106,6 +106,8 @@ export interface SpotSpec {
   covers?: (s: State, q: Sq) => Sq[] | null;
   /** For ground that must find its room: every square where it may be laid, with all the squares that it covers from there. No other square is offered. */
   lays?: (s: State) => Map<Sq, Sq[]>;
+  /** Those of its squares (`l`) that nobody can cross. They cut nothing off from the rest of the battlefield while there is any other place. */
+  solid?: (s: State, q: Sq, l: Sq[]) => Sq[];
   /** What it covers may reach into a deployment zone, as a trail does that leads off the board. */
   leads?: true;
   /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */
@@ -238,6 +240,8 @@ export interface SecondaryDef {
   reserve?: number;
   /** Runs after its markers stand. `lies`: the squares that each was to cover when it was chosen. */
   prepare?: (a: Setup, sq: Record<string, Sq>, lies?: Record<string, Sq[]>) => void;
+  /** Once every Monster has its place. */
+  settled?: (s: State) => void;
   /** As in ScenarioDef: a handler written in code brings something that a party can carry or lead out. */
   spoils?: boolean;
   /**

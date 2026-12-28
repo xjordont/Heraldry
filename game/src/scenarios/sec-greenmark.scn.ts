@@ -545,7 +545,7 @@ const leanTo = (s: State, q: Sq): Sq[] => spreads(s, q, along(s, q));
 /** The Grove: 3" x 3" about its middle. */
 const groveAt = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = Math.max(0, Math.min(q % w - 1, w - 3)), y = Math.max(0, Math.min(((q / w) | 0) - 1, h - 3)); return [0, 1, 2].flatMap((dy) => [0, 1, 2].map((dx) => (y + dy) * w + x + dx)); };
 /** The two Small Footprints: the second half-way from the first to the nearest edge. */
-const prints = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = q % w, y = (q / w) | 0, d = [y, w - 1 - x, h - 1 - y, x], to = d.indexOf(Math.min(...d)); return [q, q + Math.ceil(d[to] / 2) * [-w, 1, w, -1][to]]; };
+const prints = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = q % w, y = (q / w) | 0, d = [y, w - 1 - x, h - 1 - y, x], to = d.indexOf(Math.min(...d)), g = G2(s), half = Math.ceil(d[to] / 2), at = (n: number): Sq => q + n * [-w, 1, w, -1][to], l = Array.from({ length: d[to] }, (_, n) => n + 1).sort((a, b) => Math.abs(a - half) - Math.abs(b - half) || a - b); return [q, at(l.find((n) => g.type[at(n)] <= 1) ?? half)]; };
 /** 11235: 2" x 1", with its long side against the nearest edge. */
 const along = (s: State, sq: number): [number, number][][] => { const { w, h } = s.map, x = sq % w, y = (sq / w) | 0, up: [number, number][][] = [[[0, 0], [0, 1]], [[0, 0], [0, -1]]], flat: [number, number][][] = [[[0, 0], [1, 0]], [[0, 0], [-1, 0]]]; return Math.min(x, w - 1 - x) <= Math.min(y, h - 1 - y) ? [...up, ...flat] : [...flat, ...up]; };
 /** 11252: all the Egg Sacs lie within one and the same Spider Nest, which the first of them designates, and which has room for four. */

@@ -152,7 +152,7 @@ export default {
     // 13199: the Guards have the Commander's AV less 1, and the Commander's SPD, and belong to the same faction.
     ready: (a) => {
       const c = a.s.units.find((u) => u.x?.key === 'commander')!;
-      for (const u of a.s.units) if (u.key === GUARDS) { u.av = c.av - 1; u.spd = c.spd; u.tags.push(a.s.scen.faction === 1 ? 'deep-elf' : 'dwarf'); }
+      for (const u of a.s.units) if (u.key === GUARDS) { u.av = c.av - 1; u.spd = c.spd; u.tags = [...u.tags, a.s.scen.faction === 1 ? 'deep-elf' : 'dwarf']; }
     },
     judge: {
       out: 'half',

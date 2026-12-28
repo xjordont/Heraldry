@@ -531,7 +531,7 @@ const secondaries: SecondaryDef[] = [
   { id: PILE, place: marker(PILE, 'pile', 'the Large Treasure Pile', { on: 'open', size: 2 }, ['test', 'loot'], 'pile'), prepare: (a, sq) => big(a, 'pile', sq.pile), goals: goals(PILE, 4) },
   { id: STONE, place: marker(STONE, 'stone', 'the buried stone', { on: 'open', max: [['centre', 6]], size: 2 }, ['uncover'], 'map-stone'), prepare: (a, sq) => big(a, 'stone', sq.stone), goals: goals(STONE, 2) },
   { id: SKULL, rules: [FX('skull')], place: marker(SKULL, 'skull', 'the crystal skull', { on: 'open' }, [], 'skull', { rule: SKULL }), goals: (j) => j.s.objs.filter((o) => o.kind === 'skull' && !o.gone && !j.s.scen.ashSkull).map((o) => ({ k: 'hold' as const, obj: o.id, worth: 2 * j.coin })) },
-  { id: RIDDLE, place: marker(RIDDLE, 'riddle-door', 'the doorway Sealed by Riddle', { on: 'door doorway' }, ['answer'], 'door', { terrain: { type: 3 }, ...SOLID }), reserve: 1, goals: goals(RIDDLE, 3) },
+  { id: RIDDLE, place: marker(RIDDLE, 'riddle-door', 'the doorway Sealed by Riddle', { on: 'door doorway', solid: () => [] }, ['answer'], 'door', { terrain: { type: 3 }, ...SOLID }), reserve: 1, goals: goals(RIDDLE, 3) },
   { id: TOMB, place: marker(TOMB, 'sarcophagus', 'the Sarcophagus', { on: 'open' }, ['open'], 'sarcophagus', { terrain: { type: 2 }, ...SOLID }), reserve: 1, goals: goals(TOMB, 2) },
   { id: OBELISK, place: marker(OBELISK, 'obelisk', 'the obelisk', { on: 'open' }, ['read'], 'obelisk', { terrain: { type: 3, h: 3 }, ...SOLID }), prepare: (a, sq) => tall(a, 'obelisk', sq.obelisk), goals: goals(OBELISK, 4) },
   { id: BURIAL, rules: [FX('burial')] },

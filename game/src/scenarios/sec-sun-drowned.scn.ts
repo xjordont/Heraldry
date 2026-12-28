@@ -620,7 +620,7 @@ const secondaries: SecondaryDef[] = [
     prepare: (a) => { const o = find(a.s, 'tomb'); if (o) spread(a.g, o, 2, 2); }, goals: goals(TOMB, 2) },
   { id: WHISPERS, rules: [WHISPERS] },
   { id: BLOOM, rules: [BLOOM], goals: goals(BLOOM, 1) },
-  { id: CRAWLER, reserve: 1, place: [one('crawler', 'the Broken Sandcrawler', { test: openRect(2, 4), covers: (s, q) => rect(s, q, 2, 4) }, 'marker', 'Broken Sandcrawler', { x: { pass: 0 }, ...acts(CRAWLER, 'search') })],
+  { id: CRAWLER, reserve: 1, place: [one('crawler', 'the Broken Sandcrawler', { test: openRect(2, 4), covers: (s, q) => rect(s, q, 2, 4), solid: (_, _q, l) => l }, 'marker', 'Broken Sandcrawler', { x: { pass: 0 }, ...acts(CRAWLER, 'search') })],
     prepare: (a) => { const o = find(a.s, 'crawler'); if (o) spread(a.g, o, 2, 4, 2); }, goals: goals(CRAWLER, 3) },
   { id: GLYPH, place: [one('glyph', 'the Glyph', {}, 'marker', 'Glyph of the Burning Sun', { rule: GLYPH })], goals: goals(GLYPH, 4) },
   { id: WIND, rules: [WIND], reserve: 1, goals: (j) => { const o = j.obj('core'), up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'sun-wind'); if (up.length) return up.map((u) => ({ k: 'kill' as const, u: u.id, worth: 3 * j.coin })); return o && !o.gone && o.held < 0 && o.cv ? [{ k: 'carry', obj: o.id, worth: o.cv }] : []; } },
