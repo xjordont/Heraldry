@@ -758,13 +758,15 @@ export function Battle({ arg }: { arg: string }) {
   if (!s) return <Page title="Battle" arms={5}><p class="lede" role="status">{arg && !trouble.value && (!store.value || saves.value.some((m) => m.id === arg)) ? 'Setting the table again.' : trouble.value ?? 'No battle is open.'}</p><div class="row"><Btn kind="main" onClick={home}>Title screen</Btn></div></Page>;
   return <Open key={s.id} s={s} />;
 }
+/** What stands under the map: the last sentence. That something has run out gives way to what the blow has done that used it up. */
+export function lastSaid(l: readonly Line[]): Line | undefined { const [a, b] = l.slice(-6).filter((x) => x.k === 'say').reverse(); return a && b && / is over for /.test(a.text) && / takes no damage/.test(b.text) ? b : a ?? [...l].reverse().find((x) => x.k === 'say'); }
 function Open({ s }: { s: Session }) {
   const [t] = useState(() => new Table(s)), foot = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), wide = !narrow.value, p = t.play;
   useEffect(() => { table.value = t; group.value = null; sheet.value = null; return () => { t.destroy(); if (table.peek() === t) table.value = null; }; }, [t]);
   // Tell the board how much of the map the dock covers.
   useLayoutEffect(() => {
     let high = 0;
-    const el = root.current!, measure = (): void => { const m = el.querySelector('.map')?.getBoundingClientRect(), d = el.querySelector('.over')?.getBoundingClientRect(); if (!m) return; const over = d && d.height && d.left < m.right && d.right > m.left ? Math.max(0, m.bottom - d.top) : 0, now = t.inset.peek(); const less = m.height < high - 1; high = m.height; if (Math.abs(now.bottom - over) > 1 || less) { t.inset.value = { ...now, bottom: over }; if (over > now.bottom || less) t.frame(true); } };
+    const el = root.current!, measure = (): void => { const m = el.querySelector('.map')?.getBoundingClientRect(), d = el.querySelector('.over')?.getBoundingClientRect(), v = el.querySelector<HTMLElement>('.is-bar .voice'); if (!m) return; /* Over the bar of a small screen the story of a Monster stands on the map itself, on top of the foot. It rises into its place, so its height counts, and not where it is just now. */ const top = Math.min(d && d.height && d.left < m.right && d.right > m.left ? d.top : m.bottom, v && getComputedStyle(v).position === 'absolute' ? (v.offsetParent ?? el).getBoundingClientRect().top - v.offsetHeight : m.bottom), over = Math.max(0, m.bottom - top), now = t.inset.peek(); const less = m.height < high - 1; high = m.height; if (Math.abs(now.bottom - over) > 1 || less) { t.inset.value = { ...now, bottom: over }; if (over > now.bottom || less) t.frame(true); } };
     const mo = new MutationObserver(() => requestAnimationFrame(measure)), ro = new ResizeObserver(measure);
     mo.observe(foot.current!, { childList: true, subtree: true, characterData: true }); ro.observe(foot.current!); ro.observe(el);
     measure();
@@ -793,7 +795,7 @@ function Open({ s }: { s: Session }) {
   // A group that was opened for one Hero says nothing about the next. On a phone it closes after every action, for it covers the portraits and their AP.
   const now = ask?.point === 'act' ? (wide ? `${ask.u}, ${t.s.view.value.round}` : String(ask.n)) : null, turn = useRef(now);
   useLayoutEffect(() => { if (now === null || now === turn.current) return; turn.current = now; group.value = null; }, [now]);
-  const last = [...t.lines.value].reverse().find((l) => l.k === 'say'), shown = p.shown.value, title = useComputed(() => `${s.title}, Round ${t.stage.shown.value.round}`);
+  const last = lastSaid(t.lines.value), shown = p.shown.value, title = useComputed(() => `${s.title}, Round ${t.stage.shown.value.round}`);
   return (
     <div class={cx('battle', still.value && 'still')} ref={root}>
       <h1 class="sr">{title}</h1>

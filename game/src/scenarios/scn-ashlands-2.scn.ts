@@ -46,6 +46,8 @@ export default {
     // 12665 and 14822: in competitive play the two edges that do not touch the party's corner, also empty-handed (14822). 12632: any edge in solo and cooperative play.
     exits: (s, u) => {
       if (s.opts.mode === 'pve') return edgeCells(s);
+      // Nobody knows them before the corners are chosen.
+      if (!s.scen.zone) return null;
       const near = edgesOf(s, s.map.zones[String((s.scen.zone as string[])[u.side])]);
       return edgeCells(s, [...'NESW'].filter((e) => !near.includes(e)).join(''));
     },

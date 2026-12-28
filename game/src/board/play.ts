@@ -32,18 +32,22 @@ export type Change = { t: number } & (
   | { c: 'round' }
   /** Zones, terrain, and objects as they are in the state after the events. */
   | { c: 'world' });
-export interface Score { cues: Cue[]; changes: Change[]; /** When each event counts as shown. Never goes back. */ marks: number[]; sounds: { t: number; s: Sound }[]; length: number; /** How long a moment is: 1 at the normal speed, and less where a long Monster Phase is drawn together. */ pace: number }
+export interface Score { cues: Cue[]; changes: Change[]; /** When each event counts as shown. Never goes back. */ marks: number[]; sounds: { t: number; s: Sound }[]; length: number; /** How long a moment is: 1 at the normal speed, and less where a long Monster Phase is drawn together. */ pace: number; /** From when to when the Monster Phase plays in it. */ phase: [number, number] | null }
 
 /** The most time that all walking of one combatant takes. */
 export const WALK_MAX = 700;
 const STEP = 95, BLOW = 300, NEXT = 860, REST = 560, STAGGER = 110, /** Time to read a blow before the camera goes elsewhere. */ LINGER = 260;
 /** Time that a Monster Phase may take for each Monster that acts, and never more in all. */
 export const PHASE_EACH = 1500, PHASE_ALL = 18500;
+/** Of that, what is kept for each Monster that has still to act. */
+const KEPT = 900;
 export const PACE: Record<Speed, number> = { normal: 1, fast: 0.4, instant: 0 };
 
 const LOUD: ReadonlySet<string> = new Set(['attack', 'cast', 'damage', 'hploss', 'heal', 'forced', 'fall', 'cond', 'react', 'summon', 'teleport', 'ko', 'death', 'zone', 'terrain', 'interact', 'wake', 'backlash']);
 /** What a blow or a Power comes to. */
 const ENDS: ReadonlySet<string> = new Set(['totalmiss', 'crit', 'dodge', 'block', 'parry', 'riposte', 'hploss', 'heal', 'cond', 'ko', 'cast.result']);
+/** What a rule does to somebody without a blow. */
+const MANY = 4, ALONE: ReadonlySet<string> = new Set(['check', 'hploss', 'heal', 'ko', 'death']);
 const list = (x: unknown): number[] => (Array.isArray(x) ? (x.filter((v) => typeof v === 'number') as number[]) : typeof x === 'number' ? [x] : []);
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
 const shapeFor = (ev: Ev): 'slash' | 'thrust' | 'crush' | 'shot' => { const t = Array.isArray(ev.types) ? str(ev.types[0]) : str(ev.type); return ev.how === 'ranged' || ev.how === 'thrown' ? 'shot' : t === 'piercing' ? 'thrust' : t === 'blunt' ? 'crush' : 'slash'; };
@@ -82,7 +86,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
   let blow = 0;       // when the next blow may start
   let land = 0;       // when the present blow lands
   let high = 0;       // when all that has been set down is over
-  let quiet = false, shown = 0, struck = -1, victim = -1, row = 0, monsters = 0, phase0 = -1;
+  let quiet = false, shown = 0, struck = -1, victim = -1, row = 0, monsters = 0, phase0 = -1, phase1 = -1, lone = -1, together = false, beat = 0, acting = view.units.some((x) => x.acting);
   const busy = new Map<Uid, number>(), rows = new Map<Uid, number[]>();
   const add = (c: Cue): void => { cues.push(c); if (c.t1 > high) high = c.t1; }, set = (c: Change): void => { changes.push(c); }, sound = (s: Sound, when: number): void => { sounds.push({ t: when, s }); };
   /** Words go over a piece and dice under it, unless the one it fights stands there. */
@@ -100,11 +104,19 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
 
   /** How a blow ended has time to be read, also where a question has cut it off from the blow itself and it comes in a batch of its own. */
   const read = (when: number): void => { blow = Math.max(blow, when + NEXT - BLOW); };
+  /** What befalls somebody between the activations, such as a Check at the end of the round, is shown where they stand, and one after another. */
+  // What befalls many at once, such as The Quake, is one event: the Heroes among them are shown together, and nobody waits for a tour of the map.
+  const alone = (u: Uid, i: number): void => {
+    if (acting || together || !at.has(u)) return;
+    if (lone < 0) { const all = new Set<Uid>(); for (let j = i; j < events.length && events[j].t !== 'phase' && events[j].t !== 'act.start'; j++) if (ALONE.has(events[j].t) && at.has(events[j].u ?? -1)) all.add(events[j].u!); if (all.size > MANY) { together = true; beat = 2000 / all.size; t = Math.max(t, blow); clear(t); const ours = [...all].filter((x) => at.get(x)!.side !== 2); look((ours.length ? ours : [...all]).flatMap(cellsOf), t, true); return; } }
+    if (u !== lone) { t = Math.max(t, blow, lone >= 0 ? shown + LINGER : 0); clear(t); look(cellsOf(u), t); lone = u; }
+  };
   for (let i = 0; i < events.length; i++) {
     const ev = events[i], u = ev.u ?? -1, me = at.get(u); let when = t;
+    if (ev.t === 'phase') { acting = false; struck = -1; lone = -1; together = false; } else if (ev.t === 'act.start') acting = true; else if (ALONE.has(ev.t)) alone(u, i);
     switch (ev.t) {
       case 'round.start': t = Math.max(t, high); when = t; set({ c: 'round', t }); if (ev.r !== undefined) { add({ k: 'banner', text: `Round ${ev.r}`, t0: t, t1: t + 800 }); sound('round', t); t += 520; } gate = blow = t; break;
-      case 'phase': if (ev.k === 'monster') { t = Math.max(t, high); when = t; phase0 = t; add({ k: 'banner', text: 'Monster Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } else if (ev.k === 'party') { t = Math.max(t, high); when = t; add({ k: 'banner', text: 'Party Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } break;
+      case 'phase': if (ev.k !== 'monster' && (o.spent !== undefined || phase0 >= 0) && phase1 < 0) phase1 = Math.max(t, high); if (ev.k === 'monster') { t = Math.max(t, high); when = t; phase0 = t; phase1 = -1; add({ k: 'banner', text: 'Monster Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } else if (ev.k === 'party') { t = Math.max(t, high); when = t; add({ k: 'banner', text: 'Party Phase', t0: t, t1: t + 700 }); t += 420; gate = blow = t; } break;
       case 'act.start': {
         if (loud[i]) { t = Math.max(t, blow, busy.get(u) ?? 0); if (me && me.side !== 2) { t = Math.max(t, blow ? blow + LINGER : 0); look(cellsOf(u), t); } quiet = false; }
         else {
@@ -116,7 +128,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
         if (me?.side === 2) monsters++;
         when = t; set({ c: 'unit', u, set: { acting: true }, t }); break;
       }
-      case 'act.end': when = Math.max(t, loud[i] ? land : busy.get(u) ?? 0); if (!loud[i]) blow = Math.max(blow, when + LINGER); set({ c: 'unit', u, set: { acting: false, acted: true }, t: when }); break;
+      case 'act.end': when = Math.max(t, loud[i] ? land : busy.get(u) ?? 0); if (!loud[i]) blow = Math.max(blow, when + LINGER); set({ c: 'unit', u, set: { acting: false, acted: true }, t: when }); acting = false; lone = -1; together = false; break;
       case 'move.start': {
         // The steps up to the end of the move make one walk.
         const from = me; if (!from) break; const way: Pt[] = [mid(from.sq, from.n)], steps: { sq: Sq; z: number; i: number }[] = []; let how: 'walk' | 'leap' = 'walk';
@@ -148,7 +160,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
         const dice = diceOf(ev); if (!dice.length || u < 0 || ev.t === 'roll') { when = Math.max(t, land - BLOW); break; }
         const inBlow = struck >= 0 && land >= t; when = inBlow ? Math.max(t, land - 240) : t; land = inBlow ? Math.max(land, when + 240) : land; if (inBlow) blow = Math.max(blow, land + NEXT - BLOW);
         const total = ev.total ?? ev.nat; add({ k: 'dice', u, dice, bone: true, note: total === undefined ? '' : sumOf(typeof ev.nat === 'number' ? ev.nat : kept(dice), Number(total), false), land: when + 200, side: beside(u, false), t0: when, t1: when + 900 }); sound('dice', when);
-        const sv = /dodge|parry|cast/i.test(str(ev.kind)) ? null : ev.ok === true ? 'Passed' : ev.ok === false ? 'Failed' : null; if (sv) say(u, sv, when + 240); if (!inBlow) { t = when + 420; high = Math.max(high, t); } break;
+        const sv = /dodge|parry|cast/i.test(str(ev.kind)) ? null : ev.ok === true ? 'Passed' : ev.ok === false ? 'Failed' : null; if (sv) say(u, sv, when + 240); if (!inBlow) { t = when + (together ? Math.min(420, beat) : 420); high = Math.max(high, t); } break;
       }
       case 'damage.roll': { const x = list(ev.tg)[0] ?? list(events[Math.max(0, struck)]?.tg)[0] ?? u, dice = diceOf(ev); when = Math.max(t, land - 200); if (dice.length && ev.by === undefined) { add({ k: 'dice', u: x, dice, bone: false, note: ev.total === undefined ? '' : sumOf(kept(dice), Number(ev.total), dice.length > 1), land, side: beside(x, false), t0: when, t1: land + 560 }); sound('dice', when); } break; }
       case 'totalmiss': when = land; for (const x of list(ev.tg).slice(0, 1)) say(x, 'Total Miss', land, true); break;
@@ -160,7 +172,7 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
       case 'hploss': {
         const n = Number(ev.n) || 0; when = struck >= 0 ? Math.max(t, land + Math.min(4, row++) * 45) : t; const src = events[struck], crit = struck >= 0 && events.slice(struck, i).some((e) => e.t === 'crit' && (!list(e.tg).length || list(e.tg).includes(u)));
         if (n > 0) { add({ k: 'hit', u, n, many: list(events[struck]?.tg).length > 1, type: (str(ev.type) || str(ev.kind) || (Array.isArray(src?.types) ? str(src.types[0]) : 'slashing')) as DmgType, crit, t0: when, t1: when + 860 }); sound('hit', when); if (me && !calm) add({ k: 'splash', at: mid(me.sq, me.n), r: (me.n / 2) * (list(events[struck]?.tg).length > 1 ? 0.75 : 1), seed: i * 7 + u, t0: when, t1: when + 520 }); }
-        if (typeof ev.now === 'number') set({ c: 'unit', u, set: { hp: ev.now }, t: when }); if (struck < 0) t = when + 200; high = Math.max(high, when + REST); break;
+        if (typeof ev.now === 'number') set({ c: 'unit', u, set: { hp: ev.now }, t: when }); if (struck < 0) t = when + (together ? Math.min(200, beat) : acting ? 200 : 420); high = Math.max(high, when + REST); break;
       }
       case 'damage': when = Math.max(t, land); if (ev.n === 0 && u >= 0) say(u, 'No damage', land); break;
       case 'heal': { const n = (Number(ev.now) || 0) - (Number(ev.was) || 0) || Number(ev.n) || 0; when = Math.max(t, land); if (n > 0) say(u, `+${n} HP`, when, true); if (typeof ev.now === 'number') set({ c: 'unit', u, set: { hp: ev.now }, t: when }); sound('heal', when); high = Math.max(high, when + 300); break; }
@@ -198,18 +210,18 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
     if (ENDS.has(ev.t) && loud[i]) read(when);
     marks[i] = shown = Math.max(shown, marks[i] ?? when);
   }
-  // A whole Monster Phase keeps to its time: everything in it moves closer together.
-  let f = PACE[o.speed];
-  const run = high - Math.max(0, phase0), limit = Math.min(PHASE_ALL, Math.max(2500, monsters * PHASE_EACH)); if (monsters > 2 && run > limit) f *= Math.max(0.35, limit / run);
+  // A whole Monster Phase keeps to its time: everything in it moves closer together, and nothing before or after it does.
+  const inside = o.spent !== undefined || phase0 >= 0, a0 = Math.max(0, phase0), a1 = Math.max(a0, phase1 < 0 ? Infinity : phase1), whole = Math.max(high, shown, blow > 0 ? land + 300 : 0), run = Math.min(a1, high) - a0;
+  let f = 1; const limit = Math.min(PHASE_ALL, Math.max(2500, monsters * PHASE_EACH)); if (monsters > 2 && run > limit) f = Math.max(0.35, limit / run);
   if (o.spent !== undefined) {
-    // What is left of the time is shared out among the Monsters that have still to act. One whose activation a question cuts in two counts half in each batch.
-    const fresh = events.some((e) => e.t === 'phase' && e.k === 'monster'), theirs = view.units.filter((x) => x.side === 2 && x.at === 'in' && (x.group === undefined || view.groups.find((g) => g.n === x.group)?.awake !== false)), mine = (e: Ev): boolean => theirs.some((x) => x.id === e.u);
-    const share = Math.max(0.25, (events.filter((e) => e.t === 'act.start' && mine(e)).length + events.filter((e) => e.t === 'act.end' && mine(e)).length) / 2), left = Math.max(share, theirs.filter((x) => fresh || !x.acted).length - (!fresh && theirs.some((x) => x.acting) ? 0.5 : 0));
-    const all = Math.max(high, shown, blow > 0 ? land + 300 : 0), mayTake = (Math.max(0, PHASE_ALL - o.spent) * share) / left; if (theirs.length > 2 && all > mayTake) f = Math.min(f, PACE[o.speed] * Math.max(0.2, mayTake / all));
+    // Of the time that is left, enough is kept back for each Monster that has still to act, and this batch may take the rest. One whose activation a question cuts in two counts half in each batch.
+    const fresh = phase0 >= 0, woken = new Set(events.filter((e) => e.t === 'wake').map((e) => Number(e.g))), theirs = view.units.filter((x) => x.side === 2 && x.at === 'in' && (x.group === undefined || woken.has(x.group) || view.groups.find((g) => g.n === x.group)?.awake !== false)), mine = (e: Ev): boolean => theirs.some((x) => x.id === e.u);
+    const share = Math.max(0.1, (events.filter((e) => e.t === 'act.start' && mine(e)).length + events.filter((e) => e.t === 'act.end' && mine(e)).length) / 2), left = Math.max(share, theirs.filter((x) => fresh || !x.acted).length - (!fresh && theirs.some((x) => x.acting) ? 0.5 : 0));
+    const all = Math.min(a1, whole) - a0, may = Math.max(0, PHASE_ALL - o.spent), mayTake = phase1 >= 0 ? may : Math.max((may * share) / left, may - (left - share) * KEPT); if (all > mayTake) f = Math.min(f, Math.max(0.2, mayTake / all));
   }
-  const k = quick ? 0 : f;
-  for (const c of cues) { c.t0 *= k; c.t1 *= k; if ('hit' in c && typeof c.hit === 'number') c.hit *= k; if (c.k === 'dice') c.land *= k; }
-  for (const c of changes) c.t *= k; for (const s of sounds) s.t *= k;
+  const k = quick ? 0 : PACE[o.speed], at1 = (x: number): number => k * (!inside || x <= a0 ? x : x <= a1 ? a0 + (x - a0) * f : a0 + (a1 - a0) * f + x - a1);
+  for (const c of cues) { c.t0 = at1(c.t0); c.t1 = at1(c.t1); if ('hit' in c && typeof c.hit === 'number') c.hit = at1(c.hit); if (c.k === 'dice') c.land = at1(c.land); }
+  for (const c of changes) c.t = at1(c.t); for (const s of sounds) s.t = at1(s.t);
   const byTime = changes.map((c, i) => [c, i] as const).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(([c]) => c);
-  return { cues: quick ? [] : cues.sort((a, b) => a.t0 - b.t0), changes: byTime, marks: marks.map((m) => m * k), sounds: quick ? [] : sounds.sort((a, b) => a.t - b.t), length: k * Math.max(high, shown, blow > 0 ? land + 300 : 0), pace: k };
+  return { cues: quick ? [] : cues.sort((a, b) => a.t0 - b.t0), changes: byTime, marks: marks.map(at1), sounds: quick ? [] : sounds.sort((a, b) => a.t - b.t), length: at1(whole), pace: k * f, phase: inside ? [at1(a0), at1(Math.min(a1, whole))] : null };
 }

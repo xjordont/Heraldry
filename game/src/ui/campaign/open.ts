@@ -5,7 +5,7 @@ import { newest } from '../../save/newest.ts';
 import { openKept, openRules, startCampaign, type Kept, type Start } from '../../game/campaign.ts';
 import { onward, openBattle, refreshSaves, saves, session, store, trouble } from '../app.tsx';
 import { db } from '../book.ts';
-import { battle, newSeed, ready } from '../games.ts';
+import { battle, newSeed, noStart, ready } from '../games.ts';
 import { breath as pause, slowly } from '../pace.ts';
 import { go } from '../route.ts';
 import { camp, to, word } from './parts.tsx';
@@ -61,6 +61,8 @@ export async function fight(auto = false): Promise<void> {
     if (camp.peek() !== c) return;
     onward.value = { id: c.id, label: 'To the Aftermath', go: takeBack };
     openBattle(b);
+  } catch (e) {
+    console.error(e); word.value = { text: noStart(e), bad: true }; setTimeout(() => document.querySelector('.said[role=alert]')?.scrollIntoView({ block: 'center' }), 60);
   } finally { setting = false; }
 }
 export function takeBack(): void {

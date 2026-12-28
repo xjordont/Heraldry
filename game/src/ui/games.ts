@@ -37,6 +37,8 @@ export async function ready(): Promise<void> {
   if (bad.length) console.warn(`${bad.length} rules could not be read. ${bad.slice(0, 5).join(' ')}`);
 }
 /** Starts a battle from a whole plan, or from as much of one as is known. */
+/** Why a battle did not begin: the game's own sentence, or, for a fault that nobody foresaw, one that a player can use. */
+export const noStart = (e: unknown): string => { const m = (e as Error).message; return /^[A-Z].*[.!?]$/.test(m) && !(e instanceof TypeError) ? m : `This battle could not begin. Change something in its setup, and try again. (${m})`; };
 export async function startGame(w: Wish | Plan): Promise<Battle> {
   await ready();
   const plan = 'v' in w ? w : await slowly(makePlanSteps(db.peek()!, { seed: newSeed(), taken: ownNames(), ...w }));

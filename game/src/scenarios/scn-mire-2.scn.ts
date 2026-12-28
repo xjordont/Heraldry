@@ -33,7 +33,8 @@ function achieved3(j: J): Side | null {
 /* ------------------------------------------------------------- scenario 4 */
 
 const heartwood = (s: State) => s.objs.find((o) => o.key === 'hw')!;
-const destroyed = (j: J): boolean => !!heartwood(j.s).gone;
+/** Not before it stands there: the page shows the goals from the first question of the setup on. */
+const destroyed = (j: J): boolean => !!(heartwood(j.s) as { gone?: boolean } | undefined)?.gone;
 const steps = (j: J, side: Side): number => j.tally('syphon', side);
 /** 14543: the HP that a party took from the Heartwood. */
 const harmed = (j: J, side: Side): number => Object.entries(j.s.damage).reduce((n, [k, v]) => {

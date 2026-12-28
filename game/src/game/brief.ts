@@ -147,7 +147,7 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   for (const r of rows) if (r !== left && !idle.includes(ROLE_OF[r.label]) && (r.of !== undefined || !/^(Coin Value|Score)$/.test(r.label))) {
     // A count that belongs to a role belongs to whoever has it.
     const role = r.side === undefined && roles?.mine ? ROLE_OF[r.label] : undefined, side = r.side ?? (role && role === roles!.theirs && role !== roles!.mine ? 1 : role && role === roles!.mine && role !== roles!.theirs ? 0 : undefined);
-    (side === 1 ? other : own).push({ name: side === undefined || pve ? r.label : `${r.label}, ${side ? them : us}`, now: r.n, of: r.of, ...(r.of !== undefined && r.n >= r.of ? { done: true } : {}), ...(side === 0 || side === 1 ? { side } : {}), ...say(r.label, side, r.of === undefined ? r.n : undefined) });
+    (side === 1 ? other : own).push({ name: side === undefined || pve ? r.label : `${r.label}, ${side ? them : us}`, /* Nothing is won before it stands on the map, and until then nobody can count it. */ ...(s.phase !== 'setup' ? { now: r.n, of: r.of, ...(r.of !== undefined && r.n >= r.of ? { done: true } : {}) } : r.of ? { now: 0, of: r.of } : {}), ...(side === 0 || side === 1 ? { side } : {}), ...say(r.label, side, r.of === undefined ? r.n : undefined) });
   }
   goals.push(...own);
   if (roles?.mine) goals.push({ name: `${them}: ${roles.theirs}`, side: 1, text: roles.mine === roles.theirs ? 'They have the same role as you.' : todo.find((x) => x.whose === 'theirs')?.text });
@@ -231,7 +231,7 @@ function earned(db: Db, s: State, w: 0 | 1): string {
   if (!l.length) return '';
   const all = rest.length ? list([...(slew(w) ? [`${l.filter((y) => y.cv).reduce((a, y) => a + y.n, 0)}c for ${n(slew(w))}`] : []), ...tally(rest, false).map((y) => `${y.n}c for ${y.item ? `the looted ${looted(y)}` : y.why}`)]) : n(slew(w));
   const box = s.objs.find((o) => o.x?.strongbox && !o.gone && !o.x?.out);
-  return `${rest.some((y) => y.item) ? 'Their Coin Value' : 'Their Coins'} came from ${all}${slew(w) || slew((1 - w) as 0 | 1) ? `, and ${nm((1 - w) as 0 | 1)} defeated ${slew((1 - w) as 0 | 1) || 'none'}` : ''}.${box ? ` Nobody carried the **${box.name}** off the battlefield, so it counted for nobody.` : ''}`;
+  return `${rest.some((y) => y.item) ? 'Their Coin Value' : 'Their Coins'} ${rest.length && !rest.some((y) => y.item) ? 'are' : 'came from'} ${all}${slew(w) || slew((1 - w) as 0 | 1) ? `, and ${nm((1 - w) as 0 | 1)} defeated ${slew(w) ? slew((1 - w) as 0 | 1) || 'none' : `${slew((1 - w) as 0 | 1)} ${slew((1 - w) as 0 | 1) === 1 ? 'Monster' : 'Monsters'}`}` : ''}.${box ? ` Nobody carried the **${box.name}** off the battlefield, so it counted for nobody.` : ''}`;
 }
 /** What somebody left with, each thing with its article: "the Strongbox and the Satchel", "the Strongbox and 2 Satchels". */
 function prizesOf(s: State, name: string): string {

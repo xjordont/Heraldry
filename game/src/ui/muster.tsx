@@ -21,7 +21,7 @@ import { Blocks } from './blocks.tsx';
 import { db, entry, nameOf } from './book.ts';
 import { show, UnitSheet } from './card.tsx';
 import { teach } from './coach.tsx';
-import { newSeed, ready, startGame } from './games.ts';
+import { newSeed, ready, noStart, startGame } from './games.ts';
 import { ownNames } from './kept.ts';
 import { OwnParties, ownAgain } from './heroes.tsx';
 import { Band, Brush, Btn, Check, Choices, cx, Face, Label, longest, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
@@ -62,7 +62,7 @@ export function again(p: Plan): void { const seed = newSeed(); plan.value = p.ri
 async function fight(lessons = true): Promise<void> {
   if (busy.peek()) return;
   busy.value = true;
-  try { const b = await startGame(plan.peek()!); if (b.plan.from === 'learn') teach(b.id, lessons); plan.value = null; } catch (e) { wrong.value = (e as Error).message; }
+  try { const b = await startGame(plan.peek()!); if (b.plan.from === 'learn') teach(b.id, lessons); plan.value = null; } catch (e) { console.error(e); wrong.value = noStart(e); setTimeout(() => document.querySelector('.said[role=alert]')?.scrollIntoView({ block: 'center' }), 60); }
   busy.value = false;
 }
 const climateName = (c: string): string => (c === 'basic' ? 'Basic Mode' : c === 'learn' ? 'Learn to Play' : climates().find((x) => x.id === c)?.name ?? 'Any climate');

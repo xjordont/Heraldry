@@ -132,10 +132,12 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   let spent: number | null = null;
   /** The zoom before the view drew back for a crowd, or 0. It lasts until the next look, the end of the phase, or until anybody else chooses the view. */
   let home = 0;
+  /** What the view last went to while something plays. */
+  let seen: Box | null = null;
   function begin(): void {
     while (!run && queue.length) {
       const act = queue.shift()!; if (!state) { act.done(); continue; }
-      for (const e of act.events) if (e.t === 'phase') spent = e.k === 'monster' ? 0 : null; if (spent === null && state.phase === 'monster' && !act.events.some((e) => e.t === 'phase')) spent = 0;
+      if (act.events.some((e) => e.t === 'phase' && e.k === 'monster')) spent = 0; else if (state.phase !== 'monster') spent = null; else spent ??= 0;
       const now0: State = { ...state, units: [...units.values()] }, score = choreograph(act.events, now0, { speed: act.o.speed ?? speed, reduced: calm(), ...(act.o.after ? { after: act.o.after } : {}), ...(spent !== null ? { spent } : {}) });
       run = { act, score, t: 0, next: 0, mark: 0, sound: 0, look: 0 }; clock = now(); left.clear(); advance(0); if (run && run.t >= run.score.length) end();
     }
@@ -151,19 +153,21 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const r = run; if (!r) return; r.t += dt; const s = r.score;
     while (r.next < s.changes.length && s.changes[r.next].t <= r.t) apply(s.changes[r.next++], r.act);
     while (r.sound < s.sounds.length && s.sounds[r.sound].t <= r.t) { const x = s.sounds[r.sound++]; if (r.t - x.t < 200) o.onCue?.(x.s); }
-    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k !== 'look' || taken) continue; const b = cellBox(c.cells), to = tween?.to ?? null, spot = c.crowd ? survey(cam, to, b) : chase(cam, to, together(b, r, s), home), back = c.crowd ? home || (to ?? cam).px : 0; if (spot) go(spot, true, Math.max(90, 240 * Math.min(1, s.pace))); home = back; }
+    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k !== 'look' || taken) continue; const b = cellBox(c.cells), to = tween?.to ?? null; seen = c.crowd ? null : b; const spot = c.crowd ? survey(cam, to, b) : chase(cam, to, together(b, r, s), home), back = c.crowd ? home || (to ?? cam).px : 0; if (spot) go(spot, true, Math.max(90, 240 * Math.min(1, s.pace))); home = back; }
     while (r.mark < s.marks.length && s.marks[r.mark] <= r.t) { const i = r.mark++, e = r.act.events[i]; if (home && !taken && e.t === 'phase' && e.k !== 'monster') { const c = tween?.to ?? cam; go({ x: c.x, y: c.y, px: home }, true, 240); } o.onEvent?.(r.act.events[i], i); if (run !== r) return; }
   }
-  function end(): void { const r = run; if (!r) return; if (spent !== null) spent += Math.min(r.t, r.score.length) / (PACE[r.act.o.speed ?? speed] || 1); r.t = r.score.length; advance(1e9); if (run !== r) return; run = null; poses.clear(); if (r.act.o.after) { if (!queue.length && !waiting) show(r.act.o.after); else if (state) world({ ...r.act.o.after }), units.clear(), r.act.o.after.units.forEach((u) => units.set(u.id, { ...u })), (groups = r.act.o.after.groups.map((x) => ({ ...x }))); } if (!queue.length && waiting) { const s = waiting; waiting = null; show(s); } touch(); r.act.done(); }
+  function end(): void { const r = run; if (!r) return; if (spent !== null && r.score.phase) spent += Math.max(0, Math.min(r.t, r.score.phase[1]) - r.score.phase[0]) / (PACE[r.act.o.speed ?? speed] || 1); r.t = r.score.length; advance(1e9); if (run !== r) return; run = null; poses.clear(); if (r.act.o.after) { if (!queue.length && !waiting) show(r.act.o.after); else if (state) world({ ...r.act.o.after }), units.clear(), r.act.o.after.units.forEach((u) => units.set(u.id, { ...u })), (groups = r.act.o.after.groups.map((x) => ({ ...x }))); } if (!queue.length && waiting) { const s = waiting; waiting = null; show(s); } touch(); r.act.done(); }
 
   /* ------------------------------------------------------------ drawing */
 
   function seat(u: Uid): { x: number; y: number; r: number } | null { const x = units.get(u); if (!x || x.at !== 'in' || x.sq < 0 || !state) return null; const n = SIDE_OF[x.sz], w = state.map.w, p = poses.get(u); return { x: p ? p.x : (x.sq % w) + n / 2, y: p ? p.y : ((x.sq / w) | 0) + n / 2, r: n / 2 }; }
   /** Something on the board changed, not only the view. */
   function touch(): void { plates?.dirty(); wake(); }
+  // A browser that is short of time may give a page that shows no frames for a while. The battle goes on all the same.
+  let beat = 0; const guard = setInterval(() => { if (run && !dead && win.document?.visibilityState !== 'hidden' && now() - beat > 900) { win.cancelAnimationFrame(raf); tick(now()); } }, 500); (guard as unknown as { unref?(): void }).unref?.();
   function wake(): void { dirty = true; if (!raf && !dead) raf = win.requestAnimationFrame(tick); }
   function tick(time: number): void {
-    raf = 0; if (dead) return; const t = Math.max(time, 0); let again = false;
+    raf = 0; if (dead) return; beat = now(); const t = Math.max(time, 0); let again = false;
     if (run) { const dt = Math.min(64, Math.max(0, t - clock)); clock = t; advance(dt); if (run && run.t >= run.score.length) { end(); begin(); } again = !!run; }
     if (tween) { const f = Math.min(1, Math.max(0, (now() - tween.t0) / tween.ms)), e = f * f * (3 - 2 * f), a = tween.from, b = tween.to, px = a.px * (b.px / a.px) ** e, q = b.px === a.px ? e : (1 / px - 1 / a.px) / (1 / b.px - 1 / a.px); cam.px = px; cam.x = a.x + (b.x - a.x) * q; cam.y = a.y + (b.y - a.y) * q; moving = b.px !== a.px; if (f >= 1) { tween = null; cam.set(b); rest(); } again = true; } else if (glide) { const dt = Math.min(48, t - glide.t); glide.t = t; cam.set({ x: cam.x - (glide.vx * dt) / cam.px, y: cam.y - (glide.vy * dt) / cam.px, px: cam.px }); const f = 0.994 ** dt; glide.vx *= f; glide.vy *= f; if (Math.hypot(glide.vx, glide.vy) < 0.03) { glide = null; tell(); } again = true; }
     if (dirty || again) again = draw() || again;
@@ -408,14 +412,16 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     },
     zoom(f, x, y) { const [mx, my] = cam.mid; go(cam.zoomAt(cam.px * f, x ?? mx, y ?? my), true, 160); },
     follow(on) { taken = !on; tell(); },
-    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = !firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; if (!state || whole) { cam.inset = n; if (state) cam.set({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }); } else steady(() => { cam.inset = n; }); if (state) rest(); },
+    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = !firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; if (!state || whole) { cam.inset = n; if (state) cam.set({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }); } else steady(() => { cam.inset = n; }); if (state) rest();
+      // Something has just covered a part of the map, such as the story of the Monster that strikes: whoever is shown comes out from under it.
+      if (run && seen && !taken) { const s = chase(cam, tween?.to ?? null, seen), h = home; if (s) go(s, true, 160); home = h; } },
     firm(on) { firm = on; },
     hitTest: (x, y, touch = false) => hit(x, y, touch ? 'touch' : 'mouse'),
     toScreen(at) { const b = boxAt(at); if (!b) return { x: 0, y: 0, w: 0, h: 0 }; const [x, y] = cam.toScreen(b[0], b[1]); return { x, y, w: (b[2] - b[0]) * cam.px, h: (b[3] - b[1]) * cam.px }; },
     setOptions(n) { const art = n.art !== undefined && n.art !== o.art; o = { ...o, ...n }; if (art) { store.clear(); store = new PortraitStore(o.art, () => { sprites.clear(); touch(); }); } if (n.name) el.setAttribute('aria-label', n.name); sprites.clear(); touch(); },
     resize: measure,
     stats(): BoardStats { return { frames, draw: [...times], tiles: (tiles?.count ?? 0) + (plates?.count ?? 0), sprites: sprites.count, canvas: [el.width, el.height], density: cam.d, k }; },
-    destroy() { dead = true; win.cancelAnimationFrame(raf); clearTimeout(idle); stop(); watch.disconnect(); win.removeEventListener('resize', measure); const all = run ? [run.act, ...queue] : queue; run = null; for (const a of all) a.done(); queue.length = 0; tiles?.clear(); plates?.clear(); if (small.el) dropCanvas(small.el); sprites.clear(); pats.clear(); store.clear(); if (!own) { dropCanvas(el); el.remove(); } },
+    destroy() { dead = true; clearInterval(guard); win.cancelAnimationFrame(raf); clearTimeout(idle); stop(); watch.disconnect(); win.removeEventListener('resize', measure); const all = run ? [run.act, ...queue] : queue; run = null; for (const a of all) a.done(); queue.length = 0; tiles?.clear(); plates?.clear(); if (small.el) dropCanvas(small.el); sprites.clear(); pats.clear(); store.clear(); if (!own) { dropCanvas(el); el.remove(); } },
   };
   const watch = new win.ResizeObserver(() => measure()); watch.observe(own ? el : host); win.addEventListener('resize', measure); measure();
   // The canvas does not wait for typefaces: draw again when they are there.

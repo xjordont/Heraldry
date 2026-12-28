@@ -155,11 +155,32 @@ describe('playback', () => {
       list.forEach((e) => { parts[parts.length - 1].push(e); if (e.t === 'attack' && ++n % every === 0) parts.push([]); });
       const v = structuredClone(crowd(20)); let spent = 0;
       for (const p of parts.filter((x) => x.length)) {
-        spent += choreograph(p, v, { speed: 'normal', spent }).length;
+        const s = choreograph(p, v, { speed: 'normal', spent }); spent += s.phase![1] - s.phase![0];
         for (const e of p) { const u = v.units.find((x) => x.id === e.u); if (!u) continue; if (e.t === 'act.start') u.acting = true; if (e.t === 'act.end') { u.acting = false; u.acted = true; } if (e.t === 'step') u.sq = e.sq; }
       }
       if (process.env.HS_SAY) console.log(every, strikes, Math.round(spent)); expect(spent, `${every} ${strikes}`).toBeLessThanOrEqual(20_000);
     }
+  });
+  test('a phase that is far from its limit is not rushed where a question cuts it, nor is the blow of a Hero just before it', () => {
+    const hero: Ev[] = [{ t: 'attack', u: 0, tg: [1], src: 5, how: 'melee' }, { t: 'hploss', u: 1, by: 0, n: 2, was: 900, now: 898 }, { t: 'act.end', u: 0 }] as Ev[], l = phase(6, 1), cut = l.findIndex((e) => e.t === 'attack') + 1, v = crowd(6);
+    const s = choreograph([...hero, ...l.slice(0, cut)], v, { speed: 'normal', spent: 0 }), free = choreograph([...hero, ...l.slice(0, cut)], v, { speed: 'normal' }); expect(s.pace).toBe(1); expect(s.length).toBe(free.length);
+    // In a long phase only the phase itself moves together, and what comes before it keeps its time.
+    const many = choreograph([...hero, ...phase(20, 2)], crowd(20), { speed: 'normal', spent: 0 }); expect(many.pace).toBeLessThan(1); expect(many.marks[1]).toBe(s.marks[1]); expect(many.phase![0]).toBeCloseTo(s.phase![0]); expect(many.phase![1] - many.phase![0]).toBeLessThanOrEqual(18_501);
+    // The batch that ends the phase holds to what is left of its time as well, and what comes after the phase does not.
+    const end = phase(6, 2).slice(1), last = [...end, { t: 'phase', k: 'end' }, { t: 'check', u: 0, d: [12], nat: 12, total: 12, ok: true }] as Ev[], late = choreograph(last, crowd(6), { speed: 'normal', spent: 14_500 }); expect(late.phase![1] - late.phase![0]).toBeLessThanOrEqual(4001); expect(late.length).toBeGreaterThan(late.phase![1]);
+  });
+  test('what befalls somebody at the end of the round is shown where they stand', () => {
+    const s = run([{ t: 'phase', k: 'end' }, { t: 'check', u: 0, d: [3], nat: 3, total: 3, ok: false }, { t: 'hploss', u: 0, n: 1, was: 900, now: 899 }, { t: 'check', u: 3, d: [3], nat: 3, total: 3, ok: false }] as Ev[], crowd(4)), l = s.cues.filter((c) => c.k === 'look');
+    expect(l).toHaveLength(2); expect(l[1].t0 - s.marks[2]).toBeGreaterThanOrEqual(250);
+  });
+  test('what befalls many at once is shown at once', () => {
+    const shake = (n: number): Ev[] => [{ t: 'phase', k: 'end' }, ...Array.from({ length: n }, (_, i): Ev[] => [{ t: 'check', u: i, d: [3], nat: 3, total: 3, ok: false }, { t: 'hploss', u: i, n: 1, was: 900, now: 899 }] as Ev[]).flat()] as Ev[], s = run(shake(16), crowd(16)), l = s.cues.filter((c) => c.k === 'look');
+    expect(l).toHaveLength(1); expect(l[0]).toMatchObject({ crowd: true }); expect(s.length).toBeLessThan(6000);
+    expect(run(shake(4), crowd(4)).cues.filter((c) => c.k === 'look')).toHaveLength(4);
+  });
+  test('a phase keeps to its time when the Monsters act first in the round', () => {
+    const s = choreograph([{ t: 'phase', k: 'end' }, { t: 'check', u: 0, d: [12], nat: 12, total: 12, ok: true }, { t: 'round.start', round: 2 }, ...phase(20, 2)] as Ev[], crowd(20), { speed: 'normal', spent: 0 }); expect(s.phase![0]).toBeGreaterThan(0); expect(s.pace).toBeLessThan(1);
+    expect(s.phase![1] - s.phase![0]).toBeGreaterThan(5000); expect(s.phase![1] - s.phase![0]).toBeLessThanOrEqual(18_501);
   });
   test('those who hide on their way walk with the others', () => {
     const l = phase(6, 0).flatMap((e): Ev[] => (e.t === 'move.start' ? [{ t: 'cond', u: e.u, on: { c: 'hidden' }, c: 'hidden' } as never, e] : [e])); expect(run(l, crowd(6)).length).toBeLessThan(run(phase(6, 0), crowd(6)).length + 600);

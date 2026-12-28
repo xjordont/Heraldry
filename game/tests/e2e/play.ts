@@ -64,7 +64,9 @@ async function ready(r: Robot, skip: boolean): Promise<string> {
     if (n?.playing) { if (n.phase === 'monster') await r.shot(`monsters-${n.round}-${Math.floor(i / 12)}`, true); if (skip) { const b = r.p.locator('.dock .btn.main', { hasText: 'Skip' }); if (await b.count()) await b.click({ timeout: 400 }).catch(() => {}); } }
     await r.p.waitForTimeout(40);
   }
-  throw new Error('Nothing to do for 48 seconds.');
+  // Whether the battle went on, and whether the browser gave the page any frames, tell a fault of the game from a machine that is too busy.
+  const e = await r.p.evaluate(async () => { const at = (): string => `turn ${__hs.state().turnNo}, line "${document.querySelector('button.last')?.textContent ?? ''}"`, a = at(); let frames = 0, on = true; const f = (): void => { frames++; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); await new Promise((ok) => setTimeout(ok, 2000)); on = false; return `${a}; 2 seconds later ${at()}, after ${frames} frames, ${document.visibilityState}`; }).catch((x: Error) => x.message);
+  throw new Error(`Nothing to do for 48 seconds. ${e}`);
 }
 /** The options as the page has them, and a sensible choice among them. */
 async function answer(r: Robot, point: string, calm: number): Promise<void> {

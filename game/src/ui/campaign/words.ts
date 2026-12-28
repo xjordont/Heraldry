@@ -5,7 +5,9 @@ import type { Errand } from '../../game/town.ts';
 import { nameOf } from '../book.ts';
 
 const CONTRACT = 'town.accept-contract', MAPS = 'town.map-room';
-const many = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`, low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1), list = (l: string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l.at(-1)}`);
+const many = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`, list = (l: string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l.at(-1)}`);
+/** For the middle of a sentence. A name of the book keeps its capital: 'Holy Water: Sunken Reliquary'. */
+const low = (t: string, ent?: string): string => (ent && nameOf(ent) === t ? t : t.charAt(0).toLowerCase() + t.slice(1));
 /** 15531 prints one sentence for each way of playing. Only one of them is true here. */
 export function suits(id: string | undefined, text: string, solo: boolean): string { return id !== MAPS ? text : text.replace(solo ? /In competitive play, [^.]*\.\s*/ : /In solo or cooperative play, [^.]*\.\s*/, '').replace(/^In (?:competitive|solo or cooperative) play, (.)/, (_, x: string) => x.toUpperCase()); }
 /** Kept for the books of the campaign, and not worth a line on a page: something else says it. */
@@ -17,14 +19,14 @@ export function lineText(e: Entry): string {
   if (e.k === 'mark' && who === 'Vault Reserve') return `The Vault Reserve pays ${Math.abs(n)}c: ${e.why.replace(/: \d+c from the Vault Reserve$/, '')}`;
   switch (e.k) {
     case 'coins': return e.why;
-    case 'item': return `${Math.abs(e.n ?? 1) > 1 ? `${Math.abs(e.n!)} × ` : ''}${who}: ${low(e.why)}`;
+    case 'item': return `${Math.abs(e.n ?? 1) > 1 ? `${Math.abs(e.n!)} × ` : ''}${who}: ${low(e.why, e.ent)}`;
     case 'wound': return n > 0 ? `${who}: ${many(n, 'Wound')}. ${e.why}` : `${who}: ${many(-n, 'Wound')} healed. ${e.why}`;
     case 'injury': { const x = nameOf(`inj.${Math.abs(n)}`); return n < 0 ? `${who} is healed of ${x}` : `${who}: ${x}. ${e.why}`; }
-    case 'level': case 'death': case 'raise': return `${who} ${/^Returned/.test(e.why) ? `is ${low(e.why)}` : low(e.why)}`;
+    case 'level': case 'death': case 'raise': return `${who} ${/^Returned/.test(e.why) ? `is ${low(e.why, e.ent)}` : low(e.why, e.ent)}`;
     case 'grave': return `${who} is lost for good. ${e.why.replace(/^Never returned: /, '')}`;
-    case 'next': case 'mark': return /^For /.test(e.why) ? `${who}, ${low(e.why)}` : /^Removed: /.test(e.why) ? `${who} is free of ${e.why.slice(9)}` : /^Learns /.test(e.why) ? `${who} ${low(e.why)}` : `${who}: ${low(e.why)}`;
-    case 'retire': case 'join': case 'fate': return `${who}: ${low(e.why)}`;
-    default: return who ? `${who}: ${low(e.why)}` : e.why;
+    case 'next': case 'mark': return /^For /.test(e.why) ? `${who}, ${low(e.why, e.ent)}` : /^Removed: /.test(e.why) ? `${who} is free of ${e.why.slice(9)}` : /^Learns /.test(e.why) ? `${who} ${low(e.why, e.ent)}` : `${who}: ${low(e.why, e.ent)}`;
+    case 'retire': case 'join': case 'fate': return `${who}: ${low(e.why, e.ent)}`;
+    default: return who ? `${who}: ${low(e.why, e.ent)}` : e.why;
   }
 }
 /** What an errand of the usual round would do, as something to be done: 'Treat a Wound of Larchfall'. */
