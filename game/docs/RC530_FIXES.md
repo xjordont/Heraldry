@@ -1,5 +1,7 @@
 # Heraldry game: fixes to make after the release
 
+**Done in version 1.1.0 (28 December 2026).** The game now plays RC531, which holds these rulings; see `docs/PROGRESS.md`.
+
 Written 26 December 2026 for the game build in game/, to start once tonight's release is out. Source: the owner-approved Claude Doc "Heraldry RC529: draft wording for the open rulings" (https://claude.ai/artifact/MWD9tj9KnwctHS8EGiTH1v).
 
 ## 1. Take in RC530

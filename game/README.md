@@ -47,7 +47,7 @@ Longer checks, each of which goes on where it stopped when it is started again:
 
 ## When the manuscript changes
 
-The game is built from one release candidate, which `RC` in `extract/lib/source.ts` names, with the figures of the same day in `extract/base/`. A newer one in `../source/` changes nothing until you take it in. `docs/RC530_FIXES.md` lists the work that RC530 brings.
+The game is built from one release candidate, which `RC` in `extract/lib/source.ts` names, with the figures of the same day in `extract/base/`. A newer one in `../source/` changes nothing until you take it in. `docs/PROGRESS.md` says what each version took in.
 
 0. Set `RC` to the new number, and copy `../figures/placements.json`, `../figures/src/scenario_specs.json`, `../figures/out/*.svg`, and the `headings.json` and `tables.json` of `../production/inventory/` into `extract/base/` as they are laid out there.
 1. `npm run extract` reads that manuscript and rewrites `data/generated/` and `data/ledger/entries.json`. Never edit those by hand. Then `npm run pack-data`.
