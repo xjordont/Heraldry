@@ -412,14 +412,16 @@ export function grounded(s: State, a: Unit, b: Unit): boolean {
 /** Height of the surface at a combatant's place: the ground, or the body of another on which they stand. */
 export const surface = (s: State, u: Unit): number => (u.x?.on ? perch(s, u) : null) ?? level(grid(s), u.sq, u.sz);
 /** The ground as somebody's party knows it: without the terrain that is hidden from them. What they may declare goes by this. */
-export const known = (s: State, u: Unit): Grid => { const bit = u.side === 2 ? 0 : 1 << u.side; return bit && s.patches.some((p) => (p.hid ?? 0) & bit) ? memo(s, `known${bit}`, () => grid(unknown(s, bit))) : grid(s); };
+export const known = (s: State, u: Unit): Grid => { const side = (u.x?.eyes ?? u.side) as number, bit = side === 2 ? 0 : 1 << side; return bit && s.patches.some((p) => (p.hid ?? 0) & bit) ? memo(s, `known${bit}`, () => grid(unknown(s, bit))) : grid(s); };
+/** The same for a party. */
+export const knownTo = (s: State, side: 0 | 1): Grid => (s.patches.some((p) => (p.hid ?? 0) >> side & 1) ? grid(unknown(s, 1 << side)) : grid(s));
 /**
  * Ground that looks solid and may be open (11613): a side that does not know which walls are which is offered no square in any of them, since those of the solid
- * one alone would be missing. Once it knows the solid one, the others are open ground like any other.
+ * one alone would be missing. Once it knows the solid one, or an Illusory one, that is open ground like any other.
  */
 OFFER.fair = (s, side, _u, l, sz = 1) => {
   if (!l.some((o) => o.sq !== undefined) || !s.patches.some((p) => (p.hid ?? 0) >> side & 1)) return l;
-  const g = G2(s), out = l.filter((o) => o.sq === undefined || o.u !== undefined || !cellsOf(g.w, o.sq, sz as 1).some((c) => c < g.n && asWall(g, c)));
+  const g = G2(s), open = new Set(s.zones.flatMap((z) => ((z.open ?? 0) >> side & 1 ? z.cells : []))), out = l.filter((o) => o.sq === undefined || o.u !== undefined || !cellsOf(g.w, o.sq, sz as 1).some((c) => c < g.n && asWall(g, c) && !open.has(c)));
   return out.some((o) => o.sq !== undefined) ? out : l;
 };
 export const objAt = (s: State, sq: Sq): Obj[] => s.objs.filter((o) => !o.gone && o.held < 0 && (o.sq === sq || !!o.cells?.includes(sq)));
@@ -429,8 +431,9 @@ export function besideObj(s: State, u: Unit, o: Obj, r = 1): boolean {
   if (!on(u) || o.gone) return false;
   if (o.held === u.id) return true;
   if (o.held >= 0) return false;
-  const g = grid(s);
-  for (const c of objCells(o)) if (inMelee(g, u.sq, u.sz, u.z, c, 1, o.z ?? (g.type[c] === 3 ? u.z : g.elev[c]), r) || (g.type[c] === 3 && distTo(s, u, c) <= 3 * r && Math.abs(u.z - (o.z ?? u.z)) <= r)) return true;
+  // An ice wall is reached alike, solid or Illusory: that is what the Interact is to tell (11613).
+  const g = grid(s), wall = (c: Sq): boolean => g.type[c] === 3 || o.kind === 'ice-wall';
+  for (const c of objCells(o)) if (inMelee(g, u.sq, u.sz, u.z, c, 1, o.z ?? (wall(c) ? u.z : g.elev[c]), r) || (wall(c) && distTo(s, u, c) <= 3 * r && Math.abs(u.z - (o.z ?? u.z)) <= r)) return true;
   return false;
 }
 export { moved, named, losGeom, LOS, sight, SIGHT };

@@ -30,7 +30,7 @@ const middle = (cells: readonly Sq[], w: number): Sq => { const n = Math.max(1, 
 const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 /** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies', 'Elemental Loci'. */
 export const plural = (n: string): string => { const x = /^([^:(]+?)(\s*[:(].*| (?:of|in|with) .*)$/.exec(n); return x ? many(x[1]) + x[2] : many(n); };
-const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /(?:folk|Vrymk)$/.test(n) ? n : `${n}s`);
+const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /(?:folk|Vrymk|Vaultfang)$/.test(n) ? n : `${n}s`);
 /** Is this name of a thing a plural? The Battle Plans lie, and the Star Lens, the Royal Sarcophagus, and the Hoard of the Wastes lies. */
 const several = (n: string): boolean => { const head = n.replace(/ (?:of|in|with|for) .*$/, ''); return /s$/.test(head) && !/(?:ss|us|Lens)$/.test(head); };
 /** One thing with its article, or none before a name that belongs to somebody: "the Star Lens", and "Kest's Reliquary". */
@@ -512,7 +512,7 @@ export class Log {
         if (e.k === 'choice' && /^\d+ HP$/.test(String(e.text ?? ''))) { if (e.ent) this.#chosen = { u: e.u!, ent: e.ent }; return; }
         // The words of a choice that speak to whoever makes it are for the question, not for the story of it.
         if (e.k === 'choice' && /\byou(r|rself)?\b/i.test(String(e.text ?? ''))) return;
-        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (!t) return;
+        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'lens' || e.k === 'floor' || e.k === 'gateway' ? (e.why as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (!t) return;
         // What the end of a round brings by the scenario's own rule is news, and no part of what befell somebody just before it.
         const news = this.#ending && e.k === 'text' && e.src === undefined && (e.u === undefined || e.u < 0);
         this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, news && this.lines[this.lines.length - 1]?.id !== this.#news ? { fresh: true } : {}); if (news) this.#news = this.#id; return;

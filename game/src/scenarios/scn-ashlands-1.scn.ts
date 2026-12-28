@@ -149,7 +149,7 @@ export default {
         ((s.scen.collapsed ??= []) as number[]).push(i);
         s.patches.push({ id: g.id(), cells, name: 'Collapsed floor', addTags: TAG.difficult });
         s.terrKey = terrKeyOf(s); moved(s); touch(s);
-        g.emit('note', { u: (f.v.c as Ctx).self, k: 'text', text: 'The Unstable Floor collapses.' });
+        g.emit('note', { u: (f.v.c as Ctx).self, k: 'floor', why: 'The Unstable Floor collapses.' });
         // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
         NOISE.heard(g, cells, (f.v.c as Ctx).self);
       }
@@ -169,7 +169,7 @@ export default {
       }
       if (f.step === 1) { s.scen.lensAt = Number(String((take(f) as string[])[0]).slice(1)); f.step = 2; return; }
       const cells = feature(s, `p${s.scen.lensAt}`);
-      g.emit('note', { u: me, k: 'text', text: `Rotating Lens turns on the ${sideOf(s, `p${s.scen.lensAt}`)} Observation Platform.` });
+      g.emit('note', { u: me, k: 'lens', why: `Rotating Lens turns on the ${sideOf(s, `p${s.scen.lensAt}`)} Observation Platform.` });
       return g.pop({ names: { onIt: s.units.filter((u) => on(u) && u.id !== me && near(s, u.id, cells, 1)).map((u) => u.id) } });
     },
     /** 12584: "the centre of the Courtyard". */
@@ -185,7 +185,7 @@ export default {
       const s = g.s;
       s.scen.opened = s.units[(f.v.c as Ctx).self].side + 1;
       s.patches = s.patches.filter((p) => p.name !== SEALED); s.terrKey = terrKeyOf(s); moved(s); touch(s);
-      g.emit('note', { u: (f.v.c as Ctx).self, k: 'text', text: 'The Sealed Gateway opens.' });
+      g.emit('note', { u: (f.v.c as Ctx).self, k: 'gateway', why: 'The Sealed Gateway opens.' });
       return g.pop();
     },
   },

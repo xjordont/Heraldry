@@ -434,6 +434,8 @@ export interface Zone {
   trap?: boolean;
   /** Its rule reaches those who stand beside its squares, not only those in them: a wall that can be touched. */
   rim?: boolean;
+  /** An Illusory wall (`noLos` 3 over open ground) that these parties know for one, as bits. Nobody sees what the other party knows. */
+  open?: number;
   /** `noLos`: it blocks LOS. 1 through it, 2 also to and from it, 3 as Blocking Terrain does, for areas too, 4 through it and between two of its squares that touch at a corner (D-569), 5 through it except within the range of Superior Darkvision (D-686). */
   v?: Record<string, number>;
   /** Centre of the area: its square, and the size of the block of squares when the centre lies on a corner (2). */

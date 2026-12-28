@@ -3,7 +3,7 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, stance, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, near2, nearestPlaces, overlaps, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, stance, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, grid, inMelee, inPit, isFree, level, near2, nearestPlaces, overlaps, sunk, NO_TOP, resizePlaces, stepSq, terrKeyOf, unitsIn, unknown, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
@@ -15,7 +15,7 @@ import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
 import { clings, addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, shake, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
-import { CAUSE, T_COVER, TAG, type Choice, type GroupState, type Half, type PathStep, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
+import { CAUSE, T_COVER, TAG, type Choice, type GroupState, type Half, type PathStep, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
 
@@ -306,14 +306,33 @@ export function arrive(g: G, u: Unit, air = false): void {
 }
 /** Tells zones, Auras, and other rules that a combatant went through these positions, the first being where it started. */
 export function crossed(g: G, u: Unit, trail: Sq[], x: Record<string, any> = {}): void {
+  for (const q of trail.slice(1)) ghost(g, u, doubtful(g.s, u.sz, q));
   g.fire('leaves', { u: u.id, e: { trail, ...x } });
   g.fire('enters', { u: u.id, e: { trail, ...x } });
 }
-/** Whoever walks into terrain that their party did not know of has found it, and everybody sees them stop. */
-function bumped(g: G, u: Unit, sq: Sq): boolean {
-  const s = g.s, bit = u.side === 2 ? 0 : 1 << u.side, cs = cellsOf(s.map.w, sq, u.sz), l = bit ? s.patches.filter((p) => (p.hid ?? 0) & bit && p.cells.some((c) => cs.includes(c))) : [];
+/** The walls that may still be solid for all that somebody knows (11613), and that these squares, or the space between them, touch. */
+function doubtful(s: State, sz: SizeCode, ...at: Sq[]): Zone[] {
+  if (!s.patches.some((p) => p.hid)) return [];
+  const cs = new Set(boxOf(s.map.w, sz, ...at));
+  return s.zones.filter((z) => z.v?.noLos === 3 && z.open !== 3 && z.cells.some((c) => cs.has(c)));
+}
+/** Every square of the box around these positions. */
+function boxOf(w: number, sz: SizeCode, ...at: Sq[]): Sq[] {
+  const n = Math.max(1, sz) - 1, X = at.map((q) => q % w), Y = at.map((q) => (q / w) | 0), out: Sq[] = [];
+  for (let y = Math.min(...Y); y <= Math.max(...Y) + n; y++) for (let x = Math.min(...X); x <= Math.max(...X) + n; x++) out.push(y * w + x);
+  return out;
+}
+/** The ground as it would be with this wall solid. A way that is open, and would not be then, shows everybody that the wall is Illusory. */
+const ifSolid = (s: State, z: Zone): Grid => { const x = { map: s.map, zones: s.zones, patches: [...s.patches, { id: -1, cells: z.cells, type: 3 as const }] }; return grid({ ...x, terrKey: terrKeyOf(x) }); };
+function ghost(g: G, u: Unit, l: readonly Zone[]): void {
+  for (const z of l) { z.open = 3; g.emit('note', { k: 'text', u: u.id, text: `${z.name} is Illusory: ${u.name} finds no ice there.`, found: 1 }); }
+}
+/** Whoever walks into terrain that somebody did not know of has found it, and everybody sees them stop. What stands between counts too: a Jump may have led over it, and a step past its corner. */
+function bumped(g: G, u: Unit, sq: Sq, open: (gr: Grid) => boolean): boolean {
+  const s = g.s, cs = boxOf(s.map.w, u.sz, u.sq, sq), l = s.patches.filter((p) => p.hid && p.cells.some((c) => cs.includes(c)));
+  if (!l.length || !open(grid(unknown(s, 3)))) return false;
   for (const p of l) unveil(g, p.id, 3, u.id);
-  return l.length > 0;
+  return true;
 }
 /** These parties know of a piece of hidden terrain from now on. */
 export function unveil(g: G, id: number, bits: number, by: Uid): void {
@@ -567,11 +586,13 @@ defOps({
         slower(s, u, a);
         const m = moverOf(s, u, a.mode, { ...optsOf(a), speed: Math.max(a.max, a.left), waived: a.waived });
         const first = verifyPath(G2(s), occFor(s, u), m, [[to, how]], a.left), inf = first.steps[0];
-        if (!inf.ok) { a.stop = bumped(g, u, inf.sq) ? 'hidden terrain' : inf.why; f.step = 8; break; }
+        if (!inf.ok) { a.stop = bumped(g, u, to, (gr) => verifyPath(gr, occFor(s, u), m, [[to, how]], a.left).ok) ? 'hidden terrain' : inf.why; f.step = 8; break; }
         // The step may be open and the rest of the path closed by what has happened since it was verified: then the movement ends here (650).
         const rest = verifyPath(known(s, u), occFor(s, u), m, a.path.slice(a.i), a.left);
         if (!rest.ok) { a.stop = rest.why; f.step = 8; break; }
         a.info = inf;
+        // Said before anybody reacts: with the wall solid, the way would have ended here.
+        ghost(g, u, doubtful(s, u.sz, u.sq, to).filter((z) => !verifyPath(ifSolid(s, z), occFor(s, u), m, [[to, how]], a.left).ok));
         // The Check comes first: a Climb that fails leaves nobody's melee distance (1395, 1707).
         if (inf.check && a.sure !== a.i) { f.step = 3; break; }
         if (a.move && !a.noReflex && a.ok !== a.i && u.acting && !flag(s, 'noProvoke', u.id)) {
@@ -814,6 +835,7 @@ defOps({
         if (most <= 0) { g.emit('note', { u: u.id, k: 'immune', why: 'is not moved', src: a.sid }); return out(); }
         const what = { kind: a.k, ent: a.ent };
         if (a.asked) { if (Number(take(f) ?? 0) > 0) return out(); } else { a.asked = 1; const c = { u: u.id, by: a.by, ...(src ? { src: src.id } : {}), e: what }; if (FORCE.due(g, c)) { g.push('moment', { h: 'force', c }); return; } }
+        if (!asks || a.rnd || a.calm) a.full = max;
         if (a.goal !== undefined) return src && FORCE.ignored(g, src, u, what) ? out() : go(beeline(s, u, a.goal));
         let runs: ForcedRun[];
         /** The runs for each distance that a player may choose, the longest first, and the straight ones before those that bend, which may end in the same square. */
@@ -828,7 +850,11 @@ defOps({
           const dirs = a.dir !== undefined ? [a.dir] : [0, 1, 2, 3, 4, 5, 6, 7];
           runs = lengths((m) => dirs.map((d: number) => forcedRun(gr, o, t, d, m)));
           if (a.dir === undefined && a.rnd) {
-            if (a.reroll) { runs = runs.filter((r) => r.path.length || r.stop === 'drop'); if (!runs.length) return out(); let d: number; do d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; while (!runs.some((r) => r.dir === d)); runs = runs.filter((r) => r.dir === d); } else { const d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; runs = runs.filter((r) => r.dir === d); }
+            if (a.reroll) {
+              // The dice pass over a direction that is shut, which tells what the wall there is.
+              const next = (r: ForcedRun): Sq => stepSq(s.map.w, s.map.h, u.sq, u.sz, r.dir), shutBy = (r: ForcedRun, x: Grid): boolean => { const y = forcedRun(x, o, t, r.dir, max); return !y.path.length && y.stop !== 'drop'; };
+              for (const r of runs) if (next(r) >= 0) { if (r.path.length || r.stop === 'drop') ghost(g, u, doubtful(s, u.sz, u.sq, next(r)).filter((z) => shutBy(r, ifSolid(s, z)))); else bumped(g, u, next(r), (x) => !shutBy(r, x)); }
+              runs = runs.filter((r) => r.path.length || r.stop === 'drop'); if (!runs.length) return out(); let d: number; do d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; while (!runs.some((r) => r.dir === d)); runs = runs.filter((r) => r.dir === d); } else { const d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; runs = runs.filter((r) => r.dir === d); }
           }
         } else {
           const x = a.from !== undefined && a.from >= 0 ? bodyOf(s, a.from) : null, from: Spot = x ? { sq: x.sq, sz: x.sz } : { sq: a.pt ?? -1, sz: 1 };
@@ -909,6 +935,11 @@ defOps({
         met = walls.filter((p) => cellsOf(s.map.w, r.path[at], u.sz).some((c) => p.cells.includes(c))).map((p) => p.id);
         r = { ...r, path, end, cost: Math.round(2 * inches(s, [u.sq, ...path])), z: at ? r.zs ? r.zs[at - 1] : u.z > surface(s, u) ? u.z : levelAt(s, end, u) : u.z, stop: 'terrain', collision: true, hit: -1, over: -1 };
       }
+      // Whoever hits a wall that somebody did not know of has shown it to everybody.
+      if (r.collision && r.hit < 0 && !met.length && s.patches.some((p) => p.hid)) {
+        const to = stepSq(s.map.w, s.map.h, r.end, u.sz, r.dir), cs = to < 0 ? [] : cellsOf(s.map.w, to, u.sz);
+        met = s.patches.filter((p) => p.hid && p.type === 3 && p.cells.some((c) => cs.includes(c))).map((p) => p.id);
+      }
       const was = u.sq, high = u.z, low = u.z <= surface(s, u) && !bottomless(G2(s), u.sq, u.sz), k = pausesAt(s, u, r.path);
       if (k < r.path.length) {
         const path = r.path.slice(0, k), end = path[k - 1], cost = Math.round(2 * inches(s, [was, ...path]));
@@ -918,6 +949,16 @@ defOps({
         r = { ...r, path, end, cost, z: r.zs ? r.zs[k - 1] : u.z > surface(s, u) ? u.z : levelAt(s, end, u), stop: 'done', collision: false, hit: -1, over: -1 };
       }
       const trail = [was, ...r.path];
+      const t: Forced = { sq: was, sz: u.sz, u: u.id, z: high, ease: moverOf(s, u, 'walk') };
+      for (let i = 1; i < trail.length; i++) {
+        const at = { ...t, sq: trail[i - 1], z: r.zs?.[i - 2] ?? (i > 1 && low ? levelAt(s, trail[i - 1], u) : high) }, d = dirOf(s.map.w, trail[i - 1], trail[i]);
+        ghost(g, u, doubtful(s, u.sz, trail[i - 1], trail[i]).filter((z) => !z.cells.some((c) => cellsOf(s.map.w, trail[i], u.sz).includes(c)) && forcedRun(ifSolid(s, z), occFor(s, u), at, d, 8).path[0] !== trail[i]));
+      }
+      // Nobody chose where it ends: a way that is used up right before a wall would have been a Collision with a solid one.
+      if (a.full !== undefined && r.stop === 'done' && !a.rest) {
+        const end = r.end, next = stepSq(s.map.w, s.map.h, end, u.sz, r.dir), left = (a.full as number) - (more ? 2 * a.n : 0) - r.cost;
+        if (next >= 0) ghost(g, u, doubtful(s, u.sz, end, next).filter((z) => forcedRun(ifSolid(s, z), occFor(s, u), { ...t, sq: end, z: r.z }, r.dir, left).collision));
+      }
       if (!more) { fresh(u); a.n = 0; a.felt = []; a.trail = [was]; }
       a.trail.push(...r.path);
       a.n += r.cost / 2; a.rd = r.dir; a.z = u.z;
@@ -1125,32 +1166,36 @@ defOps({
     if (f.step === 0 && a.ask === undefined) { const k = steered(s, u, 'path'); if (k) { a.ask = k.en.own; spend(g, [k]); } }
     const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.ability ? { ability: 1 } : {}), through: !!a.through, clear: !!a.clear, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.ask === undefined ? {} : { careful: true }) };
     if (f.step === 0) {
-      if (moveNo(s, u, a.mode, o)) return g.pop(null);
+      // Whoever chooses the way sees the ground as their own party knows it.
+      if (a.ask !== undefined && human(side)) (u.x ??= {}).eyes = side;
+      if (moveNo(s, u, a.mode, o)) return none();
       f.step = 1;
       const title = (t: string): string => (a.title ?? (a.ask === undefined ? t : `${u.name}: ${t}`)) as string;
       if (a.straight || a.rnd || a.dir !== undefined) {
         let l = lineWays(s, u, moverOf(s, u, a.mode, { ...o, speed: a.d }), a as any);
         if (a.rnd && l.length) { let d: number; do d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; while (!l.some((w) => w.dir === d)); l = l.filter((w) => w.dir === d); }
         if (a.must || !human(side)) { const m = Math.max(...l.map((w) => w.path.length)); l = l.filter((w) => w.path.length === m); }
-        if (!l.length) return g.pop(null);
+        if (!l.length) return none();
         if (!human(side)) { const safe = l.filter((w) => !dangers(s, u, w.path.map((p) => p[0]), true)), x = safe.length ? safe : l; f.v.$ = { path: x[g.rd(x.length, 'direction', x.map((w) => DIR_NAMES[w.dir]))].path }; return; }
         if (a.must && l.length === 1) { f.v.$ = { path: l[0].path }; return; }
         a.ways = l.map((w) => w.path);
         return g.ask(side, 'pick', u.id, title('Move'), [...(a.must ? [] : [{ id: 'no', label: 'Stay' }]), ...l.map((w, i): Choice => ({ id: String(i), label: `${DIR_NAMES[w.dir]}, ${inches(s, [u.sq, ...w.path.map((p) => p[0])])}"${dangers(s, u, w.path.map((p) => p[0]), true)}`, sq: w.end }))], { ent: a.ent, ctx: { u: u.id } });
       }
-      if (a.must && !reach(known(s, u), occFor(s, u), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) { if (a.fall) { f.v.$ = { path: a.fall }; return; } return g.pop(null); }
-      if (!human(side)) { const p = AUTO_PATH.pick(g, u, a as any); if (!p.length) return g.pop(null); f.v.$ = { path: p }; return; }
+      if (a.must && !reach(known(s, u), occFor(s, u), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) { if (a.fall) { f.v.$ = { path: a.fall }; return; } return none(); }
+      if (!human(side)) { const p = AUTO_PATH.pick(g, u, a as any); if (!p.length) return none(); f.v.$ = { path: p }; return; }
       return g.ask(side, 'pick', u.id, title(a.mode === 'shift' ? 'Shift' : 'Move'), a.must ? [] : [{ id: 'no', label: 'Stay' }], { domain: 'path', ent: a.ent, ctx: { mode: a.mode, max: a.d, ...o, toward: a.toward, away: a.away } });
     }
     if (f.step === 1) {
       const r = take(f), path = Array.isArray(r) ? a.ways?.[Number(r[0])] : r?.path;
       delete a.ways;
-      if (!path?.length) return g.pop(null);
+      if (!path?.length) return none();
       f.step = 2;
       g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.ability ? { ability: 1 } : {}), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
       return;
     }
-    g.pop(take(f));
+    const got = take(f); if (u.x?.eyes !== undefined) delete u.x.eyes;
+    g.pop(got);
+    function none(): void { if (u.x?.eyes !== undefined) delete u.x.eyes; g.pop(null); }
   },
 });
 
@@ -1158,7 +1203,7 @@ defOps({
 export const AUTO_PATH: { pick: (g: G, u: Unit, a: { mode: Mode; d: Half; by?: Uid; through?: boolean; clear?: boolean; steps?: boolean; toward?: Uid; away?: Uid }) => PathStep[] } = { pick: () => [] };
 /** Every end of a straight way within `d`: of all eight directions, or of one (R-03). With a goal, every square of it comes closer, or goes farther away. */
 function lineWays(s: State, u: Unit, m: Mover, a: { d: Half; dir?: number; toward?: Uid; away?: Uid }): { dir: number; path: PathStep[]; end: Sq }[] {
-  const g = G2(s), o = occFor(s, u), out: { dir: number; path: PathStep[]; end: Sq }[] = [];
+  const g = known(s, u), o = occFor(s, u), out: { dir: number; path: PathStep[]; end: Sq }[] = [];
   const to = a.toward !== undefined && a.toward >= 0 ? a.toward : a.away !== undefined && a.away >= 0 ? a.away : -1, x = to >= 0 ? bodyOf(s, to) : null, sign = to === a.toward ? 1 : -1;
   if (x && x.sq < 0) return out;
   for (let d = 0; d < 8; d++) if (a.dir === undefined || a.dir === d) {
@@ -1291,7 +1336,7 @@ PATHS.to = (s, u, x, max) => {
   const o = 'kind' in x && 'held' in x, sq = x.sq;
   if (sq < 0) return [];
   // What a combatant moves without touching it goes through the air.
-  const m = o ? { ...moverOf(s, u, 'fly'), sq, sz: 1 as const, z: G2(s).elev[sq], speed: max } : moverOf(s, x as Unit, 'walk'), r = reach(G2(s), occFor(s, u), m, max), out: Sq[] = [];
+  const m = o ? { ...moverOf(s, u, 'fly'), sq, sz: 1 as const, z: G2(s).elev[sq], speed: max } : moverOf(s, x as Unit, 'walk'), r = reach(known(s, u), occFor(s, u), m, max), out: Sq[] = [];
   r.cost.forEach((c, q) => { if (c > 0 && c <= max) out.push(q); });
   return out;
 };

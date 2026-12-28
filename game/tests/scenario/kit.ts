@@ -12,7 +12,7 @@ import type { HeroRecord } from '../../src/engine/api.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { OPS } from '../../src/engine/core.ts';
 import { ctx, openSrc } from '../../src/engine/flow.ts';
-import { distHalf, nearestPlaces } from '../../src/engine/geom.ts';
+import { canPlace, distHalf, nearestPlaces } from '../../src/engine/geom.ts';
 import { EXITS } from '../../src/engine/move.ts';
 import { C } from '../../src/engine/index.ts';
 import { stand } from '../../src/engine/setup.ts';
@@ -63,7 +63,7 @@ export class Scene extends Table {
     const u = body ?? this.u(a), n = Math.max(1, u.sz); return Array.from({ length: n * n }, (_, i) => u.sq + (i % n) + ((i / n) | 0) * w);
   }
   /** Stands somebody on a square, or as near to a letter, an object, or a mark as there is room. Nothing answers it. */
-  put(who: string, to: string | Sq): this { const cs = this.cells(to); return this.set((s) => { const u = s.units[this.id(who)]; u.sq = -1; u.at = 'reserve'; const q = nearestPlaces(G2(s), occ(s), u.sz, { sq: cs[0], sz: 1 })[0]; stand(s, u, q); }); }
+  put(who: string, to: string | Sq): this { const cs = this.cells(to); return this.set((s) => { const u = s.units[this.id(who)]; u.sq = -1; u.at = 'reserve'; const inWall = u.sz <= 1 && s.zones.some((z) => z.v?.noLos === 3 && z.cells.includes(cs[0])) && canPlace(G2(s), occ(s), cs[0], u.sz, u.id); const q = inWall ? cs[0] : nearestPlaces(G2(s), occ(s), u.sz, { sq: cs[0], sz: 1 })[0]; stand(s, u, q); }); }
   /** Takes every Monster off the board but those of the scenario (or `all` of them). */
   clear(all = false): this { return this.set((s) => { for (const g of s.groups) if (all || g.x?.rnd) for (const i of g.units) s.units[i].at = 'gone'; }); }
   /** Runs ops as an effect of somebody, or with '' of the scenario. */
