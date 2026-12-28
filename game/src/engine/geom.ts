@@ -1028,6 +1028,13 @@ function shut(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, dir: number, z: number
   C.hit = first ? ph : qh;
   return first ? p : q;
 }
+/** One step of forced movement in a direction: what stops it, or '', whom it strikes, and whether anything holds the footprint afterwards. `air` is for the whole movement: it began in the air. */
+export function forcedStep(g: Grid, o: Occ, t: Forced, dir: number, air: boolean): { to: Sq; stop: ForcedStop | ''; hit: Uid; held: boolean } {
+  const to = stepSq(g.w, g.h, t.sq, t.sz, dir);
+  if (to < 0) return { to, stop: 'edge', hit: -1, held: true };
+  const stop = pass(g, o, t, t.sq, to, dir, t.z, air);
+  return { to, stop, hit: stop === 'unit' ? C.hit : -1, held: C.held };
+}
 const free = (g: Grid, o: Occ, t: Forced, sq: Sq): boolean => { for (const d of footprint(g.w, t.sz)) { const u = o.who[sq + d]; if (u >= 0 && u !== t.u) return false; } return true; };
 
 /**

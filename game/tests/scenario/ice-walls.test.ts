@@ -4,7 +4,8 @@ import { terrKeyOf } from '../../src/engine/geom.ts';
 import { besideObj, G2 } from '../../src/engine/space.ts';
 import { PATHS } from '../../src/engine/target.ts';
 import type { Ask, Ev, Sq, State } from '../../src/engine/types.ts';
-import { filterEvents } from '../../src/engine/view.ts';
+import * as legal from '../../src/engine/legal.ts';
+import { filterEvents, viewFor } from '../../src/engine/view.ts';
 import { learned } from '../../src/ui/local.ts';
 import { heading, Log } from '../../src/ui/log.ts';
 import { nameOf, setDb } from '../../src/ui/book.ts';
@@ -99,6 +100,52 @@ describe('11613: which ice wall is solid', () => {
   it('a thing that a power moves is offered the same squares whichever wall is solid', () => {
     const offers = [0, 1, 2].map((k) => { const t = twin(lay(), k), u = t.s.units[t.id('A1')]; return PATHS.to(t.s, u, { kind: 'chest', held: -1, sq: gate(t.s, 0).at } as never, 4).sort((a, b) => a - b); });
     expect(offers[0].length).toBeGreaterThan(5); expect(offers[1]).toEqual(offers[0]); expect(offers[2]).toEqual(offers[0]);
+  });
+  const lies = (s: State): boolean => { const l = s.patches.find((p) => p.name === 'Solid Ice Wall')!.cells; return s.zones.some((z) => z.open && z.cells.includes(l[0])); };
+  /** A place beside the end of the first wall, the square diagonally past that end, and the one on the other side of the step. */
+  const corner = (s: State): { from: Sq; to: Sq; flank: Sq; behind: Sq; dir: number } => {
+    const w = s.map.w, W = walls(s)[0], flat = W[1] - W[0] === 1, along = flat ? 1 : w, ac = flat ? w : 1, g = G2(s), DX = [0, 1, 1, 1, 0, -1, -1, -1], DY = [-1, -1, 0, 1, 1, 1, 0, -1];
+    for (const end of [W[0], W[3]]) for (const k of [1, -1]) {
+      const out = end === W[0] ? -along : along, from = end + k * ac, to = end + out, flank = from + out, behind = from + k * ac - out;
+      if ([from, to, flank, behind].every((c) => c >= 0 && c < g.n && !g.type[c] && !g.elev[c] && !walls(s).flat().includes(c))) return { from, to, flank, behind, dir: DX.findIndex((_, i) => DX[i] + DY[i] * w === to - from) };
+    }
+    throw new Error('No open corner');
+  };
+  it('a way past the end of the solid wall is shut where the other side is shut too, whoever moves whom, and nothing calls that wall Illusory', () => {
+    for (const who of ['A3', 'monster', 'nobody']) for (const kind of ['push', 'slide']) for (const k of [0, 1]) {
+      const t = scene('scn.pale-city-1', { size: 3, sec: MAZE, seed: 1 }), beast = t.s.units.find((u) => u.kind === 'monster')!.id;
+      t.clear(true); t.stop = true; twin(t, k);
+      const { from, to, flank, behind, dir } = corner(t.s);
+      t.put('A1', from).put('A2', flank).put('A3', behind); t.ev = [];
+      t.run((x) => x.push('forced', { u: t.id('A1'), k: kind, d: 2, by: who === 'A3' ? t.id('A3') : who === 'monster' ? beast : -1, sid: -1, dir }));
+      if (t.ask && t.ask.title !== 'idle') t.answer(t.ask.options.find((o) => o.sq === to)!.id);
+      expect([who, kind, k, t.u('A1').sq, t.evs('collision').length, lies(t.s), learned(filterEvents(t.ev, 0))]).toEqual([who, kind, k, k ? to : from, k ? 0 : 1, false, true]);
+      expect(told(t, t.ev)).toContain(k ? 'Ice Wall 1 is Illusory: ' : 'runs into the solid Ice Wall: that one is real.');
+    }
+  });
+  it("a Move past the end of a wall over a friend's square tells of the wall only where the wall matters", () => {
+    for (const k of [0, 1, 2]) for (const shut of [false, true]) {
+      const t = scene('scn.pale-city-1', { size: 3, sec: MAZE, seed: 1 }).clear(true); t.stop = true; twin(t, k);
+      const { from, to, flank } = corner(t.s), on = to + (to - from), beast = t.s.units.find((u) => u.kind === 'monster')!;
+      t.put('A1', from).put('A2', to).put('A3', 0);
+      if (shut) t.set((s) => { const u = s.units[beast.id]; u.at = 'in'; u.sq = flank; u.hp = Math.max(1, u.hp); u.z = G2(s).elev[flank]; });
+      t.start('A1'); t.ev = [];
+      const act = { n: t.s.ask!.n, act: { k: 'move', mode: 'walk', path: [[to, 'w'], [on, 'w']] } } as never;
+      if (legal.check(viewFor(t.s, 0), act)) continue;
+      t.decide(act);
+      expect(lies(t.s)).toBe(false);
+      if (!shut) expect([k, told(t, t.ev).includes('Ice Wall 1')]).toEqual([k, false]);
+      else expect([k, learned(filterEvents(t.ev, 0))]).toEqual([k, true]);
+    }
+  });
+  it('a wall that the party has studied tells nothing new, so that a step can still be taken back', () => {
+    for (const k of [0, 1]) {
+      const t = twin(lay(), 1); t.stop = false;
+      t.put('A1', gate(t.s, k).at).start('A1').dice([20, 19], [2, 1], [20, 19]).act(t.way(`wall${k}`, 'reveal'));
+      const { at, q } = gate(t.s, 0), w = t.s.map.w;
+      t.set((s) => { s.units[t.id('A1')].sq = at; }); t.ev = []; t.move(q % w, (q / w) | 0);
+      expect([k, t.u('A1').sq, t.evs('note').some((e) => e.found)]).toEqual([k, q, false]);
+    }
   });
   it('the title of a question names a group in the plural, and spoils no other word', () => {
     const say = (title: string): string => heading({ title, ctx: { k: 'group' } } as unknown as Ask, lay().s);
