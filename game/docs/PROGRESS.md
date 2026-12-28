@@ -9,8 +9,10 @@
 
 - The game now plays RC531 (`RC` in `extract/lib/source.ts`), which writes down the owner's rulings and the RC530 fix list (`docs/RC530_FIXES.md`, now done).
 - 479 entries whose text changed were checked again: most already matched; the rest were corrected and signed by a second auditor. Engine changes include Hidden (harm judged from what an ability can do), Cinder Wall (one burn per combatant each round), the Forest Guardian's two wake dice, Boss penalties from enemy zones and Auras, scroll teleport range, ending ongoing effects (Summons, conditions, and Temporary HP of Powers and special items; never scroll or potion effects), consumables, and Searing Blood.
-- Whole suite in Node: 0 failed. The browser checks (`npm run smoke`, `npm run accept`) could not run in the session that made this version, which had no browsers; run them before release.
-- FIG-18 still draws the RC530 Learn to Play board; RC531's A.11 moved the Satchel and Wolves 2 and 3. Redraw it, then refresh `extract/base/`.
+- Merged with 1.0.1 on `main`. Final file: 14,096,509 bytes, sha256 `32ff0a89527048948d2dbcfd795888c8dd303c5b494c72e900cacb515749c026`.
+- Passed on that build: the whole suite (18,468 tests, 0 failed), the browser matrix (40 of 40), `replay`, `mutations`, `sim` (12 minutes over all scenarios, none bad), `heroes` in three browsers, `ios`, `town`, and `speed`. All 3,773 ledger entries are audited; the last seven were signed by the session that merged.
+- **Not done for 1.1.0:** a Critic's verdict, and so new G9 and G10 evidence and `npm run accept`.
+- FIG-18 is redrawn for RC531's A.11 and taken into `extract/base/`.
 
 ## 2026-12-28: version 1.0.1
 
