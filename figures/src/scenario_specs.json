@@ -6115,7 +6115,7 @@
    ],
    "foot": [],
    "ambiguities": [
-    "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield is longer than 36\"; the map prints no length."
+    "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield must be a little longer than 36\"; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
    ],
    "undrawn": [],
    "elements": [
@@ -6165,11 +6165,11 @@
        9
       ],
       [
-       19.5,
+       15,
        14
       ],
       [
-       19.5,
+       15,
        24
       ],
       [
@@ -6189,11 +6189,11 @@
        29
       ],
       [
-       24.5,
+       20,
        24
       ],
       [
-       24.5,
+       20,
        13
       ],
       [
@@ -6217,7 +6217,7 @@
       13.5
      ],
      "lead": [
-      20,
+      17,
       13.6
      ]
     },
@@ -6252,11 +6252,11 @@
        9
       ],
       [
-       19.5,
+       15,
        14
       ],
       [
-       19.5,
+       15,
        19
       ]
      ],
@@ -6273,11 +6273,11 @@
      "shape": "line",
      "g": [
       [
-       19.5,
+       15,
        22
       ],
       [
-       19.5,
+       15,
        24
       ],
       [
@@ -6310,11 +6310,11 @@
        8
       ],
       [
-       24.5,
+       20,
        13
       ],
       [
-       24.5,
+       20,
        15.5
       ]
      ],
@@ -6331,11 +6331,11 @@
      "shape": "line",
      "g": [
       [
-       24.5,
+       20,
        19.8
       ],
       [
-       24.5,
+       20,
        20.8
       ]
      ],
@@ -6352,11 +6352,11 @@
      "shape": "line",
      "g": [
       [
-       24.5,
+       20,
        24
       ],
       [
-       21.7,
+       18.8,
        25.75
       ]
      ],
@@ -6409,9 +6409,9 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      24.5,
+      20,
       15.5,
-      28.5,
+      24,
       19.8
      ],
      "terrain": "open",
@@ -6426,15 +6426,15 @@
      "shape": "poly",
      "g": [
       [
-       21.7,
+       18.8,
        25.75
       ],
       [
-       26,
+       23,
        25.75
       ],
       [
-       26,
+       23,
        30
       ],
       [
@@ -6457,9 +6457,9 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      24.5,
+      20,
       20.8,
-      28,
+      23.5,
       24
      ],
      "terrain": "open",
@@ -6473,9 +6473,9 @@
      "kind": "feature",
      "shape": "rect",
      "g": [
-      16,
+      11.5,
       19,
-      19.5,
+      15,
       22
      ],
      "terrain": "open",
@@ -6504,7 +6504,7 @@
      "kind": "marker",
      "glyph": "mk",
      "at": [
-      27,
+      22.5,
       18
      ],
      "status": "CONSTRAINED",
@@ -6517,7 +6517,7 @@
      "kind": "marker",
      "glyph": "mk",
      "at": [
-      21.5,
+      20.5,
       28.2
      ],
      "status": "CONSTRAINED",
@@ -6530,7 +6530,7 @@
      "kind": "marker",
      "glyph": "obj",
      "at": [
-      22,
+      17.5,
       21.5
      ],
      "status": "CONSTRAINED",
@@ -6542,7 +6542,7 @@
       {
        "t": "rel",
        "of": [
-        22,
+        17.5,
         0
        ],
        "d": 12,
@@ -6561,7 +6561,7 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      22,
+      17.5,
       19.7
      ],
      "status": "CONSTRAINED",
@@ -6587,7 +6587,7 @@
      "kind": "marker",
      "glyph": "chest",
      "at": [
-      26.2,
+      21.7,
       22.5
      ],
      "status": "CONSTRAINED",
@@ -6600,7 +6600,7 @@
      "kind": "marker",
      "glyph": "chest",
      "at": [
-      17.7,
+      13.2,
       20.5
      ],
      "status": "CONSTRAINED",
@@ -6628,8 +6628,8 @@
      "kind": "monster",
      "sz": "M",
      "at": [
-      26,
-      16.8
+      21.5,
+      16.6
      ],
      "status": "CONSTRAINED",
      "lines": [

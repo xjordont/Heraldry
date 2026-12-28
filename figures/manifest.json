@@ -1052,9 +1052,9 @@
     "semantic_check": "Each element's source lines lie inside lines 13337-13409; every printed inch value is found in its cited lines; distances, containments and 'at least' / 'within' relations are asserted in make_figures.selfcheck (check_scenmaps); zones, markers and Blocking or Impassable pieces are checked against the 10.1 step 7 and step 8 distances; every glyph and pattern emitted is listed in FIG-20.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Redrawn 2026-10-07 against RC486 (P-08 to P-12 resolved elements, open minor findings fixed); not yet independently re-reviewed. Earlier record: Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
-    "svg_sha256": "28330c2cfa393ccb925e068229a6bea0d64f7d3e2e86457d7672a07eb1e8836e",
+    "svg_sha256": "430e97a7365fed9fd8d7878e09d549a2a5a70312ac584e1b33229a498cecc386",
     "iconography": "shared-v2",
-    "ambiguity": "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield is longer than 36\"; the map prints no length."
+    "ambiguity": "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield must be a little longer than 36\"; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
   },
   {
     "id": "FIG-38",
