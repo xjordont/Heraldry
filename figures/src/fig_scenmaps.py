@@ -827,7 +827,7 @@ TPL_STEPS = [
     ("Generate Weather: record only.", False),
     ("Resolve the Setup Roll-off.", False),
     ("**Place Terrain.** Determine deployment zones first (scenario; otherwise the Roll-off winner chooses opposite edges or corners): 6\" deep, or 8\"×8\" corners. Place the terrain the scenario and each Secondary Objective require, then alternate the rest, Roll-off loser first. Unless overridden, alternately placed Blocking or Impassable Terrain stays out of zones; Blocking pieces are more than 2\" apart.", True),
-    ("Place Objectives and Markers; alternate placing starts with the Roll-off loser.", False),
+    ("Place Objectives and Markers outside zones (unless Weather says otherwise), off other markers and placed areas, cutting off no part of the battlefield; Roll-off loser first.", False),
     ("Generate and Place Monsters; alternately placed Groups at least 8\" from every zone.", False),
     ("Assign Guard Points.", False),
     ("**Deploy the Parties** in the zones determined in step 7. Follow scenario instructions; otherwise alternate placing Heroes, the Roll-off loser first.", True),

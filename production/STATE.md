@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Figures: RC531 check - 2026-12-28
+
+Owner request (2026-12-28, "Redraw both after merge"): bring the figures up to RC531 once it is on `main`. RC531 keeps every line number, and only FIG-18, FIG-37, and FIG-57 cite changed lines. FIG-18 and FIG-37 were already updated with the RC531 merge. FIG-57 step 8 now carries RC531's placement rule (outside zones unless Weather says otherwise, off other markers and placed areas, no part of the battlefield cut off). The other changed lines (Block pooling, Hidden harm, chosen HP loss, ending ongoing effects, Terror Aura, scenario wording, sample weapons, and A.11's rounds) appear in no figure. Selfcheck and validation pass. No book build was requested.
+
 ## Tabletop and video game together on RC531 - 2026-12-28
 
 Owner request (2026-12-28): check that the tabletop and HTML5 versions both work from the latest rules, and merge everything to `main`. `game-rc531` (RC531 manuscript and game 1.1.0) is merged with `main`'s last game fixes. Brought up to RC531 as well: the Hero card data (re-extracted: Agile on 13 weapon entries, and Versatile), PA-10 step 8 (the other nine player aids already agree; `production/aids/fidelity.json` is recorded against RC531), and FIG-18 (Satchel and Dire Wolves where A.11 now puts them), which the game shows too. The seven rule lines that had no audit in the game's ledger were checked and tested; the game already played them as written. The last released PDF is still RC529-build-46. No book build was requested.

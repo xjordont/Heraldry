@@ -1566,13 +1566,13 @@
     "file": "figures/out/FIG-57.svg",
     "size_pt": {
       "width": 504,
-      "height": 376.4
+      "height": 397.2
     },
     "generator": "figures/src/make_figures.py",
     "semantic_check": "Compared with RC512 lines 11206-11217: determine zones at step 7, 6-inch edge or 8-inch corner defaults, alternately placed Blocking/Impassable outside zones, Blocking spacing more than 2 inches (Grid: more than 2 squares), and alternate Hero placement at step 11. Geometry asserts default depths and absence of former clearance bands.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Iconography unified 2026-10-07 (shared glyph registry scenkit.REG, key FIG-20, mechanical registry check in make_figures); not yet independently re-reviewed. Earlier record: Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
-    "svg_sha256": "418bccf7af4f05b1029e7fdf2cf7989cb4aaa0b767fa89442161c0b276f4063f",
+    "svg_sha256": "99bcff81e6c7da0c04a225f02f0afa23d0c50958f524db0bf910b1baca32d52b",
     "iconography": "shared-v2",
     "ambiguity": "None. Which edge pair or corner pair is used is chosen by the Setup Roll-off winner; the figure shows one example of each and says so."
   },
