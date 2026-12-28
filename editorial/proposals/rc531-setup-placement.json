@@ -403,6 +403,14 @@
    "find": "the **Dispatch Satchel** lies in the centre.",
    "replace": "the **Dispatch Satchel** lies beside the centre ruin.",
    "expected_count": 1
+  },
+  {
+   "id": "LEN-01",
+   "status": "approved",
+   "where": "Undermarches Scenario 5",
+   "find": "cavern (about 36\" long, 4–6\" wide)",
+   "replace": "cavern (4–6\" wide)",
+   "expected_count": 1
   }
  ]
 }

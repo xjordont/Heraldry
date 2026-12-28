@@ -15,11 +15,11 @@
    "scn.undermarches-5 (13304)",
    "scn.undermarches-5 (13239)",
    "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5",
-   "tests/unit/audit-rc531-00.test.ts#scn.undermarches-5 (13362, 13389): the Passage runs about 36\" from one short edge to the other, and the parties deploy within 6\" of opposite short edges"
+   "tests/unit/audit-rc531-00.test.ts#scn.undermarches-5 (13362, 13389): the Passage runs from one short edge to the other, and the parties deploy within 6\" of opposite short edges"
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "c8fbb01abd8e522c"
+  "auditedBy": "rc531 auditor (LEN-01: only the length left the text; the game never used it)",
+  "auditedHash": "8199bedd7bbf5ed7"
  },
  {
   "id": "mon.guardian-shade",

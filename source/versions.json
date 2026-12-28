@@ -1371,12 +1371,12 @@
     {
       "number": 531,
       "path": "source/Heraldry_RC531.md",
-      "sha256": "6ab2cadb183600a484860ffc86c5ce32696be87b3a36b613b4aea23541c18328",
-      "bytes": 1573660,
+      "sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
+      "bytes": 1573644,
       "parent_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
-      "created_at": "2026-12-28T17:22:09.424098+00:00",
-      "reason": "RC531: setup placement, 30 wording fixes, an A.11 board that works, and 3 more fixes from the game's second audit (editorial/proposals/rc531-setup-placement.json)",
-      "authorization": "Owner instructions 2026-12-28 in a Claude project thread: 'please ensure the HTML5 game rules and RC530 rules are full synchronized and the best version of the rules possible', then 'Update the game'",
+      "created_at": "2026-12-28T19:22:32.980080+00:00",
+      "reason": "RC531: setup placement, 30 wording fixes, an A.11 board that works, 3 fixes from the game's second audit, and the Under Passage without a length (editorial/proposals/rc531-setup-placement.json)",
+      "authorization": "Owner instructions 2026-12-28 in a Claude project thread: 'please ensure the HTML5 game rules and RC530 rules are full synchronized and the best version of the rules possible', 'Update the game', then 'Drop the length'",
       "patch_ids": [
         "PLACE-01",
         "BOOK-01",
@@ -1427,10 +1427,11 @@
         "DIS-01",
         "SPR-01",
         "A11-15",
-        "A11-16"
+        "A11-16",
+        "LEN-01"
       ],
       "patch_file": "editorial/history/RC531.json",
-      "patch_sha256": "e50dea33ccd5384beb6502829655ab42f0ba238d3650427c47c632ad05a6d294"
+      "patch_sha256": "a8734ffe69ad706c0380d658a03bf30834c596238201270d275e1a5fd302a58e"
     }
   ]
 }

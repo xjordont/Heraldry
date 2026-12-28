@@ -1054,7 +1054,7 @@
     "audit_response": "Redrawn 2026-10-07 against RC486 (P-08 to P-12 resolved elements, open minor findings fixed); not yet independently re-reviewed. Earlier record: Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
     "svg_sha256": "430e97a7365fed9fd8d7878e09d549a2a5a70312ac584e1b33229a498cecc386",
     "iconography": "shared-v2",
-    "ambiguity": "Under Passage length (13362): the passage is 'about 36\" long' and 'runs from one short battlefield edge to the other'. A winding passage between the short edges of a 36\"×36\" battlefield must be a little longer than 36\"; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
+    "ambiguity": "Under Passage length (13362): the text gives only its width (4–6\") and says it runs from one short battlefield edge to the other; the drawn centre line runs about 38\" (bends of 3.5\"), and the map prints no length."
   },
   {
     "id": "FIG-38",

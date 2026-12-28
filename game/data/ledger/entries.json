@@ -3100,7 +3100,7 @@
 {"id":"scn.undermarches-4.alarm-system","kind":"scenario-rule","name":"Alarm System","lines":[13320,13320],"textHash":"a199dd58628b7a4c","gate":"G5"},
 {"id":"scn.undermarches-4.retrieving-the-battle-plans","kind":"scenario-rule","name":"Retrieving the Battle Plans","lines":[13322,13322],"textHash":"853872bd5e590432","gate":"G5"},
 {"id":"scn.undermarches-4.reinforcements","kind":"scenario-rule","name":"Reinforcements","lines":[13324,13324],"textHash":"783395a8bf765900","gate":"G5"},
-{"id":"scn.undermarches-5","kind":"scenario","name":"The Shadowed Under Passage","lines":[13337,13408],"textHash":"c8fbb01abd8e522c","gate":"G5"},
+{"id":"scn.undermarches-5","kind":"scenario","name":"The Shadowed Under Passage","lines":[13337,13408],"textHash":"8199bedd7bbf5ed7","gate":"G5"},
 {"id":"mon.guardian-shade","kind":"scenario-monster","name":"Guardian Shade","lines":[13366,13380],"textHash":"745ff538b1e96ab8","gate":"G5"},
 {"id":"mon.guardian-shade.shadow-claw","kind":"attack","name":"Shadow Claw","lines":[13373,13373],"textHash":"dcbb3356e9abbdea","gate":"G5"},
 {"id":"mon.guardian-shade.incorporeal","kind":"universal-use","name":"Incorporeal","lines":[13377,13377],"textHash":"d27e92b6f59e1d70","gate":"G5"},

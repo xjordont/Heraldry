@@ -361,7 +361,7 @@ const ODDITIES: [number, RegExp, string, string][] = [
 /** The figures' notes cite lines of the book they were drawn for, or of an earlier one. Each cited number maps to the line of RC529 that held the words. Null: RC530 settled the note, and it is dropped. */
 const MOVED: Record<string, [number, RegExp] | null> = {
   12997: [13044, /"start" side of the Chasm/], 13164: [13210, /normal alternating scenario placement/], 13212: null, 13214: [13260, /at least 12" from Party A's deployment edge/],
-  13239: null, 14252: null, 14258: [14306, /\*\*Murky Water:\*\*/], 13362: [13258, /about 36" long/],
+  13239: null, 14252: null, 14258: [14306, /\*\*Murky Water:\*\*/], 13362: [13258, /winding "Under Passage" cavern/],
 };
 const refresh = (ctx: Ctx, note: string): string | null => {
   const cites = note.match(/\b1\d{4}\b/g) ?? [];

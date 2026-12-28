@@ -266,7 +266,7 @@ describe('scenarios and their Monsters', () => {
     expect(t.u('W').tags).toEqual(expect.arrayContaining(['beast']));
   });
   const ROLES = [`role:Seekers of Darkness,Light's Wardens`];
-  it('scn.undermarches-5 (13362, 13389): the Passage runs about 36" from one short edge to the other, and the parties deploy within 6" of opposite short edges', () => {
+  it('scn.undermarches-5 (13362, 13389): the Passage runs from one short edge to the other, and the parties deploy within 6" of opposite short edges', () => {
     for (let seed = 1; seed <= 4; seed++) {
       const t = scene('scn.undermarches-5', { seed, mode: 'pvpve', size: 2, variants: ROLES }), w = t.s.map.w, h = t.s.map.h, rows = new Set(t.cells('pas').map((q) => (q / w) | 0));
       expect([rows.has(0), rows.has(h - 1), rows.size]).toEqual([true, true, h]);
