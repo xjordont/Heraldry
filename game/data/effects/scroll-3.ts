@@ -83,11 +83,13 @@ export default {
     // A line of up to 6" from the user reaches anything within 6" (4474). The water itself has no effect.
     [`${T1}create-water`]: {
       // With the reader first, so that the object may be none.
-      // A fire is a fire marker or a lit flame Light Source, on the ground or in somebody's hand, and the line must cross its space (D-436).
+      // A fire is a fire marker, burning terrain, or a lit flame Light Source, on the ground or in somebody's hand, and the line must cross its space (D-436, RC531 4642).
       target: [
         { t: 'self' },
         { t: 'object', range: 6, upTo: true, if: "(o('fire') || o('vessel') || fn('scroll3.flame', n('obj'))) && fn('scroll3.wets', self, at('obj'))", label: 'A fire to put out or a vessel to fill' },
         { t: 'unit', who: 'any', range: 6, upTo: true, if: "at('t1') < 0 && (lit(tgt) == 'gear.torch' || lit(tgt) == 'gear.lantern') && fn('scroll3.wets', self, at(tgt))", label: 'Or a flame in hand to put out' },
+        // RC531 4642: burning terrain is a fire too. The ground of the map is never magical; a burning area that a Power laid is.
+        { t: 'feature', range: 6, upTo: true, if: "at('t1') < 0 && at('t2') < 0 && fn('scroll3.burning', $sq) && fn('scroll3.wets', self, $sq)", label: 'Or burning ground to put out' },
       ],
       harmful: false,
       do: [
@@ -96,6 +98,7 @@ export default {
         { op: 'object', how: 'set', of: 't1', x: { out: 1 }, if: "fn('scroll3.flame', n('obj'))" },
         { op: 'grant', to: 't2', rule: 'fx.gear.torch-out', until: 'adventure', if: "lit(tgt) == 'gear.torch'" },
         { op: 'grant', to: 't2', rule: 'fx.gear.lantern-hooded', until: 'adventure', if: "lit(tgt) == 'gear.lantern'" },
+        { op: 'terrain', at: 't3', whole: true, clear: ['dangerous'], name: 'Put out' },
       ],
     },
     [`${T1}detect-evil-and-good`]: {

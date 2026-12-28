@@ -48,11 +48,12 @@
   "status": "audited",
   "tests": [
    "hero.basic.ironscar (16677): Soldier adds 1 to the first melee attack only, and Shield Drill 1 AV against a melee attack",
-   "tests/unit/audit-heroes.test.ts#hero.basic.ironscar (16677): Shield Drill does nothing against a ranged attack, and the carried Spear cannot be held"
+   "tests/unit/audit-heroes.test.ts#hero.basic.ironscar (16677): Shield Drill does nothing against a ranged attack, and the carried Spear cannot be held",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.ironscar (16818): two Light weapons attack together in melee, and never one thrown beside one in melee"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "6fbf6562d2ec76d4"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "f4f8d33b3fba48cc"
  },
  {
   "id": "hero.basic.gallowtusk",
@@ -63,11 +64,13 @@
    "hero.basic.gallowtusk (16722): Aggressive is offered at the start of an activation when not Engaged, and Graze takes 2 HP through a Dodge",
    "hero.basic.gallowtusk (16727): Vagabond rerolls a natural 1 on the INT Check of the Bandages, which remove Bleeding from an ally",
    "hero.basic.gallowtusk (16744): the Great Falchion Sweeps all in reach with one die at Disadvantage, and the Handaxe can be thrown",
-   "tests/unit/audit-heroes.test.ts#hero.basic.gallowtusk (16727): Vagabond does not reroll a natural 1 on a Dodge, which is a Reaction"
+   "tests/unit/audit-heroes.test.ts#hero.basic.gallowtusk (16727): Vagabond does not reroll a natural 1 on a Dodge, which is a Reaction",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.gallowtusk (16855): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.gallowtusk (16832): Aggressive: of two equally near, the Hero chooses one, and each inch brings them closer to it"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "3164065fb2a52f63"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "447edee02ca395e4"
  },
  {
   "id": "hero.basic.blackknife",
@@ -80,12 +83,13 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): a Hero whose sheet has no Lockpicks inspects a marker with one die",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): Lockpicks give Advantage",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): without the Lockpicks",
-   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16774, 16775): Finesse "
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16774, 16775): Finesse ",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.blackknife (16889): two Light weapons attack together in melee, and never one thrown beside one in melee"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts). Earlier: Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16769) was written nowhere, and stands in rules['hero.basic.blackknife'] now. Remove Trap has none.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "dccd6abb9b437691"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "e5bfe3da5508af04"
  },
  {
   "id": "hero.basic.sootfinger",
@@ -96,12 +100,14 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16800): Pauper rolls once an adventure, so the second blow brings them to 0 HP without a roll",
    "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): Lockpicks give Advantage",
    "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): without the Lockpicks",
-   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16796): Vicious "
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16796): Vicious ",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.sootfinger (16931): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.sootfinger (16905): Nimble Escape: after the attack that damaged them resolves, a Shift 1\" directly away, by the Push direction"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16807) was written nowhere, and stands in rules['hero.basic.sootfinger'] now. Remove Trap has none.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "ef1e22ae69538566"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "badd403207abe772"
  },
  {
   "id": "hero.basic.hearthbell",
@@ -137,11 +143,12 @@
   "tests": [
    "hero.basic.graveglass (16899): every Power at its printed cost, and the Torch shines 3\"",
    "hero.basic.graveglass (16923): Knowledge adds 2 to the Casting Check, and Arcane Salvo deals 1d4 + 2 three times with INT shared out",
-   "tests/unit/audit-heroes.test.ts#hero.basic.graveglass (16926): Empower makes four instances for 1 more NRG, and INT is shared out once, not added to each"
+   "tests/unit/audit-heroes.test.ts#hero.basic.graveglass (16926): Empower makes four instances for 1 more NRG, and INT is shared out once, not added to each",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.graveglass (17023): Scholar: an inscription is non-magical unless its rule calls it magical, and then there is no Advantage"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "edcd260ca3afee4c"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "3dc5aba25760dc30"
  },
  {
   "id": "hero.basic.starcinder",
@@ -149,33 +156,40 @@
   "tests": [
    "hero.basic.starcinder (16936): every Power at its printed cost, Sharp Mind, and Dimensional Step",
    "hero.basic.starcinder (16973): the Masterwork Quarterstaff rerolls a natural 1 of its damage die, and the Hammer is a 1d2 weapon",
-   "tests/unit/audit-heroes.test.ts#hero.basic.starcinder (16969): Masterwork rerolls one natural 1 in a round, and the Ice Ray takes 3\" of Speed until the round ends"
+   "tests/unit/audit-heroes.test.ts#hero.basic.starcinder (16969): Masterwork rerolls one natural 1 in a round, and the Ice Ray takes 3\" of Speed until the round ends",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.starcinder (17055): Elven Grace: a Shift 1\" after a Move that ends where it was declared, and none after one that a rule stopped",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.starcinder (17070): Dimensional Step once during each of the Hero's activations: not twice in one, and again in the next"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "00f0428d706d4cd0"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "46c1d1b36ea76039"
  },
  {
   "id": "hero.basic.redhand",
   "status": "audited",
   "tests": [
    "hero.basic.redhand (16973): Rage and Vicious add 2 each, and only under their conditions",
-   "tests/unit/audit-heroes.test.ts#hero.basic.redhand (16999): Rage at 9 of 19 HP, not at 10, and Vicious adds nothing against a foe who stands"
+   "tests/unit/audit-heroes.test.ts#hero.basic.redhand (16999): Rage at 9 of 19 HP, not at 10, and Vicious adds nothing against a foe who stands",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.redhand (17116): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.redhand (17091): Aggressive: of two equally near, the Hero chooses one, and each inch brings them closer to it",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.redhand (17108): Vicious: a Push that the Hero causes by a rule, not by the Push action, loses the one collided 1 HP more"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "fa0cf781f3f2535f"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "1dddf36e6ecdf12b"
  },
  {
   "id": "hero.basic.cairnwrath",
   "status": "audited",
   "tests": [
    "hero.basic.cairnwrath (17012): Weapon Specialist adds 2 to the first slashing attack, Blood Frenzy 2 against a foe at half HP, and both hands roll 1d10",
-   "tests/unit/audit-heroes.test.ts#hero.basic.cairnwrath (17036): Weapon Specialist is for slashing alone and for the first such attack, and Blood Frenzy ends above half"
+   "tests/unit/audit-heroes.test.ts#hero.basic.cairnwrath (17036): Weapon Specialist is for slashing alone and for the first such attack, and Blood Frenzy ends above half",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.cairnwrath (17154): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.cairnwrath (17135): Nomad: weather is reduced by 1, and a Power, a fall, or a Collision is not"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "bcc8a4dbe848e3c6"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "15370641be287146"
  },
  {
   "id": "hero.basic.thornmere",
@@ -184,23 +198,26 @@
    "hero.basic.thornmere (17050): every Power at its printed cost, and Hunter's Mark adds 2 for 1 NRG and 0 AP",
    "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17074): Hunter's Mark adds 2 to a damaging Power, once in the activation, and the Elven Sickle does not stop a Ritual",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
-   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17073, 17063): Keen Sho"
+   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17073, 17063): Keen Sho",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.thornmere (17191): two Light weapons attack together in melee, and never one thrown beside one in melee"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "e0cb458f44e4e381"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "87d59b0537a8f781"
  },
  {
   "id": "hero.basic.galefletch",
   "status": "audited",
   "tests": [
    "hero.basic.galefletch (17086): every Power at its printed cost, and Ambush Archer adds 2 against a foe yet to act",
-   "tests/unit/audit-heroes.test.ts#hero.basic.galefletch (17113): Ambush Archer adds nothing against an enemy who has activated, and no effect puts the elf to sleep"
+   "tests/unit/audit-heroes.test.ts#hero.basic.galefletch (17113): Ambush Archer adds nothing against an enemy who has activated, and no effect puts the elf to sleep",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.galefletch (17227): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.galefletch (17205): Elven Grace: a Shift 1\" after a Move that ends where it was declared, and none after one that a rule stopped"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "59dc19f730224429"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "250d9504a405ac7d"
  },
  {
   "id": "hero.basic.oathscale",
@@ -222,12 +239,13 @@
    "hero.basic.dawnwarden (17184): Oath of Protection takes 1d4 + SPI off the damage to an ally, for 1 AP and 1 NRG",
    "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17178): the Targe Blocks for d4 + 1 against a melee attack and d4 against an arrow, and Headlong Rush wants 4\" in a straight line",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
-   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17186, 17184): Smite is"
+   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17186, 17184): Smite is",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.dawnwarden (17293): Headlong Rush once during each of the Hero's activations: the second attack after the run has no extra die"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "f13197511e42a364"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "3294f112aaf5c3f2"
  },
  {
   "id": "hero.basic.mossgrave",
@@ -237,23 +255,27 @@
    "hero.basic.mossgrave (17218): Wild Shape into each of the four Novice Forms, with the printed Speed and Size",
    "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17218): the Wolf bites for 1d6 + SPI and 2 more beside an ally, casts no Ritual, and there is no Wild Shape after a Tier 1 Ritual",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
-   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17220): the Boar"
+   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17220): the Boar",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.mossgrave (17328): Wild Shape once during each of the Hero's activations, and again in the next",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.mossgrave (17332): Great Eagle: after a Fly, no Cover from terrain until the end of the round"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "df6123d57fbe1baa"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "c17ea3691a32ce99"
  },
  {
   "id": "hero.basic.furrowroot",
   "status": "audited",
   "tests": [
    "hero.basic.furrowroot (17235): every Power at its printed cost, Thornwhip, the Sling, and Brave Heart",
-   "tests/unit/audit-heroes.test.ts#hero.basic.furrowroot (17248): the Sling must be reloaded for 1 AP, and Thornwhip works once in an activation"
+   "tests/unit/audit-heroes.test.ts#hero.basic.furrowroot (17248): the Sling must be reloaded for 1 AP, and Thornwhip works once in an activation",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.furrowroot (17378): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.furrowroot (17371): Thornwhip once during each of the Hero's activations, and again in the next"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "5b45b8f950e43399"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "97f9f57e456005ba"
  },
  {
   "id": "hero.basic.thoughtwake",
@@ -263,12 +285,15 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17299): Observant rolls a Spot Check with two dice, and Telekinetic Push collides for 1d8 + INT psychic damage",
    "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17300): Mental Shield takes 6 from the whole psychic Power for 1 AP, and is not offered against a sword",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
-   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17303, 17301): Mind Spi"
+   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17303, 17301): Mind Spi",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.thoughtwake (17399): Scholar: an inscription is non-magical unless its rule calls it magical, and then there is no Advantage",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.thoughtwake (17409): Observant: one Spot for 0 AP during each of the Hero's activations, and the second costs 1 AP",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.thoughtwake (17410): Mental Shield answers a source other than a Power that deals psychic damage, and takes 6 off"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "5111f67444ce032d"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "4e5e6d7d3f9fe8da"
  },
  {
   "id": "hero.basic.gnawthought",
@@ -281,12 +306,14 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): no other Ratkin has the button at all, and no other Hero with a potion",
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): a potion restores no more than Max HP, needs 1 AP, and leaves the acid flasks alone",
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17338): Mind Spear adds 3 to the psychic damage of a Power, and nothing to the Dagger or the acid",
-   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17337, 17323): Combat A"
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17337, 17323): Combat A",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.gnawthought (17455): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.gnawthought (17431): Teeth are never the Off-Hand Weapon: beside two one-handed weapons they keep their extra base die"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: giving a Healing Potion (17333) stood in the rule of every Ratkin's Teeth, so all of them had the button. It stands in rules['hero.basic.gnawthought'] now, which that Hero alone holds.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "1979bc0aef4c168e"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "0726135553be9f31"
  },
  {
   "id": "hero.basic.ashborn",
@@ -294,11 +321,13 @@
   "tests": [
    "hero.basic.ashborn (17351): every Sorcery at its printed cost",
    "hero.basic.ashborn (17377): a failed Bloodspark still resolves and costs 2 HP, and Burning Soul adds 1 fire damage to it",
-   "tests/unit/audit-heroes.test.ts#hero.basic.ashborn (17363): Dark Devotion restores 2 HP for a kill, once a round, and Burning Soul burns with the Club too"
+   "tests/unit/audit-heroes.test.ts#hero.basic.ashborn (17363): Dark Devotion restores 2 HP for a kill, once a round, and Burning Soul burns with the Club too",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.ashborn (17494): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.ashborn (17474): Dark Devotion: a kill at full HP restores nothing and spends nothing, so a second kill that round restores 2"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "9695eb7cf27db667"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "4b2313b84b20af1d"
  },
  {
   "id": "hero.basic.stormcrook",
@@ -306,11 +335,12 @@
   "tests": [
    "hero.basic.stormcrook (17390): every Sorcery at its printed cost, lightning breath and resistance, and Channel Energy restores 2 NRG",
    "hero.basic.stormcrook (17398): the chosen Draconic Resistance is lightning",
-   "tests/unit/audit-heroes.test.ts#hero.basic.stormcrook (17407): Infernal Grace spares the first Blood Price of a round and not the second, and each Jolt pushes 1\""
+   "tests/unit/audit-heroes.test.ts#hero.basic.stormcrook (17407): Infernal Grace spares the first Blood Price of a round and not the second, and each Jolt pushes 1\"",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.stormcrook (17513): Shepherd: another within 8\" whom the Monster could select turns it away, and another Shepherd does not"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes auditor",
-  "auditedHash": "f0598d623700bc01"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "a7fcc55b87beb188"
  },
  {
   "id": "hero.basic.silkshade",
@@ -319,12 +349,15 @@
    "hero.basic.silkshade (17431): Marked for Death adds 3 to the first weapon attack on the mark, and Basic Venom 1d4 poison",
    "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17445): Performer takes 1 off the victim's next attack alone",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
-   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17455, 17456): Surprise"
+   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17455, 17456): Surprise",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.silkshade (17570): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.silkshade (17554): Performer: an enemy brought to 0 HP by that damage does not use it, so the next enemy damaged does",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.silkshade (17566): Marked for Death once during each of the Hero's activations, and again in the next"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "ac8c513acb543ba0"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "fe5c13f871339afb"
  },
  {
   "id": "hero.basic.nightloom",
@@ -335,12 +368,14 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17477): Lull is cast with INT 2, costs the only Luck Point, and works once a round; standing up is free",
    "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): Lockpicks give Advantage",
    "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): without the Lockpicks",
-   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17488, 17480, 17493): in the s"
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17488, 17480, 17493): in the s",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.nightloom (17611): two Light weapons attack together in melee, and never one thrown beside one in melee",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.nightloom (17597): 2 Basic Venom: a coat for 1 AP adds 1d4 poison to the first hit, and one use is spent"
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (17489) was written nowhere, and stands in rules['hero.basic.nightloom'] now. Remove Trap has none.",
-  "auditedBy": "sweep auditor 2",
-  "auditedHash": "a3ebe198aa408308"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "07b9c02481625b49"
  },
  {
   "id": "hero.basic.crowwick",
@@ -351,11 +386,12 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17531): Smoke and Mirrors Shifts 2\" after a cast Spell and hides in Cover, once a round",
    "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17531): a failed casting brings no Smoke and Mirrors, and a Cantrip costs 1 AP without Sleight of Spell",
    "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17534): Empower costs 1 more NRG, Pushes 4\", and never harms without a Collision",
-   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17529): Practised Vanishing hides"
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17529): Practised Vanishing hides",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.crowwick (17641): Smoke and Mirrors: the Hero may become Hidden without taking the Shift"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes closer",
-  "auditedHash": "000b8d43f17456ad"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "2d635a3a1225e9ba"
  },
  {
   "id": "scr.arcane.basic.scroll-of-minor-illusion",
@@ -388,10 +424,11 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17570): Static Field deals 1d4 + INT, and who fails the INT Check has no Reaction",
    "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17547): Gnome Cunning rolls the SPI Check against Lull with Advantage",
    "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17558): with the metal Sickle in hand no Cantrip can be cast (5271)",
-   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17562): Practised Vanishing hides"
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17562): Practised Vanishing hides",
+   "tests/unit/audit-rc531-00.test.ts#hero.basic.gildmirror (17684): two Light weapons attack together in melee, and never one thrown beside one in melee"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "heroes closer",
-  "auditedHash": "be39f342bb7a8ecc"
+  "auditedBy": "rc531 auditor 00",
+  "auditedHash": "e5b92c0d5837feb3"
  }
 ]

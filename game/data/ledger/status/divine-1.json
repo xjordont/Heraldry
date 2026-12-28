@@ -129,11 +129,12 @@
   "tests": [
    "pow.divine.sanctuary (5996): a failed SPI Check loses the attack, and its cost, when there is no other target",
    "pow.divine.sanctuary (5996): a Monster that is no Boss fails without a roll, and must choose another target, until the end of the round",
-   "pow.divine.sanctuary (5996): a Boss instead rolls the base damage dice with Disadvantage"
+   "pow.divine.sanctuary (5996): a Boss instead rolls the base damage dice with Disadvantage",
+   "tests/unit/audit-rc531-01.test.ts#pow.divine.sanctuary (6071): a failed SPI Check drops only the warded ally"
   ],
   "implementedBy": "divine-1 author",
-  "auditedBy": "divine-1 auditor",
-  "auditedHash": "dc0de11e1a4d3aa8"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "dc56fbcd578d27e3"
  },
  {
   "id": "pow.divine.turn-the-unholy",

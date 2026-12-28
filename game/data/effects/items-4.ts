@@ -103,7 +103,8 @@ export default {
     'itm.sash-of-ultimate-mastery': { mods: [{ q: 'cast', v: 1 }, { q: 'castAdv', once: 'round' }] },
     'itm.amulet-of-perfect-endurance': { mods: [{ q: 'noForced' }, { q: 'noProne' }, { q: 'condImmune', v: 'prone bleeding' }, { q: 'noWeather' }] },
     'itm.boots-of-the-limitless-leap': {
-      mods: [{ q: 'jumpFree', v: 10 }],
+      // A Jump of up to 10" needs no Check and costs 1" for each 1" (R-126, RC531 4940); a longer one is an ordinary Jump.
+      mods: [{ q: 'custom', if: "e('k') == 'leap'", v: 10 }],
       on: [{
         at: 'moveEnd', if: "e('jump') >= 4",
         do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Limitless Leap', mods: [{ ...meleeDmg(3), once: 'next' }] } }],

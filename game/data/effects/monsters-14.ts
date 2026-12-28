@@ -113,8 +113,8 @@ export default {
       { op: 'pickArea', from: { t: 'area', shape: { burst: 3 }, range: 10, hits: 'any' }, title: 'Entombing Web' },
       { op: 'cond', to: 'area', c: 'immobilized' },
     ]),
-    // R-183: the two spiders of the Bestiary, and not the Broodmother, who is no ally of herself.
-    'mon.the-broodmother-prime.web-tyrant': { aura: [{ r: 8, who: 'ally', if: "self.key == 'mon.giant-black-widow' || self.key == 'mon.giant-tarantula'", mods: [{ q: 'dmgAdv' }] }] },
+    // RC531 (10386): allied Giant Black Widows alone, and not the Broodmother, who is no ally of herself.
+    'mon.the-broodmother-prime.web-tyrant': { aura: [{ r: 8, who: 'ally', if: "self.key == 'mon.giant-black-widow'", mods: [{ q: 'dmgAdv' }] }] },
 
     /* ----------------------------------------------- Captain Veyr, a Boss */
     'mon.captain-veyr-of-the-forsaken.rally-the-damned': calls('mon.forsaken-knight', 2, 6, [

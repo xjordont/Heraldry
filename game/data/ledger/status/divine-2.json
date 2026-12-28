@@ -170,13 +170,14 @@
   "tests": [
    "pow.divine.luminous-wall (6173): a 6\" wall that blocks LOS until the end of the round",
    "pow.divine.luminous-wall (6173): 1d6 + SPI of the caster the first time each enemy passes through, not the second",
-   "pow.divine.luminous-wall (6173): LOS does not pass it, and a Push into it counts as passing"
+   "pow.divine.luminous-wall (6173): LOS does not pass it, and a Push into it counts as passing",
+   "tests/unit/audit-rc531-02.test.ts#pow.divine.luminous-wall (6252)"
   ],
   "implementedBy": "divine-2 author",
   "ruling": "Blocks LOS through it; a combatant standing in it sees out. Entering, a Push included, is passing through. Two walls are two areas: each hurts whoever passes through it.",
   "note": "Corrected by the auditor: the die of a Critical Cast joins the first damage roll of the wall (5324). It was lost. Its test is in tests/unit/audit-divine-2.test.ts.",
-  "auditedBy": "divine-2+divine-3 closer",
-  "auditedHash": "28c8375de6efecf6"
+  "auditedBy": "rc531 auditor 02",
+  "auditedHash": "27db29f1d08bc825"
  },
  {
   "id": "pow.divine.guardian-angel",

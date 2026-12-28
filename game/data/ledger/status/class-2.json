@@ -80,8 +80,8 @@
     ],
     "implementedBy": "class-2 author",
     "ruling": "R-19 (no Monsters, and no Summons). The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable.",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "8bfce323796bf0d6"
+    "auditedBy": "rc531 auditor 05",
+    "auditedHash": "37c645e2be70d5cc"
   },
   {
     "id": "tal.rogue.throw-sand",
@@ -101,8 +101,8 @@
     ],
     "implementedBy": "class-2 author",
     "ruling": "R-71.",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "4b0c0b22f1b7d20a"
+    "auditedBy": "rc531 auditor 05",
+    "auditedHash": "b0eaae8e974cb7fd"
   },
   {
     "id": "tal.rogue.opportunist",
@@ -205,8 +205,8 @@
     "implementedBy": "class-2 author",
     "ruling": "R-68. Choosing a mark is not a harmful ability, and does not end Hidden.",
     "note": "Corrected by the auditor: in a Sweep over the mark and another, the 3 was lost. It now goes to the mark alone.",
-    "auditedBy": "class-2+class-3 closer",
-    "auditedHash": "a9a6ce5007d27187"
+    "auditedBy": "rc531 auditor 05",
+    "auditedHash": "d05fbdf0f58eefc7"
   },
   {
     "id": "tal.assassin.poison-hand",
@@ -225,8 +225,8 @@
       "tal.assassin.vanish (2876)"
     ],
     "implementedBy": "class-2 author",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "795d32deb531aa43"
+    "auditedBy": "rc531 auditor 05",
+    "auditedHash": "3befdd3192864768"
   },
   {
     "id": "tal.assassin.heartseeker",
@@ -267,8 +267,8 @@
     ],
     "implementedBy": "class-2 author",
     "ruling": "R-72.",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "fdd55fdacdfa6bea"
+    "auditedBy": "rc531 auditor 05",
+    "auditedHash": "af6c1018ac2d9af0"
   },
   {
     "id": "tal.assassin.cloak-killer",

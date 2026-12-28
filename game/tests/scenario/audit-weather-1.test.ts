@@ -136,8 +136,8 @@ describe('audit: the Ashlands', () => {
     t.dice([20, 9]).run((g) => g.push('prog', { c: ctx({ self: 0, tgt: 0, by: 0, own: 0, ent: 'fx.aw1.str' }), ps: [{ p: 'fx.aw1.str#do', i: 0 }] }));
     expect(t.left).toBe(0);
   });
-  it('audit wea.ashlands.sudden-sand-gusts (11958): the Hero is drawn from the whole party, and one who ignores sand is spared', () => {
-    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A...C.', '.......'], { A: hero({ rules: ['fx.aw1.sand'] }), C: hero() });
+  it('audit wea.ashlands.sudden-ash-gusts (12059): the Hero is drawn from the whole party, and one who ignores sand is spared', () => {
+    const t = sky(A + 'sudden-ash-gusts', ['.......', '.A...C.', '.......'], { A: hero({ rules: ['fx.aw1.sand'] }), C: hero() });
     t.set((s) => { s.parties[0]!.leader = t.id('A'); });
     const [a, c] = [t.u('A').sq, t.u('C').sq];
     t.dice([6, 1], [2, 1]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
@@ -232,14 +232,14 @@ describe('the closer: corrections of weather-1', () => {
     t.dice([6, 2]).round().free().start('A').act('attack:0', 'B');
     expect([dis(t), difficult(t, 3, 0)]).toEqual([['Heavy Rain and Mud'], true]);
   });
-  it('close wea.ashlands.sudden-sand-gusts (11958): a Hireling and an Animal Companion are no Heroes, and one Hero needs no draw', () => {
-    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A.H.P.', '.......'], { A: hero(), H: { hire: 'hire.guard' }, P: { hire: 'pet.bear' } });
+  it('close wea.ashlands.sudden-ash-gusts (12059): a Hireling and an Animal Companion are no Heroes, and one Hero needs no draw', () => {
+    const t = sky(A + 'sudden-ash-gusts', ['.......', '.A.H.P.', '.......'], { A: hero(), H: { hire: 'hire.guard' }, P: { hire: 'pet.bear' } });
     const at = ['A', 'H', 'P'].map((x) => t.u(x).sq);
     t.dice([6, 2], [8, 1], [20, 19]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
     expect([['A', 'H', 'P'].map((x) => t.u(x).sq), has(t, 'A', 'blinded'), t.left]).toEqual([[at[0] - 24, at[1], at[2]], false, 0]);
   });
-  it('close wea.ashlands.sudden-sand-gusts (11958): against a wall the Hero stays, and is Blinded all the same', () => {
-    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A#....', '.......'], { A: hero() }), a = t.u('A').sq;
+  it('close wea.ashlands.sudden-ash-gusts (12059): against a wall the Hero stays, and is Blinded all the same', () => {
+    const t = sky(A + 'sudden-ash-gusts', ['.......', '.A#....', '.......'], { A: hero() }), a = t.u('A').sq;
     t.dice([6, 1], [8, 3], [20, 2]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
     expect([t.u('A').sq, has(t, 'A', 'blinded')]).toEqual([a, true]);
   });
@@ -282,9 +282,9 @@ describe('the closer: corrections of weather-1', () => {
 
 /* Sweep 3, auditor b1. */
 describe('sweep 3', () => {
-  const gust = A + 'sudden-sand-gusts', gloom = U + 'deep-gloom-and-condensation';
+  const gust = A + 'sudden-ash-gusts', gloom = U + 'deep-gloom-and-condensation';
   const dis = (t: Table): string[][] => t.evs('damage.roll' as never).map((e) => (e as never as { dis: string[] }).dis);
-  it('sweep3 wea.ashlands.sudden-sand-gusts (11958): one of two Heroes in each party, one die of direction each, and 3 is no gust', () => {
+  it('sweep3 wea.ashlands.sudden-ash-gusts (12059): one of two Heroes in each party, one die of direction each, and 3 is no gust', () => {
     const who = { A: hero(), C: hero(), B: hero({ side: 1 }), D: hero({ side: 1 }) }, rows = ['..........', '.A.C..B.D.', '..........'];
     const t = sky(gust, rows, who).dice([6, 2], [2, 2], [8, 1], [20, 19], [2, 1], [8, 5], [20, 2]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
     const w = t.s.map.w, was = { A: t.sq(1, 1), C: t.sq(3, 1), B: t.sq(6, 1), D: t.sq(8, 1) }, blind = (x: string): boolean => t.u(x).cond.some((c) => c.c === 'blinded');

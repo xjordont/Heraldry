@@ -54,8 +54,8 @@
   "implementedBy": "camp-crew author",
   "ruling": "\"One\": a laden Porter may not pick up a second objective, and one that is handed over falls at once.",
   "note": "Corrected by the auditor: a laden Porter beside a second objective is refused that objective only, and no other Interact.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "6a1c6d8519c77306"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "34c57d701a178051"
  },
  {
   "id": "hire.torchbearer",
@@ -118,12 +118,13 @@
   "status": "audited",
   "tests": [
    "hire.scout (15576): Advantage on Spot, on observation-based Interact Checks, and",
-   "tests/campaign/audit-camp-crew.test.ts#audit hire.scout ("
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.scout (",
+   "tests/unit/audit-rc531-04.test.ts#hire.scout (15686)"
   ],
   "implementedBy": "camp-crew author",
-  "ruling": "Observation-based: Checks about sight, search, a clue, a track, or an inscription.",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "db4f9e22e524502c"
+  "ruling": "Made to spot, search, track, or read: Checks about sight, search, a clue (deciphering is reading), a track, or an inscription.",
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "d1c40533995f6baf"
  },
  {
   "id": "hire.crossbowman",
@@ -238,8 +239,8 @@
    "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-6 (15607, 15609)"
   ],
   "implementedBy": "camp-crew author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "9976ac30d7050b5a"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "c8ff4a624bb646ba"
  },
  {
   "id": "rule.11-2-6.animal-companion-roster",
@@ -258,11 +259,12 @@
   "tests": [
    "pet.pack-mule (15623): picks up one relic with Burden Bearer, and controls, opens, ",
    "pet.pack-mule (15623): Difficult Terrain costs nothing more while it carries an obj",
-   "tests/campaign/audit-camp-crew.test.ts#audit pet.pack-mule ("
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.pack-mule (",
+   "tests/unit/audit-rc531-04.test.ts#pet.pack-mule (15733)"
   ],
   "implementedBy": "camp-crew author",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "7a6ebe3873008ea1"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "21b7a43f290633c2"
  },
  {
   "id": "pet.war-hound",
@@ -293,12 +295,13 @@
   "tests": [
    "pet.wild-boar (15626): Charge: 3 more after 4\" in a straight line, and not after 3\"",
    "pet.wild-boar (15626): Stubborn: a Push of 1\" does nothing, one of 2\" moves it 2\", ",
-   "tests/campaign/audit-camp-crew.test.ts#audit pet.wild-boar ("
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.wild-boar (",
+   "tests/unit/or-9.test.ts#D-1080: Charge adds its damage"
   ],
   "implementedBy": "camp-crew author",
   "ruling": "Straight is one unbroken run in one of 8 directions in one Move, toward anything, and every attack after it in the activation counts (15626).",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "17cd82128618f8aa"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "e2fcca768c3412f1"
  },
  {
   "id": "pet.venomous-snake",
@@ -374,12 +377,13 @@
   "status": "audited",
   "tests": [
    "pet.lion (15633): Charge adds 3 after 4\" in a straight line, and then a hit wi",
-   "tests/campaign/audit-camp-crew.test.ts#audit pet.lion ("
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.lion (",
+   "tests/unit/or-9.test.ts#D-1080: Charge adds its damage"
   ],
   "implementedBy": "camp-crew author",
   "ruling": "As the Wild Boar. The Pounce asks only when the attack did damage (15633).",
-  "auditedBy": "audit-journeys",
-  "auditedHash": "c35237331a36dadc"
+  "auditedBy": "rc531 auditor 04",
+  "auditedHash": "5eda111d167d8bc5"
  },
  {
   "id": "rule.11-2-6.companion-control-and-replacement",

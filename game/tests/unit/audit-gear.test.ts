@@ -497,7 +497,7 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     }
   });
   it('closing rule.7-17-2 (4682, 4683): each entry of 7.17.3 stands on the table of its tier and category, and all entries have one chance', () => {
-    const l = texts('special-items').filter((x) => x.lines[0] > 4868);
+    const l = texts('special-items').filter((x) => x.lines[0] > 4943); // RC531: 7.17.3 begins at 4943.
     expect(l).toHaveLength(29);
     for (const x of l) {
       const [, tier, what] = /^\*\*Tier (\d) (.+)\*\*/.exec(x.text)!;

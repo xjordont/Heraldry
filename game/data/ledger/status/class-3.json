@@ -157,7 +157,7 @@
   },
   {
     "id": "tal.ranger.monster-hunter",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "tal.ranger.monster-hunter (2915): neutral Beasts ignore you, but not other Heroes",
       "tal.ranger.monster-hunter (2915): a sleeping Group of Beasts does not wake because of you",
@@ -165,12 +165,12 @@
       "tal.ranger.monster-hunter (2915): only Beasts",
       "tal.ranger.monster-hunter (2915): Interact Checks about Beast or Monster tracks, lairs, or signs have Advantage",
       "tal.ranger.monster-hunter (2915): 2 more on the first attack against a Beast or Monster in each activation",
-      "tal.ranger.monster-hunter (2915): a damaging Power counts too, and only the Monsters that it affects get the 2"
+      "tal.ranger.monster-hunter (2915): a damaging Power counts too, and only the Monsters that it affects get the 2",
+      "tests/unit/audit-rc531-01.test.ts#tal.ranger.monster-hunter (2982): only a Beast of the Group"
     ],
     "implementedBy": "class-3 author",
     "ruling": "Targeting or damaging one Beast ends the indifference of its whole Group. A Beast in a Group that is hostile to all is not neutral.",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "83cb5ac31f90c567"
+    "note": "Corrected for RC531: \"until you target or damage any Beast in that Group\" (2982): targeting or damaging a Monster of the Group that is no Beast no longer ends the indifference of its Beasts (class3Provoke)."
   },
   {
     "id": "tal.ranger.skirmish-shot",
@@ -211,8 +211,8 @@
     "implementedBy": "class-3 author",
     "ruling": "R-74.",
     "note": "Corrected by sweep-3 auditor a2: an ally had the first 1\" waived in movement granted during somebody else's activation too, but the text says \"during each of their activations\", so the Aura now asks for self.acting. Earlier: Corrected by sweep-3 auditor a1: a Ranger 5.5\" to 6.5\" away was not met on the way, because besideRanger (move.ts) doubled a distance that was in half inches already, so legal squares were not offered. Earlier: Corrected by the auditor: an ally diagonally beside the Ranger got nothing, because the Aura reached 1\" and a diagonal neighbour is at 1.5\".",
-    "auditedBy": "sweep-3 auditor a3",
-    "auditedHash": "711e4a278e38738b"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "f7718f44dc505bc2"
   },
   {
     "id": "tal.ranger.ambusher",
@@ -270,11 +270,12 @@
     "tests": [
       "tal.ranger.predators-patience (2928): standing still, the first ranged attack of each activation deals 1d8 more",
       "tal.ranger.predators-patience (2928): not after a Move or a Shift",
-      "tal.ranger.predators-patience (2928): nor after teleporting"
+      "tal.ranger.predators-patience (2928): nor after teleporting",
+      "tests/unit/audit-rc531-01.test.ts#tal.ranger.predators-patience (2995): \"each of your activations\""
     ],
     "implementedBy": "class-3 author",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "c7e29552ff4fda8e"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "70ebb4fcf1f768c6"
   },
   {
     "id": "tal.cleric.healing-hands",
@@ -378,11 +379,12 @@
     "id": "tal.cleric.miracle-worker",
     "status": "audited",
     "tests": [
-      "tal.cleric.miracle-worker (2964): once in each activation, a Prayer that restores HP or removes a condition costs 1 less AP, no lower than 1"
+      "tal.cleric.miracle-worker (2964): once in each activation, a Prayer that restores HP or removes a condition costs 1 less AP, no lower than 1",
+      "tests/unit/audit-rc531-01.test.ts#tal.cleric.miracle-worker (3031): \"each of your activations\""
     ],
     "implementedBy": "class-3 author",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "2a974f31336cb44a"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "3b5b4b16fc78bb6a"
   },
   {
     "id": "tal.cleric.final-benediction",
@@ -408,7 +410,7 @@
     ],
     "implementedBy": "class-3 author",
     "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target.",
-    "auditedBy": "sweep auditor",
-    "auditedHash": "86ad643ceb16769e"
+    "auditedBy": "rc531 auditor 01",
+    "auditedHash": "65ff3733107cfe7c"
   }
 ]

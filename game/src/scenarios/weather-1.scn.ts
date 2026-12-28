@@ -8,7 +8,7 @@ import type { ScenarioFile } from './types.ts';
 
 const G = 'wea.greenmark.', A = 'wea.ashlands.', U = 'wea.undermarches.';
 const DELUGE = `${G}blackwater-deluge`, RAIN = `${G}heavy-rain-and-mud`, FOG = `${G}thick-morning-fog`, WIND = `${G}strong-gusting-winds`, SHOWERS = `${G}intermittent-showers`, DAPPLED = `${G}dappled-sunlight`;
-const ASH = `${A}ashfall-blackout`, HAZE = `${A}dust-haze`, SUN = `${A}blistering-sun`, STILL = `${A}unsettling-stillness`, GUSTS = `${A}sudden-sand-gusts`, CLEAR = `${A}clear-skies-hot-air`;
+const ASH = `${A}ashfall-blackout`, HAZE = `${A}dust-haze`, SUN = `${A}blistering-sun`, STILL = `${A}unsettling-stillness`, GUSTS = `${A}sudden-ash-gusts`, CLEAR = `${A}clear-skies-hot-air`;
 const GLOOM = `${U}deep-gloom-and-condensation`, QUIET = `${U}quiet-still-and-dark`, ECHOES = `${U}disorienting-echoes`, TREMORS = `${U}minor-cave-tremors`, FOUL = `${U}stagnant-foul-air`, BLOOM = `${U}phosphorescent-bloom`;
 
 const DARK: Op = { op: 'zone', at: 'map', dark: 'normal', until: 'adventure', name: 'Darkness' };
@@ -84,7 +84,7 @@ export default {
       mods: [{ q: 'checkDis', if: "e('kind') == 'spot' || (e('kind') == 'interact' && (about('speech') || about('hearing')))" }],
     },
     [GUSTS]: {
-      name: 'Sudden Sand Gusts', tags: ['sand'],
+      name: 'Sudden Ash Gusts', tags: ['sand'],
       on: [{ at: 'monsterPhaseStart', do: [{ op: 'table', die: 6, rows: [[1, 2, [{ op: 'party', side: 'each', do: [
         { op: 'pickUnits', from: { t: 'unit', who: 'hero', range: 'global', unseen: true, if: 'tgt.hero && tgt.side == $side' }, as: 'swept', title: 'Whom the gust strikes', random: true },
         { op: 'slide', to: '$swept', d: 1, dir: 'random', if: "fn('weather1.exposed', tgt, 'sand')" },

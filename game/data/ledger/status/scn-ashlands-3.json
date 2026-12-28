@@ -19,8 +19,8 @@
   ],
   "implementedBy": "scn-ashlands-3 author",
   "note": "Corrected by the closer: a random Group that Scout's Vantage (15265) had repositioned was put back into its aisle after setup. The aisles hold for all others (12803, 12804). Corrected (scenario-fix-3): with neither primary objective, only extracted Coin Value is compared (12821, D-908), and the panel shows it.",
-  "auditedBy": "consistency-e1",
-  "auditedHash": "89bffc59dddec9cb"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "8f56b104868a0443"
  },
  {
   "id": "mon.broken-saint-revenant",
@@ -120,12 +120,14 @@
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12890, 15265)",
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12848",
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12917)",
-   "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12846)"
+   "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12846)",
+   "tests/scenario/or-8.test.ts#D-912: a Binding Point stands in its door square",
+   "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12917): Sealed again after the vault opened"
   ],
   "implementedBy": "scn-ashlands-3 author",
   "note": "Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back.",
-  "auditedBy": "sweep-3 auditor e1",
-  "auditedHash": "b5a9ca6fa6ba1aa6"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "88cb49bafa6a91f6"
  },
  {
   "id": "scn.ashlands-6.binding-point-states",
@@ -143,11 +145,12 @@
   "status": "audited",
   "tests": [
    "mon.vault-presence (12863)",
-   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence (12863)"
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence (12863)",
+   "tests/scenario/scn-ashlands-3.test.ts#mon.vault-presence (12863): HP, AV, LVL, CV, and Flying Speed"
   ],
   "implementedBy": "scn-ashlands-3 author",
-  "auditedBy": "scn-ashlands-3 auditor",
-  "auditedHash": "23ec0669a288b6f2"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "64d85fefb3e639b2"
  },
  {
   "id": "mon.vault-presence.pressure-wave",
@@ -285,8 +288,8 @@
   ],
   "implementedBy": "scn-ashlands-3 author",
   "note": "Corrected by the closer: a Knocked Out Hero made no SPI Check (12909: \"Each Hero on the battlefield\"), and a Record held by a Hero inside the closing vault was not lost (\"a Vault Record still inside\").",
-  "auditedBy": "sweep-3 auditor e1",
-  "auditedHash": "f95cbbf85aad4544"
+  "auditedBy": "rc531 auditor 01",
+  "auditedHash": "542f63e9590ab701"
  },
  {
   "id": "scn.ashlands-6.the-vault-record",

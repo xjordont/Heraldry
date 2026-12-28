@@ -129,12 +129,14 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-8-4 (808): Advantage from Hidden and Disadvantage from four kinds of Cover cancel out",
       "tests/golden/audit-rules-2.test.ts#rule.2-8-4 (812): the preview of such an attack or Power shows no Cover, and the preview of any other one does",
       "tests/golden/audit-rules-2.test.ts#rule.2-8-4 (816): a harmful Reaction Power has Disadvantage on its Casting Check and on its damage when whoever it answers has Cover",
-      "tests/golden/audit-rules-2.test.ts#rule.2-8-4 (816): the printed Range of a Reaction Power reaches the engine, so Cover counts against it without any help"
+      "tests/golden/audit-rules-2.test.ts#rule.2-8-4 (816): the printed Range of a Reaction Power reaches the engine, so Cover counts against it without any help",
+      "tests/unit/audit-rc531-03.test.ts#rule.2-8-4 (821, R-22)",
+      "tests/unit/audit-rc531-03.test.ts#rule.2-8-4 (823, D-25)"
     ],
     "implementedBy": "engine lead",
     "ruling": "816 with 18043: the Checks made by the caster are the Casting Check of any harmful Power that requires LOS and is not an area, and a damaging Power takes Disadvantage on both rolls. One roll or Check against several targets has Disadvantage as soon as one enemy among them has Cover: `covered` in src/engine/space.ts. Abilities and items that are neither weapon attacks nor Powers ignore Cover.",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "0dbfa89804c91d7f"
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "e24599d52c0b1212"
   },
   {
     "id": "rule.2-8-5",
@@ -161,8 +163,8 @@
     "implementedBy": "engine lead",
     "ruling": "824 read literally: with both conditions, an enemy that is adjacent, or that ignores Invisible, may target the combatant although they are also Hidden. 826: every rule whose effect names Hidden or Invisible and ends it is an explicit removal.",
     "note": "Audit, major: 824. Fixed: a Source remembers `hidden` as well as `hid`. Minor: 826. Fixed: Search (7674) removes Hidden explicitly.",
-    "auditedBy": "auditor rules-2",
-    "auditedHash": "0e9d9218ff8e6253"
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "69ec994a0db7bbeb"
   },
   {
     "id": "rule.2-9",
@@ -200,12 +202,13 @@
       "rule.2-9-1 (882): where features overlap, the most obstructive type counts, and every tag stays",
       "rule.2-9-1 (884): a raised surface controls its own squares: on a platform, the ground is Open",
       "tests/golden/audit-rules-2.test.ts#rule.2-9-1 (844): a Large combatant fits only where all of its squares may be entered",
-      "tests/golden/audit-rules-2.test.ts#rule.2-9-1 (844, 846): a low wall gives a Huge target no Cover when one of its squares can be seen past the wall"
+      "tests/golden/audit-rules-2.test.ts#rule.2-9-1 (844, 846): a low wall gives a Huge target no Cover when one of its squares can be seen past the wall",
+      "tests/unit/or-9.test.ts#R-336"
     ],
     "implementedBy": "engine lead",
     "ruling": "One standing surface for each square (R-32), so 884 holds because every square has the type of its own surface. The defaults for unlisted features (850) guide the generator, and are not computed in play.",
-    "auditedBy": "auditor rules-2",
-    "auditedHash": "3430c2be4ac182fe"
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "d7ec71031dc92efa"
   },
   {
     "id": "rule.2-9-2",
@@ -262,18 +265,22 @@
       "tests/scenario/consistency-b3.test.ts#b3 rule.2-9-4",
       "tests/scenario/audit-consistency-c3.test.ts#c3 rule.2-9-4",
       "tests/unit/close-fix-3.test.ts#836, 905",
-      "tests/unit/audit-finish-2.test.ts#rule.2-9-4"
+      "tests/unit/audit-finish-2.test.ts#rule.2-9-4",
+      "tests/scenario/consistency-d1.test.ts#d1 clock.collapse (14793, 905, R-330)",
+      "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905, 915): the Slide on ice is a forced movement of its own"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "finish-audit",
-    "auditedHash": "030d19d5c50c61b5",
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "b312ad99aafb4dd4",
     "ruling": "Movement that starts and ends inside one feature ends in it (905), so it is resolved again, once.",
     "note": "Corrected (consistency-b3): whoever is pushed through the air above a Dangerous feature does not suffer it (836, 905). Corrected (close-fix-3): a Large combatant carried by forced movement over a drop with one half does not suffer a hazard below that half (836, 905)."
   },
   {
     "id": "rule.2-9-5",
     "status": "audited",
-    "tests": ["tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)", 
+    "tests": [
+      "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913",
+      "tests/scenario/audit-placed-e3.test.ts#rule.2-9-5, rule.4-4-9 (915, 1405)",
       "rule.2-9-5 (913): the first time in an activation takes one DEX Check, and later squares and Moves take none",
       "rule.2-9-5 (913): the next activation takes a new one",
       "rule.2-9-5 (913, 915): on a failure the mover falls Prone, stops, and slides 2\" the way they were going",
@@ -301,11 +308,12 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-9-5 (915, 1776): and so does one whom a hazard Knocks Out on the way",
       "tests/golden/audit-rules-2.test.ts#rule.2-9-5 (913, 915): whoever is Prone already and fails the Check stops there, and does not slide again",
       "tests/golden/audit-rules-2.test.ts#rule.2-9-5 (915, 7653): when a Monster knocks somebody down there, its choice is rolled and nobody is asked",
-      "tests/unit/close-fix-3.test.ts#836, 915"
+      "tests/unit/close-fix-3.test.ts#836, 915",
+      "tests/unit/or-5.test.ts#D-60 (915)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "finish-audit",
-    "auditedHash": "d1ab676d019d2537",
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "822c948b7bc7a964",
     "ruling": "\"Any legal Slide\" (915) is a Slide of at least one square. A Climb that fails is vertical, so only steps before it in the same Move give a direction (915, 1395). A combatant who is Prone already and fails the Check stops, and does not slide (915).",
     "note": "Corrected (placed-d3): the example of a failed Jump now slides from a takeoff on ice, because a failed Jump from dry ground stops before Slippery Terrain (1405, R-331). Audit, minor: 913 and 915. Fixed: one Check in each activation, whoever's it is, and a mover knocked Prone in the middle of a Move slides the way they were going. Audit, major: 915. Fixed by the auditor: after a failed Climb there is no horizontal direction, a failed Jump slides the way of the Jump, and a fall or a hazard that Knocks somebody Out during a push slides them the way of the push (move() of move.ts, and heading() of unit.ts). Audited (placed-e3): the takeoff on ice, the way of the Slide, and wet stone were played out. Corrected (close-fix-3): ice below a half that is beyond an edge makes nobody slide who becomes Prone (836, 915)."
   },
@@ -434,12 +442,13 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-10 (969): nothing here leaves the state in disorder",
       "tests/golden/audit-rules-2.test.ts#rule.2-10 (973, 18165): Luck rerolls the entire Check, dice that a rule adds to it included",
       "tests/golden/audit-rules-2.test.ts#rule.2-10 (969, 979): of two separate damage rolls, each may be rerolled once, and only by the Hero whom it affects",
-      "tests/golden/audit-rules-2.test.ts#rule.2-10 (969, 971): a Spot Check is made against the Hidden Hero it looks for, who may have it rerolled"
+      "tests/golden/audit-rules-2.test.ts#rule.2-10 (969, 971): a Spot Check is made against the Hidden Hero it looks for, who may have it rerolled",
+      "tests/unit/or-2.test.ts#R-82 (979)"
     ],
     "implementedBy": "engine lead",
     "ruling": "Within a side the Heroes are offered the reroll together, which gives that side the order that 977 leaves to the Party Leader. Luck at the start of an adventure (983) is set when the Hero is built for it. Bonus dice such as \"+1d4 to one d20 roll\" (11468) belong to the entire Check, so Luck rolls them again (973). A reroll by another rule keeps them.",
     "note": "Audit, minor: 973 with 3624. Fixed: Masterwork that the first roll did not use rerolls a 1 of the Luck reroll. Audit, minor: 973 with 18165. Fixed by the auditor: Luck rolls bonus dice of a Check again (check() of flow.ts, and luck() of advice.ts).",
-    "auditedBy": "auditor rules-2",
-    "auditedHash": "9d9e05d0e0638884"
+    "auditedBy": "rc531 auditor 03",
+    "auditedHash": "2e322bd32852cd10"
   }
 ]
