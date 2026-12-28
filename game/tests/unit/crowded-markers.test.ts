@@ -114,17 +114,27 @@ describe('markers that are set down close together', () => {
     for (const seed of seeds) for (const size of [1, 2, 4]) expect(sealed(easy(`scn.${at}`, seed, [a, b].filter(Boolean).map(S), mode, size)), `${at}, ${seed}, ${size}`).toEqual([]);
   });
   it.each(['unstable-rock-bridge-hazard', 'echoing-chasm-of-nightmares', 'chasm-echoes-of-warning'])('13008: %s keeps off the landings of the Path of Ledges', { timeout: 120_000 }, (sec) => {
-    const over = (s: State, solid: number[]): boolean => {
+    const over = (s: State, solid: number[], speed: number): boolean => {
       const hero = s.units.find((u) => u.kind === 'hero')!, x = { ...s, patches: [...s.patches, ...(solid.length ? [{ id: 99999, cells: solid, type: 2 as const, name: 'x' }] : [])], terrKey: '' }; x.terrKey = terrKeyOf(x);
-      const g = grid(x), from = s.map.zones[(s.scen.zones as string[])[0]][0], u = { ...hero, sq: from, z: g.elev[from], sz: 1 as const, at: 'in' as const }, r = reach(g, buildOcc({ map: s.map, units: [], objs: s.objs.filter((o) => o.key !== 'map'), groups: s.groups }), moverFor(s, u, { u: 9999, sq: from, speed: 12 }), 30000);
+      const g = grid(x), from = s.map.zones[(s.scen.zones as string[])[0]][0], u = { ...hero, sq: from, z: g.elev[from], sz: 1 as const, at: 'in' as const }, r = reach(g, buildOcc({ map: s.map, units: [], objs: s.objs.filter((o) => o.key !== 'map'), groups: s.groups }), moverFor(s, u, { u: 9999, sq: from, speed }), 30000);
       return r.cost.slice((s.map.h - 6) * s.map.w).some((c) => c >= 0);
     };
-    for (const seed of [12, 16, 21, 32, 34, 44]) {
+    for (const seed of [12, 16, 27, 30, 34, 44]) {
       let s = newGame(db, { seed, scenario: 'scn.undermarches-2', mode: 'pve', size: 2, variants: [`sec:sec.undermarches.${sec}`] }, picker(seed)).state;
       while (s.phase === 'setup' && s.ask!.ctx.k !== 'sec') s = step(s, { n: s.ask!.n, pick: [String(s.ask!.ctx.suggest)] }).state;
       const q = s.ask!, spot = SCN.secondaries.get(String(q.ctx.id))!.place![0].spot;
-      expect(over(s, []), `${seed}`).toBe(true);
-      expect(q.options.filter((o) => !over(s, spot.solid!(s, o.sq!, groundOf(s, q, o.sq!)!))).map((o) => o.sq), `${seed}`).toEqual([]);
+      // A Speed of 6", 5", and 4".
+      for (const speed of [12, 10, 8]) {
+        expect(over(s, [], speed), `${seed}`).toBe(true);
+        expect(q.options.filter((o) => !over(s, spot.solid!(s, o.sq!, groundOf(s, q, o.sq!)!), speed)).map((o) => o.sq), `${seed}, ${speed / 2}"`).toEqual([]);
+      }
+    }
+  });
+  it('13012: whoever has a Speed of 4" can cross the Path of Ledges on every map', { timeout: 60_000 }, () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = easy('scn.undermarches-2', seed, ['none']), hero = s.units.find((u) => u.kind === 'hero')!, g = grid(s), from = s.map.zones[(s.scen.zones as string[])[0]][0], u = { ...hero, sq: from, z: g.elev[from], sz: 1 as const, at: 'in' as const };
+      const r = reach(g, buildOcc({ map: s.map, units: [], objs: s.objs.filter((o) => o.key !== 'map'), groups: s.groups }), moverFor(s, u, { u: 9999, sq: from, speed: 8 }), 30000);
+      expect(r.cost.slice((s.map.h - 6) * s.map.w).some((c) => c >= 0), `${seed}`).toBe(true);
     }
   });
   it('11613: the Weather lies on all three ice walls alike, and tells nobody which is solid', () => {

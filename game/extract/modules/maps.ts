@@ -9,7 +9,7 @@ import type { Sq } from '../../src/engine/types.ts';
 import { assemble, boardIds, isFail, lay, pack, Rnd, setupChoices, verify } from '../../src/setup/mapgen.ts';
 import type { Piece } from '../../src/setup/mapgen.ts';
 import { discCells, KINDS, rectCells, TYPE_NAMES } from '../../src/setup/terrain.ts';
-import { fail, GAME, loadCtx, REPO, writeJson } from '../lib/index.ts';
+import { fail, GAME, loadCtx, BASE, writeJson } from '../lib/index.ts';
 import type { Ctx, ExtractModule } from '../lib/index.ts';
 import type { Kind } from '../../src/setup/terrain.ts';
 
@@ -451,7 +451,7 @@ const maps: ExtractModule = {
   name: 'maps',
   run(ctx) {
     checkKinds(ctx);
-    const figs = JSON.parse(readFileSync(join(REPO, 'figures/src/scenario_specs.json'), 'utf8')) as Figures; const only = process.env.MAPS_ONLY?.split(',');
+    const figs = JSON.parse(readFileSync(join(BASE, 'scenario_specs.json'), 'utf8')) as Figures; const only = process.env.MAPS_ONLY?.split(',');
     const specs = TEXTS.filter((t) => !only || only.includes(t.id)).map((t): MapSpec => {
       const fig = figs.scenarios[t.key] ?? figs.appendix[t.key] ?? fail(t.lines[0], `scenario_specs.json has no ${t.key}`); const n = fig.board_in ?? 36;
       const size = ctx.ms.line(fig.board_line).match(/(\d+)"×(\d+)"/); if (!size || Number(size[1]) !== n) fail(fig.board_line, `the board is not ${n}" wide`);

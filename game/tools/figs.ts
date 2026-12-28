@@ -1,11 +1,12 @@
-// Packs the book's diagrams and scenario maps for the Codex: node tools/figs.ts writes .cache/figs.b64 from ../figures/.
+// Packs the book's diagrams and scenario maps for the Codex: node tools/figs.ts writes .cache/figs.b64 from extract/base/.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from '../extract/bundle.ts';
+import { BASE } from '../extract/lib/source.ts';
 import type { Fig } from '../src/ui/figures.tsx';
 
-const root = join(import.meta.dirname, '..'), from = join(root, '../figures');
+const root = join(import.meta.dirname, '..'), from = BASE;
 interface Placement { id: string; caption: string; scope: 'full' | 'column' }
 
 /** Every figure, numbered in the order of the book, as it is printed. A key 'B01021' is the line of the block that it stands behind. */

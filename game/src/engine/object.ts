@@ -134,12 +134,12 @@ export function carryTo(g: G, x: Obj, to: Sq): void {
 }
 /**
  * Blocking Terrain has come to these squares: whatever lies there goes to the nearest legal space with room for all of it, with its body (11037, 13117). What is terrain itself
- * stays (882), and so does what was set into a wall of the map. `solid`: the objects that nobody may stand on, which need a space without combatants, or else the others.
+ * stays (882), and so does what was set into a wall of the map, and an ice wall that turns solid where it stands (11613). `solid`: the objects that nobody may stand on, which need a space without combatants, or else the others.
  */
 export function unbury(g: G, cells: ReadonlySet<Sq>, solid: boolean): void {
   const s = g.s, gr = G2(s), { w } = gr;
   for (const o of s.objs) {
-    if (!lying(o) || markerBlocks(o) !== solid || !objCells(o).some((q) => cells.has(q) && gr.type[q] === 3 && s.map.type[q] !== 3) || s.patches.some((p) => p.obj === o.id)) continue;
+    if (o.kind === 'ice-wall' || !lying(o) || markerBlocks(o) !== solid || !objCells(o).some((q) => cells.has(q) && gr.type[q] === 3 && s.map.type[q] !== 3) || s.patches.some((p) => p.obj === o.id)) continue;
     const none = emptyOcc(w, gr.h), taken = new Set(s.objs.flatMap((x) => (x !== o && lying(x) ? objCells(x) : [])));
     if (solid) for (const u of s.units) if (on(u) && u.kind !== 'thing') for (const q of cellsOf(w, u.sq, u.sz)) taken.add(q);
     let best = 1e9, to = -1;

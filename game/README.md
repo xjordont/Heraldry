@@ -1,10 +1,10 @@
 # Heraldry Skirmish: The Dying Lands, the video game
 
-A single-player digital edition of the rulebook. The whole game is one file, `heraldry.html`, that works without a connection, an account, or an installation. Every rule, number, and name in it comes from the active manuscript in `../source/`.
+A single-player digital edition of the rulebook. The whole game is one file, `heraldry.html`, that works without a connection, an account, or an installation. Every rule, number, and name in it comes from the manuscript in `../source/`, release candidate 529.
 
 ## Play
 
-Take `heraldry.html`, the file of version 1.0.0 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
+Take `heraldry.html`, the file of version 1.0.1 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
 
 - **Computer:** double-click the file.
 - **iPhone and iPad:** Files shows only a preview of a page and does not run it. Open the private artifact in the Claude app or in Safari instead, or put the file on a web address of your own.
@@ -47,7 +47,10 @@ Longer checks, each of which goes on where it stopped when it is started again:
 
 ## When the manuscript changes
 
-1. `npm run extract` reads the manuscript that `../source/versions.json` names and rewrites `data/generated/` and `data/ledger/entries.json`. Never edit those by hand. Then `npm run pack-data`.
+The game is built from one release candidate, which `RC` in `extract/lib/source.ts` names, with the figures of the same day in `extract/base/`. A newer one in `../source/` changes nothing until you take it in. `docs/RC530_FIXES.md` lists the work that RC530 brings.
+
+0. Set `RC` to the new number, and copy `../figures/placements.json`, `../figures/src/scenario_specs.json`, `../figures/out/*.svg`, and the `headings.json` and `tables.json` of `../production/inventory/` into `extract/base/` as they are laid out there.
+1. `npm run extract` reads that manuscript and rewrites `data/generated/` and `data/ledger/entries.json`. Never edit those by hand. Then `npm run pack-data`.
 2. `npm run coverage` lists each entry whose text changed after its audit. Only those need work: `node tools/entry.ts <id>` prints one with its text and its status.
 3. Correct its effect in `data/effects/`, its scenario in `src/scenarios/`, or its campaign rule in `src/campaign/`, and its test. `docs/AUTHOR.md` explains how. Someone other than the author then checks it against the text and signs its row in `data/ledger/status/`.
 4. `npm run typecheck`, `npm run specs`, `npm test`, `npm run build`, and `npm run accept`. The evidence of gate 9 must belong to the source that you release.

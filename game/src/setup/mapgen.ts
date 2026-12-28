@@ -1017,7 +1017,8 @@ const LAYOUTS: Record<string, Def> = {
     b.area('zs', b.rect(0, 0, b.w, 8), 'zone', 'Both parties'); const y0 = b.int(14, 14, 14);
     const chasm = b.put('chasm', 'chasm', b.rect(0, y0, b.w, 8), { name: 'Chasm' }); void chasm;
     // Rows of the Chasm: rim gap, ledge, gap, ledge, and so on. Each ledge is one square wide and may turn aside.
-    const plans = [[1, 1, 1, 2, 1, 1, 1], [1, 1, 1, 1, 1, 1, 2], [2, 1, 1, 1, 1, 1, 1], [1, 1, 2, 1, 1, 1, 1], [1, 2, 1, 1, 1, 1, 1], [0, 1, 1, 1, 2, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1]]; const plan = b.pick(plans);
+    // Of the gaps of 1" to 2" that 13012 allows, these take 1": a Jump over 2 squares costs 6" of one Move (1411), more than most Heroes have, and then nobody could bring the Map across.
+    const plans = [[1, 1, 1, 2, 1, 1, 1], [1, 1, 1, 1, 1, 2, 1], [0, 1, 1, 2, 1, 1, 1, 1, 0], [0, 1, 1, 1, 1, 2, 1, 1, 0], [1, 2, 1, 1, 1, 1, 1], [0, 2, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1]]; const plan = b.pick(plans);
     let x = b.int(13, 22, 17); let y = y0; const ids: string[] = []; const spans: Sq[][] = [];
     plan.forEach((n, i) => { if (i % 2 === 0) { y += n; return; } const c: Sq[] = []; const turn = b.int(-2, 2, 0); for (let k = 0; k < n; k++) c.push(b.at(x, y + k)); for (let k = 1; k <= Math.abs(turn); k++) { const nx = x + Math.sign(turn) * k; if (nx > 8 && nx < 27) c.push(b.at(nx, y + n - 1)); } x = c[c.length - 1] % b.w; spans.push(c); y += n; });
     const weak = new Set(b.shuffle(spans.map((_, i) => i).slice(0, spans.length)).slice(0, b.int(1, 2, 1))); if (b.printed) { weak.clear(); weak.add(1); }

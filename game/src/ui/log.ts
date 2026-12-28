@@ -543,6 +543,7 @@ export class Log {
 }
 /** The heading of a question. The engine names a Reaction after what is happening: say who does it, and to whom. */
 export function heading(a: Ask, s: State): string {
+  if (a.ctx.k === 'group') return a.title.replace(/(\d+) ([A-Z][^,.]+)/g, (x, n: string, m: string) => (+n > 1 ? `${n} ${plural(m)}` : x));
   const share = /^(.*: share out )(-?\d+)$/.exec(a.title);
   if (share) return `${share[1]}${share[2]} ${Math.abs(Number(share[2])) === 1 ? 'point' : 'points'}`;
   if (a.point === 'luck') {

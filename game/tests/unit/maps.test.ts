@@ -48,7 +48,7 @@ describe('maps.json', () => {
     }
   });
   it('keeps the notes of the figures, with today\'s line numbers', () => {
-    const notes = SPECS.flatMap((s) => s.ambiguities.map((a) => [s, a] as const)); const figs = JSON.parse(readFileSync(new URL('../../../figures/src/scenario_specs.json', import.meta.url), 'utf8')) as Record<'scenarios' | 'appendix', Record<string, { undrawn?: unknown[]; ambiguities?: unknown[] }>>;
+    const notes = SPECS.flatMap((s) => s.ambiguities.map((a) => [s, a] as const)); const figs = JSON.parse(readFileSync(new URL('../../extract/base/scenario_specs.json', import.meta.url), 'utf8')) as Record<'scenarios' | 'appendix', Record<string, { undrawn?: unknown[]; ambiguities?: unknown[] }>>;
     const all = [...Object.values(figs.scenarios), ...Object.values(figs.appendix)]; const count = (k: 'undrawn' | 'ambiguities'): number => all.reduce((n, f) => n + (f[k]?.length ?? 0), 0); expect([notes.length, SPECS.flatMap((s) => s.undrawn).length]).toEqual([count('ambiguities'), count('undrawn')]); expect(notes.length).toBeGreaterThan(0);
     for (const [s, a] of notes) for (const n of a.match(/\b1\d{4}\b/g) ?? []) expect(Number(n) >= s.lines[0] && Number(n) <= s.lines[1], a).toBe(true);
   });

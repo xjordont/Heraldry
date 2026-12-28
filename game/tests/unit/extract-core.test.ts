@@ -7,7 +7,7 @@ import { findOrphans, mergeLedger, ruleRoots } from '../../extract/ledger.ts';
 import {
   anchorSlug, boldTerms, checkRolls, child, entry, entryOf, ExtractError, expectCount, fieldMap, fields, findDmg, GAME, hashText, IdSet,
   isExample, isFlavour, isIntro, labelled, ledger, loadCtx, num, onlyTable, parseBlocks, parseCost, parseDice, parseDmg, parseReq,
-  parseTraits, parseWeaponDamage, plain, records, REPO, rollRange, ruleId, sha256, slug, spans, subtree, titleSlug, toJson,
+  BASE, parseTraits, parseWeaponDamage, plain, records, REPO, rollRange, ruleId, sha256, slug, spans, subtree, titleSlug, toJson,
 } from '../../extract/lib/index.ts';
 import type { ExtractModule, ListBlock, ParaBlock } from '../../extract/lib/index.ts';
 import rules from '../../extract/rules.ts';
@@ -21,7 +21,7 @@ const first = build(ctx, runModules(ctx, core));
 const prose = first.shared.get('data/generated/rules.json') as RuleGen[];
 const entries = first.shared.get('data/ledger/entries.json') as LedgerEntry[];
 const rule = (id: string): RuleGen => { const r = prose.find((x) => x.id === id); if (!r) throw new Error(`no ${id}`); return r; };
-const inventory = <T>(name: string): T => JSON.parse(readFileSync(join(REPO, 'production/inventory', name), 'utf8')) as T;
+const inventory = <T>(name: string): T => JSON.parse(readFileSync(join(BASE, name), 'utf8')) as T;
 
 describe('manuscript', () => {
   it('is the active snapshot, read whole', () => {

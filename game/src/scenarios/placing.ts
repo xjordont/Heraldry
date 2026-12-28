@@ -67,8 +67,10 @@ export function parts(s: State, shut: readonly Sq[]): boolean {
   return (!whole(walk((q) => ring.has(q))) && !whole(walk(() => true))) || strands(s, own, closed);
 }
 /** Whether they would lie where one lands who jumps from ledge to ledge, and so cut off a bank that can be reached only in that way. */
-function strands(s: State, own: ReadonlySet<Sq>, closed: ReadonlySet<Sq>): boolean {
-  const { w, h } = s.map, { ok, steps, jumps } = waysOver(s, closed);
+const strands = (s: State, own: ReadonlySet<Sq>, closed: ReadonlySet<Sq>): boolean => cuts(s, own, closed, 3) || cuts(s, own, closed, 2);
+/** The same for one who can Jump so many squares straight on: 3 cost 6" of a Move and 2 cost 4" (1411), and many Heroes have a Speed of 5" or less. */
+function cuts(s: State, own: ReadonlySet<Sq>, closed: ReadonlySet<Sq>, far: 2 | 3): boolean {
+  const { w, h } = s.map, { ok, steps, jumps } = waysOver(s, closed, far);
   // Only what takes away a place to jump from, or to land on, can do that.
   if (![...own].some((q) => ok[q] && jumps[q])) return false;
   const about = new Set<Sq>();
@@ -85,16 +87,16 @@ function strands(s: State, own: ReadonlySet<Sq>, closed: ReadonlySet<Sq>): boole
   return false;
 }
 interface Ways { key: string; ok: Uint8Array; steps: Sq[][]; jumps: Uint8Array }
-const WAYS = new WeakMap<object, Ways>();
-/** From each square, those that one step or one Jump leads to: over a gap of up to 2" straight on, or of 1" aslant. */
-function waysOver(s: State, closed: ReadonlySet<Sq>): Ways {
-  const { w, h } = s.map, g = G2(s), key = [...closed].sort((a, b) => a - b).join(), had = WAYS.get(g);
+const WAYS = { 2: new WeakMap<object, Ways>(), 3: new WeakMap<object, Ways>() };
+/** From each square, those that one step or one Jump leads to: over up to `far` - 1 squares straight on, and one fewer aslant. */
+function waysOver(s: State, closed: ReadonlySet<Sq>, far: 2 | 3): Ways {
+  const { w, h } = s.map, g = G2(s), key = [...closed].sort((a, b) => a - b).join(), had = WAYS[far].get(g);
   if (had?.key === key) return had;
   const n = w * h, ok = new Uint8Array(n), jumps = new Uint8Array(n);
   for (let q = 0; q < n; q++) ok[q] = g.type[q] <= 1 && !closed.has(q) ? 1 : 0;
   const steps = Array.from({ length: n }, (_, q) => {
     const x = q % w, y = (q / w) | 0, out: Sq[] = [];
-    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) for (let k = 1; k <= (a && b ? 2 : 3); k++) {
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) for (let k = 1; k <= (a && b ? far - 1 : far); k++) {
       const i = x + k * a, j = y + k * b, c = j * w + i;
       if (i < 0 || j < 0 || i >= w || j >= h) break;
       if (ok[c]) { if (k > 1) { out.push(c); jumps[q] = 1; } else if (!a || !b) out.push(c); break; }
@@ -103,7 +105,7 @@ function waysOver(s: State, closed: ReadonlySet<Sq>): Ways {
     return out;
   });
   const now = { key, ok, steps, jumps };
-  WAYS.set(g, now);
+  WAYS[far].set(g, now);
   return now;
 }
 /** Lets go of what this objective holds, before it is laid out, and says what it was. */

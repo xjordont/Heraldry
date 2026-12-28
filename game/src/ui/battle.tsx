@@ -314,7 +314,7 @@ function Choosing({ t }: { t: Table }) {
   const row0 = (t.play.part.value.u ?? []).join();
   useLayoutEffect(() => { const row = box.current?.querySelector<HTMLElement>('.targets'); if (row && row0) slide(row, row.querySelector('.target.chosen')); }, [row0]);
   const p = t.play, s = t.s.view.value, b = p.button.value, far = p.far.value, plan = p.plan.value, n = p.need.value, tg = p.targets.value, a = p.ask.value!, u = s.units[a.u];
-  const picked = p.part.value.u ?? p.sels.value[0]?.u ?? [], who = far ? [far.u] : picked, name = far ? `Move, then ${far.a.label}` : b ? tidy(b.label) : p.walk.value ? 'Move' : a.ctx.k === 'group' ? a.title.replace(/(\d+) ([A-Z][^,.]+)/g, (x, n, m) => (+n > 1 ? `${n} ${plural(m)}` : x)) : a.title;
+  const picked = p.part.value.u ?? p.sels.value[0]?.u ?? [], who = far ? [far.u] : picked, name = far ? `Move, then ${far.a.label}` : b ? tidy(b.label) : p.walk.value ? 'Move' : a.title;
   const total = far ? { ap: far.a.ap } : b?.cost ?? (p.path.value && p.acting.value >= 0 ? p.buttons.value.find((x) => x.id === 'move')?.cost : undefined);
   const moving = (p.loose.value >= 0) && (narrow.value || matchMedia('(pointer: coarse)').matches);
   // The way says for itself whom it provokes and what it wakes.
