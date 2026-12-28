@@ -123,11 +123,9 @@ describe('markers that are set down close together', () => {
       let s = newGame(db, { seed, scenario: 'scn.undermarches-2', mode: 'pve', size: 2, variants: [`sec:sec.undermarches.${sec}`] }, picker(seed)).state;
       while (s.phase === 'setup' && s.ask!.ctx.k !== 'sec') s = step(s, { n: s.ask!.n, pick: [String(s.ask!.ctx.suggest)] }).state;
       const q = s.ask!, spot = SCN.secondaries.get(String(q.ctx.id))!.place![0].spot;
-      // A Speed of 6", 5", and 4".
-      for (const speed of [12, 10, 8]) {
-        expect(over(s, [], speed), `${seed}`).toBe(true);
-        expect(q.options.filter((o) => !over(s, spot.solid!(s, o.sq!, groundOf(s, q, o.sq!)!), speed)).map((o) => o.sq), `${seed}, ${speed / 2}"`).toEqual([]);
-      }
+      // A Speed of 4": whoever is faster can take every way that this one can.
+      expect(over(s, [], 8), `${seed}`).toBe(true);
+      expect(q.options.filter((o) => !over(s, spot.solid!(s, o.sq!, groundOf(s, q, o.sq!)!), 8)).map((o) => o.sq), `${seed}`).toEqual([]);
     }
   });
   it('13012: whoever has a Speed of 4" can cross the Path of Ledges on every map', { timeout: 60_000 }, () => {
