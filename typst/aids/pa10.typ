@@ -31,13 +31,13 @@
     #steps(
       [*APL:* find each party's Average Party Level.],
       [*Climate:* choose or roll 1d6 (back).],
-      [*Core Scenario:* choose or roll 1d6 for that Climate.],
+      [*Core Scenario:* choose or roll 1d6 for that Climate. Competitive: choose either only if both agree.],
       [*Secondary Objectives:* roll or choose; record, don't place.],
       [*Weather:* roll or choose; record, don't place.],
       [*Setup Roll-off,* unless the scenario replaces it.],
-      [*Terrain:* fix deployment zones (scenario silent: winner picks an edge, 6" deep, or an 8" × 8" corner; the other party takes the opposite). Place required terrain, then alternate the rest, Roll-off loser first. Alternately placed Impassable and Blocking Terrain stays out of deployment zones; Blocking pieces more than 2" apart.],
-      [*Objectives and markers:* scenario, Secondary Objective, and Weather markers, outside deployment zones; alternate Weather markers, loser first.],
-      [*Monsters:* generate and place the Groups.],
+      [*Terrain:* fix deployment zones (scenario silent: winner picks an edge 6" deep or an 8" × 8" corner; the other party the opposite). Place required terrain, then alternate the rest, Roll-off loser first. Alternately placed Impassable and Blocking Terrain stays out of deployment zones; Blocking pieces more than 2" apart.],
+      [*Objectives and markers:* scenario, Secondary Objective, and Weather markers, outside deployment zones; alternate Weather markers. Alternating markers, objectives, or Groups: loser first unless a rule names who starts.],
+      [*Monsters:* generate and place the Groups; in normal alternating scenario placement, each at least 8" from every deployment zone.],
       [*Guard Points:* as the scenario directs, else the default.],
       [*Deploy:* alternate placing Heroes, Roll-off loser first, unless the scenario orders it.],
       [*Begin Round 1* with the Initiative Phase.],
@@ -47,7 +47,7 @@
     #aside-head(seed: 3)[Setup Roll-off]
     Each Party Leader's controller rolls *1d20*; higher wins, ties reroll. The winner makes the listed choice. Two automatic wins cancel. Never a free choice between unequal scenario roles.
     #v(4pt)
-    *Solo or co-op:* the allied party wins automatically.
+    *Solo or co-op:* the allied party wins automatically, makes every alternating placement, and its zone is the only deployment zone.
     #gap-v
     #aside-head(seed: 5)[Random Direction]
     Roll *1d8*; move that way, stopping at the last legal point.

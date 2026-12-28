@@ -12,7 +12,7 @@
     #stage(1, [Knocked Out])[
       The Hero becomes *Knocked Out* and *Prone*, and loses all Temporary HP.
       #v(4pt)
-      *In their own activation,* it ends now: skip their remaining actions and end-of-activation effects (no Bleeding loss or Poisoned damage; Poisoned remains), then mark them as activated. Effects that last until the end of the activation still end. Unspent AP stays for Reactions.]
+      *In their own activation,* it ends now, even if the Injuries Roll stands them up: stop the action under way, skip their remaining actions and end-of-activation effects (no Bleeding loss or Poisoned damage; Poisoned remains), then mark them as activated. Effects that last until the end of the activation still end. Unspent AP stays for Reactions.]
     #link-at(62pt)
     #stage(2, [Mark 1 Wound])[A Hero has at most 3 Wounds. Wounds are not a condition.]
     #link-at(62pt)
@@ -27,7 +27,7 @@
     Each source that deals *1+ damage or HP loss* to a Knocked Out Hero, after mitigation, marks *1 Wound*; the third kills. Once per source; no Injuries Roll. A source reduced to 0 does nothing.
     #gap-v
     #aside-head(seed: 3)[Knocked Out]
-    Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged, and makes no one Engaged. Ends when HP rises above 0; Wounds and Injuries Table results remain.
+    Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged, and makes no one Engaged. Ongoing effects continue; Special Abilities and item effects don't trigger. Ends when HP rises above 0; Wounds and Injuries Table results remain.
     #gap-v
     #aside-head(seed: 5)[Others at 0 HP]
     Hirelings, Monsters, and Bosses are removed from play: no Wounds, no Injuries Roll.
@@ -41,7 +41,7 @@
   #aid-table((26pt, 118pt, 1fr), ("roll", "key", "text"), ("d20", "Result", "Effect"), (
     ([1], [Decapitated], [Dies at once; removed from play. Campaign: follow 11.1.5 Die.]),
     ([2], [Severed Artery], [Stays Knocked Out. Dies at the end of the following round unless restored to 1+ HP, or an adjacent ally uses Bandages (Interact, 1 AP) and passes an INT Check. Treated: stays Knocked Out until healed above 0 HP.]),
-    ([3], [Perforated Bowel], [Stays Knocked Out. -4 Max HP. Dies when the adventure ends unless, after this result, a Power, scroll, or Tier 3+ potion restores HP to them.]),
+    ([3], [Perforated Bowel], [Stays Knocked Out. -4 Max HP. Dies after the adventure ends unless, after this result, a Power, scroll, or Tier 3+ potion restores HP to them.]),
     ([4], [Punctured Lung], [Stays Knocked Out. Begins each round with 2 AP instead of 3.]),
     ([5], [Mangled Arm], [Stays Knocked Out. Holds at most 1 Hand of items; no shields; Disadvantage on STR Checks.]),
     ([6], [Fractured Leg], [Stays Knocked Out. -2" Speed (minimum 1"); no Shift or Jump; Disadvantage on DEX Checks.]),
@@ -66,10 +66,10 @@
   [
     #aside-head(seed: 2)[Lingering Injuries]
     #dot[*Campaign:* permanent until *Cleanse Affliction* in the Town Phase. *One-off:* until the adventure ends.]
-    #dot[Applies while the Hero is not Knocked Out. Stow an item it makes illegal to hold or use (0 AP).]
+    #dot[Applies while the Hero is not Knocked Out. Stow items it makes illegal to hold or use (0 AP).]
     #dot[Several rules set Max Speed or LOS: use the lowest.]
     #dot[Bleeding, Prone, and Stunned from the table resolve and end normally.]
-    #dot[Rolled one you already have? Reroll, ignoring 1, 2, 20, and any you have. With all 17, add none.]
+    #dot[Rolled one you already have? Reroll, ignoring 1, 2, 20, and any you have. With all 17, add none; resolve the rest.]
   ],
   [
     #aside-head(seed: 6)[The Chapel]

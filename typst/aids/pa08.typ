@@ -30,7 +30,7 @@
   ],
   [
     #aside-head(seed: 3, size: 16pt)[The Three Fates]
-    *Die:* removed unless returned to life before the next adventure; carried items are lost unless recovered. *Retire:* in the Town Phase, for the Retirement Payout; at Level 10, a Legendary Veteran. *Triumph:* share the final victory.
+    *Die:* removed unless returned to life before the next adventure; carried items are lost unless recovered. *Retire:* in the Town Phase, for 0 TAP and the Retirement Payout; at Level 10, a Legendary Veteran. *Triumph:* share the final victory.
   ],
   [
     #aside-head(seed: 5, size: 16pt)[Triumph]
@@ -47,7 +47,7 @@
     ([3], [Treacherous Path], [One chosen Hero in your Active Party starts having lost 1d4 HP (not below 1 HP).]),
     ([4], [Lost and Delayed], [The opposing party automatically wins the Setup Roll-off.]),
     ([5], [Uneventful Journey], [No effect.]),
-    ([6], [Wandering Peddler], [Buy one Tier 1 or 2 consumable at 50% now for an eligible Hero in the Active Party. It cannot be sold.]),
+    ([6], [Wandering Peddler], [May buy one Tier 1 or 2 consumable at 50% now for an eligible Hero in the Active Party. It cannot be sold.]),
     ([7], [A Moment of Rest], [One chosen Hero starts with +1 Luck Point, up to 1 above their maximum this adventure.]),
     ([8], [Scout's Vantage], [Reposition one random Monster Group up to 4" before Hero deployment.]),
     ([9], [Omen of Blood], [The first time your party reduces an enemy Hero or an Elite Monster to 0 HP, add 1c to unbanked rewards.]),
@@ -58,7 +58,7 @@
   #grid(columns: (1fr, 1fr), column-gutter: 18pt,
   [
     #aside-head(seed: 2, size: 16pt)[Journey Home]
-    Roll *1d20* on the Journey Table of the Climate just completed (§11.2.3). A discount, free service, or similar benefit applies to the very next Town Phase only. A more specific scenario or campaign rule wins any conflict.
+    Roll *1d20* on the completed Climate's Journey Table (§11.2.3). A Hero may spend Luck Points left from the adventure on a Journey Check. A discount, free service, or similar benefit applies to the very next Town Phase only. A more specific scenario or campaign rule wins any conflict.
   ],
   [
     #aside-head(seed: 4, size: 16pt)[Keep a Record]

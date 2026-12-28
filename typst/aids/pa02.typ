@@ -24,7 +24,7 @@
   ],
   [
     #aside-head(seed: 3)[Movement]
-    #steps[Shortest legal route][Tied routes: avoid hazards][End nearest to attack or threaten]
+    #steps[Shortest legal route][Tied routes: avoid hazards][End nearest to attack; Engaged unless target Knocked Out]
     #v(6pt)
     #aside-head(seed: 7)[Never]
     No AP, NRG, or Reactions. Effects that call for a Check apply unless Immune; Terrain Checks always succeed.
@@ -55,7 +55,7 @@
     #dot[an Explosion, collapsing terrain, or a loud effect occurs within *6"*;]
     #dot[a scenario rule wakes it.]
     #v(4pt)
-    Measure from any Monster in the Group. A Hidden enemy trips the 6" trigger only within its Hide distance, and stays Hidden. Hidden or Invisible enemies trip the 12" trigger only if a rule makes them visible.
+    Measure from any Monster in the Group. Placing a Group is not a trigger. A Hidden enemy trips the 6" trigger only within its Hide distance, and stays Hidden. Hidden or Invisible ones trip the 12" trigger only if made visible.
   ],
   [
     #aside-head(seed: 6)[Setup]

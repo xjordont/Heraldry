@@ -38,9 +38,9 @@
     *Effect:* ranged and thrown weapon attacks and non-area damaging ranged Powers roll base dice with *Disadvantage*; the caster's harmful LOS-based Power Checks have Disadvantage. Never melee, Areas, or hazards. Binary: never stacks.
     #gap-v
     #aside-head(seed: 4)[Hidden]
-    *Hide (1 AP):* be outside every enemy's LOS, or in Cover (not from a combatant) from each enemy with LOS and none within your *Hide distance* (2"). Not while Engaged or carrying a Light Source.
+    *Hide (1 AP):* be outside every enemy's LOS, or in Cover (not from a combatant) from each enemy with LOS, none of them within your *Hide distance* (2"). Not while Engaged or carrying a Light Source.
     #v(4pt)
-    *Lose Hidden* when you take damage, become Engaged, an enemy within Hide distance has LOS, an enemy with LOS has you out of Cover, you are Spotted, you Push or Trip, an enemy moves through your space, or after your first attack, harmful Power, or harmful Special Ability.
+    *Lose Hidden* when you take damage, become Engaged, an enemy within Hide distance has LOS, an enemy with LOS has you out of Cover, you are Spotted, you Push or Trip, an enemy moves through your space, or after your first attack, harmful Power (even a failed Casting Check), or harmful Special Ability.
     #v(4pt)
     *Check* after each Move or Shift, each action, Power, or Reaction, and at the end of each activation.
     #v(4pt)
