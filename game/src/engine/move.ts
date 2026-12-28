@@ -334,12 +334,15 @@ const ifSolid = (s: State, z: Zone): Grid => { const open = unknown(s, 3), ice =
  * found by that: the solid one stands there, and an Illusory one does not (11613). A wall that makes no difference stays what it is to them. True when it was the solid one.
  */
 function tried(g: G, u: Unit, at: Sq[], how: (gr: Grid) => string | number | boolean): boolean {
-  const s = g.s, l = doubtful(s, u.sz, ...at);
-  if (!l.length) return false;
-  const base = how(grid(unknown(s, 3))), found = l.filter((z) => how(ifSolid(s, z)) !== base), ice = found.map((z) => iced(s, z)).find((p) => p);
+  const s = g.s, l = doubtful(s, u.sz, ...at), all = everybody(s), cs = new Set(boxOf(s.map.w, u.sz, ...at));
+  // Hidden terrain of any other kind is found in the same way.
+  const other = s.patches.filter((p) => (p.hid ?? 0) & all && p.cells.some((c) => cs.has(c)) && !l.some((z) => iced(s, z) === p));
+  if (!l.length && !other.length) return false;
+  const open = unknown(s, 3), base = how(grid(open)), found = l.filter((z) => how(ifSolid(s, z)) !== base);
+  const real = [...found.map((z) => iced(s, z)).filter((p) => p !== undefined), ...other.filter((p) => { const x = { ...open, patches: [...open.patches, p] }; return how(grid({ ...x, terrKey: terrKeyOf(x) })) !== base; })];
   ghost(g, u, found.filter((z) => !iced(s, z)));
-  if (ice) unveil(g, ice.id, 3, u.id);
-  return !!ice;
+  for (const p of real) unveil(g, p.id, 3, u.id);
+  return real.length > 0;
 }
 function ghost(g: G, u: Unit, l: readonly Zone[]): void {
   for (const z of l) { z.open = 3; g.emit('note', { k: 'text', u: u.id, text: `${z.name} is Illusory: ${u.name} finds no ice there.`, found: 1 }); }
