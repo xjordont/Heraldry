@@ -1,7 +1,8 @@
 // The Shifting Mirror Maze (11613): nothing but a Check, or a touch, tells which wall is solid, and what they tell is told in the log as well.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { terrKeyOf } from '../../src/engine/geom.ts';
-import { G2 } from '../../src/engine/space.ts';
+import { besideObj, G2 } from '../../src/engine/space.ts';
+import { PATHS } from '../../src/engine/target.ts';
 import type { Ask, Ev, Sq, State } from '../../src/engine/types.ts';
 import { filterEvents } from '../../src/engine/view.ts';
 import { learned } from '../../src/ui/local.ts';
@@ -73,6 +74,31 @@ describe('11613: which ice wall is solid', () => {
       expect(told(t, t.ev)).toContain('The ice walls shift.');
     }
     expect(solid(lay().s)).toBeGreaterThanOrEqual(0);
+  });
+  it('whoever jumps at a wall, or is pushed into one by or as a Monster, or goes in with only a part of their space, has shown everybody what it is', () => {
+    const hid = (t: Scene): number => (t.s.patches.find((p) => p.name === 'Solid Ice Wall')!.hid ?? 0) & 3;
+    for (const k of [0, 1]) {
+      const over = twin(lay(), k), g = gate(over.s, 0), w = over.s.map.w, far = 2 * g.q - g.at;
+      over.stop = false; over.put('A1', g.at).start('A1'); over.ev = []; over.dice([20, 19], ...(k ? [[2, 1], [20, 19]] as [number, number][] : []));
+      over.decide({ n: over.s.ask!.n, act: { k: 'move', mode: 'walk', path: [[far, 'j']] } } as never);
+      expect(['jump', k, over.u('A1').sq, hid(over) === 0, learned(filterEvents(over.ev, 0))]).toEqual(['jump', k, k ? far : g.at, !k, true]);
+      const beast = twin(scene(S, { size: 2, sec: MAZE, seed: 4 }), k), m = beast.s.units.find((u) => u.kind === 'monster' && u.sz === 1 && u.at === 'in')!;
+      beast.put('A1', 0).put(m.name, g.at); beast.ev = [];
+      beast.run((x) => x.push('forced', { u: m.id, k: 'push', d: 2, by: -1, sid: -1, dir: g.dir - 1 }));
+      expect(['pushed', k, hid(beast) === 0, learned(filterEvents(beast.ev, 0))]).toEqual(['pushed', k, !k, true]);
+      const big = twin(lay(), k), W = walls(big.s)[0], flat = W[1] - W[0] === 1, at = flat ? W[1] - 2 * w : W[1] - 2, to = at + (flat ? w : 1);
+      big.set((s) => { const u = s.units[big.id('A1')]; u.sq = at; u.z = G2(s).elev[at]; u.sz = 2; u.sz0 = 1; }).start('A1'); big.ev = [];
+      big.decide({ n: big.s.ask!.n, act: { k: 'move', mode: 'walk', path: [[to, 'w']] } } as never);
+      expect(['Large', k, big.u('A1').sq, learned(filterEvents(big.ev, 0))]).toEqual(['Large', k, k ? to : at, true]);
+    }
+  });
+  it('the Interact with a wall is open from the same places, whether it is solid or not', () => {
+    const near = [0, 1].map((k) => { const t = twin(lay(), k), o = t.obj('wall0'), u = t.s.units[t.id('A1')], out: number[] = []; for (let q = 0; q < t.s.map.w * t.s.map.h; q++) for (const z of [0, 1, 2, 4]) if (besideObj(t.s, { ...u, sq: q, z }, o)) out.push(q * 10 + z); return out; });
+    expect(near[0].length).toBeGreaterThan(8); expect(near[1]).toEqual(near[0]);
+  });
+  it('a thing that a power moves is offered the same squares whichever wall is solid', () => {
+    const offers = [0, 1, 2].map((k) => { const t = twin(lay(), k), u = t.s.units[t.id('A1')]; return PATHS.to(t.s, u, { kind: 'chest', held: -1, sq: gate(t.s, 0).at } as never, 4).sort((a, b) => a - b); });
+    expect(offers[0].length).toBeGreaterThan(5); expect(offers[1]).toEqual(offers[0]); expect(offers[2]).toEqual(offers[0]);
   });
   it('the title of a question names a group in the plural, and spoils no other word', () => {
     const say = (title: string): string => heading({ title, ctx: { k: 'group' } } as unknown as Ask, lay().s);

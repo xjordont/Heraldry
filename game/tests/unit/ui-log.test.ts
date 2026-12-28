@@ -158,8 +158,9 @@ describe('what the log left unsaid', () => {
   it('names the attack on the last line, and not only which one of the activation it is', () => {
     expect(outcome({ id: 1, k: 'say', text: 'Mara attacks Goblin 2 with the **Dagger**. It is their second attack this activation.', ents: [], sums: [] } as unknown as Line, 'Mara')).toBe('Mara attacks Goblin 2 with the Dagger.');
   });
+  // The book says "Allied Vrymk and Vaultfang" of more than one (RC529, line 8923).
   it('counts a crowd, and gives a party the verb of its name', () => {
-    expect(['Goblin', 'Dire Wolf', 'Harpy', 'Strongbox', 'Undead Crossbowman', 'Frozen Skeleton', 'Imp', 'Banshee', 'Vrymk'].map(plural)).toEqual(['Goblins', 'Dire Wolves', 'Harpies', 'Strongboxes', 'Undead Crossbowmen', 'Frozen Skeletons', 'Imps', 'Banshees', 'Vrymks']);
+    expect(['Goblin', 'Dire Wolf', 'Harpy', 'Strongbox', 'Undead Crossbowman', 'Frozen Skeleton', 'Imp', 'Banshee', 'Vrymk'].map(plural)).toEqual(['Goblins', 'Dire Wolves', 'Harpies', 'Strongboxes', 'Undead Crossbowmen', 'Frozen Skeletons', 'Imps', 'Banshees', 'Vrymk']);
     expect(crowd(['Lizardfolk Warrior', 'Bogling', 'Bogling 2'])).toBe('Lizardfolk Warrior and 2 Boglings');
     expect(['Black Briar Raiders', 'Black Pike Company', "Widow's Tithe", "Saint Orrin's Few", 'Broken Tabards'].map(plenty)).toEqual([true, false, false, true, true]);
     expect([agree('Road Wardens has given up.'), agree('Tollgate Company has given up.')]).toEqual(['Road Wardens have given up.', 'Tollgate Company has given up.']);

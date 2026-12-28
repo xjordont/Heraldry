@@ -18,6 +18,7 @@ export function viewFor(s: State, side: Side): State {
   for (const p of v.parties) if (p && p.side !== side && p.secret !== undefined) p.secret = null;
   for (const o of v.objs) if (o.secret !== undefined && o.known && !o.known.includes(side)) o.secret = null;
   if (v.patches.some((p) => p.hid)) { if (side < 2) ({ patches: v.patches, terrKey: v.terrKey } = unknown(v, 1 << side)); for (const p of v.patches) delete p.hid; }
+  for (const z of v.zones) if (z.open !== undefined) { const mine = side < 2 ? z.open & (1 << side) : 0; if (mine) z.open = mine; else delete z.open; }
   if (v.scen.$hidden !== undefined) v.scen.$hidden = null;
   return v;
 }

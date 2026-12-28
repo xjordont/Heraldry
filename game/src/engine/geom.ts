@@ -1124,6 +1124,11 @@ export interface NearOpts {
 }
 /** Whether a footprint could be placed at `sq`: it fits, and nobody and no closed marker is there. */
 export const canPlace = (g: Grid, o: Occ, sq: Sq, sz: SizeCode, u: Uid = -1, pit = false): boolean => (pit ? stance(g, sq, sz) === 1 : fits(g, sq, sz)) && isFree(g.w, o, sq, sz, u);
+/**
+ * Nobody is put into a wall by a rule that looks for the nearest place, not even into one that is Illusory and could be entered (11613): the squares of the solid one
+ * would be missing, and tell which it is. Whoever stands in it already may stay.
+ */
+const inWall = (g: Grid, sq: Sq, sz: SizeCode): boolean => cellsOf(g.w, sq, sz).some((c) => c < g.n && asWall(g, c));
 /** The legal placements nearest to a square or a space, ties included, ascending (1417, 3427, 6279). Empty when there is none. */
 export function nearestPlaces(g: Grid, o: Occ, sz: SizeCode, around: Spot, q: NearOpts = {}): Sq[] {
   const { w } = g; let best = 1e9; let out: Sq[] = [];
@@ -1132,7 +1137,7 @@ export function nearestPlaces(g: Grid, o: Occ, sz: SizeCode, around: Spot, q: Ne
     let d: number;
     if (q.by === 'space') d = distHalf(w, around.sq, around.sz, c, sz);
     else { const dx = Math.abs(cx2(w, c, sz) - ax); const dy = Math.abs(cy2(w, c, sz) - ay); d = dx > dy ? 2 * dx + dy : 2 * dy + dx; }
-    if (d > best || d > cap || !canPlace(g, o, c, sz, q.u ?? -1, q.pit) || (q.ok && !q.ok(c))) continue;
+    if (d > best || d > cap || !canPlace(g, o, c, sz, q.u ?? -1, q.pit) || (q.ok && !q.ok(c)) || (inWall(g, c, sz) && !(q.u !== undefined && c === around.sq && sz === around.sz))) continue;
     if (d < best) { best = d; out = []; }
     out.push(c);
   }
@@ -1149,7 +1154,7 @@ export function resizePlaces(g: Grid, o: Occ, sq: Sq, from: SizeCode, to: SizeCo
   const lo = Math.floor(d / 2); const shifts = d % 2 === 0 ? [lo] : [lo, lo + 1];
   for (const b of shifts) for (const a of shifts) { const nx = x - a; const ny = y - b; if (nx >= 0 && ny >= 0 && nx + SIDE[to] <= w && ny + SIDE[to] <= h) ideal.push(ny * w + nx); }
   ideal.sort((a, b) => a - b);
-  return { ideal, legal: ideal.filter((c) => canPlace(g, o, c, to, u, pit)) };
+  return { ideal, legal: ideal.filter((c) => canPlace(g, o, c, to, u, pit) && (!inWall(g, c, to) || inWall(g, sq, from))) };
 }
 export interface Fall {
   /** Where the combatant may land, ties included. Empty when nothing below can hold them. Places that are equally near may differ in height. */

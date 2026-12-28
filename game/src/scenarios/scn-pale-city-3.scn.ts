@@ -5,7 +5,7 @@ import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
 import { named, touch } from '../engine/query.ts';
-import { G2, on } from '../engine/space.ts';
+import { knownTo, on } from '../engine/space.ts';
 import { TAG, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import { addObj, removeObj } from './objects.ts';
@@ -22,8 +22,9 @@ const heroesIn = (s: State, side: Side): Unit[] => (s.parties[side]?.heroes ?? [
 /* ------------------------------------------------------- the Wyrm's lair */
 
 /** 13724: every 3" x 3" square of ground that is not slippery, by its north-west square. */
-function freezable(s: State): Sq[][] {
-  const g = G2(s), w = s.map.w, out: Sq[][] = [];
+/** Judged on the ground that the party knows, or else the answer would tell what they do not. */
+function freezable(s: State, side: 0 | 1): Sq[][] {
+  const g = knownTo(s, side), w = s.map.w, out: Sq[][] = [];
   for (let y = 0; y + 3 <= s.map.h; y++) for (let x = 0; x + 3 <= w; x++) {
     const cells = [0, 1, 2].flatMap((dy) => [0, 1, 2].map((dx) => (y + dy) * w + x + dx));
     if (cells.every((q) => g.type[q] <= 1 && !(g.tags[q] & TAG.slippery))) out.push(cells);
@@ -153,9 +154,9 @@ export default {
   ops: {
     /** 13721: which effect, and whom or where. names: hit, iceCells. */
     pc5Lair(g: G, f) {
-      const s = g.s, pve = s.opts.mode === 'pve', squares = freezable(s);
+      const s = g.s, pve = s.opts.mode === 'pve';
       // 13721: the parties alternate, the loser of the Setup Roll-off first.
-      const winner = Number(s.scen.winner ?? 0) as Side, chooser = (s.round % 2 ? 1 - winner : winner) as Side;
+      const winner = Number(s.scen.winner ?? 0) as Side, chooser = (s.round % 2 ? 1 - winner : winner) as Side, squares = freezable(s, pve ? 0 : chooser as 0 | 1);
       const icicles = (): { names: { hit: Uid[] } } => ({ names: { hit: f.v.hit as Uid[] } });
       const ice = (cells: Sq[]) => g.pop({ names: { iceCells: cells } });
       const pickHeroes = (): Uid[] => heroesIn(s, (1 - chooser) as Side).map((u) => u.id).filter((id) => !(f.v.hit as Uid[]).includes(id));
