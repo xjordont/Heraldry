@@ -18,8 +18,9 @@ const CLASSES = ['Fighter', 'Berserker', 'Rogue', 'Assassin', 'Ranger', 'Cleric'
 
 let bad = 0, good = 0, where = '';
 const check = (ok: unknown, what: string, more: unknown = ''): void => { if (ok) good++; else { bad++; console.log(`  FAIL ${where}: ${what}${more === '' ? '' : ` ${typeof more === 'string' ? more : JSON.stringify(more)}`}`); } };
-async function open(c: BrowserContext, hash = '#heroes'): Promise<Page> {
+async function open(c: BrowserContext, hash = '#heroes', before?: () => void): Promise<Page> {
   const p = await c.newPage();
+  if (before) await p.addInitScript(before);
   p.setDefaultTimeout(15000);
   p.on('pageerror', (e) => check(false, 'an error', `${e.message} ${e.stack?.split('\n')[1] ?? ''}`));
   p.on('console', (m) => { if (m.type() === 'error') check(false, 'a message in the console', m.text()); });
@@ -467,14 +468,14 @@ async function joins(c: BrowserContext): Promise<void> {
 /** IndexedDB does not answer at the first start, and does at the second: the Heroes of the first day are still there. */
 async function slow(c: BrowserContext): Promise<void> {
   where = `${browser} slow start`;
-  await c.addInitScript(() => { if (!localStorage.getItem('test.once')) { localStorage.setItem('test.once', '1'); IDBFactory.prototype.open = () => { throw new Error('not today'); }; } });
-  const p = await open(c);
+  // Each start has a page of its own. A script that writes to localStorage before the page is there makes Chromium lose all of it now and then, on an empty page too.
+  let p = await open(c, '#heroes', () => { IDBFactory.prototype.open = () => { throw new Error('not today'); }; });
   await p.getByRole('button', { name: /^Deal a party/ }).first().click();
   await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
   await p.waitForSelector('.troop.big');
   const who = await p.locator('.troop.big > button > b').allInnerTexts();
   await p.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith('m/roster')));
-  await p.goto(`${url}#heroes`); await p.reload();
+  await p.close(); p = await open(c);
   await p.waitForFunction((n) => (document.querySelector('[role=tab]')?.textContent ?? '').endsWith(String(n)), who.length);
   check(await p.evaluate(() => !Object.keys(localStorage).some((k) => k.endsWith('m/roster'))), 'and they have moved to IndexedDB');
   await p.close();
@@ -518,6 +519,7 @@ for (browser of names.length ? names : ALL) {
     // --only=reader runs one part, while it is being worked on.
     const only = given('only');
     if (only === 'reader') { await run(390, 844, reader); await run(1440, 900, reader); continue; }
+    if (only === 'slow') { for (let i = 0; i < 25; i++) await run(390, 844, slow); continue; }
     if (only === 'rolls') { await run(390, 844, rolls); await run(1440, 900, rolls); continue; }
     for (const [w, h] of SIZES) await run(w, h, pages);
     await run(360, 640, rolls);
