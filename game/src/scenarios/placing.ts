@@ -64,7 +64,47 @@ export function parts(s: State, shut: readonly Sq[]): boolean {
   const walk = (ok: (q: Sq) => boolean): Set<Sq> => { const todo = [...rest].slice(0, 1), seen = new Set(todo); for (let q = todo.pop(); q !== undefined; q = todo.pop()) for (const c of next(q)) if (!seen.has(c) && ok(c)) { seen.add(c); todo.push(c); } return seen; };
   const whole = (seen: Set<Sq>): boolean => [...rest].every((q) => seen.has(q)) && beside.every((l) => l.some((q) => near4(w, h, q).some((c) => seen.has(c))));
   // Most often the way round it is short.
-  return !whole(walk((q) => ring.has(q))) && !whole(walk(() => true));
+  return (!whole(walk((q) => ring.has(q))) && !whole(walk(() => true))) || strands(s, own, closed);
+}
+/** Whether they would lie where one lands who jumps from ledge to ledge, and so cut off a bank that can be reached only in that way. */
+function strands(s: State, own: ReadonlySet<Sq>, closed: ReadonlySet<Sq>): boolean {
+  const { w, h } = s.map, { ok, steps, jumps } = waysOver(s, closed);
+  // Only what takes away a place to jump from, or to land on, can do that.
+  if (![...own].some((q) => ok[q] && jumps[q])) return false;
+  const about = new Set<Sq>();
+  for (const q of own) { const x = q % w, y = (q / w) | 0; for (let b = Math.max(0, y - 3); b <= Math.min(h - 1, y + 3); b++) for (let a = Math.max(0, x - 3); a <= Math.min(w - 1, x + 3); a++) about.add(b * w + a); }
+  const shut = new Uint8Array(w * h);
+  for (const q of own) shut[q] = 1;
+  const walk = (from: Sq, all: boolean): Uint8Array => { const seen = new Uint8Array(w * h), todo = [from]; seen[from] = 1; for (let q = todo.pop(); q !== undefined; q = todo.pop()) for (const c of steps[q]) if (!seen[c] && (all || !shut[c])) { seen[c] = 1; todo.push(c); } return seen; };
+  let left = [...about].filter((q) => ok[q] && !shut[q]);
+  while (left.length) {
+    const was = walk(left[0], true), now = walk(left[0], false);
+    if (left.some((q) => was[q] && !now[q])) return true;
+    left = left.filter((q) => !was[q]);
+  }
+  return false;
+}
+interface Ways { key: string; ok: Uint8Array; steps: Sq[][]; jumps: Uint8Array }
+const WAYS = new WeakMap<object, Ways>();
+/** From each square, those that one step or one Jump leads to: over a gap of up to 2" straight on, or of 1" aslant. */
+function waysOver(s: State, closed: ReadonlySet<Sq>): Ways {
+  const { w, h } = s.map, g = G2(s), key = [...closed].sort((a, b) => a - b).join(), had = WAYS.get(g);
+  if (had?.key === key) return had;
+  const n = w * h, ok = new Uint8Array(n), jumps = new Uint8Array(n);
+  for (let q = 0; q < n; q++) ok[q] = g.type[q] <= 1 && !closed.has(q) ? 1 : 0;
+  const steps = Array.from({ length: n }, (_, q) => {
+    const x = q % w, y = (q / w) | 0, out: Sq[] = [];
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) for (let k = 1; k <= (a && b ? 2 : 3); k++) {
+      const i = x + k * a, j = y + k * b, c = j * w + i;
+      if (i < 0 || j < 0 || i >= w || j >= h) break;
+      if (ok[c]) { if (k > 1) { out.push(c); jumps[q] = 1; } else if (!a || !b) out.push(c); break; }
+      if (g.type[c] !== 2) break;
+    }
+    return out;
+  });
+  const now = { key, ok, steps, jumps };
+  WAYS.set(g, now);
+  return now;
 }
 /** Lets go of what this objective holds, before it is laid out, and says what it was. */
 export function release(s: State, id: string): Record<string, Sq[]> { const h = s.scen.$held as Held | undefined, l = h?.[id] ?? {}; if (h) delete h[id]; return l; }
@@ -108,13 +148,15 @@ export function groupSpots(s: State, c: SpotSpec, at: Sq, sz: SizeCode): Set<Sq>
   return of(1).includes(at) ? new Set(of(Math.max(1, sz))) : null;
 }
 /** The same, giving up one term after another when nothing meets them all: first how far, then how near. */
-export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
+export function spotsOrNear(s: State, c: SpotSpec, open = false): Sq[] {
   let l = spots(s, c);
   if (l.length) return l;
   // Rather nearer to something than across the only way.
-  if (c.solid) {
+  if (c.solid && !open) {
     if (c.min) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
     const { solid: _, ...x } = c;
+    // Where the map has no such place at all, any other had better cut nothing off either.
+    if (!spots(s, x).length) { l = spotsOrNear(s, c, true); if (l.length) return l; }
     return spotsOrNear(s, x);
   }
   // Something stands where it belongs, such as the centre: as near to that as may be.
@@ -123,7 +165,7 @@ export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
   if (c.covers && c.min) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min?.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
   const { test: _, ...x } = c;
   for (const y of [x, { ...x, by: undefined }, { ...x, by: undefined, on: undefined }]) { l = spots(s, y); if (l.length) return l; }
-  for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min) }); if (l.length) return l; }
+  for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min), ...(c.solid ? { solid: c.solid } : {}) }); if (l.length) return l; }
   return [];
 }
 /** The start of a Group that the text puts within so many inches of a marker: the start of the map if that will do, else the free square nearest to it that does (11112: markers are placed before Monsters). */

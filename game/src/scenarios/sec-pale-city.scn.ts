@@ -643,9 +643,12 @@ function patch(a: Setup, cells: Sq[], name: string, type: 0 | 1 | 2 | 3, obj?: n
 }
 const corner = (a: Setup, q: Sq, wide: number, high = wide): Sq[] => block(a.s, Math.min(q % a.s.map.w, a.s.map.w - wide) + Math.min((q / a.s.map.w) | 0, a.s.map.h - high) * a.s.map.w, wide, high);
 
+const passable = (s: State, l: Sq[], flat: boolean): boolean => { const { w, h } = s.map, g = grid(s), d = flat ? w : 1, full = occupied(s), ok = (q: Sq, by: Sq): boolean => q >= 0 && q < w * h && (flat || ((q / w) | 0) === ((by / w) | 0)) && g.type[q] <= 1 && !full.has(q); return l.some((q) => ok(q - d, q) && ok(q + d, q)); };
 /** Four squares in a row from here, east or else south, on bare ground. */
-function wallFrom(s: State, q: Sq): Sq[] | null {
-  for (const [w, h] of [[4, 1], [1, 4]]) if (inside(s, q, w, h) && bare(s, block(s, q, w, h))) return block(s, q, w, h);
+function wallFrom(s: State, q: Sq, open?: boolean): Sq[] | null {
+  // 11613: rather one that can be moved through, from open ground on one side to open ground on the other.
+  if (open === undefined) return wallFrom(s, q, true) ?? wallFrom(s, q, false);
+  for (const [w, h] of [[4, 1], [1, 4]]) if (inside(s, q, w, h) && bare(s, block(s, q, w, h)) && (!open || passable(s, block(s, q, w, h), w === 4))) return block(s, q, w, h);
   return null;
 }
 const SHUT = 'The closed study';
@@ -723,7 +726,7 @@ const secondaries: SecondaryDef[] = [
   { ...one(LAIR, 'crack', 'the crack in the ice', obj(LAIR, 'crack', 'Cracked Ice', 'search')), reserve: 1 },
   {
     id: MAZE, rules: [MAZE, FX('wall0'), FX('wall1'), FX('wall2')],
-    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q), covers: wallFrom, solid: (_: State, _q: Sq, l: Sq[]) => l } })),
+    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q, true), covers: (s: State, q: Sq) => wallFrom(s, q), solid: (_: State, _q: Sq, l: Sq[]) => l } })),
     prepare: (a, sq, lies) => {
       const solid = a.g.rd(3, 'which ice wall is solid', undefined, NOBODY);
       for (const k of [0, 1, 2]) {

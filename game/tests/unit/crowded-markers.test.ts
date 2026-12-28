@@ -1,7 +1,10 @@
 // The markers of two Secondary Objectives, set down as close together as the questions allow: nothing may end inside or across something else.
 import { describe, expect, it } from 'vitest';
 import { picker } from '../../src/ai/random.ts';
-import { cellsOf, distSq, grid, markerBlocks } from '../../src/engine/geom.ts';
+import { buildOcc, cellsOf, distSq, grid, markerBlocks, terrKeyOf } from '../../src/engine/geom.ts';
+import { moverFor, reach } from '../../src/engine/path.ts';
+import { viewFor } from '../../src/engine/view.ts';
+import { groundOf, SCN } from '../../src/scenarios/index.ts';
 import { step } from '../../src/engine/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { fingerprint } from '../../tools/invariants.ts';
@@ -109,6 +112,33 @@ describe('markers that are set down close together', () => {
   ] as [string, string, string, 'pve' | 'pvpve', number[]][])('nothing is walled off: %s, %s %s', (at, a, b, mode, seeds) => {
     const S = (k: string): string => `sec.${at.replace(/-\d$/, '')}.${k}`;
     for (const seed of seeds) for (const size of [1, 2, 4]) expect(sealed(easy(`scn.${at}`, seed, [a, b].filter(Boolean).map(S), mode, size)), `${at}, ${seed}, ${size}`).toEqual([]);
+  });
+  it.each(['unstable-rock-bridge-hazard', 'echoing-chasm-of-nightmares', 'chasm-echoes-of-warning'])('13008: %s keeps off the landings of the Path of Ledges', { timeout: 120_000 }, (sec) => {
+    const over = (s: State, solid: number[]): boolean => {
+      const hero = s.units.find((u) => u.kind === 'hero')!, x = { ...s, patches: [...s.patches, ...(solid.length ? [{ id: 99999, cells: solid, type: 2 as const, name: 'x' }] : [])], terrKey: '' }; x.terrKey = terrKeyOf(x);
+      const g = grid(x), from = s.map.zones[(s.scen.zones as string[])[0]][0], u = { ...hero, sq: from, z: g.elev[from], sz: 1 as const, at: 'in' as const }, r = reach(g, buildOcc({ map: s.map, units: [], objs: s.objs.filter((o) => o.key !== 'map'), groups: s.groups }), moverFor(s, u, { u: 9999, sq: from, speed: 12 }), 30000);
+      return r.cost.slice((s.map.h - 6) * s.map.w).some((c) => c >= 0);
+    };
+    for (const seed of [12, 16, 21, 32, 34, 44]) {
+      let s = newGame(db, { seed, scenario: 'scn.undermarches-2', mode: 'pve', size: 2, variants: [`sec:sec.undermarches.${sec}`] }, picker(seed)).state;
+      while (s.phase === 'setup' && s.ask!.ctx.k !== 'sec') s = step(s, { n: s.ask!.n, pick: [String(s.ask!.ctx.suggest)] }).state;
+      const q = s.ask!, spot = SCN.secondaries.get(String(q.ctx.id))!.place![0].spot;
+      expect(over(s, []), `${seed}`).toBe(true);
+      expect(q.options.filter((o) => !over(s, spot.solid!(s, o.sq!, groundOf(s, q, o.sq!)!))).map((o) => o.sq), `${seed}`).toEqual([]);
+    }
+  });
+  it('11613: the Weather lies on all three ice walls alike, and tells nobody which is solid', () => {
+    let n = 0;
+    for (const [k, seed] of [[2, 13], [2, 19], [2, 25], [1, 18], [4, 3], [5, 22], [5, 34], [2, 37]]) {
+      const s = easy(`scn.pale-city-${k}`, seed, ['sec.pale-city.shifting-mirror-maze-illusory-ice-walls']), walls = [0, 1, 2].map((i) => (s.scen.sites as Record<string, number[]>)[`w${i}`]);
+      for (const side of [0, 1] as const) { const v = viewFor(s, side), laid = [...v.patches, ...v.zones].filter((p) => (p.cells?.length ?? 0) > 100); if (laid.length) n++; for (const p of laid) expect(new Set(walls.map((l) => l.filter((q) => p.cells!.includes(q)).length)).size, `${k}, ${seed}: ${p.name}`).toBe(1); }
+    }
+    expect(n).toBeGreaterThan(4);
+  });
+  it('a Monster Group that a party has placed keeps its square', () => {
+    let s = newGame(db, { seed: 3, scenario: 'scn.pale-city-1', mode: 'pve', size: 4 }, picker(3)).state; const had: number[] = [];
+    while (s.phase === 'setup') { const q = s.ask!; if (q.ctx.k === 'group') { expect(q.options.map((o) => o.sq)).not.toEqual(expect.arrayContaining([had.length ? had[0] : -9])); had.push(Number(String(q.ctx.suggest).split(':')[1])); } s = step(s, { n: q.n, pick: [String(q.ctx.suggest)] }).state; }
+    expect(had.length).toBeGreaterThan(1); expect(new Set(had).size).toBe(had.length); expect(s.scen.$held).toBeUndefined();
   });
   it('13645: a battle that is kept and opened again between two Clockwork Guardians still offers the same squares', () => {
     let s = newGame(db, { seed: 1, scenario: 'scn.pale-city-4', mode: 'pvpve', size: 2 }, picker(1)).state, n = 0;

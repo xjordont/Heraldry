@@ -75,7 +75,7 @@ describe('Moving through (1359, R-327)', () => {
   });
   it(`b1 ${BRIDGE} (11447): a Monster that is pushed over the whole bridge has crossed it, and one that is pushed onto it has not`, () => {
     for (const [d, dice] of [[4, [[6, 5]]], [2, []]] as const) {
-      const t = go('scn.undermarches-1', BRIDGE), q = t.obj('bridge').cells![0];
+      const t = go('scn.undermarches-1', BRIDGE, { seed: 3 }), q = t.obj('bridge').cells![0];
       t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: 'obj:bridge', within: 6 }]);
       const k = t.s.units.find((u) => u.key === 'mon.kobold' && u.at === 'in')!.id;
       t.set((s) => { s.units[k].sq = q - 1; s.units[k].z = grid(s).elev[q - 1]; }).dice(...(dice as never as [number, number][]));

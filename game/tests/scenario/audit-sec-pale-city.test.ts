@@ -590,12 +590,12 @@ describe('sweep 3: the maze', () => {
     throw new Error('no wall with room on both sides');
   };
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall and goes on in the next has moved entirely through it`, () => {
-    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 3 }), [a, q, b] = way(t, ghosts(t));
     t.put('A2', 0).put('A1', a).start('A1').move(...xy(t, q)).end(); expect(paid(t, MAZE)).toBe(0);
     t.round().start('A1').move(...xy(t, b)); expect(paid(t, MAZE)).toBe(18);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through gains nobody anything, and does not use the Reward up`, () => {
-    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 3 }), [a, q, b] = way(t, ghosts(t));
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
     const m = monsters(t, 'mon.tundra-wolf')[0].id;
     for (const [f, to] of [[a, q], [q, b]]) t.run((g) => { g.s.units[m].sq = to; g.fire('moveStep', { u: m, e: { trail: [f, to], kind: 'walk' } }); });

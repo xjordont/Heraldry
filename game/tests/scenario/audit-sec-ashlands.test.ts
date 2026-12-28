@@ -267,7 +267,7 @@ it('sec.ashlands.tomb-guardians-test (11418): the next Initiative roll is 2d20, 
 });
 
 it('sec.ashlands.weathered-obelisk-of-omens (11429): each party has its own attempt, and each success is paid', () => {
-  const t = go('weathered-obelisk-of-omens', { mode: 'pvpve', wea: 'wea.ashlands.dust-haze' });
+  const t = go('weathered-obelisk-of-omens', { mode: 'pvpve', wea: 'wea.ashlands.dust-haze', seed: 3 });
   for (const who of ['A1', 'B1']) { t.say('End the Weather'); act(t, who, 'obelisk', 'read', [20, 20]); }
   expect([paid(t, 'weathered-obelisk-of-omens', 0), paid(t, 'weathered-obelisk-of-omens', 1)]).toEqual([24, 24]);
   t.end(); stand(fresh(t, 'A2'), 'A2', at(t, 'obelisk', 1, 1.5)).start('A2');

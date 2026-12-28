@@ -180,7 +180,7 @@ describe('Forced movement (1359, R-327)', () => {
     expect([t.u('A1').sq - q, checks(t), t.left, paid(t, FLOOD)]).toEqual([4, 1, 0, 0]);
   });
   it(`c1 ${BRIDGE} (11447): on by one Push and off the far end by the next is a crossing, back the way it came is none, and a second Monster of the Group brings no second die in the round`, () => {
-    const t = go('scn.undermarches-1', BRIDGE), q = t.obj('bridge').cells![0];
+    const t = go('scn.undermarches-1', BRIDGE, { seed: 3 }), q = t.obj('bridge').cells![0];
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold', n: 2 }], at: 'obj:bridge', within: 6 }]);
     const [a, b] = t.s.units.filter((u) => u.key === 'mon.kobold' && u.at === 'in').map((u) => u.id);
     sit(t, b, 0); sit(t, a, q - 1).dice();
@@ -191,7 +191,7 @@ describe('Forced movement (1359, R-327)', () => {
     expect([t.u(a).sq, t.left]).toEqual([q + 3, 0]);
     sit(t, a, 0 + 5); shove(sit(t, b, q - 1), b, 4, 3);
     expect(t.u(b).sq).toBe(q + 3);
-    const f = go('scn.undermarches-1', BRIDGE), p = f.obj('bridge').cells![0];
+    const f = go('scn.undermarches-1', BRIDGE, { seed: 3 }), p = f.obj('bridge').cells![0];
     f.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: 'obj:bridge', within: 6 }]);
     const k = f.s.units.find((u) => u.key === 'mon.kobold' && u.at === 'in')!.id;
     shove(sit(f, k, p - 1, 4).dice(), k, 4, 3);
