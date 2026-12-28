@@ -13,7 +13,7 @@ import { stand } from '../engine/setup.ts';
 import { mods, moved, touch } from '../engine/query.ts';
 import { D } from '../engine/data.ts';
 import { TAG, T_BLOCKING, type Frame, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
-import { credit, peek, reveal } from './objects.ts';
+import { claim as claimReward, credit, peek, reveal } from './objects.ts';
 import { held, occupied, parts, placesOf } from './placing.ts';
 import type { Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 import type { Setup } from './setup.ts';
@@ -360,6 +360,14 @@ const OPS: ScenarioFile['ops'] = {
     // 11456: an Egg Sac that is put down can be attacked again.
     if (o.kind === 'egg') embody(g, o, 1, 0);
   },
+  /** 11564 (RC531): the Spring ran dry because a Hero left the battlefield. The party of the latest drink finds the Geode, 2 x (2 + 4 x APL). */
+  springDry(g) {
+    const s = g.s, o = objOf(s, 'spring'), x = (scen(s).$did?.spring as [Uid, number][] | undefined)?.at(-1), side = x ? s.units[x[0]].side : -1;
+    g.drop();
+    if (!o || (side !== 0 && side !== 1) || !claimReward(g, side, SPRING)) return;
+    pay(g, side, 2, SPRING, o.name);
+    removeObj(g, o, 'ran dry');
+  },
   /** 11492: the log, from a square of the wire. */
   logCross(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], o = objOf(s, 'wire'), t = onWire(s, u, ctxOf(f).e as never);
@@ -541,6 +549,8 @@ const FNS: ScenarioFile['fns'] = {
   umOn: (c: ECtx, a: Uid, k: string) => (a >= 0 && eq(c, a).at === 'in' && onCells(c.s, eq(c, a), zoneCells(c.s, k)) ? 1 : 0),
   /** 11563 (RC531): no more drinks in total than there are Heroes in play. Whoever drank and has left play still counts as a drink. */
   umDry: (c: ECtx) => (c.s.units.filter((u) => u.kind === 'hero' && u.rules.some((r) => r.r === FX('drunk'))).length >= c.s.units.filter((u) => u.kind === 'hero' && !OUT.has(u.at)).length ? 1 : 0),
+  /** 11564 (RC531): the party of whoever took the latest drink from the Spring, or -1 if nobody has drunk. */
+  umLastSide: (c: ECtx) => { const x = (scen(c.s).$did?.spring as [Uid, number][] | undefined)?.at(-1); return x ? c.s.units[x[0]].side : -1; },
   umCells: (c: ECtx, k: string) => zoneCells(c.s, k),
   umWireAt: (c: ECtx) => { const o = objOf(c.s, 'wire'); return o ? objCells(o) : []; },
   /** Does somebody else stand on the platform already? */
@@ -659,6 +669,11 @@ const specs: Record<string, RuleSpec> = {
       // 11563-11564 (RC531): no more drinks than there are Heroes in play, at most 4, and the last one finds the Geode.
       { op: 'if', if: `tally('spring') == 4 || fn('umDry')`, then: [claim(SPRING, coins(2)), gone] },
     ] }],
+  },
+  // 11564 (RC531): "When no more drinks can be taken, the party that took the latest drink finds a Geode", also when a Hero leaving the battlefield is what ends them.
+  [FX('spring-dry')]: {
+    name: 'The Spring runs dry',
+    on: [{ at: 'removed', who: 'any', if: "self.hero && objs('spring') > 0 && fn('umDry') && fn('umLastSide') >= 0", do: [custom('springDry')] }],
   },
   [FX('drunk')]: { name: 'Has drunk from the Spring' },
   [FX('vigour')]: { name: 'Vigour of the Spring', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: 1, bonus: true }] }] },
@@ -951,7 +966,7 @@ const secondaries: SecondaryDef[] = [
         embody(a.g, o, 1, 0);
       }
     }, reserve: 1, goals: goals(EGGS, 1) },
-  { id: SPRING, place: marker(SPRING, 'spring', 'the Bubbling Spring', { on: 'open' }, ['drink']), goals: goals(SPRING, 1) },
+  { id: SPRING, rules: [FX('spring-dry')], place: marker(SPRING, 'spring', 'the Bubbling Spring', { on: 'open' }, ['drink']), goals: goals(SPRING, 1) },
   { id: FUNGUS, rules: [FUNGUS], place: bareSpot('grove', 'the Fungus Grove', GROVE), prepare: (a, sq, lies) => { a.s.scen.grove = ground(a, lies, 'grove', sq.grove, GROVE) as never; },
     // 11468: two of one party, and the first party only.
     goals: (j, side) => { const got = (scen(j.s).attuned ?? []) as number[], n = (x: number) => got.filter((i) => j.s.units[i].side === x).length, l = scen(j.s).grove as number[] | undefined; return !l?.length || n(0) >= 2 || n(1) >= 2 || j.heroes(side).length < 2 ? [] : j.heroes(side).filter((h) => h.at === 'in' && !got.includes(h.id)).slice(0, 2 - n(side)).map((h) => ({ k: 'hold' as const, sq: l[0], who: h.id, worth: j.coin })); } },

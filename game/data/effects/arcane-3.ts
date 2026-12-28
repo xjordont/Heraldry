@@ -159,7 +159,7 @@ export default {
     },
     'pow.arcane.null-lance': {
       target: [one(24)],
-      do: [{ op: 'damage', to: 't0', roll: '5d8 + INT', type: 'arcane' }, { op: 'dispel', of: 'power scroll marks', to: 't0' }],
+      do: [{ op: 'damage', to: 't0', roll: '5d8 + INT', type: 'arcane' }, { op: 'dispel', of: 'power marks', to: 't0' }],
     },
     'pow.arcane.chrono-reversal': {
       react: { on: ['declare', 'loss'], protects: 'choose', who: 'allyOrSelf', if: '(atk.damaging || atk.loss) && dist(self, tgt) <= 12', commit: 'zeroBefore' },

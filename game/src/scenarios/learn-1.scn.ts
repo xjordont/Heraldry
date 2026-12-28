@@ -10,7 +10,7 @@ import type { ScenarioFile } from './types.ts';
 const L = 'scn.learn-1';
 export default {
   batch: 'learn-1',
-  source: '16229-16262',
+  source: '16339-16372',
   scenarios: [{
     id: L,
     rounds: 4,

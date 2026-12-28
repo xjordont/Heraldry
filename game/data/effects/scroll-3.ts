@@ -50,7 +50,7 @@ const ids = (l: Record<string, Spec>): Record<string, PowerSpec> => Object.fromE
 
 export default {
   batch: 'scroll-3',
-  source: '4550-4631',
+  source: '4625-4706',
   rules: {
     [WARD]: {
       name: 'Sanctuary',

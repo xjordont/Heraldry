@@ -6,7 +6,7 @@ const PICKS: RuleSpec = { name: 'Lockpicks', mods: [{ q: 'checkAdv', type: 'INT'
 
 export default {
   batch: 'heroes',
-  source: '16175-17575',
+  source: '16285-17685',
   rules: {
     'hero.basic.blackknife': PICKS,
     'hero.basic.sootfinger': PICKS,

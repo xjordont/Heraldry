@@ -170,7 +170,9 @@ export function effects(x: ECtx, o: Which, to: readonly Uid[] | null, within: Ha
     for (const c of y.cond) if (words.has(c.c) || (words.has('marks') && c.c !== 'knockedOut' && !!c.ent && words.has(madeBy(c.ent))) || (words.has('poison') && (c.c === 'poisoned' || c.ent?.startsWith('psn.')))) add({ id: `cond|${y.id}|${c.c}`, ent: `cond.${c.c}`, name: C.name(`cond.${c.c}`), u: y.id, by: c.by, boon: c.c === 'hidden' || c.c === 'invisible' });
     if (words.has('marks') && y.thp > 0 && y.x?.thpOf && words.has(madeBy(String(y.x.thpOf)))) add({ id: `thp|${y.id}`, ent: String(y.x.thpOf), name: `Temporary HP of ${C.name(String(y.x.thpOf))}`, u: y.id, by: -1, boon: true });
   }
-  if (words.has('summon')) for (const y of s.units) if (y.kind === 'summon' && y.at === 'in' && (!to || to.includes(y.id) || to.includes(Number(y.x?.own ?? -1))) && (within === null || (dist(s, me, y) <= within && !(o.los && y !== me && !view(s, me, y, 999, false, null, x.ent).ok)))) add({ id: `summon|${y.id}`, ent: String(y.x?.from ?? ''), name: y.name, u: y.id, by: Number(y.x?.own ?? -1), boon: true });
+  // A Summon that a listed maker created is one of its marks (3476, RC531): on a combatant, only the Summon itself.
+  const marked = (y: Unit): boolean => words.has('marks') && words.has(madeBy(String(y.x?.from ?? ''))) && (!to || to.includes(y.id));
+  if (words.has('summon') || words.has('marks')) for (const y of s.units) if (y.kind === 'summon' && y.at === 'in' && (words.has('summon') ? !to || to.includes(y.id) || to.includes(Number(y.x?.own ?? -1)) : marked(y)) && (within === null || (dist(s, me, y) <= within && !(o.los && y !== me && !view(s, me, y, 999, false, null, x.ent).ok)))) add({ id: `summon|${y.id}`, ent: String(y.x?.from ?? ''), name: y.name, u: y.id, by: Number(y.x?.own ?? -1), boon: true });
   if (within === null && !o.zones) return [...out.values()];
   const near = (cs: readonly number[]): boolean => (!to || !!o.zones) && (within === null || cs.some((q) => distTo(s, me, q) <= within && (!o.los || losToSq(s, me, q, 999, x.ent))));
   for (const z of s.zones) { const r = rule(z.r), ent = z.ent ?? r?.ent ?? ''; if (timed(z.until) && fits(ent, r) && near(zoneCells(s, z)) && (!to || to.some((t) => inZone(s, s.units[t], z)))) add({ id: `zone|${z.id}`, ent, name: z.name, u: -1, by: z.own, boon: false }); }
@@ -218,7 +220,7 @@ DECLARES.told = (a, l) => {
   if (a.shares) { const u = a.shares as Uid[]; delete a.shares; setName(a.c, 'shared', l[0].split(',').map((k, i) => [u[i], Number(k)])); } else setName(a.c, 'ends', l);
 };
 const endAsk = (g: G, u: Unit, title: string, all: Effect[], many: number, ent: string, min: number, none = false): void => { const s = g.s; g.ask(u.side, 'pick', u.id, `${title}: end which effect?`, [...all.map((e): Choice => ({ id: e.id, label: e.u >= 0 && s.units[e.u].name !== e.name ? `${e.name}: ${s.units[e.u].name}` : e.name, ...(e.u >= 0 ? { u: e.u } : {}) })), ...(none ? [{ id: 'no', label: 'None' }] : [])], { ent, ...(many > 1 ? { min, max: many } : {}) }); };
-/** Ends ongoing effects of the user's choice (3408, 4524, 5675, 7525). */
+/** Ends ongoing effects of the user's choice (3476, 4599, 5754, 7600). */
 MORE.dispel = (r: Run, o: As<'dispel'>) => {
   const g = r.g, s = g.s, u = chooser(r);
   let l: string[];

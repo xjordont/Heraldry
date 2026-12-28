@@ -91,7 +91,8 @@ describe('plans', () => {
       const f = facts(db, a.id, m);
       expect(f.map((x) => x.k)).toEqual(expect.arrayContaining(['win', 'rounds', 'exits']));
       expect(f.find((x) => x.k === 'rounds')!.text).toContain(String(a.rounds));
-      if (m === 'pve') expect(f.find((x) => x.k === 'lose')!.text).toMatch(/all allied Heroes are dead/);
+      // RC531 14940: "- every allied Hero is **Defeated**," (RC529 said "all allied Heroes are dead").
+      if (m === 'pve') expect(f.find((x) => x.k === 'lose')!.text).toMatch(/every allied Hero is \*\*Defeated\*\*/);
     }
   });
 });

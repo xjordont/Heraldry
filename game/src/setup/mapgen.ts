@@ -1593,29 +1593,29 @@ export const isFail = (e: unknown): e is Error => e instanceof Fail;
 const ANY = 'If the scenario leaves a choice, the Setup Roll-off winner makes it';
 /** Choices that a scenario's own text gives. Every other board with deployment zones has the general rule of line 11111. The extractor checks the quotes. */
 export const CHOICES: Record<string, Omit<SetupChoice, 'options' | 'squares'>[]> = {
-  'greenmark-2': [{ id: 'zone', who: 'winner', when: 'before', line: 12143, quote: 'The winner chooses an 8"×8" corner zone' }],
-  'greenmark-3': [{ id: 'zone', who: 'winner', when: 'before', line: 12217, quote: 'The winner chooses one short battlefield edge' }],
-  'greenmark-5': [{ id: 'camp', who: 'winner', when: 'before', line: 12327, quote: "The Camp's quadrant is determined by the party that won the Setup Roll-off; that party places the Camp" }],
-  'greenmark-6': [{ id: 'zone', who: 'winner', when: 'before', line: 12445, quote: 'The winner chooses a long battlefield edge' }],
-  'undermarches-3': [{ id: 'exit', who: 'winner', when: 'before', line: 13082, quote: 'The party that won the Setup Roll-off designates one battlefield edge as the Main Exit' }],
-  'undermarches-4': [{ id: 'group', who: 'alternate', when: 'after', marks: 'g2', line: 13210, quote: 'Place using normal alternating scenario placement' }],
+  'greenmark-2': [{ id: 'zone', who: 'winner', when: 'before', line: 12245, quote: 'The winner chooses an 8"×8" corner zone' }],
+  'greenmark-3': [{ id: 'zone', who: 'winner', when: 'before', line: 12319, quote: 'The winner chooses one short battlefield edge' }],
+  'greenmark-5': [{ id: 'camp', who: 'winner', when: 'before', line: 12430, quote: "The Camp's quadrant is determined by the party that won the Setup Roll-off; that party places the Camp" }],
+  'greenmark-6': [{ id: 'zone', who: 'winner', when: 'before', line: 12549, quote: 'The winner chooses a long battlefield edge' }],
+  'undermarches-3': [{ id: 'exit', who: 'winner', when: 'before', line: 13186, quote: 'The party that won the Setup Roll-off designates one battlefield edge as the Main Exit' }],
+  'undermarches-4': [{ id: 'group', who: 'alternate', when: 'after', marks: 'g2', line: 13314, quote: 'Place using normal alternating scenario placement' }],
   'pale-city-1': [
-    { id: 'chests', who: 'alternate', when: 'after', marks: 'c*', line: 13434, quote: 'Parties alternate placing the required Chests' },
-    { id: 'groups', who: 'alternate', when: 'after', marks: 'g*', line: 13448, quote: 'Parties alternate placing the Groups' },
+    { id: 'chests', who: 'alternate', when: 'after', marks: 'c*', line: 13538, quote: 'Parties alternate placing the required Chests' },
+    { id: 'groups', who: 'alternate', when: 'after', marks: 'g*', line: 13552, quote: 'Parties alternate placing the Groups' },
   ],
   'pale-city-4': [
-    { id: 'zone', who: 'winner', when: 'before', line: 13649, quote: 'The winner chooses one battlefield edge' },
-    { id: 'guardians', who: 'loser', when: 'after', marks: 'gd*', line: 13645, quote: "The party that lost the Setup Roll-off chooses each Guardian's exact position" },
+    { id: 'zone', who: 'winner', when: 'before', line: 13753, quote: 'The winner chooses one battlefield edge' },
+    { id: 'guardians', who: 'loser', when: 'after', marks: 'gd*', line: 13749, quote: "The party that lost the Setup Roll-off chooses each Guardian's exact position" },
   ],
-  'sun-drowned-3': [{ id: 'plates', who: 'alternate', first: 'loser', when: 'after', marks: 'pp*', line: 14005, quote: 'Starting with the party that lost the Setup Roll-off, parties alternate placing that many markers' }],
-  'mire-2': [{ id: 'piles', who: 'alternate', first: 'loser', when: 'after', marks: 'of*', line: 14343, quote: 'Parties alternate placing the Piles in the encampment, starting with the party that lost the Setup Roll-off' }],
-  'learn-1': [{ id: 'zone', who: 'winner', when: 'before', line: 16239, quote: 'The winning party chooses one short battlefield edge' }],
+  'sun-drowned-3': [{ id: 'plates', who: 'alternate', first: 'loser', when: 'after', marks: 'pp*', line: 14109, quote: 'Starting with the party that lost the Setup Roll-off, parties alternate placing that many markers' }],
+  'mire-2': [{ id: 'piles', who: 'alternate', first: 'loser', when: 'after', marks: 'of*', line: 14447, quote: 'Parties alternate placing the Piles in the encampment, starting with the party that lost the Setup Roll-off' }],
+  'learn-1': [{ id: 'zone', who: 'winner', when: 'before', line: 16349, quote: 'The winning party chooses one short battlefield edge' }],
   'basic-1': [
-    { id: 'zone', who: 'winner', when: 'before', line: 17641, quote: 'the Setup Roll-off winner chooses one battlefield edge as its deployment edge' },
-    { id: 'road', who: 'winner', when: 'none', marks: 'road', line: 17639, quote: 'the Setup Roll-off winner places a road across the centre of the battlefield' },
-    { id: 'terrain', who: 'alternate', first: 'loser', when: 'none', marks: 'pc*|q*', line: 17639, quote: 'The sides then alternate placing 6 terrain pieces' },
-    { id: 'entries', who: 'alternate', first: 'loser', when: 'after', marks: 'e*', line: 17643, quote: 'The sides alternate placing 3 Monster Entry markers' },
-    { id: 'ogre', who: 'winner', when: 'after', marks: 'ogre', line: 17665, quote: 'the Setup Roll-off winner places a fourth Monster Entry marker' },
+    { id: 'zone', who: 'winner', when: 'before', line: 17751, quote: 'the Setup Roll-off winner chooses one battlefield edge as its deployment edge' },
+    { id: 'road', who: 'winner', when: 'none', marks: 'road', line: 17749, quote: 'the Setup Roll-off winner places a road across the centre of the battlefield' },
+    { id: 'terrain', who: 'alternate', first: 'loser', when: 'none', marks: 'pc*|q*', line: 17749, quote: 'The sides then alternate placing 6 terrain pieces' },
+    { id: 'entries', who: 'alternate', first: 'loser', when: 'after', marks: 'e*', line: 17753, quote: 'The sides alternate placing 3 Monster Entry markers' },
+    { id: 'ogre', who: 'winner', when: 'after', marks: 'ogre', line: 17775, quote: 'the Setup Roll-off winner places a fourth Monster Entry marker' },
   ],
 };
 const COMPASS: SideName[] = ['N', 'E', 'S', 'W', 'NW', 'NE', 'SE', 'SW'];
@@ -1633,7 +1633,7 @@ export function setupChoices(spec: MapSpec): SetupChoice[] {
   const own = CHOICES[spec.id] ?? []; const pieces = piecesOf(spec); const ts = turns(spec.w, spec.h, def.turn ?? 'all'); const rest: SetupChoice[] = [];
   const sides = (key: 'zone' | 'exit'): SideName[] => { const c = zoneCells(pieces, key)!; const on = new Set(ts.map((t) => sideOf(spec.w, spec.h, c.map(t.f)))); return COMPASS.filter((x) => on.has(x)); };
   // Both parties of the Quake begin in the middle (13109), so nobody chooses a zone there.
-  if (!own.some((c) => c.id === 'zone') && spec.id !== 'undermarches-3') rest.push({ id: 'zone', who: 'winner', when: 'before', line: 11111, quote: ANY });
+  if (!own.some((c) => c.id === 'zone') && spec.id !== 'undermarches-3') rest.push({ id: 'zone', who: 'winner', when: 'before', line: 11212, quote: ANY });
   return [...rest, ...own].map((c) => (c.id === 'zone' || c.id === 'exit' ? { ...c, options: sides(c.id) } : c.id === 'camp' ? { ...c, options: ['NW', 'NE', 'SE', 'SW'], squares: campSquares(spec.w, spec.h) } : c));
 }
 /** Turns that put the zone and the exit where they were chosen. Throws when the text does not offer the choice. */
@@ -1695,7 +1695,7 @@ export function* generating(spec: MapSpec, seed: number, opts: GenOpts = {}): St
   if (!best) {
     report.fallback = true;
     const pieces = piecesOf(spec); const { map, placed } = assemble(spec, pieces, !!def?.dark);
-    report.failed = verify(spec, map, placed, pieces, opts); if (camp !== undefined) report.failed.push('(12327) the printed layout keeps the Camp where the book draws it');
+    report.failed = verify(spec, map, placed, pieces, opts); if (camp !== undefined) report.failed.push('(12430) the printed layout keeps the Camp where the book draws it');
     best = { map, placed, pieces, v: 0, q: measure(map, placed, pieces), turn: 'none', extra: pieces.filter((p) => p.sem.includes('extra')).map((p) => p.id), tight: [] };
   }
   if (def && extra.length) best.tight = cramped(best.map, best.placed, best.pieces, def, extra);

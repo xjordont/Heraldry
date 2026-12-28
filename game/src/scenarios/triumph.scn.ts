@@ -521,4 +521,4 @@ const specs = {
   'fx.triumph.civilian': { name: 'Civilian', mods: [{ q: 'noReact' }, { q: 'checkNat', v: 2 }, { q: 'check', v: -99 }] },
 } as unknown as Record<string, RuleSpec>;
 
-export default { batch: 'triumph', source: '15789-16120', scenarios, ops, fns, specs, numbers: { 'rule.11-5-4.triumph-boss-rules': '90 and 80: ranks.', 'fx.triumph.defend-the-innocent': '99: a rank.', 'fx.triumph.civilian': '99: no total passes, for "automatically fail Checks".' } } satisfies ScenarioFile;
+export default { batch: 'triumph', source: '15899-16230', scenarios, ops, fns, specs, numbers: { 'rule.11-5-4.triumph-boss-rules': '90 and 80: ranks.', 'fx.triumph.defend-the-innocent': '99: a rank.', 'fx.triumph.civilian': '99: no total passes, for "automatically fail Checks".' } } satisfies ScenarioFile;

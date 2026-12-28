@@ -9,7 +9,7 @@ const until = (d: Mod, name: string, rule: Omit<RuleSpec, 'name'>): RuleSpec => 
 
 export default {
   batch: 'poison-1',
-  source: '4326-4349',
+  source: '4399-4422',
   rules: {
     'psn.t1.basic-venom': { mods: [D4] },
     'psn.t1.bitterroot-sap': until(D4, 'Bitterroot Sap', { mods: [{ q: 'noHeal' }] }),

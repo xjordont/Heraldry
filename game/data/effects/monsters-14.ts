@@ -20,7 +20,7 @@ const HAMMER = 'mon.the-last-colossus.ruin-hammer';
 
 export default {
   batch: 'monsters-14',
-  source: '10089-10316',
+  source: '10182-10409',
   rules: {
     /* ------------------------------------------------------ Blackwater Wight */
     'mon.blackwater-wight.grave-tide': calls('mon.zombie', 1, 4),

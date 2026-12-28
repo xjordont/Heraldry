@@ -637,7 +637,7 @@ const secondaries: SecondaryDef[] = [
 
 export default {
   batch: 'sec-sun-drowned',
-  source: '11686-11800',
+  source: '11787-11901',
   secondaries,
   specs,
   numbers: Object.fromEntries([NEST, TOMB, CRAWLER, FX('ambush-spring'), FX('cairn-blank'), FX('tomb-wake')].map((id) => [id, 'Adjacent, and within a place, is within 1.5" on the grid.'])),

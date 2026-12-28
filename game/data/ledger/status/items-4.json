@@ -204,15 +204,15 @@
  },
  {
   "id": "itm.lantern-of-ultimate-nullification",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "itm.lantern-of-ultimate-nullification (4856):",
-   "tests/unit/audit-items-4.test.ts#audit itm.lantern-of-ultimate-nullification (4856)"
+   "tests/unit/audit-items-4.test.ts#audit itm.lantern-of-ultimate-nullification (4856)",
+   "tests/unit/fix1-rc531.test.ts#itm.lantern-of-ultimate-nullification (4931, 3476)"
   ],
   "implementedBy": "items-4 author",
   "ruling": "4856: the lantern needs an effect to end; the reveal only follows ending one, and only those who lose a condition are barred from it.",
-  "auditedBy": "items-4 auditor",
-  "auditedHash": "71d5206df463c507"
+  "note": "Engine corrected for RC531: 3476, a Summon, condition, or Temporary HP that a Power or special item created within 18\" can be ended too, never a potion's or scroll's effect (of: 'power item marks')."
  },
  {
   "id": "itm.chime-of-ultimate-warding",

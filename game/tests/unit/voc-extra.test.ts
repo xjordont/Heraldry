@@ -371,7 +371,7 @@ describe('which item can have which Item Quality (7.11)', () => {
   beforeAll(async () => { db = await ready(); });
   const line = (e: string, q: string): number | null => qualityNo(db, { e, qual: [q] }, q)?.line ?? null;
   it('qual.a.palesteel, qual.a.adamantine, and qual.a.elven (3774, 3780, 3772): "Metal only" asks the item, not the quality', () => {
-    for (const e of ['arm.gambeson', 'arm.fur-coat', 'shd.wooden-shield']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine'), line(e, 'qual.a.elven')], e).toEqual([3774, 3780, 3772]);
+    for (const e of ['arm.gambeson', 'arm.fur-coat', 'shd.wooden-shield']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine'), line(e, 'qual.a.elven')], e).toEqual([3847, 3853, 3845]);
     for (const e of ['arm.mail-suit', 'shd.targe', 'shd.main-gauche']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine')], e).toEqual([null, null]);
     // Silvered and Cold Iron make an item metal (3395), and do not ask for a metal one.
     expect([line('arm.gambeson', 'qual.a.silvered'), line('arm.gambeson', 'qual.a.cold-iron')]).toEqual([null, null]);
@@ -379,10 +379,10 @@ describe('which item can have which Item Quality (7.11)', () => {
     expect(line('wpn.greatbow', 'qual.w.adamantine')).toBeNull();
   });
   it('rule.7-11 (3740): Unarmed Combat has none, and a Club may', () => {
-    expect([line('wpn.unarmed-combat', 'qual.w.silvered'), line('wpn.unarmed-combat', 'qual.w.enchanted-1'), line('wpn.club', 'qual.w.silvered')]).toEqual([3740, 3740, null]);
+    expect([line('wpn.unarmed-combat', 'qual.w.silvered'), line('wpn.unarmed-combat', 'qual.w.enchanted-1'), line('wpn.club', 'qual.w.silvered')]).toEqual([3813, 3813, null]);
   });
   it('3738, 3765: a shield that is a weapon too has the qualities of a shield, and none is Enchanted', () => {
-    expect([line('shd.main-gauche', 'qual.a.masterwork'), line('shd.main-gauche', 'qual.w.masterwork'), line('shd.main-gauche', 'qual.a.enchanted-1'), line('gear.rope', 'qual.a.masterwork')]).toEqual([null, 3738, 3765, 3738]);
+    expect([line('shd.main-gauche', 'qual.a.masterwork'), line('shd.main-gauche', 'qual.w.masterwork'), line('shd.main-gauche', 'qual.a.enchanted-1'), line('gear.rope', 'qual.a.masterwork')]).toEqual([null, 3811, 3838, 3811]);
   });
   it('every finished item of the enhanced tables (3782 to 4143) has a quality that it can have', () => {
     const rows = (db.raw as unknown as { enhanced: { name: string; base: string; item?: string; qualities: string[] }[] }).enhanced.filter((x) => !x.item && x.qualities.length);

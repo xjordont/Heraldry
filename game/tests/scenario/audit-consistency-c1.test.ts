@@ -180,21 +180,22 @@ describe('Forced movement (1359, R-327)', () => {
     expect([t.u('A1').sq - q, checks(t), t.left, paid(t, FLOOD)]).toEqual([4, 1, 0, 0]);
   });
   it(`c1 ${BRIDGE} (11447): on by one Push and off the far end by the next is a crossing, back the way it came is none, and a second Monster of the Group brings no second die in the round`, () => {
-    const t = go('scn.undermarches-1', BRIDGE), q = t.obj('bridge').cells![0];
+    // The bridge runs either way across the chasm, as the board was turned: st is one square along it, E across it, and W back.
+    const t = go('scn.undermarches-1', BRIDGE), c = t.obj('bridge').cells!, q = c[0], st = c[1] - c[0], E = st === 1 ? 3 : 5, W = st === 1 ? 7 : 1;
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold', n: 2 }], at: 'obj:bridge', within: 6 }]);
     const [a, b] = t.s.units.filter((u) => u.key === 'mon.kobold' && u.at === 'in').map((u) => u.id);
-    sit(t, b, 0); sit(t, a, q - 1).dice();
-    shove(shove(t, a, 2, 3), a, 2, 7);
-    expect([t.u(a).sq, t.left]).toEqual([q - 1, 0]);
-    shove(t, a, 2, 3).dice([6, 5]);
-    shove(t, a, 2, 3);
-    expect([t.u(a).sq, t.left]).toEqual([q + 3, 0]);
-    sit(t, a, 0 + 5); shove(sit(t, b, q - 1), b, 4, 3);
-    expect(t.u(b).sq).toBe(q + 3);
-    const f = go('scn.undermarches-1', BRIDGE), p = f.obj('bridge').cells![0];
+    sit(t, b, 0); sit(t, a, q - st).dice();
+    shove(shove(t, a, 2, E), a, 2, W);
+    expect([t.u(a).sq, t.left]).toEqual([q - st, 0]);
+    shove(t, a, 2, E).dice([6, 5]);
+    shove(t, a, 2, E);
+    expect([t.u(a).sq, t.left]).toEqual([q + 3 * st, 0]);
+    sit(t, a, 0 + 5); shove(sit(t, b, q - st), b, 4, E);
+    expect(t.u(b).sq).toBe(q + 3 * st);
+    const f = go('scn.undermarches-1', BRIDGE), fc = f.obj('bridge').cells!, p = fc[0], fs = fc[1] - fc[0];
     f.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: 'obj:bridge', within: 6 }]);
     const k = f.s.units.find((u) => u.key === 'mon.kobold' && u.at === 'in')!.id;
-    shove(sit(f, k, p - 1, 4).dice(), k, 4, 3);
+    shove(sit(f, k, p - fs, 4).dice(), k, 4, fs === 1 ? 3 : 5);
     expect(f.evs('roll').filter((e) => (e as unknown as { d: number }).d === 6 && /Bridge/.test(String((e as unknown as { why: string }).why)))).toHaveLength(0);
   });
   it('c1 mon.guardian-shade.shadow-meld (13275): carried past a gap in LOS of a Hero in the light they are Hidden no longer; with no gap, by a teleport past it, or when the Hero is the one who moves, they stay so', () => {

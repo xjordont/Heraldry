@@ -12,7 +12,7 @@ const begins = (at: 'battleStart' | 'placed'): Trigger => ({ at, if: "!has(self,
 
 export default {
   batch: 'monsters-6',
-  source: '8690-8866',
+  source: '8783-8959',
   rules: {
     /* ----------------------------------------------------------------- Noxcloth */
     'mon.noxcloth.smother': {

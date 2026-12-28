@@ -18,7 +18,7 @@ const dominated: Op = {
 
 export default {
   batch: 'monsters-7',
-  source: '8868-9042',
+  source: '8961-9135',
   rules: {
     /* ------------------------------------------------------------ Gloom Hulk */
     'mon.gloom-hulk.disorienting-gaze': {

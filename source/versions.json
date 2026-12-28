@@ -1371,10 +1371,10 @@
     {
       "number": 531,
       "path": "source/Heraldry_RC531.md",
-      "sha256": "76f771cdb0edf846feedc067dcb86bcef469e47df163a26ef2a64ab640db6249",
-      "bytes": 1573649,
+      "sha256": "6ab2cadb183600a484860ffc86c5ce32696be87b3a36b613b4aea23541c18328",
+      "bytes": 1573660,
       "parent_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
-      "created_at": "2026-12-28T16:15:18.380378+00:00",
+      "created_at": "2026-12-28T17:22:09.424098+00:00",
       "reason": "RC531: setup placement, 30 wording fixes, an A.11 board that works, and 3 more fixes from the game's second audit (editorial/proposals/rc531-setup-placement.json)",
       "authorization": "Owner instructions 2026-12-28 in a Claude project thread: 'please ensure the HTML5 game rules and RC530 rules are full synchronized and the best version of the rules possible', then 'Update the game'",
       "patch_ids": [
@@ -1425,10 +1425,12 @@
         "LOG-01",
         "A11-14",
         "DIS-01",
-        "SPR-01"
+        "SPR-01",
+        "A11-15",
+        "A11-16"
       ],
       "patch_file": "editorial/history/RC531.json",
-      "patch_sha256": "532b5ab76d19cbacd27ff28bb973b69c50a0c0781d292efe27edd7739f8a53f4"
+      "patch_sha256": "e50dea33ccd5384beb6502829655ab42f0ba238d3650427c47c632ad05a6d294"
     }
   ]
 }

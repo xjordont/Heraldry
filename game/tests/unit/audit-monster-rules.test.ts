@@ -10,6 +10,7 @@ import type { AiNote, CondName, NatAttack, Op, RuleSpec } from '../../src/engine
 import { addCond, gainAp, loseAp } from '../../src/engine/unit.ts';
 import { define, load, scene } from '../scenario/kit.ts';
 import { ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 const NAT: Record<string, NatAttack> = {}, MON: Record<string, ActorProfile> = {};
 const mon = (id: string, x: Partial<ActorProfile> = {}): void => { MON[`fx.mr.${id}`] = { id: `fx.mr.${id}`, name: id, kind: 'monster', hp: 40, av: 0, spd: 4, lvl: 3, cv: 3, sz: 1, ap: 2, ab: null, tags: ['living'], rules: [], nat: ['fx.mr.bite'], ...x } as ActorProfile; };
@@ -170,7 +171,7 @@ describe('audit: 9.6 and 9.7', () => {
     mon('two', { rules: ['fx.mr.spray'] });
     for (let seed = 1; seed < 9; seed++) { const t = field(['AW'], { W: 'two' }, {}, { seed }).start('W'); expect(attacks(t).length + (t.last.some((e) => e.t === 'attack') ? 0 : hurtBy(t, 'A').length)).toBe(1); }
   });
-  const M = readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n').slice(7796, 10157), heads = M.flatMap((l) => { const g = /^#{4,6} (.+?) \[(\w+)\]\s*$/.exec(l); return g ? [[g[1], g[2]]] : []; });
+  const M = readManuscript().lines.slice(7889, 10250), heads = M.flatMap((l) => { const g = /^#{4,6} (.+?) \[(\w+)\]\s*$/.exec(l); return g ? [[g[1], g[2]]] : []; });
   it('audit rule.9-7 (7799): every printed entry of the bestiary is there, once, and nothing else', () => {
     expect(heads.length).toBeGreaterThan(100);
     expect(db.monsters.all.filter((m) => m.climate !== 'boss').map((m) => m.name).sort()).toEqual(heads.map((x) => x[0]).sort());

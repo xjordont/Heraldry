@@ -51,7 +51,7 @@ describe('counts of section 7', () => {
   it('finds the 37 stat rows and the 10 one-line profiles of chapter 10', () => {
     const own = scen.filter((m) => !m.base);
     expect(own.filter((m) => m.lines[0] !== m.lines[1])).toHaveLength(37);
-    expect(own.filter((m) => m.lines[0] === m.lines[1]).map((m) => m.lines[0])).toEqual([11222, 11260, 11271, 11293, 12333, 13354, 13797, 14209, 14295, 14519]);
+    expect(own.filter((m) => m.lines[0] === m.lines[1]).map((m) => m.lines[0])).toEqual([11323, 11361, 11372, 11394, 12436, 13458, 13901, 14313, 14399, 14623]);
     expect(scen.filter((m) => m.base)).toHaveLength(1);
   });
   it('accounts for every bullet of the bestiary', () => {
@@ -98,7 +98,7 @@ describe('Monsters', () => {
   });
   it('reads movement modes from the abilities', () => {
     for (const m of all) for (const [mode, inches] of Object.entries(m.move ?? {})) expect(m.abilities.some((a) => a.sa === `sa.${mode}` && a.x === inches)).toBe(true);
-    expect(at(all, 8653)).toMatchObject({ spd: 1, move: { climb: 1 } });
+    expect(at(all, 8746)).toMatchObject({ spd: 1, move: { climb: 1 } });
   });
   it('tags everyone as living, undead, or a construct', () => {
     for (const m of both) expect(m.tags.filter((t) => t === 'living' || t === 'undead' || t === 'construct'), m.id).toHaveLength(1);
@@ -111,11 +111,11 @@ describe('Monsters', () => {
       expect(s.gate).toBe(gate ? parseInt(gate[1], 10) : undefined);
     }
     // Only one step says both that the activation ends, and that it does not.
-    expect(both.flatMap((m) => m.ai).filter((s) => !s.then).map((s) => s.line)).toEqual([8074]);
+    expect(both.flatMap((m) => m.ai).filter((s) => !s.then).map((s) => s.line)).toEqual([8167]);
   });
   it('resolves every attack of a Multi-Attack', () => {
     for (const m of both) if (m.multiAttack) for (const s of m.multiAttack.seq) expect(m.attacks.map((a) => a.id)).toContain(s.atk);
-    expect(both.filter((m) => m.multiAttack && !m.multiAttack.seq.length).map((m) => m.multiAttack!.line)).toEqual([13854]);
+    expect(both.filter((m) => m.multiAttack && !m.multiAttack.seq.length).map((m) => m.multiAttack!.line)).toEqual([13958]);
   });
 });
 
@@ -130,7 +130,7 @@ describe('universal abilities', () => {
   });
   it('takes the value from the text when the name prints none', () => {
     const inText = all.flatMap((m) => m.abilities).filter((a) => a.xInText);
-    expect(inText.filter((a) => a.line === 8160 || a.line === 10065).map((a) => a.x)).toEqual([5, 5]);
+    expect(inText.filter((a) => a.line === 8253 || a.line === 10158).map((a) => a.x)).toEqual([5, 5]);
     expect(inText.filter((a) => a.x === 6)).toHaveLength(9);
     expect(inText).toHaveLength(11);
     for (const a of inText) expect(plain(a.text)).toContain(String(a.x));
@@ -142,32 +142,32 @@ describe('universal abilities', () => {
 });
 
 describe('traps', () => {
-  it('keeps the target of the Vaultfang apart from the damage (8665)', () => {
-    expect(attackAt(8665)).toMatchObject({ kind: 'melee', range: null, dmg: [{ type: 'piercing' }], extra: plainAfter(8665) });
+  it('keeps the target of the Vaultfang apart from the damage (8758)', () => {
+    expect(attackAt(8758)).toMatchObject({ kind: 'melee', range: null, dmg: [{ type: 'piercing' }], extra: plainAfter(8758) });
   });
-  it('reads a Thrown range after the damage (9448)', () => {
-    expect(attackAt(9448)).toMatchObject({ kind: 'both', thrown: true, reach: 1, range: 6, extra: '' });
+  it('reads a Thrown range after the damage (9541)', () => {
+    expect(attackAt(9541)).toMatchObject({ kind: 'both', thrown: true, reach: 1, range: 6, extra: '' });
   });
   it('reads a rolled damage type, an attack without a target, and an attack of one copy', () => {
-    const vials = attackAt(13501);
+    const vials = attackAt(13605);
     expect(vials.dmg).toEqual([]);
     expect(vials.rolled!.types).toHaveLength(4);
-    expect(attackAt(13635)).toMatchObject({ copy: 2, extra: '' });
-    expect(attackAt(13635).each).toMatch(/^Each enemy /);
+    expect(attackAt(13739)).toMatchObject({ copy: 2, extra: '' });
+    expect(attackAt(13739).each).toMatch(/^Each enemy /);
   });
-  it('joins the paragraph after a list to its last bullet (14128)', () => {
-    const m = at(scen, 14128);
-    expect(m.lines[1]).toBe(14128);
-    expect(m.abilities[m.abilities.length - 1].text.endsWith(lineOf(14128))).toBe(true);
+  it('joins the paragraph after a list to its last bullet (14232)', () => {
+    const m = at(scen, 14232);
+    expect(m.lines[1]).toBe(14232);
+    expect(m.abilities[m.abilities.length - 1].text.endsWith(lineOf(14232))).toBe(true);
   });
-  it('gives the Elite Guards the AV and Speed of either Commander (13199)', () => {
-    const m = at(scen, 13199);
+  it('gives the Elite Guards the AV and Speed of either Commander (13303)', () => {
+    const m = at(scen, 13303);
     expect(m).toMatchObject({ spd: null, count: 2, like: { av: -1, spd: 0 } });
-    expect(m.like!.of).toEqual([at(scen, 13161).id, at(scen, 13181).id]);
+    expect(m.like!.of).toEqual([at(scen, 13265).id, at(scen, 13285).id]);
   });
   it('makes a repeated name unique by its place', () => {
-    expect(at(scen, 14422).id).toBe(`${must(all.find((m) => m.name === at(scen, 14422).name), 'bestiary Monster').id}-mire-3`);
-    expect([at(scen, 11293).id, at(scen, 14519).id].map((x) => x.replace(/^mon\.[a-z]+-[a-z]+/, ''))).toEqual(['-sec-greenmark-17', '-mire-4']);
+    expect(at(scen, 14526).id).toBe(`${must(all.find((m) => m.name === at(scen, 14526).name), 'bestiary Monster').id}-mire-3`);
+    expect([at(scen, 11394).id, at(scen, 14623).id].map((x) => x.replace(/^mon\.[a-z]+-[a-z]+/, ''))).toEqual(['-sec-greenmark-17', '-mire-4']);
   });
 });
 function plainAfter(line: number): string { return lineOf(line).replace(/^.*? damage\. /, ''); }
@@ -260,7 +260,7 @@ describe('module', () => {
   });
   it('names a line for every oddity', () => {
     for (const o of [...main.oddities!, ...extra.oddities!]) { expect(lineOf(o.line)).not.toBe(''); expect(o.what && o.reading).toBeTruthy(); }
-    expect(new Set(extra.oddities!.map((o) => o.line))).toContain(14128);
+    expect(new Set(extra.oddities!.map((o) => o.line))).toContain(14232);
   });
   it('writes the same files twice', () => {
     const again = run();

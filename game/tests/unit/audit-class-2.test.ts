@@ -6,6 +6,7 @@ import { addCond } from '../../src/engine/unit.ts';
 import { hasCond } from '../../src/engine/query.ts';
 import { talentNo } from '../../src/setup/create.ts';
 import type { CondName, Op, RuleSpec } from '../../src/engine/types.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 let db: Db;
 beforeAll(async () => { db = await ready('class-2'); });
@@ -29,7 +30,7 @@ const have = (t: Table, who: string, e: string): number => t.u(who).items.filter
 const asked = (t: Table, what: string): number => t.asked.filter((q) => JSON.stringify(q).includes(what)).length;
 
 /** The items of a package as the manuscript prints them. */
-const BOOK = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
+const BOOK = readManuscript().lines;
 const printed = (line: number): { items: Record<string, number>; coins: number } => {
   const items: Record<string, number> = {}; let coins = 0;
   for (const x of BOOK[line - 1].replace(/^.*:\*\* /, '').replace(/\.$/, '').split(', ')) {
@@ -54,7 +55,7 @@ describe('classes and packages', () => {
     const of = (tier: string, has: string[] = []): number => k.talents.filter((x) => talentNo(db, 'cls.assassin', x, tier, has) === null).length;
     expect([of('novice'), of('adept'), of('master'), of('master', [`${S}marked-for-death`])]).toEqual([4, 4, 2, 3]);
   });
-  for (const [id, line] of [['pkg.rogue.a', 2831], ['pkg.rogue.b', 2832], ['pkg.rogue.c', 2833], ['pkg.assassin.a', 2868], ['pkg.assassin.b', 2869], ['pkg.assassin.c', 2870]] as const) {
+  for (const [id, line] of [['pkg.rogue.a', 2898], ['pkg.rogue.b', 2899], ['pkg.rogue.c', 2900], ['pkg.assassin.a', 2935], ['pkg.assassin.b', 2936], ['pkg.assassin.c', 2937]] as const) {
     it(`${id} (${line}): every printed item, by the name of the entry it points to, and every Coin`, () => {
       const p = db.packages.get(id), want = printed(line);
       const got: Record<string, number> = {};

@@ -124,12 +124,11 @@
    "tests/scenario/or-8.test.ts#D-912: a Binding Point stands in its door square",
    "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12917): Sealed again after the vault opened",
    "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
-   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
+   "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there"
   ],
   "implementedBy": "scn-ashlands-3 author",
-  "note": "Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back.",
-  "auditedBy": "rc531 auditor 01",
-  "auditedHash": "88cb49bafa6a91f6"
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the entrance hall (12889) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back."
  },
  {
   "id": "scn.ashlands-6.binding-point-states",

@@ -69,7 +69,7 @@ function bundle(g: G, c: Ctx, name: string, key: string, x: Record<string, Json>
 
 export default {
   batch: 'scn-pale-city-1',
-  source: '13412-13532',
+  source: '13516-13636',
   scenarios: [{
     id: R,
     rounds: 8,

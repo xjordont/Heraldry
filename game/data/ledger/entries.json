@@ -3709,7 +3709,7 @@
 {"id":"example.a-11","kind":"example","name":"Sample Opening: Two Full Rounds of Play","lines":[16515,16515],"textHash":"1efb434eedd322a2","gate":"G3"},
 {"id":"example.a-11.initial-positions-and-values","kind":"example","name":"Initial Positions and Values","lines":[16519,16536],"textHash":"00c795d2502aadec","gate":"G3"},
 {"id":"example.a-11.round-1","kind":"example","name":"Round 1","lines":[16540,16592],"textHash":"4cc6bca71c38a412","gate":"G3"},
-{"id":"example.a-11.round-2","kind":"example","name":"Round 2","lines":[16596,16654],"textHash":"f0336c2cce6a459b","gate":"G3"},
+{"id":"example.a-11.round-2","kind":"example","name":"Round 2","lines":[16596,16654],"textHash":"0d8e4fac4fca0faf","gate":"G3"},
 {"id":"rule.a-12","kind":"rule","name":"After Your First Game","lines":[16658,16670],"textHash":"9d829e4adb0aaf78","gate":"G3"},
 {"id":"rule.b","kind":"rule","name":"Basic Mode","lines":[16674,16684],"textHash":"40d42da9dec44be6","gate":"G3"},
 {"id":"rule.b-1","kind":"rule","name":"Basic Mode At a Glance","lines":[16688,16698],"textHash":"2e4638e2baa0fb46","gate":"G3"},

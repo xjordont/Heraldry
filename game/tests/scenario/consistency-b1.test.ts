@@ -75,12 +75,14 @@ describe('Moving through (1359, R-327)', () => {
   });
   it(`b1 ${BRIDGE} (11447): a Monster that is pushed over the whole bridge has crossed it, and one that is pushed onto it has not`, () => {
     for (const [d, dice] of [[4, [[6, 5]]], [2, []]] as const) {
-      const t = go('scn.undermarches-1', BRIDGE), q = t.obj('bridge').cells![0];
+      // The bridge runs either way across the chasm, as the board was turned: st is one square along it.
+      const t = go('scn.undermarches-1', BRIDGE), c = t.obj('bridge').cells!, q = c[0], st = c[1] - c[0];
       t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.kobold' }], at: 'obj:bridge', within: 6 }]);
-      const k = t.s.units.find((u) => u.key === 'mon.kobold' && u.at === 'in')!.id;
-      t.set((s) => { s.units[k].sq = q - 1; s.units[k].z = grid(s).elev[q - 1]; }).dice(...(dice as never as [number, number][]));
-      shove(t, k, d, 3);
-      expect([d, t.s.units[k].sq, t.left]).toEqual([d, q - 1 + d, 0]);
+      const [k, ...rest] = t.s.units.filter((u) => u.key === 'mon.kobold' && u.at === 'in').map((u) => u.id);
+      // The rest of the Group waits at a corner, off the bridge.
+      t.set((s) => { for (const [i, o] of rest.entries()) { s.units[o].sq = i + 1; s.units[o].z = grid(s).elev[i + 1]; } s.units[k].sq = q - st; s.units[k].z = grid(s).elev[q - st]; }).dice(...(dice as never as [number, number][]));
+      shove(t, k, d, st === 1 ? 3 : 5);
+      expect([d, t.s.units[k].sq, t.left]).toEqual([d, q + (d - 1) * st, 0]);
     }
   });
 });

@@ -42,6 +42,6 @@ const rules: Record<string, RuleSpec> = {
 
 export default {
   batch: 'summons',
-  source: '3161-7107',
+  source: '3228-7182',
   rules,
 } satisfies EffectFile;

@@ -36,7 +36,7 @@ function credited(g: G): void {
 
 export default {
   batch: 'scn-ashlands-2',
-  source: '12616-12750',
+  source: '12720-12854',
   scenarios: [{
     id: A3,
     rounds: 8,

@@ -12,6 +12,7 @@ import { ware } from '../../src/scenarios/treasure.ts';
 import { printed, record } from '../../src/setup/heroes.ts';
 import { checkParty } from '../../src/setup/party.ts';
 import { draft, roll } from '../../src/setup/create.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 type One = Record<string, unknown>;
 type Abs = [number, number, number, number];
@@ -51,8 +52,8 @@ const damageRoll = (t: Table): { adv: string[]; dis: string[] } => t.evs('damage
 
 describe('audit: ancestry statlines (6.9)', () => {
   // The printed text itself is the source of the expected row.
-  const text = readFileSync('/home/user/Heraldry/source/Heraldry_RC529.md', 'utf8').split('\n');
-  const LINES: [string, number, number][] = [['human', 2215, 2229], ['halfling', 2230, 2245], ['dwarf', 2246, 2261], ['elf', 2262, 2276], ['gnome', 2277, 2293], ['goblin', 2294, 2309], ['orc', 2310, 2325], ['ratkin', 2326, 2342], ['deep-elf', 2343, 2358], ['demonborn', 2359, 2377], ['drakeblood', 2378, 2390]];
+  const text = readManuscript().lines;
+  const LINES: [string, number, number][] = [['human', 2282, 2296], ['halfling', 2297, 2312], ['dwarf', 2313, 2328], ['elf', 2329, 2343], ['gnome', 2344, 2360], ['goblin', 2361, 2376], ['orc', 2377, 2392], ['ratkin', 2393, 2409], ['deep-elf', 2410, 2425], ['demonborn', 2426, 2444], ['drakeblood', 2445, 2457]];
   for (const [a, from, to] of LINES) it(`anc.${a} (${from}): audit: a combatant has every value that is printed`, () => {
     const l = text.slice(from - 1, to).join('\n'), num = (re: RegExp): number => Number(re.exec(l)![1]);
     const abs = ['STR', 'DEX', 'INT', 'SPI'].map((k) => num(new RegExp(`Base Ability Scores:.*${k} \\+?(-?\\d+)`)));

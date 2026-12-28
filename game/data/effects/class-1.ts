@@ -15,7 +15,7 @@ const mark = (name: string): RuleSpec => ({ name });
 
 export default {
   batch: 'class-1',
-  source: '2746-2816',
+  source: '2813-2883',
   numbers: {
     'tal.fighter.combat-mastery': 'atk.nth == 2 is the second weapon attack of the activation.',
     'tal.fighter.spiked-armour': '0 is no damage at all.',

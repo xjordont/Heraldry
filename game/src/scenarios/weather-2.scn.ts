@@ -24,7 +24,7 @@ const bank = (width: number, name: string, rule?: RuleSpec): Op => ({ op: 'table
 
 export default {
   batch: 'weather-2',
-  source: '11976-12007',
+  source: '12077-12108',
   weathers: [BLIZZARD, SLEET, FREEZE, CHILL, RIME, POLAR, STORM, HEAT, GUSTS, MIRAGE, SWELTER, BLAZE, MIASMA, BANK, INSECTS, BLOOM, HUMID, FEN]
     .map((id) => ({ id, rules: id === POLAR || id === BLAZE || id === FEN ? [] : id === HEAT ? [id, EXHAUSTION] : [id] })),
   fns: {

@@ -46,7 +46,7 @@ const carriesRelic = (s: State, u: Unit): boolean => u.carry.some((i) => RELICS.
 
 export default {
   batch: 'scn-pale-city-3',
-  source: '13663-13813',
+  source: '13767-13917',
   scenarios: [{
     id: C5,
     rounds: 8,

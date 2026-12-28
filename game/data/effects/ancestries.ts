@@ -18,7 +18,7 @@ const breath = (id: string, name: string, shape: { cone: number } | { line: [num
 
 export default {
   batch: 'ancestries',
-  source: '2172-2389',
+  source: '2239-2456',
   rules: {
     /* ----------------------------------------------------- common traits (6.8) */
     'rule.6-8.small': {},

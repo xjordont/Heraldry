@@ -13,7 +13,7 @@ const WAYS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west'
 
 export default {
   batch: 'items-2',
-  source: '4751-4794',
+  source: '4826-4869',
   rules: {
     'itm.seeker-longbow': rule({ mods: [{ q: 'noDis', v: 'cover' }] }),
     'itm.gorgons-glaive': rule({ on: [onCrit({ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' })] }),

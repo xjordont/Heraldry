@@ -25,7 +25,7 @@ const endWard: Op[] = [{ op: 'revoke', to: 'self', rule: WARD }];
 
 export default {
   batch: 'potion-3',
-  source: '4287-4306',
+  source: '4360-4379',
   uses: {
     'pot.t5.oil-of-superior-arcane-vestment': use(
       [give('self', 'Oil of Superior Arcane Vestment', [{ q: 'av', v: 6, if: 'self.chest' }, NO_CRIT])],

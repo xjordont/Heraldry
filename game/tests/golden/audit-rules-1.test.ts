@@ -24,6 +24,7 @@ import type { EffectFile, Ev, Op, State, TargetSpec, Zone } from '../../src/engi
 import { speed } from '../../src/engine/unit.ts';
 import { concede } from '../../src/scenarios/index.ts';
 import { C, invariants, legal, ready, table, Table, type TableOpts, type Who } from '../kit.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 /* ---------------------------------------------------------------- fixtures */
 
@@ -864,7 +865,7 @@ describe('Closing audit of size, movement, and areas (596 to 752)', () => {
   it('rule.2-6.size-and-footprints (618): every Monster and Summon stands on the footprint of the Size that the rulebook prints for them', () => {
     // Read here from the source: the column Sz of the table under a Monster's heading, and "**Sz H**" or "**Sz:** S" in the lines of a Summon.
     // The generated data now carries RC531 line numbers, so the text is read from RC531 (RC531 audit, job 08).
-    const text = readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC531.md'), 'utf8').split('\n'), wrong: string[] = [], seen: Record<string, number> = {};
+    const text = readManuscript().lines, wrong: string[] = [], seen: Record<string, number> = {};
     const check = (id: string, letter: string): void => { const p = D.profile(id), n = 'SMLH'.indexOf(letter); seen[letter] = (seen[letter] ?? 0) + 1; if (p.sz !== n || cellsOf(24, 0, p.sz).length !== [1, 1, 4, 9][n]) wrong.push(`${id} ${letter}`); };
     for (const m of generated('monsters.json') as { id: string; lines: [number, number] }[]) {
       const from = text.slice(m.lines[0] - 1, m.lines[1]), h = from.findIndex((l) => /^\|.*\| Sz \|/.test(l));

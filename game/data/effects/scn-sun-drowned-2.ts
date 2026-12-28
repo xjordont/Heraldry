@@ -6,7 +6,7 @@ const H = 'mon.tomb-herald', W = 'mon.great-sandwyrm';
 
 export default {
   batch: 'scn-sun-drowned-2',
-  source: '13973-14055',
+  source: '14077-14159',
   rules: {
     // 13981.
     [`${H}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "tgt.hero && tgt.busy('sarcophagus')" }] },

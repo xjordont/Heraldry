@@ -8,7 +8,7 @@ const hurts = (atk: string, ops: Op[]): RuleSpec => ({ on: [{ at: 'attackDamaged
 
 export default {
   batch: 'monsters-11',
-  source: '9550-9728',
+  source: '9643-9821',
   rules: {
     /* ---------------------------------------------------------- Desert Naga */
     'mon.desert-naga.hexscale': {

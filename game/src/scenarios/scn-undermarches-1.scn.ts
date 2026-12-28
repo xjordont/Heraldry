@@ -50,7 +50,7 @@ const SIDES_OF: [number, number, number][] = [[1, 0, -1], [3, 1, 0], [5, 0, 1], 
 
 export default {
   batch: 'scn-undermarches-1',
-  source: '12926-13060',
+  source: '13030-13164',
   scenarios: [{
     id: H,
     rounds: 8,

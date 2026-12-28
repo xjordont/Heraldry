@@ -77,7 +77,7 @@ function real(g: G, o: Obj): void {
 const handObj = (g: G, f: { v: Record<string, any> }): Obj | undefined => g.s.objs[(f.v.c as Ctx).names?.obj as number];
 export default {
   batch: 'basic-1',
-  source: '17637-17687',
+  source: '17747-17797',
   numbers: { 'scn.basic-1.interact': 'the die of the Poisoned that a trap gives (17671)', 'variant.hidden-strongbox': 'the die of the Poisoned that a trap gives (17671)' },
   scenarios: [{
     id: B,

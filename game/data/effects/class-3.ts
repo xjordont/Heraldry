@@ -46,7 +46,7 @@ const RANGED = 'atk.weapon && atk.ranged && self.acting';
 
 export default {
   batch: 'class-3',
-  source: '2894-2966',
+  source: '2961-3033',
   numbers: {
     'tal.ranger.hazard-setter': '3 squares a side are those within 1" of the marker',
     'tal.ranger.hunters-mark': FAR, 'tal.ranger.monster-hunter': FAR, 'tal.ranger.twin-hunt': FAR,

@@ -22,7 +22,7 @@ const majority = (j: J, side: Side): boolean => claimed(j, side) * 2 > j.objs('s
 const atHand = (g: G, c: Ctx): Obj => g.s.objs[c.names?.obj as number];
 export default {
   batch: 'scn-greenmark-1',
-  source: '12021-12157',
+  source: '12122-12259',
   scenarios: [{
     id: S,
     rounds: 8,

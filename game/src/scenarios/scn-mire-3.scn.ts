@@ -69,7 +69,7 @@ const banked = (j: J, side: Side): number => ((j.s.parties[side]?.coins ?? []) a
 
 export default {
   batch: 'scn-mire-3',
-  source: '14545-14695',
+  source: '14649-14800',
   scenarios: [{
     id: M5,
     rounds: 8,

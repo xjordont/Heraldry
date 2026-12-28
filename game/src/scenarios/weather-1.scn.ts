@@ -20,7 +20,7 @@ const RAINED: RuleSpec['mods'] = [{ q: 'dmgDis', if: 'atk.attack && atk.ranged &
 
 export default {
   batch: 'weather-1',
-  source: '11939-11976',
+  source: '12040-12077',
   weathers: [DELUGE, RAIN, FOG, WIND, SHOWERS, DAPPLED, ASH, HAZE, SUN, STILL, GUSTS, CLEAR, GLOOM, QUIET, ECHOES, TREMORS, FOUL, BLOOM]
     .map((id) => ({ id, rules: id === DAPPLED || id === CLEAR || id === BLOOM ? [] : [id] })),
   fns: {

@@ -42,7 +42,7 @@ const CALTROPS: RuleSpec = {
 
 export default {
   batch: 'class-2',
-  source: '2820-2890',
+  source: '2887-2957',
   numbers: {
     'tal.rogue.backstab': FAR, 'tal.assassin.marked-for-death': FAR, 'tal.assassin.death-mark': FAR,
     'tal.assassin.coup-de-grace': `${FAR} 25% of Max HP is one fourth of it: HP times 4 is compared with Max HP.`,

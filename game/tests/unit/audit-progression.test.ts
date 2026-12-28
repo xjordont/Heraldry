@@ -17,12 +17,13 @@ import { clampPools } from '../../src/engine/unit.ts';
 import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish, itemName, listsOf, powerNo, powerOptions, randomHero, RATKIN_MARK, roll, scoresNow, sheet, talentNo, talentPicks, tierAt, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
 import { apl, deployNo, dismiss, gainAsks, gainLevel, gainNo, hire, hireList, hireNo, randomGain, train, trainingCost, trainLimit, trainNo } from '../../src/setup/advance.ts';
 import { buyNo, checkParty, decider, leaderNo, market, misfits, quickHero, quickParty, STYLES } from '../../src/setup/party.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 const db = await ready();
 
 /* ---------------------------------------------------------------- the book */
 
-const BOOK = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
+const BOOK = readManuscript().lines;
 const bare = (s: string): string => s.replace(/\*\*/g, '').trim();
 /** The rows of a printed table, by the lines of its first and last row. */
 const rows = (from: number, to: number): string[][] => BOOK.slice(from - 1, to).map((l) => l.split('|').slice(1, -1).map(bare));
@@ -293,7 +294,7 @@ describe('6.2 to 6.5: making a Hero', () => {
   it('rule.6-5.random-background-bonus (2121): 1 STR, 2 DEX, 3 INT, 4 SPI, on top of the bonus of the background, and matched play does not roll it', () => {
     const base = make({ ...FIGHTER, bg: 'bg.farmer' }).hero.ab;
     for (const x of [1, 2, 3, 4]) {
-      expect(bare(BOOK[2122 + x - 1])).toBe(`- ${x}: ${AB[x - 1]}`);
+      expect(bare(BOOK[2189 + x - 1])).toBe(`- ${x}: ${AB[x - 1]}`);
       const h = finish(db, fill(roll(db, draft('h', 'Quillon'), 'bg', dice([20, 1], [4, x])), FIGHTER)).hero;
       expect([x, h.bg, h.ab.map((v, i) => v - base[i])]).toEqual([x, 'bg.farmer', [1, 2, 3, 4].map((y) => (y === x ? 1 : 0))]);
     }
@@ -301,7 +302,7 @@ describe('6.2 to 6.5: making a Hero', () => {
     expect(finish(db, fill(roll(db, draft('h', 'Quillon'), 'bg', dice([20, 1]), f), FIGHTER, f), f).hero.ab).toEqual(base);
   });
   it('rule.6-5.random-class-bonus (2130): the d10 counts each printed list from the top, any archetype may gain it, and a duplicate or NRG without a pool is rolled again', () => {
-    const LISTS: [string, number, number][] = [['STR', 2619, 2628], ['DEX', 2632, 2641], ['INT', 2645, 2654], ['SPI', 2658, 2667]];
+    const LISTS: [string, number, number][] = [['STR', 2686, 2695], ['DEX', 2699, 2708], ['INT', 2712, 2721], ['SPI', 2725, 2734]];
     // The Fighter has no NRG pool: Sharp Mind, Channel Energy (2653, 2654), and Resist Power (2663).
     const NRG = ['Sharp Mind', 'Channel Energy', 'Resist Power'];
     for (const [cls, face] of [['cls.fighter', 1], ['cls.cleric', 3]] as const) for (const [list, a, b] of LISTS) names(a, b).forEach((name, i) => {
@@ -336,7 +337,7 @@ describe('6.2 to 6.5: making a Hero', () => {
 
 describe('6.6, 6.10, and 6.11: the random tables', () => {
   it('rule.6-6.random-ancestry-table (2148): every face of the printed table, the ten Human Trinkets, the two rolls of the Gnome, and the item of the Dwarf and the Elf', () => {
-    for (const [d10, name] of rows(2150, 2154)) for (const x of faces(d10)) {
+    for (const [d10, name] of rows(2217, 2221)) for (const x of faces(d10)) {
       const r = roll(db, draft('h', 'Quillon'), 'anc', dice([10, x], ...(name === 'Human' ? [[10, 4]] : name === 'Gnome' ? [[10, 1], [10, 10]] : []) as [number, number][]));
       expect([x, db.ancestries.get(r.a.anc[0]).name]).toEqual([x, name]);
     }
@@ -347,7 +348,7 @@ describe('6.6, 6.10, and 6.11: the random tables', () => {
       expect([n, more]).toEqual([n, { [x]: Number(q) }]);
     }
     // 2154: two rolls on Tier 1 Special Items (4832 to 4841), and one of the two is kept.
-    for (const [n, name] of rows(4832, 4841)) {
+    for (const [n, name] of rows(4907, 4916)) {
       const other = (Number(n) % 10) + 1, d = roll(db, draft('h', 'Quillon'), 'anc', dice([10, 9], [10, other], [10, Number(n)])), q = asks(db, d).find((x) => x.id === 'anc.keep')!, o = q.options.find((x) => x.name === name)!;
       const b = finish(db, fill(d, { bg: 'bg.farmer', cls: 'cls.cleric', 'anc.keep': o.id }));
       expect([n, q.options.length, [...b.hero.items, ...b.storage].filter((x) => x.e.startsWith('itm.')).map((x) => itemName(db, x))]).toEqual([n, 2, [name]]);
@@ -363,7 +364,7 @@ describe('6.6, 6.10, and 6.11: the random tables', () => {
   });
   it('rule.6-6.rare-ancestry-table (2161): every face of the printed table, with its gift, and a second rare Hero is rolled again', () => {
     const GIFT: Record<string, Record<string, number>> = { Orc: { 'Masterwork Handaxe': 1, 'Ring Shirt': 1 }, 'Deep Elf': { 'Masterwork Dagger': 1, 'Basic Venom': 5 }, Demonborn: { "Demon's Horn": 1 }, Drakeblood: { 'Masterwork Spear': 1, 'Hide Cuirass': 1 }, Goblin: {}, Ratkin: {} };
-    for (const [d10, name] of rows(2163, 2168)) for (const x of faces(d10)) {
+    for (const [d10, name] of rows(2230, 2235)) for (const x of faces(d10)) {
       const set: Set = { bg: 'bg.hermit', cls: 'cls.sorcerer', pkg: 'pkg.sorcerer.c' }, d = roll(db, draft('h', 'Quillon'), 'anc', dice([10, 10], [10, x])), b = finish(db, fill(d, set)), plain = make({ ...set, anc: d.a.anc }), more: Record<string, number> = {};
       const a = all(b), p = all(plain);
       for (const k in a) if (a[k] !== p[k]) more[k] = a[k] - (p[k] ?? 0);
@@ -390,12 +391,12 @@ describe('6.6, 6.10, and 6.11: the random tables', () => {
     expect([codes({ ...h, marks: [RATKIN_MARK] }).length > 0, codes({ ...r, marks: [RATKIN_MARK] }, { matched: true }).length > 0]).toEqual([true, true]);
   });
   it('rule.6-10.random-background-table (2397): the twenty faces of the d20', () => {
-    const l = rows(2399, 2418);
+    const l = rows(2466, 2485);
     expect(l.length).toBe(20);
     for (const [n, name] of l) expect([n, db.backgrounds.get(roll(db, draft('h', 'Quillon'), 'bg', dice([20, Number(n)], [4, 1])).a.bg[0]).name]).toEqual([n, name]);
   });
   it('rule.6-11 (2582): the twelve printed classes, each on every die that can show it, and no other die', () => {
-    const l = rows(2586, 2597);
+    const l = rows(2653, 2664);
     expect(l.length).toBe(12);
     for (const die of [4, 6, 8, 10, 12]) for (const [n, name] of l) if (Number(n) <= die) expect([die, n, db.classes.get(roll(db, draft('h', 'Quillon'), 'cls', dice([die, Number(n)]), { die }).a.cls[0]).name]).toEqual([die, n, name]);
     for (const die of [3, 20, 100]) expect(no(() => roll(db, draft('h', 'Quillon'), 'cls', seeded(1), { die }))).toMatch(/d4, d6, d8, d10, or d12/);
@@ -412,7 +413,7 @@ describe('6.14 and 6.15: APL and Hirelings', () => {
     expect([s.apl, aplOf([5, 4]), s.units.filter((u) => u.side === 0).length]).toEqual([4, 4, 4]);
   });
   it('rule.6-15 (3260): every Hireling of the book: cost, Min SPI, 2 AP, HP, AV, scores of 0, and only the attacks that are printed', () => {
-    const list = hireList(db), print = rows(15570, 15584);
+    const list = hireList(db), print = rows(15680, 15694);
     expect(list.length).toBeGreaterThan(print.length);
     for (const [name, spi, cost, spd, , hp, av, attack, text] of print) {
       const x = list.find((y) => y.name === name)!, t = table({ rows: ['HB'], who: { H: { hire: x.id }, B: rival({ hp: 60 }), A: { plain: [0, 0, 0, 0] } } }), u = t.u('H');
@@ -443,7 +444,7 @@ describe('6.14 and 6.15: APL and Hirelings', () => {
     expect((({ coins, tap }) => [coins, tap])(hire(db, 'pet.hawk', 'n', [], purse))).toEqual([68, 0]);
     // 15549 to 15552: heroes, maximum, and per Hero. 15558: the printed SPI of the Hero, 15560.
     const h = make(FIGHTER).hero, party = (n: number): HeroRecord[] => Array.from({ length: n }, (_, i) => ({ ...h, id: `h${i}`, ab: [0, 0, 0, 9] as [number, number, number, number] }));
-    for (const [n, max, per] of rows(15549, 15552).map((r) => r.map((x) => parseInt(x, 10)))) {
+    for (const [n, max, per] of rows(15659, 15662).map((r) => r.map((x) => parseInt(x, 10)))) {
       const l = eight.slice(0, max), to = Object.fromEntries(l.map((x, i) => [x.id, `h${Math.floor(i / per)}`]));
       expect([n, deployNo(db, party(n), l, to), deployNo(db, party(n), eight.slice(0, max + 1), { ...to, [`x${max}`]: 'h0' }) !== null, per * n > max || n === 1 ? true : deployNo(db, party(n), eight.slice(0, per + 1), Object.fromEntries(eight.slice(0, per + 1).map((x) => [x.id, 'h0']))) !== null]).toEqual([n, null, true, true]);
     }
@@ -543,7 +544,7 @@ describe('6.16: advancement', () => {
     expect([trainNo(db, x, 7, 5, { coins: 999, tap: 1 }) !== null, trainNo(db, x, 6, 5, { coins: 48, tap: 1 }), trainNo(db, x, 6, 1, { coins: 48, tap: 1 })]).toEqual([true, null, null]);
   });
   it('rule.6-16.training-cost (3317): the nine printed rows, and the sum of several of them', () => {
-    const l = rows(3319, 3327).map((r) => r.map((x) => parseInt(x, 10)));
+    const l = rows(3386, 3394).map((r) => r.map((x) => parseInt(x, 10)));
     expect(l.length).toBe(9);
     for (const [a, b, c] of l) expect([a, b, trainingCost(db, a, b)]).toEqual([a, b, c]);
     for (const [a] of l) for (const [, b] of l) if (b > a) expect(trainingCost(db, a, b)).toBe(l.filter((r) => r[0] >= a && r[1] <= b).reduce((s, r) => s + r[2], 0));

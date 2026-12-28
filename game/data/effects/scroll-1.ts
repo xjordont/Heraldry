@@ -17,7 +17,7 @@ const T1 = 'scr.arcane.t1.scroll-of-', T2 = 'scr.arcane.t2.scroll-of-';
 
 export default {
   batch: 'scroll-1',
-  source: '4487-4521',
+  source: '4562-4596',
   powers: ids({
     [`${T1}arcane-salvo`]: {
       target: [one(24), one(24), one(24)],

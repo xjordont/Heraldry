@@ -241,7 +241,7 @@ const SPECS: Record<string, RuleSpec> = {
 
 export default {
   batch: 'scn-sun-drowned-3',
-  source: '14079-14241',
+  source: '14183-14345',
   scenarios: [{
     id: C5,
     rounds: 8,

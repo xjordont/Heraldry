@@ -23,7 +23,7 @@ const hit: On[number] = { at: 'attackDamaged', if: 'atk.attack && atk.melee', do
 
 export default {
   batch: 'universal-2',
-  source: '7749-7777',
+  source: '7840-7868',
   rules: {
     'sa.multi-attack': plain,
     'sa.ooze': { mods: [{ q: 'condImmune', v: 'poisoned bleeding frightened' }, { q: 'ignoreTerrain' }] },

@@ -11,7 +11,7 @@ const HURT = "it.tag('lizardfolk') && it.hp < it.maxHp";
 
 export default {
   batch: 'monsters-13',
-  source: '9905-10087',
+  source: '9998-10180',
   rules: {
     /* --------------------------------------------------------- Lizardfolk Shaman */
     // "Allied Lizardfolk" is read as another than the Shaman (461). The choice between the two halves is made once, before either has any effect.

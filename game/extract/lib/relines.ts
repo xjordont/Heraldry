@@ -1,5 +1,5 @@
-// Line numbers of an earlier manuscript, carried to the active one. maps.ts, src/setup/terrain.ts, src/setup/mapgen.ts, and
-// figures/src/scenario_specs.json cite lines of RC529; the patterns read at each line check that the words are still there.
+// Line numbers of an earlier manuscript, carried to the active one. maps.ts and figures/src/scenario_specs.json cite lines
+// of RC529; the patterns read at each line check that the words are still there.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readManuscript, REPO, sha256 } from './source.ts';
@@ -40,6 +40,16 @@ function common(a: readonly string[], b: readonly string[]): [number, number][] 
   return pairs.reverse();
 }
 
+/** Every line of release candidate `rc`, checked against versions.json, for a document that cites that revision's words. */
+export function readRevision(rc: number): string[] {
+  const versions = JSON.parse(readFileSync(join(REPO, 'source/versions.json'), 'utf8')) as Versions;
+  const rev = versions.revisions.find((r) => r.number === rc);
+  if (!rev) throw new Error(`source/versions.json has no revision ${rc}`);
+  const bytes = readFileSync(join(REPO, rev.path));
+  if (sha256(bytes) !== rev.sha256) throw new Error(`${rev.path}: sha256 differs from versions.json`);
+  return bytes.toString('utf8').split('\n');
+}
+
 const cache = new Map<number, (n: number) => number>();
 
 /**
@@ -51,12 +61,7 @@ export function lineMap(rc: number): (n: number) => number {
   if (hit) return hit;
   const ms = readManuscript();
   if (ms.rc === rc) { const same = (n: number): number => n; cache.set(rc, same); return same; }
-  const versions = JSON.parse(readFileSync(join(REPO, 'source/versions.json'), 'utf8')) as Versions;
-  const rev = versions.revisions.find((r) => r.number === rc);
-  if (!rev) throw new Error(`source/versions.json has no revision ${rc}`);
-  const bytes = readFileSync(join(REPO, rev.path));
-  if (sha256(bytes) !== rev.sha256) throw new Error(`${rev.path}: sha256 differs from versions.json`);
-  const old = bytes.toString('utf8').split('\n');
+  const old = readRevision(rc);
   const to = new Int32Array(old.length).fill(-1);
   const pairs = common(old, ms.lines);
   let pa = -1, pb = -1;

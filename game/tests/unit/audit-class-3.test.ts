@@ -7,6 +7,7 @@ import { addCond, speed } from '../../src/engine/unit.ts';
 import { hasCond } from '../../src/engine/query.ts';
 import { powerNo, talentNo } from '../../src/setup/create.ts';
 import { CAUSE, TAG, type CondName, type Op, type PowerSpec, type RuleSpec } from '../../src/engine/types.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 let db: Db;
 beforeAll(async () => { db = await ready('class-3'); });
@@ -30,7 +31,7 @@ const at = (t: Table, who: string): [number, number] => [t.u(who).sq % t.s.map.w
 const asked = (t: Table, what: string): number => t.asked.filter((q) => JSON.stringify(q).includes(what)).length;
 
 /** The items of a package as the manuscript prints them. */
-const BOOK = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
+const BOOK = readManuscript().lines;
 const printed = (line: number): { items: Record<string, number>; coins: number } => {
   const items: Record<string, number> = {}; let coins = 0;
   for (const x of BOOK[line - 1].replace(/^.*:\*\* /, '').replace(/\.$/, '').split(', ')) {
@@ -73,7 +74,7 @@ describe('classes and packages', () => {
     expect([legalAt('cls.cleric', 4, 'divine', 2), legalAt('cls.cleric', 5, 'divine', 2), legalAt('cls.cleric', 8, 'divine', 3), legalAt('cls.cleric', 9, 'divine', 3), legalAt('cls.cleric', 9, 'arcane', 1)]).toEqual([false, true, false, true, false]);
     expect(db.classes.get('cls.cleric').powers).toMatchObject({ start: 3, learn: [3, 5, 7, 9] });
   });
-  for (const [id, line] of [['pkg.ranger.a', 2906], ['pkg.ranger.b', 2907], ['pkg.ranger.c', 2908], ['pkg.cleric.a', 2944], ['pkg.cleric.b', 2945], ['pkg.cleric.c', 2946]] as const) {
+  for (const [id, line] of [['pkg.ranger.a', 2973], ['pkg.ranger.b', 2974], ['pkg.ranger.c', 2975], ['pkg.cleric.a', 3011], ['pkg.cleric.b', 3012], ['pkg.cleric.c', 3013]] as const) {
     it(`${id} (${line}): every printed item, by the name of the entry it points to, and every Coin`, () => {
       const p = db.packages.get(id), want = printed(line), got: Record<string, number> = {};
       for (const i of p.items) got[`${i.qual === 'qual.w.elven' ? 'Elven ' : ''}${C.names.get(i.e)!}`] = i.q;

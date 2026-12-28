@@ -18,8 +18,8 @@ export default {
       const w = u.weapons[src.weapon];
       return w && u.items[w.i]?.e.startsWith('itm.') ? 1 : 0;
     },
-    // Dispel Magic (4524, R-110): how many effects of a Power or a special item it could end. `ongoing` counts the Summons of a scroll too.
-    'scroll2.dispellable': (c: ECtx) => effects(c, { of: 'power item summon', los: true, with: "e('made') == 'power' || e('made') == 'item'" }, null, 24).length,
+    // Dispel Magic (4599, 3476): how many effects of a Power or a special item it could end, their Summons, conditions, and Temporary HP too.
+    'scroll2.dispellable': (c: ECtx) => effects(c, { of: 'power item marks', los: true }, null, 24).length,
     // Glyph of Warding (4531): did the flight end on the ground, and not in the air (4289)?
     'scroll2.landed': (c: ECtx, u: Uid) => (surface(c.s, c.s.units[u]) === c.s.units[u].z ? 1 : 0),
   },

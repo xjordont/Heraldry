@@ -387,6 +387,22 @@
    "find": "The party that takes the last drink finds a Geode",
    "replace": "When no more drinks can be taken, the party that took the latest drink finds a Geode",
    "expected_count": 1
+  },
+  {
+   "id": "A11-15",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 1** moves past Edric's dropped satchel and attacks Varek",
+   "replace": "**Dire Wolf 1** steps beside Edric's dropped satchel and attacks Varek",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-16",
+   "status": "approved",
+   "where": "A.11",
+   "find": "the **Dispatch Satchel** lies in the centre.",
+   "replace": "the **Dispatch Satchel** lies beside the centre ruin.",
+   "expected_count": 1
   }
  ]
 }

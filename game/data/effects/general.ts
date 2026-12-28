@@ -14,7 +14,7 @@ const lowDie: RuleSpec['reacts'] = [{ id: 'reroll', name: 'Conviction', on: 'dec
 
 export default {
   batch: 'general',
-  source: '2601-2669',
+  source: '2668-2736',
   rules: {
     /* ---------------------------------------------------------------- STR */
     'gen.bulwark': { mods: [{ q: 'hpMax', v: 4, if: 'self.metalChest' }] },

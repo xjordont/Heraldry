@@ -9,7 +9,7 @@ const orElse = (c: 'bleeding' | 'slowed' | 'poisoned', d?: number): Op[] => [{ o
 
 export default {
   batch: 'monsters-3',
-  source: '8163-8334',
+  source: '8256-8427',
   rules: {
     /* Werewolf */
     // R-319: valid only if the attack can then be made.

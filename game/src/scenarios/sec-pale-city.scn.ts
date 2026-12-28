@@ -818,7 +818,7 @@ const secondaries: SecondaryDef[] = [
 
 export default {
   batch: 'sec-pale-city',
-  source: '11560-11682',
+  source: '11661-11783',
   secondaries,
   specs,
   ops: OPS,

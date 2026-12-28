@@ -44,12 +44,12 @@ export default {
         { at: 'actStart', who: 'any', do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }] },
       ] } }],
     },
-    // R-192: what a Power or a scroll of a Power made and that still lasts, its conditions and Temporary HP too.
+    // 3476 (RC531): what a Power made and that still lasts, its Summons, conditions, and Temporary HP too, never a scroll's or a potion's.
     'pow.arcane.dispel': {
-      if: "ongoing('power scroll marks', 20, true) > 0", target: [], harmful: false,
+      if: "ongoing('power marks', 20, true) > 0", target: [], harmful: false,
       // A Critical Cast affects one more legal target (5326): it ends one more effect.
-      crit: [{ op: 'dispel', of: 'power scroll marks', within: 20, los: true }],
-      do: [{ op: 'dispel', of: 'power scroll marks', within: 20, los: true, n: "n('two', 1)" }],
+      crit: [{ op: 'dispel', of: 'power marks', within: 20, los: true }],
+      do: [{ op: 'dispel', of: 'power marks', within: 20, los: true, n: "n('two', 1)" }],
       emp: [{ nrg: 1, label: 'End 2 effects', set: { two: 2 } }],
     },
     // R-10: a conjured wall is Blocking Terrain, laid where nobody stands.

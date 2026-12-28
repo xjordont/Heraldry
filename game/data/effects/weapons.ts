@@ -8,7 +8,7 @@ const bane = (when: string): { mods: Mod[] } => ({ mods: [{ q: 'ignoreAv', v: 2,
 
 export default {
   batch: 'weapons',
-  source: '3582-3701',
+  source: '3653-3774',
   rules: {
     'mat.adamantine': { mods: [{ q: 'ignoreAv', v: 2 }] },
     'mat.cold-iron': bane('tgt.fey'),

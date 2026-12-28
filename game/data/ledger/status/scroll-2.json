@@ -21,16 +21,15 @@
  },
  {
   "id": "scr.arcane.t2.scroll-of-dispel-magic",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scr.arcane.t2.scroll-of-dispel-magic (4524)",
-   "tests/unit/audit-scroll-2.test.ts#sweep 2 scr.arcane.t2.scroll-of-dispel-magic ("
+   "tests/unit/audit-scroll-2.test.ts#sweep 2 scr.arcane.t2.scroll-of-dispel-magic (",
+   "tests/unit/fix1-rc531.test.ts#scr.arcane.t2.scroll-of-dispel-magic (4599, 3476)"
   ],
   "implementedBy": "scroll-2 author",
   "ruling": "R-110. Within 12\" and in LOS.",
-  "note": "Corrected by the closer: with only the Summon of a scroll in range the scroll cannot be read, because it could end nothing (R-110).",
-  "auditedBy": "sweep-2 auditor",
-  "auditedHash": "8f341d50e21c9119"
+  "note": "Engine corrected for RC531: 3476, a condition or Temporary HP that a Power or special item gave can be ended too, with its Summons, and never a potion's or scroll's effect (of: 'power item marks'; scroll2.dispellable counts the same). Earlier: Corrected by the closer: with only the Summon of a scroll in range the scroll cannot be read, because it could end nothing (R-110)."
  },
  {
   "id": "scr.arcane.t2.scroll-of-web",

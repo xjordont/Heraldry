@@ -56,7 +56,7 @@ export function snap(e: Drawn, n: number): Sq[] {
 
 /* ------------------------------------------------------------------- the text */
 
-/** Every line number written here, in src/setup/terrain.ts and src/setup/mapgen.ts, and in scenario_specs.json is a line of RC529. */
+/** Every line number written here and in scenario_specs.json is a line of RC529. src/setup/terrain.ts and src/setup/mapgen.ts cite lines of the active manuscript. */
 const at = (n: number): number => lineMap(529)(n);
 
 const WORDS: Record<string, number> = { one: 1, a: 1, an: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6, exactly: NaN };
@@ -412,10 +412,6 @@ function printed(spec: MapSpec, fig: Figure): { elements: MapSpec['elements']; m
 }
 
 /** Scenario words of src/setup/terrain.ts that RC530 reworded: the RC529 words there, and the words now printed. Used only while terrain.ts keeps the old words. */
-const REWORDED: Record<string, [string, string]> = {
-  collapse: ['**Collapsed Tunnel** edges and are **Blocking Terrain** unless later opened', '**Collapsed Tunnel** edges, each a 1" strip of **Blocking Terrain** until opened'],
-};
-
 /** Checks every kind of terrain against the table of standard assignments in 2.9.1, or against the scenario line that gives it. */
 function checkKinds(ctx: Ctx): void {
   const TYPES = ['Open Terrain', 'Cover Terrain', 'Impassable Terrain', 'Blocking Terrain']; const sec = ctx.sec('2.9.1');
@@ -423,7 +419,7 @@ function checkKinds(ctx: Ctx): void {
   const PRINTED: [keyof typeof TAG, string][] = [['difficult', 'Difficult Terrain'], ['natural', 'Natural'], ['slippery', 'Slippery Terrain'], ['shallow', 'Shallow Water'], ['deep', 'Deep Water']];
   const bad: [number, string][] = [];
   const one = (key: string, K: Kind): void => {
-    if (K.line) { const words = REWORDED[key]?.[0] === K.row ? REWORDED[key][1] : K.row; if (!ctx.ms.line(at(K.line)).includes(words)) fail(at(K.line), `terrain kind ${key} expects "${words}"`); return; }
+    if (K.line) { if (!ctx.ms.line(K.line).includes(K.row)) fail(K.line, `terrain kind ${key} expects "${K.row}"`); return; }
     const hit = [...rows].filter(([x]) => new RegExp(`(^|[^a-z])${K.row.replace(/[()]/g, '\\$&')}`, 'i').test(x.split('|')[1])); if (!hit.length) fail(sec.n, `no row of the terrain table names "${K.row}" (${key})`);
     const [row, n] = hit.find(([x]) => x.split('|')[2].includes(TYPES[K.type])) ?? fail(hit[0][1], `${key} is not ${TYPES[K.type]}`);
     for (const [t, name] of PRINTED) if (row.split('|')[3].includes(name) !== K.tags.includes(t) && !(t === 'natural' && K.type >= 2)) fail(n, `${key}: the tag ${name} differs`);
@@ -447,7 +443,7 @@ function checkNames(ctx: Ctx, specs: readonly MapSpec[]): void {
 }
 /** Checks that every choice of a party in mapgen.ts is still in the text. */
 function checkChoices(ctx: Ctx, specs: readonly MapSpec[]): void {
-  for (const s of specs) for (const c of setupChoices(s)) if (!ctx.ms.line(at(c.line)).replace(/\*+/g, '').includes(c.quote)) fail(at(c.line), `${s.id}: the text does not say "${c.quote}"`);
+  for (const s of specs) for (const c of setupChoices(s)) if (!ctx.ms.line(c.line).replace(/\*+/g, '').includes(c.quote)) fail(c.line, `${s.id}: the text does not say "${c.quote}"`);
 }
 
 const maps: ExtractModule = {

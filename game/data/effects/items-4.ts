@@ -77,8 +77,8 @@ export default {
     },
     'itm.lantern-of-ultimate-nullification': {
       acts: [{
-        id: 'nullify', name: 'Lantern of Ultimate Nullification', cost: { ap: 1 }, if: "ongoing('power item', 18) > 0",
-        do: [{ op: 'dispel', of: 'power item', within: 18 }, { op: 'uncond', to: 'enemies(self, 8)', c: ['hidden', 'invisible'] }],
+        id: 'nullify', name: 'Lantern of Ultimate Nullification', cost: { ap: 1 }, if: "ongoing('power item marks', 18) > 0",
+        do: [{ op: 'dispel', of: 'power item marks', within: 18 }, { op: 'uncond', to: 'enemies(self, 8)', c: ['hidden', 'invisible'] }],
       }],
     },
     'itm.chime-of-ultimate-warding': {

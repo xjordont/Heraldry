@@ -27,7 +27,7 @@ describe('maps.json', () => {
   });
   it('is what the manuscript and the figures give today, and the same on every run', () => {
     const r = maps.run(ctx); expect(JSON.stringify(r.files['maps.json'])).toBe(JSON.stringify(SPECS));
-    const odd = r.oddities ?? []; expect(odd.length).toBeGreaterThan(25); for (const o of odd) expect([o.line, o.what.length > 10, o.reading.length > 10]).toEqual([o.line, true, true]);
+    const odd = r.oddities ?? []; expect(odd.length).toBe(24); // RC530 and RC531 settled ten of RC529's 34 (the commit that reads RC531 dropped them from maps.ts). for (const o of odd) expect([o.line, o.what.length > 10, o.reading.length > 10]).toEqual([o.line, true, true]);
   });
   it('quotes its constraints from the lines that print them', () => {
     for (const s of SPECS) for (const c of s.constraints) {
@@ -49,7 +49,10 @@ describe('maps.json', () => {
   });
   it('keeps the notes of the figures, with today\'s line numbers', () => {
     const notes = SPECS.flatMap((s) => s.ambiguities.map((a) => [s, a] as const)); const figs = JSON.parse(readFileSync(new URL('../../../figures/src/scenario_specs.json', import.meta.url), 'utf8')) as Record<'scenarios' | 'appendix', Record<string, { undrawn?: unknown[]; ambiguities?: unknown[] }>>;
-    const all = [...Object.values(figs.scenarios), ...Object.values(figs.appendix)]; const count = (k: 'undrawn' | 'ambiguities'): number => all.reduce((n, f) => n + (f[k]?.length ?? 0), 0); expect([notes.length, SPECS.flatMap((s) => s.undrawn).length]).toEqual([count('ambiguities'), count('undrawn')]); expect(notes.length).toBeGreaterThan(0);
+    const all = [...Object.values(figs.scenarios), ...Object.values(figs.appendix)]; const count = (k: 'undrawn' | 'ambiguities'): number => all.reduce((n, f) => n + (f[k]?.length ?? 0), 0);
+    // RC530 settled the three notes that cite the figures' lines 13212, 13239, and 14252 (the Under Passage, Party A's edge, and the murky water), so maps.ts drops them.
+    const settled = all.reduce((n, f) => n + ((f.ambiguities ?? []) as string[]).filter((x) => /\b(13212|13239|14252)\b/.test(x)).length, 0); expect(settled).toBe(3);
+    expect([notes.length, SPECS.flatMap((s) => s.undrawn).length]).toEqual([count('ambiguities') - settled, count('undrawn')]); expect(notes.length).toBeGreaterThan(0);
     for (const [s, a] of notes) for (const n of a.match(/\b1\d{4}\b/g) ?? []) expect(Number(n) >= s.lines[0] && Number(n) <= s.lines[1], a).toBe(true);
   });
   it('gives every Monster, objective, and marker the name that its scenario prints', () => {
@@ -99,7 +102,8 @@ describe('the printed layouts', () => {
     expect(at('ashlands-1', 'lens').sem).not.toContain('light-source');
     // The archway is Open Terrain (12562), and only its label says that it is sealed ground for the scenario to open
     const s = spec('ashlands-2'); const { map } = printed(s); const gate = map.features.filter((f) => f.sem?.includes('archway')); expect(gate.length).toBeGreaterThan(0); for (const f of gate) for (const q of f.cells) expect([map.type[q], map.tags[q] & TAG.door]).toEqual([0, 0]);
-    expect(maps.run(ctx).oddities!.find((o) => o.line === 12562)!.reading).toContain('Open');
+    // RC531 12666 settles what was an oddity: "an archway of **Blocking Terrain** in its centre. The archway becomes **Open Terrain** when the Gateway opens." The scenario keeps it Blocking until then.
+    expect(ctx.ms.line(12666)).toContain('an archway of **Blocking Terrain** in its centre. The archway becomes **Open Terrain** when the Gateway opens.'); expect(maps.run(ctx).oddities!.find((o) => o.line === 12666)).toBeUndefined();
     // All the ground of the Throne of Ice is slippery (13764), its doorways, broken ice, and dais included
     const ice = printed(spec('pale-city-6')).map; ice.type.forEach((v, q) => { if (v < T_IMPASSABLE) expect(!!(ice.tags[q] & TAG.slippery), `square ${q}`).toBe(true); });
   });
@@ -143,21 +147,21 @@ describe('constraints', () => {
     /** Lines of the constraints that a printed layout breaks once its pieces have been changed. */
     const broken = (id: string, change: (p: Record<string, Piece>, w: number) => void): number[] => { const s = spec(id); const ps = piecesOf(s).map((p) => ({ ...p, cells: [...p.cells] })); change(Object.fromEntries(ps.map((p) => [p.id, p])), s.w); const { map, placed } = assemble(s, ps, false); return [...new Set(s.constraints.filter((c) => failures(c, placed, map).length).map((c) => Number(c.text.slice(1, 6))))]; };
     const shift = (p: Piece, by: number): void => { p.cells = p.cells.map((s) => s + by); }; const n = 28;
-    for (const [id, line] of [['greenmark-2', 12143], ['greenmark-5', 12361], ['ashlands-3', 12651], ['undermarches-1', 12976], ['undermarches-4', 13212], ['pale-city-1', 13450], ['sun-drowned-3', 14001], ['mire-3', 14450]] as const) {
+    for (const [id, line] of [['greenmark-2', 12245], ['greenmark-5', 12464], ['ashlands-3', 12755], ['undermarches-1', 13080], ['undermarches-4', 13316], ['pale-city-1', 13554], ['sun-drowned-3', 14105], ['mire-3', 14554]] as const) {
       expect(broken(id, () => {}), id).toEqual([]);
       // Zone B in a corner beside zone A, 20" away, instead of in the opposite one
       expect(broken(id, (p, w) => { const a = p.zA.cells[0]; p.zB.cells = rectCells(w, w, a % w ? 0 : n, a < w ? 0 : n, 8, 8); }), id).toContain(line);
     }
-    expect(broken('ashlands-1', (p, w) => { const [a, b] = [p.p1, p.p2]; const ax = Math.min(...a.cells.map((s) => s % w)); const bx = Math.min(...b.cells.map((s) => s % w)); shift(b, ax - bx); })).toContain(12494);
-    expect(broken('undermarches-5', (p, w) => { shift(p.f2, -6 * w); })).toContain(13258);
-    expect(broken('undermarches-2', (p, w) => { const north = Math.min(...p.chasm.cells); for (const id in p) if (/^c\d$/.test(id)) p[id].cells = [w * 2 + 4 * Number(id.slice(1))]; expect(north).toBeGreaterThan(w * 3); })).toContain(13016);
-    expect(broken('greenmark-2', (p, w) => { p.c1.cells = [w * 10]; p.c2.cells = [w * 25]; })).toContain(12111);
-    expect(broken('undermarches-6', (p) => { p.dark.cells = p.dark.cells.filter((s) => !p.tu1.cells.includes(s)); })).toContain(13331);
-    expect(broken('undermarches-6', (p) => { p.dark.cells = [...p.dark.cells, p.sc1.cells[0]].sort((a, b) => a - b); })).toContain(13331);
-    expect(broken('pale-city-6', (p) => { for (const id in p) if (p[id].kind === 'icedoor') p[id].kind = 'doorway'; })).toContain(13764);
-    expect(broken('greenmark-6', (p) => { p.grove.kind = 'clearing'; })).toContain(12410);
-    expect(broken('sun-drowned-6', (p, w) => { p.c1.cells = [w * 12 + 6]; })).toContain(14183);
-    expect(broken('ashlands-5', (p, w) => { p.c1.cells = [w * 18 + 17]; })).toContain(12782);
+    expect(broken('ashlands-1', (p, w) => { const [a, b] = [p.p1, p.p2]; const ax = Math.min(...a.cells.map((s) => s % w)); const bx = Math.min(...b.cells.map((s) => s % w)); shift(b, ax - bx); })).toContain(12598);
+    expect(broken('undermarches-5', (p, w) => { shift(p.f2, -6 * w); })).toContain(13362);
+    expect(broken('undermarches-2', (p, w) => { const north = Math.min(...p.chasm.cells); for (const id in p) if (/^c\d$/.test(id)) p[id].cells = [w * 2 + 4 * Number(id.slice(1))]; expect(north).toBeGreaterThan(w * 3); })).toContain(13120);
+    expect(broken('greenmark-2', (p, w) => { p.c1.cells = [w * 10]; p.c2.cells = [w * 25]; })).toContain(12213);
+    expect(broken('undermarches-6', (p) => { p.dark.cells = p.dark.cells.filter((s) => !p.tu1.cells.includes(s)); })).toContain(13435);
+    expect(broken('undermarches-6', (p) => { p.dark.cells = [...p.dark.cells, p.sc1.cells[0]].sort((a, b) => a - b); })).toContain(13435);
+    expect(broken('pale-city-6', (p) => { for (const id in p) if (p[id].kind === 'icedoor') p[id].kind = 'doorway'; })).toContain(13868);
+    expect(broken('greenmark-6', (p) => { p.grove.kind = 'clearing'; })).toContain(12513);
+    expect(broken('sun-drowned-6', (p, w) => { p.c1.cells = [w * 12 + 6]; })).toContain(14287);
+    expect(broken('ashlands-5', (p, w) => { p.c1.cells = [w * 18 + 17]; })).toContain(12886);
   });
 });
 
@@ -214,12 +218,12 @@ describe('the generator', () => {
 });
 
 describe('what the parties choose', () => {
-  it('quotes each choice from the line that gives it, and gives the winner every choice that the text leaves open (11111)', () => {
+  it('quotes each choice from the line that gives it, and gives the winner every choice that the text leaves open (11212)', () => {
     const free: string[] = [];
     for (const s of SPECS) {
       const all = setupChoices(s); expect(new Set(all.map((c) => c.id)).size, s.id).toBe(all.length);
       for (const c of all) {
-        expect(ctx.ms.line(c.line).replace(/\*+/g, ''), `${s.id} ${c.id}`).toContain(c.quote); expect(c.line === 11111 || (c.line >= s.lines[0] && c.line <= s.lines[1]), `${s.id} ${c.id}`).toBe(true);
+        expect(ctx.ms.line(c.line).replace(/\*+/g, ''), `${s.id} ${c.id}`).toContain(c.quote); expect(c.line === 11212 || (c.line >= s.lines[0] && c.line <= s.lines[1]), `${s.id} ${c.id}`).toBe(true);
         if (c.when === 'before') expect(c.options!.length, `${s.id} ${c.id}`).toBeGreaterThan(1);
         if (c.marks) expect(resolve(c.marks, printed(s).placed, s.w, s.h).length, `${s.id} ${c.marks}`).toBeGreaterThan(0);
         const { placed } = printed(s); const moved = new Set(c.marks ? resolve(c.marks, placed, s.w, s.h).map(([i]) => i) : []);

@@ -68,7 +68,7 @@ const owed = mark("Salttide's Ledger", 'self.cv * 2');
 
 export default {
   batch: 'items-5',
-  source: '4872-5200',
+  source: '4947-5275',
   rules: {
     // 4987. After a failure the HP goes when the Arcane Mishap is over (D-512). A casting that is cancelled never finishes resolving, and the next one does not pay for it.
     [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', after: true, do: pay }] },

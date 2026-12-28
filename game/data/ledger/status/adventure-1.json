@@ -222,6 +222,17 @@
     "auditedHash": "0de75e1a8f5b99a1"
   },
   {
+    "id": "rule.10.attacking-scenario-objects",
+    "status": "tested",
+    "tests": [
+      "tests/scenario/fix1-rc531-objects.test.ts#rule.10.attacking-scenario-objects (11122)",
+      "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.glyphic-stones (14220)",
+      "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-binding-points (12897)"
+    ],
+    "implementedBy": "fix1 engine author",
+    "note": "RC531 new entry (11122), checked: any combatant may attack and damage a scenario object with HP; the party named in a heading limits only its Interact actions. Party A may attack a Binding Point (Breaking (Party B), 13011) and may not force one; the Jailers may attack a Glyphic Stone (Shatter (Party B), 14330) and the Liberators may not Reinforce; the Corruptors may attack the Heartwood (Destroying (Party A), 14635), and its fall still pays Party A. No engine change was needed."
+  },
+  {
     "id": "rule.10.defeated-heroes",
     "status": "audited",
     "tests": [
@@ -262,6 +273,19 @@
     "note": "Engine corrected for RC531: relation() in src/engine/target.ts takes an `area` flag, set by selHits and by the area op in lands.ts, and an area that affects each enemy leaves out a scenario NPC (side 2, kind npc), whoever makes it (11126). Ordinary targeting is unchanged, so an attack may still choose the NPC. Earlier: RC531 (11126): \"an area that affects each enemy does not\" affect a scenario NPC. The engine counts a scenario NPC as an enemy for an area with hits: 'enemy' when a Hero makes it (relation in src/engine/target.ts, used by lands.ts:201 and target.ts:233, takes isFoe, which includes neutral combatants), so a Hero's area hurts the Lost Child. A Monster's does not. The failing test shows it. Engine work.",
     "auditedBy": "rc531 second auditor 2",
     "auditedHash": "1b105bf1584da989"
+  },
+  {
+    "id": "rule.10.touching-objects",
+    "status": "tested",
+    "tests": [
+      "tests/scenario/fix1-rc531-objects.test.ts#rule.10.touching-objects (11128)",
+      "tests/scenario/scn-ashlands-3.test.ts#mon.broken-saint-revenant (12799): touching the altar",
+      "tests/scenario/scn-ashlands-3.test.ts#mon.broken-saint-revenant (12799): a Chest is no touch",
+      "tests/scenario/sec-pale-city.test.ts#sec.pale-city.awakening-frozen-statue (11575): touching the statue",
+      "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432, 12457): a failed attempt to pry the Totem loose touches it"
+    ],
+    "implementedBy": "fix1 engine author",
+    "note": "RC531 new entry (11128), checked: a Hero touches an object when they Interact with it or carry it. The game reads every \"touches\" so: the Saints wake on an Interact with or a pickup of the altar, the Reliquary, or a Bone Fragment (12903, interacted and pickedUp), and not on standing beside them; the Frozen Statue's Touch is an Interact (11676); the Heartwood Totem is touched by an Interact on it, a failed one too, and by carrying it into a round (12536, 12553). No engine change was needed."
   },
   {
     "id": "rule.10.monsters-placed-after-setup",

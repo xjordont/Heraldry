@@ -9,7 +9,7 @@ const falls: Op[] = [{ op: 'check', who: 'tgt', ab: 'STR', against: 'prone', fai
 
 export default {
   batch: 'monsters-basic',
-  source: '7726-7774, 7895-7912, 8089-8109, 8375-8394, 10181-10203, 13687-13708, 16220-16225, 17585-17633',
+  source: '7817-7865, 7988-8005, 8182-8202, 8468-8487, 10274-10296, 13791-13812, 16330-16335, 17695-17743',
   rules: {
     /* --------------------------------------------------- universal abilities */
     'sa.charge': { mods: [{ q: 'dmg', v: '1d6', if: 'atk.attack && self.acting && run(self, tgt) >= 4', once: 'act' }] },

@@ -7,7 +7,7 @@ const COURT = "it.tag('white-court')";
 
 export default {
   batch: 'monsters-8',
-  source: '9044-9204',
+  source: '9137-9297',
   rules: {
     'mon.ratkin-warrior.shield-wall': { mods: [{ q: 'av', v: 1, if: "count('allies', self, adj, it.tag('ratkin')) > 0" }] },
     'mon.white-court-guard.shield-wall': { mods: [{ q: 'av', v: 1, if: `count('allies', self, adj, ${COURT}) > 0` }] },

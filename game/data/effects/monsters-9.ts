@@ -8,7 +8,7 @@ const nearest = '0 - dist(self, tgt)';
 
 export default {
   batch: 'monsters-9',
-  source: '9206-9387',
+  source: '9299-9480',
   rules: {
     'mon.ice-elemental.multi-attack': {},
     'mon.ice-elemental.freezing-touch': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed' }] }], 'mon.ice-elemental.ice-slam'),

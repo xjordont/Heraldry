@@ -7,7 +7,7 @@ const plain: RuleSpec = {};
 
 export default {
   batch: 'monsters-10',
-  source: '9389-9548',
+  source: '9482-9641',
   rules: {
     'mon.imp.stinger': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }], 'mon.imp.stinger'),
 

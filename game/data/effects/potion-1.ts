@@ -25,7 +25,7 @@ const RESIST = ['power', 'scroll', 'ability', ...NEG.split(' ')].map((w) => `res
 
 export default {
   batch: 'potion-1',
-  source: '4187-4231',
+  source: '4260-4304',
   uses: {
     'pot.t1.acid': thrown(1, [hurt('1d6', 'acid')]),
     'pot.t1.alchemists-fire': thrown(1, [

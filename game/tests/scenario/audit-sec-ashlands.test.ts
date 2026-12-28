@@ -270,7 +270,9 @@ it('sec.ashlands.weathered-obelisk-of-omens (11429): each party has its own atte
   const t = go('weathered-obelisk-of-omens', { mode: 'pvpve', wea: 'wea.ashlands.dust-haze' });
   for (const who of ['A1', 'B1']) { t.say('End the Weather'); act(t, who, 'obelisk', 'read', [20, 20]); }
   expect([paid(t, 'weathered-obelisk-of-omens', 0), paid(t, 'weathered-obelisk-of-omens', 1)]).toEqual([24, 24]);
-  t.end(); stand(fresh(t, 'A2'), 'A2', at(t, 'obelisk', 1, 1.5)).start('A2');
+  // The obelisk may stand at an edge with only two open squares beside it, and A1 and B1 hold them: A2 takes A1's.
+  t.end(); const beside = t.u('A1').sq; stand(t, 'A1', at(t, 'obelisk', 6, 12)); stand(fresh(t, 'A2'), 'A2', beside).start('A2');
+  expect(t.gap('obelisk', beside)).toBeLessThanOrEqual(1.5);
   expect(t.no(t.way('obelisk', 'read'))).toBeTruthy();
 });
 

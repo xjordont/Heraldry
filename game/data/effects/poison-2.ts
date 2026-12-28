@@ -15,7 +15,7 @@ const BY_ALLY: Mod[] = [
 
 export default {
   batch: 'poison-2',
-  source: '4350-4401',
+  source: '4423-4474',
   rules: {
     [`${P2}serpents-bite`]: until(venom('2d4'), "Serpent's Bite", { q: 'noHeal' }),
     [`${P2}paralytic-oil`]: after([venom('1d6')], { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }),

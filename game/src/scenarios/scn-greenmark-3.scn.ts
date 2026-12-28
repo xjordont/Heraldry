@@ -161,7 +161,7 @@ const treantDamage = (j: J, side: Side): number => j.dealt(side, TREANT);
 
 export default {
   batch: 'scn-greenmark-3',
-  source: '12307-12470',
+  source: '12410-12574',
   scenarios: [{
     id: E,
     rounds: 8,
@@ -239,7 +239,7 @@ export default {
   }, {
     id: R,
     rounds: 8,
-    rules: [PROGRESS, INTRUDERS, `${FX}.rite`],
+    rules: [PROGRESS, INTRUDERS, `${FX}.rite`, `${FX}.grove-combat`],
     roles: { how: 'secret', names: ['Theft', 'Protection'], pve: 'Protection' },
     // 12445: opposite long edges.
     deploy: { zones: ['A', 'B'], word: 'long edge' },
@@ -451,7 +451,9 @@ export default {
       name: 'The forest road',
       on: [
         // 12359: Group 3 wakes when combat occurs in the Camp or within 4" of it.
-        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing)' : 'tgt >= 0 && enemy(self, tgt) && !tgt.thing'} && (fn('g5inCamp', self) || fn('g5inCamp', tgt))`, do: [{ op: 'wake' as const, who: 'group:camp' }] })),
+        { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('g5inCamp', self) || fn('g5inCamp', tgt))", do: [{ op: 'wake', who: 'group:camp' }] },
+        // 11114: "resolves a harmful Power against an enemy": a Power (or a scroll) that reaches an enemy, from inside or outside, and not one that fails its Casting Check or reaches nobody. `aimed` comes once for each target of an attack too.
+        { at: 'aimed', who: 'any', if: "by >= 0 && (e('kind') == 'attack' || (e('kind') == 'power' || e('kind') == 'scroll') && atk.harmful) && enemy(self, by) && !self.thing && (fn('g5inCamp', self) || fn('g5inCamp', by))", do: [{ op: 'wake', who: 'group:camp' }] },
         { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('g5inCamp', self) || fn('g5inCamp', by))", do: [{ op: 'wake', who: 'group:camp' }] },
         ...(['moveStep', 'forcedEnd', 'teleported', 'placed'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'g5watch' }] })),
         { at: 'moveStart', who: 'any', do: [{ op: 'custom', fn: 'g5from' }] },
@@ -510,12 +512,19 @@ export default {
           { at, who: 'any' as const, if: "fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && !self.flying", do: [{ op: 'check' as const, who: 'self', ab: 'SPI' as const, pass: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 2 } }] }] },
         ]),
         { at: 'moveEnd', who: 'any', if: "fn('g6subject', self)", do: [{ op: 'custom', fn: 'g6on' }] },
-        // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
-        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing)' : 'tgt >= 0 && enemy(self, tgt) && !tgt.thing'} && (fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
-        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
         // 12432, D-887: attacked with a real attack, or the Totem is touched.
         { at: 'aimed', who: 'any', if: `self.key == '${TREANT}' && atk.attack`, do: [{ op: 'custom', fn: 'g6attacked' }] },
         { at: 'pickedUp', who: 'any', if: "self.hero && self.bears('totem')", do: [{ op: 'custom', fn: 'g6touch' }] },
+      ],
+    },
+    // 12441: Group 1 "Becomes Awake if combat occurs within the Sacred Grove" (11114). A rule of its own, apart from what counts as an attack on the Treant (D-887).
+    [`${FX}.grove-combat`]: {
+      name: 'Combat in the Sacred Grove',
+      on: [
+        { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('g6inGrove', self) || fn('g6inGrove', tgt))", do: [{ op: 'wake', who: 'group:grove' }] },
+        // 11114: "resolves a harmful Power against an enemy": a Power (or a scroll) that reaches an enemy, from inside or outside, and not one that fails its Casting Check or reaches nobody. `aimed` comes once for each target of an attack too.
+        { at: 'aimed', who: 'any', if: "by >= 0 && (e('kind') == 'attack' || (e('kind') == 'power' || e('kind') == 'scroll') && atk.harmful) && enemy(self, by) && !self.thing && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
       ],
     },
     [PROGRESS]: {

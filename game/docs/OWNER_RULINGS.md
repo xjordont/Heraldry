@@ -4,7 +4,7 @@
 
 `docs/owner/open-rulings.md` is the owner's document of settled rulings. It outranks `RULINGS.md`, `READINGS.md`, and section 5 of the brief: where one of those says something else, this list and that document hold, except where RC531 itself now says otherwise.
 
-Of 541 points, 273 changed the game, 260 were already played so, 7 concern only the wording of the book, and 1 is open. An entry that names several IDs answers them together.
+Of 541 points, 274 changed the game, 259 were already played so, 7 concern only the wording of the book, and 1 is open. An entry that names several IDs answers them together.
 
 ## Readings worth a look by the owner
 
@@ -113,7 +113,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-106 | Changed | Changed to the owner's text; timed rules now also expire on the dead. |
 | R-108 and R-298 | Changed | The controller chooses 1" up to the maximum; none only with "up to". Slippery Terrain keeps full length. |
 | R-109 | Changed | Changed to the owner's text; voc-movement test cites the ID. |
-| R-110 | Already so | Already played so; handled apart from R-192. |
+| R-110 | Changed | RC531 holds this in its own text (3476): ending an ongoing Power or special item effect can end a Summon, a condition, or Temporary HP that a Power or special item created, never a potion or scroll effect. Dispel, Null Lance, Astral Sever, Scroll of Dispel Magic, and the Lantern of Ultimate Nullification play so. |
 | R-112 and R-210 | Already so | Effects within a distance already reach the combatants described. |
 | R-117 | Already so | Already played so. |
 | R-119 | Already so | Already played so. |
@@ -145,7 +145,7 @@ Of 541 points, 273 changed the game, 260 were already played so, 7 concern only 
 | R-182 | Already so | White Court goes by name. |
 | R-185 | Changed | Dominated Monster pays as ruled; unit test. |
 | R-186 | Changed | Changed to the owner's text; casting tests cite the ID. |
-| R-192 | Changed | Dispel, Null Lance, and Astral Sever can end conditions and Temporary HP given by Powers. |
+| R-192 | Changed | RC531 holds this in its own text (3476): Dispel, Null Lance, Astral Sever, Scroll of Dispel Magic, and the Lantern of Ultimate Nullification can end the Summons, conditions, and Temporary HP that a Power (or, where the entry names it, a special item) gave, and no longer a scroll's effects. |
 | R-193 | Already so | The origin square is the centre. |
 | R-194 | Already so | Uncarried objects with HP in the area were already hit. |
 | R-195 | Already so | These AP are spent first and lost at the activation's end. |

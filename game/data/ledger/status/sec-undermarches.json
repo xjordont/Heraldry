@@ -58,11 +58,12 @@
    "sec.undermarches.subterranean-spring-of-vigour (11462)",
    "sec.undermarches.subterranean-spring-of-vigour (11463)",
    "tests/scenario/audit-sec-undermarches.test.ts",
-   "tests/unit/audit-rc531-12.test.ts#sec.undermarches.subterranean-spring-of-vigour (11563, 11564): no more drinks than Heroes in play"
+   "tests/unit/audit-rc531-12.test.ts#sec.undermarches.subterranean-spring-of-vigour (11563, 11564): no more drinks than Heroes in play",
+   "tests/unit/fix1-rc531-spring.test.ts#sec.undermarches.subterranean-spring-of-vigour (11564)"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes drink.",
-  "note": "Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk."
+  "note": "Engine corrected for RC531: 11564 (SPR-01), \"When no more drinks can be taken, the party that took the latest drink finds a Geode\": when a Hero leaving the battlefield is what leaves no more drinks to take, the party of the latest drink (the last to Interact with the Spring, even if that Hero has left) now finds the Geode, 2 x (2 + 4 x APL), and the Spring is removed (rule fx.sec-undermarches.spring-dry, custom springDry). With no drink taken nobody finds it. Earlier: Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk."
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
@@ -132,8 +133,8 @@
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
   "status": "audited",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "d9e3a9e09ad4eeb5",
+  "auditedBy": "rc531 second auditor 3",
+  "auditedHash": "adc3626ac929c112",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -141,11 +142,12 @@
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.ancient-cave-hazard-swinging-log",
    "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.ancient-cave-hazard-swinging-log",
-   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.ancient-cave-hazard-swinging-log (11492): whoever crosses it at a slant"
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.ancient-cave-hazard-swinging-log (11492): whoever crosses it at a slant",
+   "tests/scenario/audit-fix1-rc531.test.ts#audit sec.undermarches.ancient-cave-hazard-swinging-log (11592)"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
-  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. One damage roll for all whom it reaches (R-267, 750). Corrected (placed-d1): the wire is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334), and its Check is a Terrain Check, which a Monster passes (529, R-333)."
+  "note": "RC531 second audit (LOG-01, 11592): the line starts on the wire square that was crossed and runs 3 squares on, square to the wire, on the far side from where the crosser came (logCross: the sign of the step across the wire), from either side; whoever stands on the side the crosser came from is not struck. A wire sprung by a failed Interact has no crosser: the line then runs away from the Hero who failed (logFail), the reading of the earlier ruling. Earlier: Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. One damage roll for all whom it reaches (R-267, 750). Corrected (placed-d1): the wire is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334), and its Check is a Terrain Check, which a Monster passes (529, R-333)."
  },
  {
   "id": "sec.undermarches.predators-treasure-lure",

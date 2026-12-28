@@ -11,11 +11,12 @@ import { checkOf } from '../../src/campaign/outcomes.ts';
 import { T } from '../../src/scenarios/data.ts';
 import { SCN } from '../../src/scenarios/registry.ts';
 import { ready, table, type Table } from '../kit.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 let db: Db;
 beforeAll(async () => { db = await ready(); expect(openCampaign(db)).toEqual([]); });
-const book = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
-const FROM: Record<string, number> = { greenmark: 15308, ashlands: 15333, undermarches: 15358, 'pale-city': 15383, 'sun-drowned': 15408, mire: 15433 };
+const book = readManuscript().lines;
+const FROM: Record<string, number> = { greenmark: 15416, ashlands: 15441, undermarches: 15466, 'pale-city': 15491, 'sun-drowned': 15516, mire: 15541 };
 type Land = keyof typeof FROM;
 /** Two Heroes of Level 3 (APL 3, half of it 2) with 20c, home from a victory with this result. */
 const home = (land: Land, n: number, more: Roll[] = [], f?: (c: Campaign) => void): Camp => Camp.at('solo', [3, 3], f).dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [20, n, 'Journey'], ...more).go('h1', 'h2').say(land).win();
@@ -39,9 +40,9 @@ type Row = [number, string, (Roll | (() => Roll))[], Answer[], string[]];
 const LANDS: Record<Land, Row[]> = {
   greenmark: [
     [1, 'Lose **3c**', [], [], ['-3c']], [2, 'already lost **1d8 + half APL HP**, rounding half APL up', [H2, [8, 5]], [], ['h2 hp 7']], [3, 'Gain **Bandages**', [], [], ['1 gear.bandages']],
-    [4, '**1 Hero** may deploy **2"** farther forward', [], ['h2'], ['h2 forward 2']], [5, 'usable only on the first **SPI Check** or **Injuries Table**', [], ['h2'], ['h2 rule']],
+    [4, '**1 Hero** may deploy up to **2"** outside their normal deployment zone', [], ['h2'], ['h2 forward 2']], [5, 'usable only on the first **SPI Check** or **Injuries Table**', [], ['h2'], ['h2 rule']],
     [6, 'grants **3 TAP** instead of **4 TAP**, unless the party pays **3c**', [], ['1'], ['tap 3']], [6, 'pays **3c** before', [], ['0'], ['-3c']],
-    [7, 'one purchase at the **Grand Hall** during this Town Phase by **2c**', [], [], ['off 2 town.buy-and-sell-goods x1']], [8, 'first time that Hero would become **Bleeding**, **Burning**, or **Poisoned [dX]**', [], ['h2'], ['h2 rule']],
+    [7, 'one item bought at the **Grand Hall** during this Town Phase by **2c**', [], [], ['off 2 town.buy-and-sell-goods x1']], [8, 'first time that Hero would become **Bleeding**, **Burning**, or **Poisoned [dX]**', [], ['h2'], ['h2 rule']],
     [9, 'Gain **1c**', [], [], ['1c']], [10, 'No effect', [], [], []], [11, 'reroll one random Monster Group result', [], [], ['party regroup 1']], [12, 'one **Tier 1** consumable at **75%**', [], ['none'], []],
     [13, 'One Hero gains **Advantage** on their first **SPI Check**', [], ['h2'], ['h2 rule']], [14, 'One random carried mundane item is lost unless the party pays **1c**', [], [], []], [15, 'with **+1 Luck Point**', [], ['h2'], ['h2 luck 1']],
     [16, 'one random hidden hazard immediately after setup', [], [], ['battle camp.reveal']], [17, 'gain **+1** on your party\'s Round 1 Initiative roll', [], [], ['all rule']], [18, '**Final Random Monster Groups** by **1**', [], [], ['groups 1']],
@@ -49,8 +50,8 @@ const LANDS: Record<Land, Row[]> = {
   ],
   ashlands: [
     [1, 'already lost **1d6 HP**', [H2, [6, 4]], [], ['h2 hp 4']], [2, '**Weakened** until the end of their first activation', [H2], [], ['h2 weakened']], [3, 'Gain **2c** and **Advantage** on the first **INT Check**', [], [], ['2c', 'all rule']],
-    [4, '**1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['1 scroll T1']], [5, '**3 TAP** instead of **4 TAP**', [], [], ['tap 3']], [6, 'Sell one item during the next **Grand Hall** action at **75%**', [], [], ['sale 75 x1']],
-    [7, '**1 Antitoxin**. Choose one Hero; they gain **Advantage** on the first Check they make to resist a curse-like', [], ['h2'], [ANTI, 'h2 rule']], [8, 'Lose **1c**', [], [], ['-1c']], [9, 'roll one additional Core Scenario', [], [], ['scenario']], [10, 'No effect', [], [], []],
+    [4, '**1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['1 scroll T1']], [5, '**3 TAP** instead of **4 TAP**', [], [], ['tap 3']], [6, 'Once during the next Town Phase, resolve one sale at the **Grand Hall** at **75%**', [], [], ['sale 75 x1']],
+    [7, '**1 Antitoxin**. Choose one Hero; they gain **Advantage** on the first Check they make to resist **Cursed** or another curse effect', [], ['h2'], [ANTI, 'h2 rule']], [8, 'Lose **1c**', [], [], ['-1c']], [9, 'roll one additional Core Scenario', [], [], ['scenario']], [10, 'No effect', [], [], []],
     [11, '**+1** on the first **INT Check**', [], ['h2'], ['h2 rule']], [12, 'must pass a **SPI Check** or begin the next adventure **Frightened**', [H2, FAIL], ['no'], ['h2 frightened']], [12, '**SPI Check**', [H2, PASS], [], []],
     [13, 'one **Ironworks** action during this Town Phase by **4c**', [], [], ['off 4 the-ironworks x1']], [14, '**1 Antitoxin** and **1c**', [], [], ['1c', ANTI]], [15, '**+1 Luck Point**', [], ['h2'], ['h2 luck 1']], [16, 'rolled twice and the players choose one', [], [], ['weather twice']],
     [17, '**1 random Tier 2 Special Item** or **4c**, the party\'s choice', [], ['1'], ['4c']], [18, '**1d4 HP** and **Poisoned [d4]**', [H2, [4, 3]], [], ['h2 hp 3', 'h2 poisoned4 own']], [19, 'one **Arcane Spire** action during this Town Phase by **4c**', [], [], ['off 4 the-arcane-spire x1']],
@@ -61,7 +62,7 @@ const LANDS: Record<Land, Row[]> = {
     [5, 'receives no winner\'s choice', [], [], ['party noWinner']], [6, '**Chapel** service or **Ironworks** action during this Town Phase by **4c**', [], [], ['off 4 the-chapel+the-ironworks x1']], [7, '**1 Antitoxin**', [], [], [ANTI]], [8, 'by **1**', [], [], ['groups 1']],
     [9, 'first **STR Check** or **INT Check** made to interact with terrain', [], ['h2'], ['h2 rule']], [10, 'No effect', [], [], []], [11, '**+1** on your party\'s Round 1', [], [], ['all rule']], [12, 'Lose **1c** and one random carried consumable', [], [], ['-1c']],
     [13, 'must pass a **STR Check** or begin the next adventure **Slowed**', [H2, FAIL], ['no'], ['h2 slowed']], [13, '**STR Check**', [H2, PASS], [], []], [14, '**2c**', [], [], ['2c']], [15, '**1 Basic Venom**', [], [], ['1 psn.t1.basic-venom']],
-    [16, 'reveal one random treasure marker before deployment', [], [], ['party treasure 1']], [17, 'Up to **2 Heroes** may deploy **2"**', [], [], ['party forward 2 v2']], [18, 'extracted no carried objective, lose **1c**', [], [], ['-1c']], [19, '**Arcane Spire** action during this Town Phase by **4c**', [], [], ['off 4 the-arcane-spire x1']],
+    [16, 'reveal one random treasure marker before deployment', [], [], ['party treasure 1']], [17, 'Up to **2 Heroes** may deploy up to **2"** outside their normal deployment zone', [], [], ['party forward 2 v2']], [18, 'extracted no carried objective, lose **1c**', [], [], ['-1c']], [19, '**Arcane Spire** action during this Town Phase by **4c**', [], [], ['off 4 the-arcane-spire x1']],
     [20, 'Gain **3c** and one random Tier 1 Scroll', [SCROLL, [20, 1]], [], ['3c', '1 scroll T1']],
   ],
   'pale-city': [
@@ -73,7 +74,7 @@ const LANDS: Record<Land, Row[]> = {
   ],
   'sun-drowned': [
     [1, '**3 TAP**', [], [], ['tap 3']], [2, '**1d4 HP** and with **1 fewer Luck Point**', [H2, [4, 2]], [], ['h2 hp 2', 'h2 luck -1']], [3, '**Tier 1** consumable or one **Pack Mule** at **50%**', [], ['none'], []], [4, '**2c**', [], [], ['2c']], [5, '**Poisoned [dX]** or **Burning**', [], ['h2'], ['h2 rule']],
-    [6, 'by **1**', [], [], ['groups 1']], [7, 'Up to **2 Heroes** may deploy **2"**', [], [], ['party forward 2 v2']], [8, 'Lose **1c**', [], [], ['-1c']], [9, '**STR Check** or begin the next adventure having already lost **1d4 HP** and **Poisoned [d4]**', [H2, FAIL, [4, 4]], ['no'], ['h2 hp 4', 'h2 poisoned4 own']], [9, '**STR Check**', [H2, PASS], [], []],
+    [6, 'by **1**', [], [], ['groups 1']], [7, 'Up to **2 Heroes** may deploy up to **2"** outside their normal deployment zone', [], [], ['party forward 2 v2']], [8, 'Lose **1c**', [], [], ['-1c']], [9, '**STR Check** or begin the next adventure having already lost **1d4 HP** and **Poisoned [d4]**', [H2, FAIL, [4, 4]], ['no'], ['h2 hp 4', 'h2 poisoned4 own']], [9, '**STR Check**', [H2, PASS], [], []],
     [10, 'No effect', [], [], []], [11, 'one paid **Chapel** service or **Arcane Spire** action during this Town Phase by **4c**', [], [], ['off 4 the-chapel+the-arcane-spire x1']], [12, 'roll PvE Initiative twice', [], [], ['all rule']], [13, '**1 Basic Venom** and **1c**', [], [], ['1c', '1 psn.t1.basic-venom']],
     [14, 'extracted no carried objective, lose **1c**', [], [], ['-1c']], [15, '**Weakened**', [H2], [], ['h2 weakened']], [16, 'reroll the next adventure\'s Weather result once', [], [], ['weather again']], [17, '**3c**', [], [], ['3c']], [18, '**1 Holy Water**. Choose one Hero; the first time they would become **Frightened**', [], ['h2'], [WATER, 'h2 rule']],
     [19, 'one **Ironworks** action during this Town Phase by **4c**', [], [], ['off 4 the-ironworks x1']], [20, '**5c** and **1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['5c', '1 scroll T1']],
@@ -82,7 +83,7 @@ const LANDS: Record<Land, Row[]> = {
     [1, '**1d4 HP** and **Poisoned [d6]**', [H2, [4, 1]], [], ['h2 hp 1', 'h2 poisoned6 own']], [2, '**3 TAP**', [], [], ['tap 3']], [3, '**1 Antitoxin**. Choose one Hero; the first time they would become **Poisoned [dX]** or **Bleeding**', [], ['h2'], [ANTI, 'h2 rule']], [4, 'Gain **2c**. One chosen Hero gains **Advantage** on the first **DEX Check** or **STR Check**', [], ['h2'], ['2c', 'h2 rule']],
     [5, 'automatically win the **Setup Roll-off** in the next adventure. In solo or cooperative play, roll one additional', [], [], ['rolloff us', 'scenario']], [6, '**Weakened**', [H2], [], ['h2 weakened']], [7, 'one random consumable from Storage or lose **1c** if none', [], [], ['-1c']], [8, '**+1 Luck Point**', [], ['h2'], ['h2 luck 1']],
     [9, '**1 Antitoxin** and **1 Healing Potion**', [], [], [ANTI, HEAL]], [10, 'No effect', [], [], []], [11, 'by **1**', [], [], ['groups 1']], [12, 'first **INT Check** or **SPI Check**', [], ['h2'], ['h2 rule']], [13, '**STR Check** or gain **1 Wound**', [H2, FAIL], ['no'], [CARE, 'h2 wound 1']], [13, '**0 TAP**', [H2, PASS], [], []],
-    [14, '**Tier 1** or **Tier 2** potion at **50%**', [], ['none'], []], [15, '**1 Holy Water** and **1c**', [], [], ['1c', WATER]], [16, 'Up to **2 Heroes** may deploy **2"**', [], [], ['party forward 2 v2']], [17, '**+1** on your party\'s Round 1', [], [], ['all rule']],
+    [14, '**Tier 1** or **Tier 2** potion at **50%**', [], ['none'], []], [15, '**1 Holy Water** and **1c**', [], [], ['1c', WATER]], [16, 'Up to **2 Heroes** may deploy up to **2"** outside their normal deployment zone', [], [], ['party forward 2 v2']], [17, '**+1** on your party\'s Round 1', [], [], ['all rule']],
     [18, '**Chapel** service during this Town Phase by **4c**, but one random Hero must pass a **SPI Check**', [H2, FAIL], ['no'], ['h2 frightened', 'off 4 the-chapel x1']], [18, '**SPI Check**', [H2, PASS], [], ['off 4 the-chapel x1']], [19, 'may ignore the first reinforcement spawn', [], [], ['party ferry 1']], [20, '**4c** and **1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['4c', '1 scroll T1']],
   ],
 };

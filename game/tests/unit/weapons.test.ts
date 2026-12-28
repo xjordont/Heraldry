@@ -11,6 +11,7 @@ import { D } from '../../src/engine/data.ts';
 import { engaged } from '../../src/engine/space.ts';
 import { gear } from '../../src/engine/unit.ts';
 import type { RuleSpec } from '../../src/engine/types.ts';
+import { readManuscript } from '../../extract/lib/source.ts';
 
 let db: Db;
 beforeAll(async () => { db = await ready('weapons', 'poison-1'); });
@@ -43,7 +44,7 @@ const extraDie = (): string => rule({ name: 'One more die', mods: [{ q: 'baseDic
 
 /* ------------------------------------------------- the manuscript's tables */
 
-const MANUSCRIPT = readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n');
+const MANUSCRIPT = readManuscript().lines;
 const lineOf = (re: RegExp): number => MANUSCRIPT.findIndex((l) => re.test(l));
 const ABBREVIATIONS = new Map([...MANUSCRIPT[lineOf(/^Damage type abbreviations in weapon tables/)].matchAll(/\*\*\((\w+)\)\*\* (\w+)/g)].map((m) => [m[1], m[2]]));
 interface Row { line: number; name: string; id: string; cost: number; hands: number; versatile: boolean; qty?: number; range: number | null; req: Record<string, number>; dmg: { n: number; d: number; flat: number; type: string } | null; two: number | null; traits: string[] }
@@ -78,14 +79,14 @@ const all = (): Row[] => [...melee(), ...ranged()];
 
 /** Each row, by entry id and line: the statistics that the adapter gives, and one attack that shows the die, the modifier, and the type. */
 const WEAPONS = [
-  'wpn.unarmed-combat (3638)', 'wpn.club (3639)', 'wpn.mace (3640)', 'wpn.morningstar (3641)', 'wpn.flail (3642)', 'wpn.war-maul (3643)', 'wpn.greathammer (3644)',
-  'wpn.dagger (3645)', 'wpn.stiletto (3646)', 'wpn.shortsword (3647)', 'wpn.rapier (3648)', 'wpn.estoc (3649)', 'wpn.baselard (3650)', 'wpn.sabre (3651)', 'wpn.scimitar (3652)',
-  'wpn.longsword (3653)', 'wpn.bastard-sword (3654)', 'wpn.langes-messer (3655)', 'wpn.great-falchion (3656)', 'wpn.flamberge (3657)', 'wpn.zweihander (3658)', 'wpn.claymore (3659)',
-  'wpn.battleaxe (3660)', 'wpn.greataxe (3661)', 'wpn.handaxe (3662)', 'wpn.throwing-cross (3663)', 'wpn.billhook (3664)', 'wpn.war-pick (3665)', 'wpn.glaive (3666)',
-  'wpn.halberd (3667)', 'wpn.poleaxe (3668)', 'wpn.pike (3669)', 'wpn.trident (3670)', 'wpn.spear (3671)', 'wpn.partisan (3672)', 'wpn.sickle (3673)', 'wpn.scythe (3674)',
-  'wpn.greatscythe (3675)', 'wpn.scourge (3676)', 'wpn.hook-and-chain (3677)', 'wpn.swordbreaker (3678)', 'wpn.quarterstaff (3679)', 'wpn.weighted-cord (3680)',
-  'wpn.throwing-knives (3688)', 'wpn.javelin (3689)', 'wpn.net (3690)', 'wpn.lasso (3691)', 'wpn.sling (3692)', 'wpn.shortbow (3693)', 'wpn.longbow (3694)', 'wpn.composite-bow (3695)',
-  'wpn.greatbow (3696)', 'wpn.hand-crossbow (3697)', 'wpn.light-crossbow (3698)', 'wpn.heavy-crossbow (3699)', 'wpn.repeating-crossbow (3700)', 'wpn.blowgun (3701)',
+  'wpn.unarmed-combat (3709)', 'wpn.club (3710)', 'wpn.mace (3711)', 'wpn.morningstar (3712)', 'wpn.flail (3713)', 'wpn.war-maul (3714)', 'wpn.greathammer (3715)',
+  'wpn.dagger (3716)', 'wpn.stiletto (3717)', 'wpn.shortsword (3718)', 'wpn.rapier (3719)', 'wpn.estoc (3720)', 'wpn.baselard (3721)', 'wpn.sabre (3722)', 'wpn.scimitar (3723)',
+  'wpn.longsword (3724)', 'wpn.bastard-sword (3725)', 'wpn.langes-messer (3726)', 'wpn.great-falchion (3727)', 'wpn.flamberge (3728)', 'wpn.zweihander (3729)', 'wpn.claymore (3730)',
+  'wpn.battleaxe (3731)', 'wpn.greataxe (3732)', 'wpn.handaxe (3733)', 'wpn.throwing-cross (3734)', 'wpn.billhook (3735)', 'wpn.war-pick (3736)', 'wpn.glaive (3737)',
+  'wpn.halberd (3738)', 'wpn.poleaxe (3739)', 'wpn.pike (3740)', 'wpn.trident (3741)', 'wpn.spear (3742)', 'wpn.partisan (3743)', 'wpn.sickle (3744)', 'wpn.scythe (3745)',
+  'wpn.greatscythe (3746)', 'wpn.scourge (3747)', 'wpn.hook-and-chain (3748)', 'wpn.swordbreaker (3749)', 'wpn.quarterstaff (3750)', 'wpn.weighted-cord (3751)',
+  'wpn.throwing-knives (3761)', 'wpn.javelin (3762)', 'wpn.net (3763)', 'wpn.lasso (3764)', 'wpn.sling (3765)', 'wpn.shortbow (3766)', 'wpn.longbow (3767)', 'wpn.composite-bow (3768)',
+  'wpn.greatbow (3769)', 'wpn.hand-crossbow (3770)', 'wpn.light-crossbow (3771)', 'wpn.heavy-crossbow (3772)', 'wpn.repeating-crossbow (3773)', 'wpn.blowgun (3774)',
 ];
 
 describe('every row of the weapon tables', () => {
@@ -112,7 +113,7 @@ describe('every row of the weapon tables', () => {
       expect(p.dice2).toEqual(r.two ? [{ n: 1, sides: r.two, type: r.dmg!.type }] : null);
 
       // STR 6 and DEX 7 tell the two modifiers apart. The die shows 2: no Critical Hit, and no Total Miss.
-      const unarmed = r.id === 'wpn.unarmed-combat', shot = r.traits.includes('ranged'), thrown = !shot && r.line > 3684;
+      const unarmed = r.id === 'wpn.unarmed-combat', shot = r.traits.includes('ranged'), thrown = !shot && r.line > 3757;
       const items: Item[] = unarmed ? [] : [{ e: r.id, q: r.qty ?? 1 }];
       const at = shot || thrown ? 5 : 2;
       const t = put([`.A${'.'.repeat(at - 2)}B..`], { A: hero(items, {}, [6, 7, 0, 0]), B: foe() }).start('A');

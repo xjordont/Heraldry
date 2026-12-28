@@ -48,7 +48,7 @@ const RAID: Op[] = [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'c
 
 export default {
   batch: 'scn-mire-1',
-  source: '14245-14389',
+  source: '14349-14493',
   scenarios: [{
     id: M1,
     rounds: 8,

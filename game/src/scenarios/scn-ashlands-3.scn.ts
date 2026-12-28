@@ -62,7 +62,7 @@ const opened = (j: J): boolean => j.took('rec') >= 0 && j.took('rec') === sideOf
 
 export default {
   batch: 'scn-ashlands-3',
-  source: '12751-12922',
+  source: '12855-13026',
   scenarios: [{
     id: R,
     rounds: 8,
@@ -327,7 +327,8 @@ export default {
       name: 'Combat in the Entrance Hall',
       on: [
         { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('inHall', self) || fn('inHall', tgt))", do: [{ op: 'wake', who: 'group:hall' }] },
-        { at: 'castDeclared', who: 'any', if: "atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing) && (fn('inHall', self) || fn('inHall', tgt))", do: [{ op: 'wake', who: 'group:hall' }] },
+        // 11114: "resolves a harmful Power against an enemy": a Power (or a scroll) that reaches an enemy, from inside or outside, and not one that fails its Casting Check or reaches nobody. `aimed` comes once for each target of an attack too.
+        { at: 'aimed', who: 'any', if: "by >= 0 && (e('kind') == 'attack' || (e('kind') == 'power' || e('kind') == 'scroll') && atk.harmful) && enemy(self, by) && !self.thing && (fn('inHall', self) || fn('inHall', by))", do: [{ op: 'wake', who: 'group:hall' }] },
         { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('inHall', self) || fn('inHall', by))", do: [{ op: 'wake', who: 'group:hall' }] },
       ],
     },

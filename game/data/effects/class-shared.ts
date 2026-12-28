@@ -4,7 +4,7 @@ import type { EffectFile } from '../../src/engine/types.ts';
 
 export default {
   batch: 'class-shared',
-  source: '2673-2737',
+  source: '2740-2804',
   rules: {
     // The Parry gets these dice as well (1683): the engine asks every rule with this ledger id about a Parry.
     'cls.martial.martial-supremacy': { mods: [{ q: 'baseDice', v: 1, if: 'atk.weapon' }] },

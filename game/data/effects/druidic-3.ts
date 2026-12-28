@@ -112,7 +112,7 @@ const powers = Object.fromEntries(Object.entries(specs).map(([id, p]) => [id, { 
 
 export default {
   batch: 'druidic-3',
-  source: '7036-7153',
+  source: '7111-7228',
   // The mark of those whom Wildfire Ring has burnt this round.
   rules: { 'fx.druidic-3.burnt': { name: 'Burnt' } },
   powers,

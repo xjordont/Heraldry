@@ -105,4 +105,4 @@ const powers = Object.fromEntries(Object.entries(specs).map(([id, p]) => [id, { 
 
 const numbers = { [`${P}telekinetic-hand`]: 'A closed door is Blocking Terrain again, type 3.' };
 
-export default { batch: 'psychic-1', source: '7162-7299', powers, numbers } satisfies EffectFile;
+export default { batch: 'psychic-1', source: '7237-7374', powers, numbers } satisfies EffectFile;

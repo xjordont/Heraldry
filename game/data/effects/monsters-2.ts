@@ -4,7 +4,7 @@ import { onHit, rend, smothers } from './universal-2.ts';
 
 export default {
   batch: 'monsters-2',
-  source: '7987-8161',
+  source: '8080-8254',
   rules: {
     /* ---------------------------------------------------------------- Harpy */
     'mon.harpy.diving-snatch': {

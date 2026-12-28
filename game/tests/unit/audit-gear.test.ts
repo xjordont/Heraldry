@@ -65,7 +65,7 @@ describe('audit: the rules of gear', () => {
   });
   it('audit rule.7-1.equipment-category-reference (3368): the entries of each category stand in the section that the table names', () => {
     const inside = (l: { lines?: number[] }[], a: number, b: number): boolean => l.length > 0 && l.every((x) => !x.lines || (x.lines[0] > a && x.lines[0] < b));
-    expect([inside(db.potions.all as never, 4171, 4310), inside(db.poisons.all as never, 4310, 4452), inside(db.scrolls.all as never, 4452, 4633), inside(db.gear.all as never, 4633, 4669)]).toEqual([true, true, true, true]);
+    expect([inside(db.potions.all as never, 4242, 4383), inside(db.poisons.all as never, 4383, 4525), inside(db.scrolls.all as never, 4525, 4708), inside(db.gear.all as never, 4708, 4744)]).toEqual([true, true, true, true]);
   });
   it('audit rule.7-2 (3389): no more than five permanent special items when a Hero is dressed, the held ones counted', () => {
     const l = (db.specialItems.all as unknown as { id: string; consumable?: boolean }[]).filter((x) => !x.consumable);

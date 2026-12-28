@@ -14,6 +14,7 @@ import rules from '../../extract/rules.ts';
 import { build, runModules } from '../../extract/run.ts';
 import traits from '../../extract/modules/traits.ts';
 import type { CodexBlock, GlossaryTerm, LedgerEntry, RuleGen } from '../../src/data/gen.ts';
+import { lineMap } from '../../extract/lib/relines.ts';
 
 const ctx = loadCtx();
 const core = [codex, rules, traits];
@@ -22,6 +23,12 @@ const prose = first.shared.get('data/generated/rules.json') as RuleGen[];
 const entries = first.shared.get('data/ledger/entries.json') as LedgerEntry[];
 const rule = (id: string): RuleGen => { const r = prose.find((x) => x.id === id); if (!r) throw new Error(`no ${id}`); return r; };
 const inventory = <T>(name: string): T => JSON.parse(readFileSync(join(REPO, 'production/inventory', name), 'utf8')) as T;
+/** production/inventory comes from the book build, which may stand on an earlier revision: its summary names the manuscript by sha256. Its lines are carried to the active one. */
+const built = ((): ((n: number) => number) => {
+  const sha = inventory<{ sha256: string }>('summary.json').sha256, rev = (JSON.parse(readFileSync(join(REPO, 'source/versions.json'), 'utf8')) as { revisions: { number: number; sha256: string }[] }).revisions.find((r) => r.sha256 === sha);
+  if (!rev) throw new Error(`production/inventory/summary.json names a manuscript that source/versions.json does not hold (${sha})`);
+  return lineMap(rev.number);
+})();
 
 describe('manuscript', () => {
   it('is the active snapshot, read whole', () => {
@@ -52,7 +59,7 @@ describe('blocks', () => {
 describe('sections', () => {
   it('match the headings of the book build', () => {
     const want = inventory<{ anchor: string; level: number; title: string; line: number }[]>('headings.json');
-    expect(ctx.sections.map((s) => [s.anchor, s.level, s.title, s.n])).toEqual(want.map((h) => [h.anchor, h.level, h.title, h.line]));
+    expect(ctx.sections.map((s) => [s.anchor, s.level, s.title, s.n])).toEqual(want.map((h) => [h.anchor, h.level, h.title, built(h.line)]));
   });
   it('split a heading into its number, name, and tag', () => {
     expect(ctx.sec('4.3.1')).toMatchObject({ num: '4.3.1', name: 'Interact', tag: '[1 AP]' });
@@ -204,7 +211,7 @@ describe('codex', () => {
     expect(new Set(ids).size).toBe(ids.length);
     const want = inventory<{ src: [number, number]; columns: number; rows: number; header: string[] }[]>('tables.json');
     const got = blocks.flatMap((b) => (b.t === 'table' ? [[b.n, b.h.length, b.r.length, b.h.map(plain)]] : []));
-    expect(got).toEqual(want.map((t) => [t.src[0], t.columns, t.rows, t.header.map(plain)]));
+    expect(got).toEqual(want.map((t) => [built(t.src[0]), t.columns, t.rows, t.header.map(plain)]));
   });
   it('indexes the glossary and the headings', () => {
     const { terms, sections } = first.files.get('data/generated/glossary.json') as { terms: GlossaryTerm[]; sections: Record<string, string> };

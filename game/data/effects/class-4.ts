@@ -9,7 +9,7 @@ const LIT: Op = { op: 'grant', to: 'self', rule: 'fx.class-4.beacon', until: 'cu
 
 export default {
   batch: 'class-4',
-  source: '2970-3004',
+  source: '3037-3071',
   rules: {
     'tal.paladin.lay-on-hands': {
       acts: [{ id: 'use', name: 'Lay on Hands', cost: { ap: 1, nrg: 1 }, target: [{ t: 'unit', who: 'allyOrSelf', if: 'same(self, tgt) || adj(self, tgt)' }], do: [{ op: 'heal', to: 'tgt', roll: '1d4 + SPI' }] }],
