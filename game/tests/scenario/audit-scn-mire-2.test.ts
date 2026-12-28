@@ -42,8 +42,9 @@ describe('the Mire Titan', () => {
     run(t, 'A1', [{ op: 'thp', to: 'self', n: 5, if: "fn('mire2InFen', self)" }]);
     expect(t.u('A1').thp).toBe(5);
   });
-  it('mon.mire-titan-mire-3.bite (14431): not at 2", where only the Slams reach (14432), and they only somebody Knocked Out (Q10)', () => {
-    // Held in place, with one empty square between. Whoever cannot be Engaged is not attacked, and a Knocked Out one is, by the Slams alone.
+  it('mon.mire-titan-mire-3.bite (14431): not at 2", where only the Slams reach (14432), and the Slams strike whoever no legal route lets the Titan Engage (RC531 7758)', () => {
+    // Held in place, with one empty square between. The Bite does not reach, and the Slams do. RC531 7758 replaces Q10 here: "The same applies when a
+    // standing Primary Target is already within that melee distance and no legal route lets the Monster become Engaged with them this activation."
     const go = (a: object): Table => {
       const t = field(TITAN, 'M...A......', { A: { ...plain, ...a } });
       t.set((s) => { const u = s.units[t.id('M')]; u.rules = u.rules.filter((r) => r.r !== `${TITAN}.sticky-tongue`); });
@@ -51,7 +52,7 @@ describe('the Mire Titan', () => {
       return t.start('M');
     };
     const names = (t: Table): unknown[] => t.evs('attack').map((e) => e.name);
-    expect(names(go({}))).toEqual([]);
+    expect(names(go({}))).toEqual(['Tentacle Slam', 'Tentacle Slam']);
     expect(names(go({ hp: 0, cond: { knockedOut: true, prone: true } }))).toEqual(['Tentacle Slam', 'Tentacle Slam']);
   });
   it('mon.mire-titan-mire-3.tentacle-slam, multi-attack (14432, 14438): when the Bite has felled the only enemy beside it, both Slams go to one 2" away', () => {

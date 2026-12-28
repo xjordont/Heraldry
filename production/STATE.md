@@ -4,7 +4,7 @@ Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10
 
 ## Manuscript: RC531 setup placement - 2026-12-28
 
-Owner request (Claude project thread, 2026-12-28): make sure everything the HTML5 game learned is in the rulebook. Since RC530, game 1.0.1 found only one more rules gap: setup could stack markers on one another or wall off part of the board. RC531 adds one sentence to 10.1 step 8 (`editorial/proposals/rc531-setup-placement.json`, archived as `editorial/history/RC531.json`). No figure draws that sentence. `dist/` and the last PDF release predate RC530 and RC531. No build was requested.
+Owner request (Claude project thread, 2026-12-28): make sure everything the HTML5 game learned is in the rulebook. Since RC530, game 1.0.1 found only one more rules gap: setup could stack markers on one another or wall off part of the board. RC531 adds one sentence to 10.1 step 8 and 30 short wording fixes that the game's RC531 audit asked for, among them Block pooling, Terror Aura range, Hidden harm, chosen HP loss, the sample sheets' Agile and Versatile text, and A.11's Dire Wolf 3 (`editorial/proposals/rc531-setup-placement.json`, archived as `editorial/history/RC531.json`). The game in `game/` now plays RC531. `dist/` and the last PDF release predate RC530 and RC531. No build was requested.
 
 ## Figures: RC530 figure check - 2026-12-27
 

@@ -234,6 +234,8 @@ export function steered(s: State, u: Unit, what: 'path' | 'targets' | 'attacks',
 }
 /** An enemy, a Monster that is at peace with them, or something that is no combatant and has HP (15883): what an attack may choose. */
 export const isFoe = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && (!!b.still || !allied(s, a, b) || neutral(s, a, b));
+/** As it resolves, the source damages an enemy of its user, imposes a condition on them, moves them, or makes them make a Check: a Special Ability is harmful only then (1967). */
+export const harms = (s: State, src: Src | null | undefined, x: Unit): void => { const by = src && src.by >= 0 ? s.units[src.by] : undefined; if (by && isFoe(s, by, x)) (src!.v ??= {}).harmed = 1; };
 export const isAlly = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && !a.still && !b.still && allied(s, a, b) && !neutral(s, a, b);
 export const units = (s: State, f: (u: Unit) => boolean): Unit[] => s.units.filter((u) => u.at === 'in' && f(u));
 export const enemiesOf = (s: State, u: Unit): Unit[] => units(s, (x) => isEnemy(s, u, x));
@@ -540,6 +542,7 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   if (o.ent) inst.ent = o.ent;
   if (o.of !== undefined) inst.of = o.of;
   u.cond.push(inst);
+  harms(s, o.src, u);
   g.emit('cond', { u: u.id, by, c, d: o.d, until: exp, ent: o.ent, src: o.src?.id });
   const how = swept(u, o.ent, o.src);
   g.fire('condGained', { u: u.id, by, src: o.src?.id, e: { c, ent: o.ent, what: whatOf(o.ent, o.src ?? null), how } });

@@ -163,7 +163,7 @@
  },
  {
   "id": "scn.sun-drowned-4",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "scn.sun-drowned-4 (14039): 2 Chests with Disadvantage, no Hoard, and the Sandwyrm Awake under the sand",
    "scn.sun-drowned-4 (14039): the Hoard lies where the Sandwyrm fell",
@@ -177,7 +177,7 @@
    "tests/unit/audit-rc531-03.test.ts#rule.9-3 (7680)"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Group 2 is placed \"near a Treasure Chest\" (14166), within 3\" (11171), and RC531 7680 applies that distance to each of its Monsters; the build spreads them up to 3\" around the Group's mark, as far as 4.5\" from the Chest. See rule.9-3: engine work in layGroup. The rest of the entry, Monster Deployment (14161) included, matches."
+  "note": "Engine corrected for RC531: layGroup in src/scenarios/arrivals.ts now gives each Monster of Group 2 the mark's printed distance, near (within 3\" of, 11171) a Treasure Chest (14166, 7680); see rule.9-3. The rest of the entry, Monster Deployment (14161) included, matches."
  },
  {
   "id": "mon.great-sandwyrm",

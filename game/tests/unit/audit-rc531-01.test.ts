@@ -110,6 +110,13 @@ describe('10: the general rules', () => {
     t.ops('boar', [{ op: 'area', at: '$x', shape: { burst: 1 }, hits: 'any' }, { op: 'damage', to: 'area', roll: '2', type: 'fire' }] as never, { x: kid().id });
     expect(kid().hp).toBe(1);
   });
+  it('rule.10.escorted-npcs (11126): the area rule leaves ordinary targeting alone, so a Hero may still choose the Child as the target of an attack', () => {
+    const t = scene('scn.greenmark-1', { size: 2, sec: 'sec.greenmark.lost-childs-trail' }).clear(true) as Scene;
+    t.ops('', [{ op: 'custom', fn: 'child' } as Op]);
+    const kid = t.s.units.find((u) => u.x?.key === 'child')!;
+    t.set((s) => { const u = s.units[t.id('A1')]; u.sq = kid.sq + 1; u.at = 'in'; u.ap = u.apMax; u.acted = false; }).start('A1');
+    expect(t.no('attack:0', kid.id as never)).toBeNull();
+  });
   it('rule.10 (11122): any combatant may attack a scenario object with HP: a Sealer may attack a Binding Point, whose heading names the Openers', () => {
     const t = scene('scn.ashlands-6', { lvl: 2, mode: 'pvpve', size: 2, variants: ['role:Sealers,Openers'] }).clear() as Scene;
     t.put('A1', 'bp1').set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; }).start('A1');

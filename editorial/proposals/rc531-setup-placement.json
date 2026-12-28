@@ -2,7 +2,7 @@
  "base": "source/Heraldry_RC530.md",
  "base_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
  "status": "approved",
- "note": "RC531 setup placement: the finished game build (1.0.1) found that setup could stack markers on one another or wall off part of the board. One sentence in 10.1 step 8 settles both.",
+ "note": "RC531: what the finished game build (1.0.1) and its RC531 audit found. Setup placement keeps markers apart and the board open; 30 short wording fixes settle doubts the game's auditors met (Block pooling, Terror Aura range, lost attacks, Hidden harm, chosen HP loss, sample sheets, A.11 Wolf 3, Cinder Wall, and others).",
  "patches": [
   {
    "id": "PLACE-01",
@@ -10,6 +10,246 @@
    "where": "10.1, step 8, Place Objectives and Markers",
    "find": "Each marker must be legally placed and outside deployment zones unless the Weather says otherwise.",
    "replace": "Each marker must be legally placed, off other markers and placed areas, and outside deployment zones unless the Weather says otherwise. No terrain, marker, or objective placed during setup may cut off any part of the battlefield.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-01",
+   "status": "approved",
+   "where": "Tier 1 Divine Scrolls, Scroll of Create Water",
+   "find": "burning terrain, or lit flame **Light Source**",
+   "replace": "open flames or burning ground, or a lit flame **Light Source**",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-02",
+   "status": "approved",
+   "where": "4.5 Reactions",
+   "find": "**Block**, **Dodge**, and **Parry** each answer one damage instance.\n\n*Example: Before rolling",
+   "replace": "**Dodge** and **Parry** each answer one damage instance.\n\n*Example: Before rolling",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-03",
+   "status": "approved",
+   "where": "C.5 Reactions Summary",
+   "find": "**Block**, **Dodge**, and **Parry** each answer one damage instance.\n\n|Reaction|",
+   "replace": "**Dodge** and **Parry** each answer one damage instance.\n\n|Reaction|",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-04",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities, Terror Aura",
+   "find": "- **Terror Aura (X\"):** This ability functions as **Frightful Presence (X\")**.",
+   "replace": "- **Terror Aura (X\"):** This ability functions as **Frightful Presence (X\")**. Neither is an **Aura**, so **Blocking Terrain** does not stop them.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-05",
+   "status": "approved",
+   "where": "10.5.10 Victory, Failure, and Outcome Grades",
+   "find": "gains any reward that its entry prints. An entry that prints no reward",
+   "replace": "gains any reward that its entry prints, a **Success** payout included. An entry that prints no reward",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-06",
+   "status": "approved",
+   "where": "7.2 Universal Item Rules, Lost attacks",
+   "find": "does not count toward a limited number of attacks.",
+   "replace": "does not use up an effect that lasts a set number of attacks.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-07",
+   "status": "approved",
+   "where": "A.11 Sample Opening, Initial Positions",
+   "find": "| **Dire Wolf 3** | Within **2\"** of the **Dispatch Satchel** to its west, outside the centre ruin, behind it from Edric's approach. |",
+   "replace": "| **Dire Wolf 3** | Within **2\"** west of the centre ruin, behind it from Edric's approach. |",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-08",
+   "status": "approved",
+   "where": "Sample Heroes, Ironscar",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### G",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### G",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-09",
+   "status": "approved",
+   "where": "Sample Heroes, Blackknife",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.\n\n#### S",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.\n\n#### S",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-10",
+   "status": "approved",
+   "where": "Sample Heroes, Sootfinger",
+   "find": "\"**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "\"**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-11",
+   "status": "approved",
+   "where": "Sample Heroes, Redhand",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### C",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### C",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-12",
+   "status": "approved",
+   "where": "Sample Heroes, Cairnwrath",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### T",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### T",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-13",
+   "status": "approved",
+   "where": "Sample Heroes, Galefletch",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### O",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### O",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-14",
+   "status": "approved",
+   "where": "Sample Heroes, Furrowroot",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.\n\n#### T",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.\n\n#### T",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-15",
+   "status": "approved",
+   "where": "Sample Heroes, Gnawthought",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### A",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### A",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-16",
+   "status": "approved",
+   "where": "Sample Heroes, Ashborn",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### S",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n\n#### S",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-17",
+   "status": "approved",
+   "where": "Sample Heroes, Stormcrook",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.\n\n#### S",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.\n\n#### S",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-18",
+   "status": "approved",
+   "where": "Sample Heroes, Silkshade",
+   "find": "- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.\n\n#### N",
+   "replace": "- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.\n- **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.\n\n#### N",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-19",
+   "status": "approved",
+   "where": "Sample Heroes, Nightloom",
+   "find": "e**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "e**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-20",
+   "status": "approved",
+   "where": "Sample Heroes, Gildmirror",
+   "find": "d.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "d.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-21",
+   "status": "approved",
+   "where": "Sample Heroes, Cairnwrath",
+   "find": "- **Versatile:** If used two-handed, use the higher listed damage die.",
+   "replace": "- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**; it then uses the higher listed damage die. A **Versatile** weapon used two-handed is not a two-handed weapon for other rules.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-23",
+   "status": "approved",
+   "where": "5.4.2 Temporary HP",
+   "find": "An **HP** cost that a combatant chooses to pay is paid from current **HP**",
+   "replace": "An **HP** cost that a combatant chooses to pay, or **HP** that they choose to lose, comes from current **HP**",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-24",
+   "status": "approved",
+   "where": "11.5.4 Triumph Finale, Artifact Extraction",
+   "find": "Place sealed Chests along the line halfway between the deployment edges.",
+   "replace": "Place sealed Chests along the line halfway between the **North** and **South** edges.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-25",
+   "status": "approved",
+   "where": "B.7 Basic Mode Replay Variants, Night Skirmish",
+   "find": "Each side begins with **1 Torch** carried lit by one allied combatant of its choice.",
+   "replace": "Each side begins with **1** lit **Torch**, held by one allied combatant of its choice, who stows a held item if needed.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-26",
+   "status": "approved",
+   "where": "10.4 Sun-Drowned 3, Cinder Wall",
+   "find": "Movement treats it as **Impassable Terrain**, which a **Jump** or a flying **Move** may cross; the first entry or crossing each round deals **1d8 fire damage**.",
+   "replace": "Movement treats it as **Impassable Terrain**; a **Jump** or a flying **Move** may cross it. Each combatant's first entry or crossing each round deals them **1d8 fire damage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-27",
+   "status": "approved",
+   "where": "Undermarches Secondary 4, Spring of Vigour",
+   "find": "no more drinks in total than there are Heroes in play",
+   "replace": "no more drinks in total than there are Heroes on the battlefield",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-28",
+   "status": "approved",
+   "where": "Secondary Objectives, Scrying Shard",
+   "find": "**Success:** Secretly look at one face-down marker on the battlefield, then return it face down. If there is none, this has no further effect.",
+   "replace": "**Success:** Secretly look at one face-down marker on the battlefield, if any, then return it face down.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-29",
+   "status": "approved",
+   "where": "Secondary Objectives, Chasm Echoes of Warning",
+   "find": "**Interact [1 AP]:** Secretly look at one face-down marker on the battlefield, then return it face down. If there is none, this has no further effect.",
+   "replace": "**Interact [1 AP]:** Secretly look at one face-down marker on the battlefield, if any, then return it face down.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-30",
+   "status": "approved",
+   "where": "5.9 Hidden",
+   "find": "is harmful only if, as it resolves, it damages an enemy, imposes a condition on them, moves them, or makes them make a **Check**.",
+   "replace": "is harmful only if it can damage an enemy, impose a condition on them, move them, or make them make a **Check**.",
+   "expected_count": 1
+  },
+  {
+   "id": "BOOK-31",
+   "status": "approved",
+   "where": "Secondary Objectives, Tension Wire",
+   "find": "and runs **3\"** in the direction of that movement.",
+   "replace": "and runs **3\"** away from the wire at right angles to it.",
    "expected_count": 1
   }
  ]

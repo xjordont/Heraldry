@@ -136,9 +136,19 @@ export function startNear(s: State, mark: string, to: readonly Sq[], inches: num
 const near4 = (w: number, h: number, q: Sq): Sq[] => { const x = q % w, y = (q / w) | 0, out: Sq[] = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && x + a < w && y + b >= 0 && y + b < h) out.push(q + b * w + a); return out; };
 
 /** Every square where the printed distances of this board let one of its own marks stand, the others being where they are. */
-export function markSpots(s: State, mark: string): Sq[] {
+export function markSpots(s: State, mark: string): Sq[] { return markTerms(s, mark)?.at(1) ?? markCells(s, mark).slice(0, 1); }
+/**
+ * Where a Monster of this size may stand, in a Group that starts at its mark `mark`, by the printed distances of that mark: "A placement distance given for
+ * a Group applies to each of its Monsters" (7680). Null when the mark has no such terms, or the Group starts elsewhere: then only the 3" of 7680 counts.
+ */
+export function markRoom(s: State, mark: string, at: Sq, sz: SizeCode): Set<Sq> | null {
+  const f = markTerms(s, mark);
+  return f?.any && (markCells(s, mark)[0] === at || f.at(1).includes(at)) ? new Set(f.at(sz)) : null;
+}
+/** The squares (north-west square of the footprint) that meet the printed terms of a mark, for something of this size. `any`: some term holds now. Null: no board. */
+function markTerms(s: State, mark: string): { any: boolean; at: (sz: SizeCode) => Sq[] } | null {
   const spec = T.maps.get(`scn.${s.map.id}`), own = markCells(s, mark);
-  if (!spec || !own.length) return own.slice(0, 1);
+  if (!spec || !own.length) return null;
   const placed: Record<string, Sq[]> = {};
   for (const f of s.map.features) placed[f.id] = f.cells;
   for (const k in s.map.marks) placed[k] = markCells(s, k);
@@ -149,13 +159,18 @@ export function markSpots(s: State, mark: string): Sq[] {
   for (const k of shut) placed[`z${k}`] = placed[`z${mine[0]}`] ?? s.map.zones[mine[0]];
   const cs = (spec.constraints as Constraint[]).filter((c) => c.kind !== 'count' && (names(c.a) || names(c.b)) && failures(c, placed, s.map).length === 0);
   const g = G2(s), free = emptyOcc(g.w, g.h), walk = walkable(s), others = new Set(Object.keys(s.map.marks).filter((k) => k !== mark && !/^g\d+$/.test(k)).flatMap((k) => markCells(s, k)));
-  const zone = new Set(['A', 'B'].filter((k) => !shut.includes(k)).flatMap((k) => s.map.zones[k] ?? [])), out: Sq[] = [];
-  for (let q = 0; q < g.n; q++) {
-    if (q !== own[0] && (others.has(q) || zone.has(q) || !walk[q] || !canPlace(g, free, q, 1))) continue;
-    placed[mark] = [q];
-    if (q === own[0] || cs.every((c) => failures(c, placed, s.map).length === 0)) out.push(q);
-  }
-  return out;
+  const zone = new Set(['A', 'B'].filter((k) => !shut.includes(k)).flatMap((k) => s.map.zones[k] ?? []));
+  return { any: cs.length > 0, at: (sz) => {
+    const out: Sq[] = [];
+    for (let q = 0; q < g.n; q++) {
+      const cells = sz <= 1 ? [q] : foot(g.w, g.h, q, sz), mine = sz <= 1 && q === own[0];
+      if (!cells || (!mine && (cells.some((x) => others.has(x) || zone.has(x)) || !cells.some((x) => walk[x]) || !canPlace(g, free, q, sz)))) continue;
+      placed[mark] = cells;
+      if (mine || cs.every((c) => failures(c, placed, s.map).length === 0)) out.push(q);
+    }
+    placed[mark] = own;
+    return out;
+  } };
 }
 const markCells = (s: State, k: string): Sq[] => { const at = (s.scen.marks as Record<string, Sq> | undefined)?.[k]; return at !== undefined ? [at] : s.map.marks[k] ?? []; };
 /** Distance in half inches between a square and a combatant of this size that stands on another. */

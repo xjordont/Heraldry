@@ -76,6 +76,20 @@ describe('5.9 conditions (RC531 1913 to 2061)', () => {
     // Aimed at empty ground, it harms nobody: Hidden stays (1967). Aimed at B, it damages an enemy: Hidden is lost after it (1965).
     expect([go([5, 0]), go([10, 0])]).toEqual([[true, 0], [false, 3]]);
   });
+  it('cond.hidden (1967): damage to an ally harms no enemy, and a Check forced on an enemy alone does', () => {
+    const shade = rule('shade', { mods: [{ q: 'hideAnywhere', v: 'cover' }] });
+    const blast = rule('blast', { acts: [{ id: 'go', name: 'Blast', cost: { ap: 1 }, harmful: true, target: [{ t: 'area', shape: { burst: 1 }, range: 12, hits: 'enemy' }], do: [{ op: 'damage', to: 'area', roll: '3', type: 'fire' }] as Op[] }] });
+    const burn = rule('burn', { acts: [{ id: 'go', name: 'Burn', cost: { ap: 1 }, harmful: true, target: [{ t: 'area', shape: { burst: 1 }, range: 12 }], do: [{ op: 'damage', to: 'area', roll: '3', type: 'fire' }] as Op[] }] });
+    const daze = rule('daze', { acts: [{ id: 'go', name: 'Daze', cost: { ap: 1 }, harmful: true, target: [{ t: 'unit', who: 'enemy', range: 12 }], do: [{ op: 'check', who: 'tgt', ab: 'SPI' }] as Op[] }] });
+    // Burn hits only C, an ally: Hidden stays. Daze makes B roll a Check and nothing else: Hidden is lost.
+    const a = table({ rows: ['A....C.....B'], who: { A: bare({ hidden: true, rules: [shade, burn] }), C: bare(), B: foe() } }).start('A');
+    a.act(`ability:${burn}#act.go`, { at: [5, 0] });
+    expect([has(a, 'A', 'hidden'), 20 - a.u('C').hp]).toEqual([true, 3]);
+    const b = table({ rows: ['A..........B'], who: { A: bare({ hidden: true, rules: [shade, daze, blast] }), B: foe() } }).start('A');
+    // Hidden gives B's first Check Disadvantage (1962): two d20.
+    b.dice([20, 15], [20, 15]).act(`ability:${daze}#act.go`, 'B');
+    expect([b.evs('check').length, has(b, 'A', 'hidden')]).toEqual([1, false]);
+  });
 });
 
 /* ------------------------------------------------------------- talents */

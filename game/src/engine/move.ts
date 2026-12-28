@@ -14,7 +14,7 @@ import { adj, cells, dist, distTo, feet, G2, inMeleeAt, known, losToSq, moved, o
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
-import { clings, addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
+import { clings, addCond, harms, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
 import { CAUSE, T_COVER, TAG, type Choice, type GroupState, type Half, type PathStep, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
@@ -903,6 +903,7 @@ defOps({
         u.sq = r.end; u.z = Math.max(r.z, r.stop === 'drop' ? r.z : r.z); a.z = u.z;
         arrive(g, u, r.up !== undefined && u.z > surface(s, u));
       }
+      if (r.path.length) harms(s, g.srcOpt(a.sid), u);
       g.emit('forced', { u: u.id, k: a.k, by: a.by, from: was, path: r.path, sq: u.sq, z: u.z, stop: r.stop, dir: r.dir, src: a.sid });
       a.hz = [];
       // One feature once in the whole forced movement, also when a rule could have ended it halfway (905).

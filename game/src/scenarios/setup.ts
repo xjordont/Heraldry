@@ -361,7 +361,7 @@ defOps({
           if (!d.fixed) free.push(i);
           made.push(p);
           const mark = !again && d.at ? d.at : `g${i + 1}`, at = (s.scen.marks as Record<string, Sq> | undefined)?.[mark] ?? s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
-          lay.push({ name: packName(p, (m) => calls(s, m)), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
+          lay.push({ name: packName(p, (m) => calls(s, m)), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, mark, ...(d.place ? { spot: d.place } : {}) });
         }
         v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0; v.made = made; v.free = free;
         f.step = 21;

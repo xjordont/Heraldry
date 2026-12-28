@@ -1488,7 +1488,7 @@ A damage roll, **Total Miss**, **Critical Hit**, damage application, or **Luck**
 
 If one Power or item use creates several separate damage effects, declare all Reactions to that use and its effects before rolling any of their damage dice. A defensive Reaction to the whole use resolves once and uses each protected combatant's defensive Reaction limit for every effect it modifies against them. Its damage reduction against each protected combatant is one pool, spent across those effects in order. Count the combatant's other **AV** first; each effect spends only the damage the pool actually prevents. A Reaction to just one effect applies only to it. Do not add a new Reaction after seeing an earlier effect's roll. Resolve each effect in its declared order; skip a target that is no longer legal.
 
-**Block**, **Dodge**, and **Parry** each answer one damage instance.
+**Dodge** and **Parry** each answer one damage instance.
 
 *Example: Before rolling attack damage, a Hero declares **Conviction** and commits **1 AP**. If a retained base die shows **1**, they spend that AP and resolve the printed reroll. If no retained base die shows **1** before the attack ends, release the AP commitment. The Hero cannot wait to see the dice before declaring Conviction or switch to a different Reaction to that attack.*
 
@@ -1637,7 +1637,7 @@ Damage that another rule deals because of an attack or **Power** is not that sou
 
 **Temporary HP** is a separate pool of temporary protection. It is not healing and cannot raise a combatant's current **HP** or maximum **HP**.
 
-An **HP** cost that a combatant chooses to pay is paid from current **HP** and cannot be absorbed by **Temporary HP**. **Blood Price** is not such a cost. A combatant cannot pay such a cost unless they have enough current HP to pay it and satisfy any restriction in the effect.
+An **HP** cost that a combatant chooses to pay, or **HP** that they choose to lose, comes from current **HP** and cannot be absorbed by **Temporary HP**. **Blood Price** is not such a cost. A combatant cannot pay such a cost unless they have enough current HP to pay it and satisfy any restriction in the effect.
 
 When a combatant with **Temporary HP** would take damage or lose **HP**, subtract the damage or **HP loss** from their **Temporary HP** first. Any excess damage or **HP loss** reduces their normal **HP**.
 
@@ -1964,7 +1964,7 @@ The first attack, harmful **Power**, or harmful **Special Ability** a **Hidden**
 
 After resolving that attack, harmful **Power**, or harmful **Special Ability**, the combatant loses **Hidden**. A harmful **Power** whose **Casting Check** fails still counts as resolved.
 
-A **Special Ability** is harmful only if, as it resolves, it damages an enemy, imposes a condition on them, moves them, or makes them make a **Check**.
+A **Special Ability** is harmful only if it can damage an enemy, impose a condition on them, move them, or make them make a **Check**.
 
 Your **Hide distance** is **2"** unless a rule changes it. **Hide distance** governs both the distance requirement for taking **Hide** in **4.3.2** and the distance at which a nearby enemy causes you to lose **Hidden** below. A rule that changes your **Hide distance** changes both.
 
@@ -3470,7 +3470,7 @@ Specific item text overrides general equipment rules only where it explicitly sa
 - **Shields:** Shield **AD** is rolled, and flat shield **AV** applies, only through **Block** unless a rule says otherwise.
 - **Magical weapons:** A weapon is magical if it has an **Enchanted +X** quality, is a named **Permanent Special Item**, or a rule explicitly says it is magical. **Masterwork, Silvered, Cold Iron, Elven, Sacred, Palesteel,** and **Adamantine** do not by themselves make a weapon magical unless their rule says otherwise. A Power, poison, oil, or temporary damage-type change does not make a weapon magical unless it explicitly says so. **Non-magical weapon damage** is all damage dealt by an attack not made with a magical weapon, natural and Monster attacks included.
 - **Free attacks:** A free attack is an attack its rule calls a free attack. It cannot create another free attack unless a rule says it can.
-- **Lost attacks:** An attack lost before its damage dice are rolled does not count toward a limited number of attacks.
+- **Lost attacks:** An attack lost before its damage dice are rolled does not use up an effect that lasts a set number of attacks.
 - **Default item duration:** If an item, **Critical Hit**, poison, scroll, or special item creates a **temporary ongoing effect** and gives no duration, that effect ends at the end of the round. This default does not end a passive benefit that functions while an item is equipped, worn, or held; a permanent change; a named condition; or an effect with an explicit duration. A placed marker whose entry says when it is removed lasts until then.
 - **Damage modifiers:** Use **Immune**, **Resistant**, and **Vulnerable** exactly as defined in **5.4 Damage Types, AV, and Damage Modifiers**. Multiple instances of the same modifier do not stack.
 - **Ending ongoing effects:** If a rule says to **end** an ongoing Power or special item effect, choose one active non-instantaneous effect affecting a target, area, held item, or equipped item in range. Instantaneous damage, healing, and permanent destruction cannot be ended this way. This can end a **Summon** that a Power or special item created, but not a condition, a potion effect, or a scroll effect. A rule that ends an effect **on** or **affecting** a combatant chooses among effects applied to that combatant or their held or equipped items, never an area they stand in.
@@ -4639,7 +4639,7 @@ Poison effects resolve as part of the attack that delivers them unless a rule sa
 | 3 | Scroll of Armour of Faith | 3 | **[1 AP Reaction]:** **Trigger:** 1 ally within **6"** is chosen as the target of an attack. **Effect:** That ally gains **+2 AV** until the end of the round. |
 | 4 | Scroll of Guiding Bolt | 5 | Range 12". Deal **2d6 holy damage**; the next attack damage roll against the target this round has **Advantage**. |
 | 5 | Scroll of Sanctuary | 5 | **[1 AP Reaction]:** **Trigger:** You or one ally within **6"** is chosen as the target of an attack that requires **LOS**. **Effect:** The attacker must pass a **SPI Check**. On a failure, a non-Boss attacker must choose another legal target; if none exists, the triggering attack is lost, and an AP-using attacker does not regain their cost. A **Boss** instead rolls the triggering attack's base damage dice with **Disadvantage**. Until the warded target attacks, casts a Power, uses a Special Ability, or the round ends, each enemy must pass the same Check before choosing that combatant as the target of an attack that requires **LOS**; apply the same Boss result on each failure. |
-| 6 | Scroll of Create Water | 2 | Create up to a **6"** line of ordinary water on a surface. Choose 1 non-magical fire or 1 vessel touched by the line: extinguish that fire or fill that vessel. A **fire** is a fire marker, burning terrain, or lit flame **Light Source**. The line must cross its space. The water is not terrain and has no other mechanical effect. |
+| 6 | Scroll of Create Water | 2 | Create up to a **6"** line of ordinary water on a surface. Choose 1 non-magical fire or 1 vessel touched by the line: extinguish that fire or fill that vessel. A **fire** is a fire marker, open flames or burning ground, or a lit flame **Light Source**. The line must cross its space. The water is not terrain and has no other mechanical effect. |
 | 7 | Scroll of Detect Evil and Good | 2 | Every **Hidden** or **Invisible Undead, Fiend,** or **Celestial** within **12"** loses those conditions. |
 | 8 | Scroll of Healing Word | 3 | **[1 AP Reaction]:** Declare before the source's damage dice under **4.5**. **Trigger:** 1 Hero within **10"** is damaged or suffers **HP loss**. **Effect:** After the triggering action or effect resolves, restore **1d4 HP** to that Hero. |
 | 9 | Scroll of Protection from Evil | 3 | Choose yourself or one ally within **6"**. Until the end of the round, Undead and Fiends roll attack damage dice with **Disadvantage** against that target, and the target has **Advantage** on **Checks** made to resist their Powers, Special Abilities, and negative conditions they apply. |
@@ -7856,7 +7856,7 @@ This section is the authoritative text for every Special Ability listed here. A 
 - **Superior Darkvision (9"):** Functions as **Darkvision (9")**, and also ignores **Cover** and visual penalties caused by **Magical Darkness**.
 - **Swallow Whole:** When the listed attack damages a target or when the listed damage trigger occurs, the target is swallowed. Remove the swallowed target from the battlefield and mark them as swallowed by that **Monster**. A swallowed target is **Immobilized**, **Blinded**, cannot become **Hidden**, cannot draw **LOS**, cannot be targeted by outside attacks or Powers, cannot attack, cannot cast Powers, cannot use Special Abilities, cannot **Interact**, cannot **Spot**, and cannot take **Reactions**. Their own conditions and item effects that affect only them still resolve. Effects that need a position, **LOS**, or another combatant do not. They drop any carried objective in the space they occupied when swallowed. At the end of each round, they suffer the listed automatic damage. A swallowed combatant that uses AP refreshes AP in the **Initiative Phase** and remains eligible to activate while swallowed if they otherwise meet the requirements in **3.3 Party Phase**. Unless the specific **Monster** gives a different escape rule, the swallowed target may spend **1 AP** during their activation to make a **STR** or **DEX Check**. On a success, place them **Prone** adjacent to the swallowing **Monster** in the nearest legal space. If the swallowing **Monster** is reduced to **0 HP** or otherwise removed from play, place all swallowed targets **Prone** adjacent to them in the nearest legal spaces before removing the **Monster**.
 - **Swim (X"):** This **Monster** swims across **Shallow Water** and **Deep Water** at the listed **Swim** speed. They ignore movement penalties, movement **Checks**, **Difficult Terrain**, and attack, **STR Check**, and **DEX Check** **Disadvantage** caused by water or swimming. Swimming remains surface movement and does not change elevation.
-- **Terror Aura (X"):** This ability functions as **Frightful Presence (X")**.
+- **Terror Aura (X"):** This ability functions as **Frightful Presence (X")**. Neither is an **Aura**, so **Blocking Terrain** does not stop them.
 - **Tireless:** This **Monster** cannot be made **Slowed** or **Stunned**.
 - **Trample:** If this **Monster** moves through or over a target as allowed by their rule, that target suffers the listed damage or effect.
 - **Tremorsense (9"):** While this **Monster** and an enemy are in contact with the same continuous ground surface within the listed range, this **Monster** treats that enemy as visible. **Impassable Terrain** and **Blocking Terrain** still block movement but do not block this sense.
@@ -11560,7 +11560,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 
 **4. Subterranean Spring of Vigour.**
 **Setup:** Place a "Bubbling Spring" (1").
-**Interact [1 AP]:** Drink. Max 1 drink per Hero, no more drinks in total than there are Heroes in play, to a maximum of **4**.
+**Interact [1 AP]:** Drink. Max 1 drink per Hero, no more drinks in total than there are Heroes on the battlefield, to a maximum of **4**.
 **Reward:** The Hero heals **1d6 HP** and gains **+1 AP** during their next activation. The party that takes the last drink finds a Geode worth **2 × (2 + (4 × APL)) Coins**.
 
 **5. Cavern Fungus Grove (Hazard and Boon).**
@@ -11590,7 +11590,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 **Success:** The wire is secured and cannot trigger.
 **Failure:** The wire triggers.
 **Reward:** The party gains **3 × (2 + (4 × APL)) Coins** if the wire is secured.
-**Special Rules:** The first combatant that crosses the wire triggers a swinging log. Each combatant in the **1"×3"** line behind the wire makes a **DEX Check**. The line starts on the wire square that was crossed and runs **3"** in the direction of that movement. On a failure, that combatant suffers **2d6 blunt damage** and falls **Prone**.
+**Special Rules:** The first combatant that crosses the wire triggers a swinging log. Each combatant in the **1"×3"** line behind the wire makes a **DEX Check**. The line starts on the wire square that was crossed and runs **3"** away from the wire at right angles to it. On a failure, that combatant suffers **2d6 blunt damage** and falls **Prone**.
 
 **10. Predator's "Treasure" Lure.**
 **Setup:** Place a **Coin Pile** on a ledge. Do not place its hidden Monster yet.
@@ -11623,7 +11623,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 
 **15. Chasm Echoes of Warning.**
 **Setup:** Mark a chasm "Echoing".
-**Interact [1 AP]:** Secretly look at one face-down marker on the battlefield, then return it face down. If there is none, this has no further effect.
+**Interact [1 AP]:** Secretly look at one face-down marker on the battlefield, if any, then return it face down.
 **Reward:** That party gains **1 × (2 + (4 × APL)) Coins** for ingenuity.
 **Special Rules:** This objective can be resolved once per adventure.
 
@@ -11716,7 +11716,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 **10. Oracle's Frozen Scrying Shard.**
 **Setup:** A clear ice shard (1" marker) jutting from the ground.
 **Interact [2 AP]:** Make an **INT Check** to gaze into it.
-**Success:** Secretly look at one face-down marker on the battlefield, then return it face down. If there is none, this has no further effect. That party gains **2 × (2 + (4 × APL)) Coins**. The shard then cracks.
+**Success:** Secretly look at one face-down marker on the battlefield, if any, then return it face down. That party gains **2 × (2 + (4 × APL)) Coins**. The shard then cracks.
 **Failure:** The shard cracks, releasing a burst of cold. The interacting Hero suffers **1d4 ice damage**.
 
 **11. Haunted Ice Cave.**
@@ -14294,7 +14294,7 @@ On animation, replace the terrain footprint with the Colossus's **Sz H** footpri
 
 **AI Steps**
 
-1. **Cinder Wall [Recharge 4–6]:** If this ability is available and two or more enemies are within **8"**, create a **6"** straight line of fire placed to include as many enemies as possible, using the Area of Effect priorities in **9.5** to resolve ties. The line blocks movement but not **LOS**. A combatant whose space overlaps it when created may leave it without taking this damage but cannot enter or cross it again by normal movement. Movement treats it as **Impassable Terrain**, which a **Jump** or a flying **Move** may cross; the first entry or crossing each round deals **1d8 fire damage**. Creating the wall does not itself deal damage. The wall lasts until the end of the round. Then end this activation.
+1. **Cinder Wall [Recharge 4–6]:** If this ability is available and two or more enemies are within **8"**, create a **6"** straight line of fire placed to include as many enemies as possible, using the Area of Effect priorities in **9.5** to resolve ties. The line blocks movement but not **LOS**. A combatant whose space overlaps it when created may leave it without taking this damage but cannot enter or cross it again by normal movement. Movement treats it as **Impassable Terrain**; a **Jump** or a flying **Move** may cross it. Each combatant's first entry or crossing each round deals them **1d8 fire damage**. Creating the wall does not itself deal damage. The wall lasts until the end of the round. Then end this activation.
 2. **Cinder Volley:** If **Cinder Haste** did not trigger this activation, the Cinder Lord is not **Engaged**, and at least one visible enemy is within **10"**, make three ranged fire attacks, **Ranged 10"**, using the normal Monster target priorities. Each attack deals **1d6 + 1 fire damage**. Then end this activation.
 
 **Attacks**
@@ -14949,7 +14949,7 @@ If the allied side does not immediately lose, determine the result using the fol
 - **Withdrawal:** The adventure ends by the withdrawal procedure above with at least **1 Hero** extracted and no victory.
 - **Catastrophe:** The allied side loses, or no Hero extracts.
 
-A Secondary Objective is completed when the party first gains any reward that its entry prints. An entry that prints no reward is completed automatically.
+A Secondary Objective is completed when the party first gains any reward that its entry prints, a **Success** payout included. An entry that prints no reward is completed automatically.
 
 #### 10.5.11 Reward Timing and Banking
 
@@ -16037,7 +16037,7 @@ Each Pillar has **40 HP** and **AV 2**.
 
 **Reinforcement Limit:** This objective creates no reinforcements.
 
-**Setup:** Place sealed Chests along the line halfway between the deployment edges.
+**Setup:** Place sealed Chests along the line halfway between the **North** and **South** edges.
 
 - **1 Hero:** 2 Chests
 - **2 Heroes:** 3 Chests
@@ -16528,7 +16528,7 @@ Use the following positions. The battlefield is **24"×24"**. Party A deploys fr
 | **Senna** | **4"** from Party B's edge and **6"** east of the centre line. |
 | **Dire Wolf 1** | Within **2"** of the **Dispatch Satchel** to its south, outside the centre ruin. |
 | **Dire Wolf 2** | Within **2"** of the **Dispatch Satchel** to its east, outside the centre ruin. |
-| **Dire Wolf 3** | Within **2"** of the **Dispatch Satchel** to its west, outside the centre ruin, behind it from Edric's approach. |
+| **Dire Wolf 3** | Within **2"** west of the centre ruin, behind it from Edric's approach. |
 | **Dire Wolf 4** | Within **2"** of the **Dispatch Satchel** to its north, outside the centre ruin. |
 
 After Varek, Dire Wolf 1, and Dire Wolf 2 move into contact during Round 1, the centre ruin leaves no open space for Dire Wolf 3 or Dire Wolf 4 to engage Edric. In **Grid Mode**, use the same relative positions on the nearest legal **1"** squares.
@@ -16817,7 +16817,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Gallowtusk
 
@@ -16888,7 +16888,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.
 
 #### Sootfinger
@@ -16925,7 +16925,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 **Weapon Trait Rules**
 
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
@@ -17115,7 +17115,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Fatal:** On a **Critical Hit**, each exploding bonus die triggered by this weapon's retained base damage dice is one size larger than the weapon's base damage die. For example, a **d12** base weapon rolls a **d20** for each such exploding die.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Cairnwrath
 
@@ -17150,10 +17150,10 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 - **Cleave:** After attacking and reducing a target to **0 HP**, you may immediately make a free attack against another target within the attack's melee distance. A free attack granted by **Cleave** may trigger **Cleave** again if it reduces its target to **0 HP**.
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
-- **Versatile:** If used two-handed, use the higher listed damage die.
+- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**; it then uses the higher listed damage die. A **Versatile** weapon used two-handed is not a two-handed weapon for other rules.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Thornmere
 
@@ -17226,7 +17226,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Oathscale
 
@@ -17378,7 +17378,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Trip:** You may use this weapon to take the **Trip** action.
 - **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.
 
 #### Thoughtwake
@@ -17454,7 +17454,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Ashborn
 
@@ -17493,7 +17493,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 
 #### Stormcrook
 
@@ -17533,7 +17533,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
 - **Trip:** You may use this weapon to take the **Trip** action.
 - **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Reload:** After making an attack with this weapon, you cannot attack again with this weapon until you take the **Reload [1 AP]** action. See **4.3.5**.
 
 #### Silkshade
@@ -17569,7 +17569,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Thrown:** This weapon may make a ranged attack out to its listed **Thrown** range. Add the higher of your **STR** or **DEX** modifier to the damage total; if the weapon also has **Finesse**, use **DEX**. Each individual **Thrown** weapon may be thrown once per activation and is recovered at the start of your next activation. On a **Total Miss** (all retained base damage dice are natural **1s**), that individual weapon is lost.
 
 #### Nightloom
@@ -17605,7 +17605,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 **Weapon Trait Rules**
 
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
@@ -17678,7 +17678,7 @@ Before deployment, choose each Hero's active Hands equipment within the **2 Hand
 
 **Weapon Trait Rules**
 
-- **Agile:** The second weapon attack you make with this weapon during an activation does not suffer **Disadvantage** from **Multiple Attacks**.
+- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.
 - **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.
 - **Parrying:** You may use the **Parry** Reaction with this weapon.
 - **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).
@@ -17792,7 +17792,7 @@ After the first game, use one or more of the following variants to increase repl
 
 **Bandit Horde:** Whenever a **Bandit** is removed from play, place a new **Bandit** in the nearest legal space at the **Monster Entry** marker nearest to the removed Monster's space. The replacement joins the removed Monster's Group and follows **Monsters Placed After Setup** in **Section 10** for activation timing. A replacement created by this variant has **CV 0c** and begins **Awake**.
 
-**Night Skirmish:** The battlefield is in **Darkness** except within **Light Sources**. Each side begins with **1 Torch** carried lit by one allied combatant of its choice. Place one lit torch at the centre of the battlefield.
+**Night Skirmish:** The battlefield is in **Darkness** except within **Light Sources**. Each side begins with **1** lit **Torch**, held by one allied combatant of its choice, who stows a held item if needed. Place one lit torch at the centre of the battlefield.
 
 **Ogre Toll:** A combatant adjacent to the **Ogre**, not **Engaged** by another enemy, and whose side has at least **2c** in its current score may use **Interact [1 AP]** to pay **2c** from that score and make a **SPI Check**. On a success, the Ogre treats that combatant's party as invalid targets for the rest of the adventure unless a member of that party damages the Ogre. On a failure, the **2c** is lost, and the Ogre remains hostile.
 
@@ -17943,7 +17943,7 @@ Declare every **Reaction** to an attack or damaging effect before any of that so
 
 If one Power or item use creates several separate damage effects, declare all Reactions to that use and its effects before rolling any of their damage dice. A defensive Reaction to the whole use resolves once and uses each protected combatant's defensive Reaction limit for every effect it modifies against them. Its damage reduction against each protected combatant is one pool, spent across those effects in order. Count the combatant's other **AV** first; each effect spends only the damage the pool actually prevents. A Reaction to just one effect applies only to it. Do not add a new Reaction after seeing an earlier effect's roll. Resolve each effect in its declared order; skip a target that is no longer legal.
 
-**Block**, **Dodge**, and **Parry** each answer one damage instance.
+**Dodge** and **Parry** each answer one damage instance.
 
 |Reaction|AP Cost|Trigger|Effect|
 |---|---:|---|---|

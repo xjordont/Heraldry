@@ -452,7 +452,7 @@
   },
   {
     "id": "cond.hidden",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "cond.hidden (1890): cannot be targeted by anything that requires LOS, although LOS is not blocked",
       "cond.hidden (1892): an enemy may move through the space, but not end in it",
@@ -483,11 +483,12 @@
       "tests/unit/or-5.test.ts#D-185 (1902)",
       "tests/unit/or-5.test.ts#D-188 (1900)",
       "tests/unit/audit-rc531-11.test.ts#cond.hidden (1953)",
-      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967)"
+      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967)",
+      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967): damage to an ally harms no enemy"
     ],
     "implementedBy": "engine lead",
     "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage. Only one Check is helped or hindered, whatever the number of targets, and a Dodge is a Check of the target like any other (1900). Hidden is Hidden from enemies: an ally may still choose a Hidden combatant (1890, with 479 and 764). A Reaction that finishes in the middle of somebody else's movement does not check Hidden there: the check comes when that movement ends (1916).",
-    "note": "RC531 1967 is not yet done by the engine: a Special Ability counts as harmful by its spec (src/engine/cast.ts, ability step 4, `if (src?.harmful) unhide`), not by whether, as it resolves, it damages an enemy, imposes a condition on them, moves them, or makes them make a Check. A harmful area ability aimed at empty ground still ends Hidden. Failing test: tests/unit/audit-rc531-11.test.ts, cond.hidden (1967). The other RC531 clauses (1953 position known, 1963 each target, 1965 a failed Casting Check) are audited by rc531 auditor 11."
+    "note": "Engine corrected for RC531: a Special Ability or item ends Hidden only if, as it resolved, it damaged an enemy (final damage above 0), imposed a condition on one, moved one by forced movement, or made one make a Check (1965, 1967). harms() in src/engine/unit.ts marks the source from addCond, the damage step in hp.ts, forced movement in move.ts, and the Check frame in flow.ts; cast.ts ability step 4 reads the mark. Earlier: RC531 1967 is not yet done by the engine: a Special Ability counts as harmful by its spec (src/engine/cast.ts, ability step 4, `if (src?.harmful) unhide`), not by whether, as it resolves, it damages an enemy, imposes a condition on them, moves them, or makes them make a Check. A harmful area ability aimed at empty ground still ends Hidden. Failing test: tests/unit/audit-rc531-11.test.ts, cond.hidden (1967). The other RC531 clauses (1953 position known, 1963 each target, 1965 a failed Casting Check) are audited by rc531 auditor 11."
   },
   {
     "id": "cond.immobilized",

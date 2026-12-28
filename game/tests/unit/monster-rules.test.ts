@@ -12,6 +12,7 @@ import type { AiNote, CondName, NatAttack, Op, RuleSpec } from '../../src/engine
 import { addCond, gainAp, loseAp } from '../../src/engine/unit.ts';
 import { explain } from '../../src/monsters/index.ts';
 import type { Db } from '../../src/data/load.ts';
+import { markRoom } from '../../src/scenarios/placing.ts';
 import { define, load, scene, type Scene } from '../scenario/kit.ts';
 import { ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 
@@ -362,5 +363,30 @@ describe('9.7 Bosses', () => {
     const t = field(['A......W'], { W: 'chanter' });
     phase(t);
     expect([t.u('A').hp, starts(t, 'W')]).toEqual([19, 0]);
+  });
+});
+
+describe('RC531 engine corrections', () => {
+  it('rule.9-5.standard-monster-ai-script (7758): a way to Engage that is longer than this activation\'s movement is no legal route, so the Monster attacks from where it stands', () => {
+    const go = (pits: string): [number, number] => { const t = table({ rows: ['A.W', pits], who: { A: hero({ hp: 60 }), W: { m: 'mon.undead-sentinel' } } }).free().start('W'); return [t.u('W').sq, t.evs('attack').length]; };
+    // Pits from x = 1 to 22 under row 0: the only way beside A goes round by x = 23, far beyond the Sentinel's Speed. Its Reach of 2" covers A from (2, 0).
+    const far = ['o' + 'o'.repeat(22) + '.'];
+    const t = table({ rows: ['AoW', ...far], who: { A: hero({ hp: 60 }), W: { m: 'mon.undead-sentinel' } } }).free().start('W');
+    expect([t.u('W').sq, t.evs('attack').length]).toEqual([t.sq(2, 0), 1]);
+    // With (1, 0) open, a step Engages A, and it does.
+    expect(go('o'.repeat(23) + '.')).toEqual([t.sq(1, 0), 1]);
+  });
+  it('rule.9-3 (7680): each Monster, a Large one by its nearest square, keeps its Group mark\'s printed distance; a Group moved off its mark keeps only the 3" of 7680', async () => {
+    await load('scn-sun-drowned-2', 'monsters-basic', 'monsters-8', 'monsters-14');
+    const t = scene('scn.sun-drowned-4', { seed: 3, size: 4 }), w = t.s.map.w, chests = t.s.objs.filter((o) => o.kind === 'chest');
+    const near = (q: number, sz: 1 | 2): number => Math.min(...chests.map((o) => distHalf(w, q, sz, o.sq, 1)));
+    const at = t.s.map.marks.g2[0], big = [...markRoom(t.s, 'g2', at, 2)!];
+    // "near" a Chest is within 3" (11171): a 2 by 2 footprint counts from its nearest square, so some footprints reach beyond 3" from their first square.
+    expect(big.length).toBeGreaterThan(0);
+    expect(big.every((q) => near(q, 2) <= 6)).toBe(true);
+    expect(big.some((q) => near(q, 1) > 6)).toBe(true);
+    // A start that breaks the terms, as a Group placed elsewhere by a rule, is no reason to pull its Monsters back to the mark's Chest.
+    const off = Array.from({ length: w * t.s.map.h }, (_, q) => q).find((q) => near(q, 1) > 12)!;
+    expect(markRoom(t.s, 'g2', off, 1)).toBeNull();
   });
 });

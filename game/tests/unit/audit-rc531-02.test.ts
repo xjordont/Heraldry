@@ -44,6 +44,15 @@ describe('batch gear', () => {
     expect([t.evs('damage').length, t.u('B').hp]).toEqual([0, 40]);
     expect(t.no('attack:0', 'B')).toBeNull();
   });
+  it('rule.7-2 (3473): an attack that is not lost still counts, and a lost one gives back no more than itself', () => {
+    const one = rule({ name: 'Two attacks', mods: [{ q: 'attackMax', v: 2 }] }), off = rule({ name: 'Ward', on: [{ at: 'attackDeclared', who: 'enemy', once: 'adventure', do: [{ op: 'cancel' }] }] });
+    const t = put(['AB'], { A: hero(['wpn.longsword@main'], { rules: [one] }), B: foe({ rules: [off] }) }).start('A').act('attack:0', 'B');
+    // The first is lost, yet it stays in the Multiple Attacks chain (1818: no rule takes it out), so both that resolve roll with
+    // Disadvantage. Then a fourth is one too many.
+    t.dice([8, 5], [8, 4]).act('attack:0', 'B').dice([8, 5], [8, 4]).act('attack:0', 'B');
+    expect(t.evs('damage').length).toBe(2);
+    expect(t.no('attack:0', 'B')).toMatch(/No more than 2/);
+  });
   it('rule.7-4 (3493): a consumable AV bonus replaces the item bonus of equipped places when it is higher', () => {
     const t = put(['AB'], { A: hero(['itm.cloak-of-divine-life@back', 'pot.t3.potion-of-barkskin'], {}, [0, 6, 0, 4]), B: foe() }).start('A');
     const before = sum(t.s, 'av', t.id('A'));
@@ -90,7 +99,9 @@ describe('batch gear', () => {
   });
   it('gear.hammer (4721): it is gear, not a weapon, and cannot gain an Item Quality', () => {
     expect(qualityNo(db, { e: 'gear.hammer' }, 'qual.w.masterwork')).not.toBeNull();
-    expect(qualityNo(db, { e: 'wpn.war-hammer' }, 'qual.w.masterwork')).toBeNull();
+    expect(qualityNo(db, { e: 'wpn.hammer' }, 'qual.w.masterwork')).not.toBeNull();
+    // A weapon of the weapon tables still may (3736): there is no War Hammer in RC531, so the War Pick stands for it.
+    expect(qualityNo(db, { e: 'wpn.war-pick' }, 'qual.w.masterwork')).toBeNull();
   });
   it("gear.pole-10-foot (4733): the pole's end goes in a space adjacent to you, and no farther", () => {
     const t = put(['A...B'], { A: hero(['gear.pole-10-foot']), B: foe() }).start('A');

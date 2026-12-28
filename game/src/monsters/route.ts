@@ -89,7 +89,7 @@ export const within = (n: Nav, sq: Sq, sz: Unit['sz'], r: Half): Test => (q) => 
 /* ------------------------------------------------------------------ routes */
 
 const zAt = (n: Nav, sq: Sq): number => (sq === n.u.sq ? n.u.z : level(n.g, sq, n.u.sz));
-const stay = (n: Nav): Go => ({ mode: 'walk', path: [], end: n.u.sq, z: n.u.z, cost: 0, left: 0, risk: 0 });
+export const stay = (n: Nav): Go => ({ mode: 'walk', path: [], end: n.u.sq, z: n.u.z, cost: 0, left: 0, risk: 0 });
 interface Hit { f: Field; sq: Sq; cost: Half; risk: number }
 /** The cheapest squares of a field that pass the test, those with the least risk among equals. */
 function nearest(n: Nav, f: Field, test: Test): Hit[] {

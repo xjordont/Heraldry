@@ -581,7 +581,8 @@ defOps({
         g.push('prog', { c: a.c, ps: [{ p: act.prog, i: 0 }] });
         return;
       }
-      case 4: take(f); f.step = 5; if (src) tidy(g, u.id, AIMS, { src, tgt: src.tg[0] ?? -1, e: { kind: 'ability', ent: act.ent } }); if (src?.harmful) unhide(g, u, src); g.push('srcEnd', { sid: a.sid }); return;
+      // Hidden is lost only if the ability harmed an enemy as it resolved (1965, 1967).
+      case 4: take(f); f.step = 5; if (src) tidy(g, u.id, AIMS, { src, tgt: src.tg[0] ?? -1, e: { kind: 'ability', ent: act.ent } }); if (src?.harmful && src.v?.harmed) unhide(g, u, src); g.push('srcEnd', { sid: a.sid }); return;
       case 5: take(f); f.step = 6; g.push('unseen', {}); return;
       case 6: if (sp.interact || sp.for) { take(f); f.step = 7; const t = holderOf(a.r); g.fire('interacted', { u: u.id, ...(t >= 0 ? { by: t } : {}), e: { obj: -1, kind: t >= 0 ? s.units[t].kind : '', how: act.path } }); return; } // falls through
       default: take(f); return g.pop(1);

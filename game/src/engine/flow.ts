@@ -10,7 +10,7 @@ import { ability, asks, auraHas, best, better, flag, globals, hasCond, ignores, 
 import { amount, ENDS, ledger, mark, offers, paid, price, spentTrig, waive, type Led } from './query.ts';
 import { rollNumber } from './roll.ts';
 import { calm, moved, named, objOf, OWN_ATTACK, SPACE, touch } from './query.ts';
-import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, mute, freeAp, freeNrg, gear, granted, hasTrait, heldAs, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
+import { addCond, harms, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, mute, freeAp, freeNrg, gear, granted, hasTrait, heldAs, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
 import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type GroupState, type Hook, type Mild, type Obj, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
@@ -752,6 +752,7 @@ defOps({
       const total = nat + m.n;
       const auto = m.auto || m.crit === 0, would = auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12)), echo = !!a.echo && nat === 2 && !auto, ok = would && !echo;
       a.r = { ok, nat, total, crit: nat === 20 || m.crit === 0 || (m.crit !== null && nat !== 1 && ok && total >= m.crit), fumble: nat === 1 && !auto, ab, auto };
+      harms(s, g.srcOpt(a.sid), u);
       g.emit('check', { u: a.u, why: a.why, kind: a.kind, ab, d, nat, mod: m.n, parts: m.parts, adv: m.adv, dis: m.dis, total, ok, crit: a.r.crit, fumble: a.r.fumble, ent: a.ent, src: a.sid, vs: a.vs, reroll: !!f.v.again, ...(a.tn !== undefined && a.tn !== 12 ? { tn: a.tn } : {}) });
       if (echo && would) g.emit('note', { k: 'text', u: a.u, text: 'Chaotic Echo: the natural 2 fails.', ent: 'rule.8-2.sorcerous-backlash.chaotic-echo' });
     };
