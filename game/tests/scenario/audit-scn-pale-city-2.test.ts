@@ -427,7 +427,7 @@ describe('the closer: scn.pale-city-4', () => {
   });
   it('scn.pale-city-4 (13645, 469): a Guardian may not be placed 2" above their Workbench', () => {
     const t = scene(C, { mode: 'pvpve' }), b = cells(t, 'wb1'), w = t.s.map.w;
-    const test = (t.j.def.groups as (a: unknown) => { units: { place: { test: (s: unknown, q: number) => boolean } }[] }[])({ s: t.s })[0].units[0].place.test;
+    const test = t.j.def.posts!.gd1.test!;
     const q = b[0] - w;
     t.set((s) => { s.map = { ...s.map, elev: s.map.elev.slice() } as never; (s.map.elev as unknown as number[])[q] = t.s.map.elev[b[0]]; });
     expect(test(t.s, q)).toBe(true);

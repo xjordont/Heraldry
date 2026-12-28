@@ -8,7 +8,8 @@ import type { BattleSetup } from '../engine/api.ts';
 import type { Ask, State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
 import { remaining } from '../scenarios/ground.ts';
-import { concede, SCN, suggested } from '../scenarios/index.ts';
+import { concede, groundOf, SCN, suggested } from '../scenarios/index.ts';
+import { held } from '../scenarios/placing.ts';
 import { HAND } from './variants.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
 import { learned, localSession, type LocalSession, type Move } from '../ui/local.ts';
@@ -100,7 +101,7 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds, whys: [...whys] });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), follows: (a) => follows(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), ground: (a, at) => groundOf(now(), a, at), taken: () => held(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), follows: (a) => follows(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
     others: async (view, ask) => {
       const d = await rival.decide(view, ask), say = rival.why;
       if (say && TOLD.has(ask.point) && !(ask.point !== 'activate' && ask.point !== 'act' && d.pick?.[0] === 'no') && whys.at(-1)?.say !== say) whys.push({ r: view.round, say });

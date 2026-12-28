@@ -46,7 +46,7 @@ type Held = Record<string, Record<string, Sq[]>>;
 /** While the markers of Secondary Objectives are being chosen, one of several squares stands on the board as its first square only. These are all the squares that those will cover. */
 export const held = (s: State): Sq[] => (s.scen.$held ? Object.values(s.scen.$held as Held).flatMap((x) => Object.values(x).flat()) : []);
 /** The squares that a marker here will cover. */
-export const covered = (s: State, c: SpotSpec, q: Sq): Sq[] => c.covers?.(s, q) ?? foot(s.map.w, s.map.h, q, c.size ?? 1) ?? [q];
+export const covered = (s: State, c: SpotSpec, q: Sq): Sq[] => c.lays?.(s).get(q) ?? c.covers?.(s, q) ?? foot(s.map.w, s.map.h, q, c.size ?? 1) ?? [q];
 /** Every square on which a marker stands, or will. */
 export const occupied = (s: State): Set<Sq> => new Set([...held(s), ...placesOf(s, 'objects')]);
 export function keep(s: State, id: string, key: string, l: Sq[]): void { ((s.scen.$held ??= {}) as Held)[id] = { ...(s.scen.$held as Held)[id], [key]: l }; }
@@ -60,14 +60,16 @@ export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
   const on = c.on ? new Set(kindCells(s, c.on)) : null, by = c.by ? new Set(kindCells(s, c.by)) : null;
   const lim = (l: [string, number][] | undefined): [Sq[], number][] => (l ?? []).filter(([k]) => k !== 'edge').map(([k, d]): [Sq[], number] => [placesOf(s, k, but), d * 2]).filter(([p]) => p.length > 0);
   const min = lim(c.min), max = lim(c.max), edgeMin = c.min?.find(([k]) => k === 'edge')?.[1] ?? 0, edgeMax = c.max?.find(([k]) => k === 'edge')?.[1] ?? 1e9;
+  const laid = terms ? undefined : c.lays?.(s);
   for (let q = 0; q < g.n; q++) {
+    if (laid && !laid.has(q)) continue;
     const cs = n === 1 ? [q] : foot(w, h, q, n);
     if (!cs || cs.some((x) => full.has(x) || zone?.has(x) || off?.has(x))) continue;
     if (!cs.every((x) => (on ? on.has(x) : canPlace(g, free, x, 1)))) continue;
     if (!cs.some((x) => walk[x] || (on && near4(w, h, x).some((y) => walk[y])))) continue;
-    const all = terms ? cs : c.covers?.(s, q) ?? cs;
+    const all = terms ? cs : laid?.get(q) ?? c.covers?.(s, q) ?? cs;
     if (all !== cs && all.some((x) => full.has(x) || (!c.leads && zone?.has(x)))) continue;
-    const edge = Math.min(...(c.whole ? all : cs).map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
+    const edge = Math.min(...cs.map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
     if (edge < edgeMin || edge > edgeMax) continue;
     if (by && !cs.some((x) => near4(w, h, x).some((y) => by.has(y)))) continue;
     if (min.some(([p, d]) => p.some((x) => cs.some((y) => distSq(w, x, y) < d)))) continue;

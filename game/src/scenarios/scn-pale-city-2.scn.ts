@@ -122,16 +122,17 @@ export default {
     // 13645: one Guardian adjacent to each Workbench, any other within 3" of the centre; the loser chooses the exact square.
     groups: () => [{
       name: 'Clockwork Guardians', awake: true, by: 'loser' as const,
-      units: CORES.map((i) => ({ m: GUARD, at: `gd${i}`, key: `gd${i}`, name: `Clockwork Guardian ${i}`, primary: true, place: {
-        test: (s: State, q: Sq) => {
-          const b = feature(s, `wb${i}`), w = s.map.w, h = s.map.h;
-          // Adjacent asks for at most 1" of height between them too (469).
-          const g = G2(s);
-          if (b.length) return !b.includes(q) && b.some((c) => inMelee(g, q, 1, g.elev[q], c, 1, g.elev[c], 1));
-          return [-1, 0].some((dy) => [-1, 0].some((dx) => distHalf(w, q, 1, ((h >> 1) + dy) * w + (w >> 1) + dx, 1) <= 6));
-        },
-      } })),
+      units: CORES.map((i) => ({ m: GUARD, at: `gd${i}`, key: `gd${i}`, name: `Clockwork Guardian ${i}`, primary: true, place: true as const })),
     }],
+    posts: Object.fromEntries(CORES.map((i) => [`gd${i}`, {
+      test: (s: State, q: Sq) => {
+        const b = feature(s, `wb${i}`), w = s.map.w, h = s.map.h;
+        // Adjacent asks for at most 1" of height between them too (469).
+        const g = G2(s);
+        if (b.length) return !b.includes(q) && b.some((c) => inMelee(g, q, 1, g.elev[q], c, 1, g.elev[c], 1));
+        return [-1, 0].some((dy) => [-1, 0].some((dx) => distHalf(w, q, 1, ((h >> 1) + dy) * w + (w >> 1) + dx, 1) <= 6));
+      },
+    }])),
     // 13639: each Guardian has only the attack bearing their number.
     ready: (a) => { for (const u of a.s.units) if (number(u)) u.nat = u.nat.filter((n) => n === ATTACK[number(u) - 1]); },
     finalGroups: 0,

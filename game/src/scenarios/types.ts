@@ -53,7 +53,7 @@ export interface ObjDef {
 export interface GroupDef {
   name: string;
   /** Each Monster: its profile, and the mark where it starts. */
-  units: { m: string; at: string | Sq; name?: string; key?: string; /** It is a Primary Objective: distances to 'primary' are measured to it too. */ primary?: boolean; /** Its exact place within these terms is a party's choice: `by`. */ place?: SpotSpec; /** Set once that party has chosen (13645). */ exact?: true }[];
+  units: { m: string; at: string | Sq; name?: string; key?: string; /** It is a Primary Objective: distances to 'primary' are measured to it too. */ primary?: boolean; /** Its exact place is a party's choice: `by`. The terms are in `ScenarioDef.posts`, under its `key`. */ place?: true; /** Set once that party has chosen (13645). */ exact?: true }[];
   /** Who places those with `place`. Default: the loser of the Setup Roll-off. */
   by?: 'winner' | 'loser';
   awake?: boolean;
@@ -104,8 +104,8 @@ export interface SpotSpec {
   size?: number;
   /** The squares that it will cover once everything is chosen, if they are not its footprint: other markers keep off them (`held`), and they keep off other markers. */
   covers?: (s: State, q: Sq) => Sq[] | null;
-  /** The distance from the edge holds for all that it covers, and not only for its first square. */
-  whole?: true;
+  /** For ground that must find its room: every square where it may be laid, with all the squares that it covers from there. No other square is offered. */
+  lays?: (s: State) => Map<Sq, Sq[]>;
   /** What it covers may reach into a deployment zone, as a trail does that leads off the board. */
   leads?: true;
   /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */
@@ -198,6 +198,8 @@ export interface ScenarioDef {
   carryLoot?: boolean;
   /** What the scenario leaves to one party before anything stands. The answer is in `s.scen[key]`, `a.choice(key)`, and `scen('key')`. */
   choices?: { key: string; title: string; who?: 'winner' | 'loser'; options: (a: Setup) => Choice[] }[];
+  /** Where a party may put the Monsters with `place`, by key. They stand here and not in the Group, because a kept battle holds no functions. */
+  posts?: Record<string, SpotSpec>;
   /** The squares that its own objects cover once they are laid out (`prepare`, `ready`), where that is more than those objects say before: no marker of a Secondary Objective may obstruct them (11181). */
   lays?: (s: State) => Sq[];
   /** Who places what: marks that the parties alternate placing, and where they may go. */

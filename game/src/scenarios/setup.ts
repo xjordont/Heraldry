@@ -70,6 +70,11 @@ const suggest = (s: State, n: number): number => die(s.rng, 'setup', n) - 1;
 /** What "Choose for me" answers. */
 export const suggested = (q: Ask): string[] | null => { const x = q.ctx.suggest; return typeof x === 'string' ? [x] : Array.isArray(x) ? x : null; };
 
+/** All the ground that the marker in question would take from this square, or null when the question is about no such marker. */
+export function groundOf(s: State, q: Ask, at: Sq): Sq[] | null {
+  const p = q.ctx.k === 'sec' ? SCN.secondaries.get(String(q.ctx.id))?.place?.find((x) => x.what === q.ctx.what) : undefined;
+  return p && !p.spot.of ? covered(s, p.spot, at) : null;
+}
 /** Asks a party for a setup choice, unless nobody is there to answer or there is nothing to choose. The answer is in f.v.$ either way. */
 function put(g: G, f: { v: Record<string, any> }, side: Side, point: AskPoint, u: number, title: string, options: Choice[], hint: string, ctx: Record<string, any> = {}): boolean {
   if (!party(g.s, side)) { f.v.$ = [options[g.rd(options.length, title, options.map((o) => o.label))].id]; return false; }
@@ -397,7 +402,7 @@ defOps({
         // Monsters of the scenario whose exact place is left to a party (13643).
         const q = (v.groups as GroupDef[]).flatMap((x, i) => x.units.flatMap((y, j) => (y.place ? [{ i, j }] : []))), at = q[0];
         if (!at) { f.step = 19; break; }
-        const x = (v.groups as GroupDef[])[at.i], y = x.units[at.j], sz = D.profile(y.m).sz, near = spotsOrNear(s, { size: Math.max(1, sz), ...y.place });
+        const x = (v.groups as GroupDef[])[at.i], y = x.units[at.j], sz = D.profile(y.m).sz, near = spotsOrNear(s, { size: Math.max(1, sz), ...def.posts?.[y.key ?? ''] });
         // Nobody is offered a place where another Monster of these has been put already.
         const put1 = (v.groups as GroupDef[]).flatMap((z) => z.units.filter((o) => o.exact).map((o) => ({ q: o.at as Sq, sz: D.profile(o.m).sz }))), l = near.filter((q) => put1.every((o) => distHalf(s.map.w, q, sz, o.q, o.sz) > 0)), own = typeof y.at === 'number' ? y.at : a.has(y.at) ? a.mark(y.at) : l[0];
         f.step = 26;

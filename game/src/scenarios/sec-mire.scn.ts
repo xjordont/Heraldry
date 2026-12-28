@@ -565,7 +565,7 @@ const goals = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) =
 const kills = (id: string, n: number) => (j: J): Goal[] => guards(j.s, id).map((u) => ({ k: 'kill' as const, u: u.id, worth: n * j.coin }));
 type Place = NonNullable<SecondaryDef['place']>[number];
 /** One marker with acts. */
-const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], more: Record<string, unknown> = {}): Place => ({ key, what: name, spot, obj: { kind: 'marker', name, acts: does.map((a) => `${id}#act.${a}`), ...more } });
+const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], more: Record<string, unknown> = {}): Place => ({ key, what: /^(the|an?) /.test(name) ? name : `the ${name}`, spot, obj: { kind: 'marker', name, acts: does.map((a) => `${id}#act.${a}`), ...more } });
 const beasts = (key: string, what: string, spot: SpotSpec, m: string, name: string, awake: boolean, n?: string): Place => ({ key, what, spot, ...(n ? { n } : {}), group: { name, awake, units: [{ m, n: 1 }] } });
 
 /** 11873: the two squares of the Ruin Fragment. */

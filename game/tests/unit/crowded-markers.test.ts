@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { picker } from '../../src/ai/random.ts';
 import { distSq } from '../../src/engine/geom.ts';
 import { step } from '../../src/engine/index.ts';
+import { decode, encode } from '../../src/save/codec.ts';
+import { fingerprint } from '../../tools/invariants.ts';
 import { objCells } from '../../src/engine/space.ts';
 import type { State } from '../../src/engine/types.ts';
 import * as DATA from '../../src/scenarios/data.ts';
@@ -53,6 +55,43 @@ describe('markers that are set down close together', () => {
       expect(crowd('scn.ashlands-5', A('sealed-sarcophagus-chamber'), A('haunted-sarcophagus'), seed, seed % 2 ? 'pve' : 'pvpve', true)).toEqual([]);
       expect(crowd('scn.sun-drowned-5', D('abandoned-smugglers-sandcrawler'), D('shimmering-oasis-contested'), seed, seed % 2 ? 'pve' : 'pvpve', true)).toEqual([]);
     }
+  });
+  /** The setup by "Choose for me" alone. */
+  const easy = (scenario: string, seed: number, sec: string[], mode: 'pve' | 'pvpve' = 'pve', size = 2): State => { let s = newGame(db, { seed, scenario, mode, size, variants: sec.map((x) => `sec:${x}`) }, picker(seed)).state; while (s.phase === 'setup') s = step(s, { n: s.ask!.n, pick: [String(s.ask!.ctx.suggest)] }).state; return s; };
+  it('ground that a rule lays when the battle starts keeps off the Primary Objectives and the deployment zones', { timeout: 120_000 }, () => {
+    const bad: string[] = [], cases = [['greenmark', 'entangling-bramble-patch', 'Dense Brambles'], ['greenmark', 'fey-circle-of-illusions', 'Mushroom Ring'], ['sun-drowned', 'scorched-earth-scar', 'Scorched Ground']];
+    for (const [climate, sec, name] of cases) for (let n = 1; n <= 6; n++) for (let seed = 1; seed <= 12; seed++) {
+      const s = easy(`scn.${climate}-${n}`, seed, [`sec.${climate}.${sec}`]), z = s.zones.find((x) => x.name === name)!, zone = ((s.scen.zones ?? []) as string[]).flatMap((k) => s.map.zones[k] ?? []);
+      expect(z, `${name}, ${climate} ${n}, ${seed}`).toBeDefined();
+      for (const o of s.objs) if (!o.gone && o.held < 0 && !o.x?.sec && objCells(o).some((q) => z.cells!.includes(q))) bad.push(`${climate} ${n}, ${seed}: ${name} on ${o.name}`);
+      if (z.cells!.some((q) => zone.includes(q))) bad.push(`${climate} ${n}, ${seed}: ${name} in a deployment zone`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('11445: the chasm with its Rock Bridge comes in every cavern, however narrow, and parts nothing', { timeout: 120_000 }, () => {
+    for (const n of [3, 5]) for (const seed of [21, 582, 1128, 1230, 1572, 1650, 1, 2, 3, 4, 5, 6]) {
+      const s = easy(`scn.undermarches-${n}`, seed, ['sec.undermarches.unstable-rock-bridge-hazard']), o = s.objs.find((x) => x.key === 'bridge');
+      expect(o?.cells?.length, `undermarches ${n}, ${seed}`).toBe(3);
+      expect(s.patches.filter((p) => p.name === 'Chasm').flatMap((p) => p.cells).length, `undermarches ${n}, ${seed}`).toBeGreaterThanOrEqual(6);
+    }
+  });
+  it('11543: the flooded tunnel is laid where the party put it', () => {
+    for (const seed of [79, 127, 3, 9, 15]) {
+      let s = newGame(db, { seed, scenario: 'scn.undermarches-3', mode: 'pve', size: 1, variants: ['sec:sec.undermarches.flooded-section-with-hidden-current'] }, picker(seed)).state, at = -1;
+      while (s.phase === 'setup') { const q = s.ask!, d = String(q.ctx.suggest); if (q.ctx.k === 'sec') at = Number(d.split(':')[1]); s = step(s, { n: q.n, pick: [d] }).state; }
+      if (at >= 0) expect(s.scen.flood, `${seed}`).toContain(at);
+      expect((s.scen.flood as number[]).length).toBeGreaterThanOrEqual(4);
+    }
+  });
+  it('13645: a battle that is kept and opened again between two Clockwork Guardians still offers the same squares', () => {
+    let s = newGame(db, { seed: 1, scenario: 'scn.pale-city-4', mode: 'pvpve', size: 2 }, picker(1)).state, n = 0;
+    while (s.phase === 'setup') {
+      const d = { n: s.ask!.n, pick: [String(s.ask!.ctx.suggest)] }, a = step(s, d).state, b = step(decode(encode(s)) as State, d).state;
+      if (/Clockwork Guardian/.test(a.ask?.title ?? '')) { n++; expect(b.ask!.options.length).toBe(a.ask!.options.length); expect(a.ask!.options.length).toBeLessThan(40); }
+      expect(fingerprint(b)).toBe(fingerprint(a));
+      s = a;
+    }
+    expect(n).toBeGreaterThan(1);
   });
   it.each(['greenmark', 'ashlands', 'undermarches', 'pale-city', 'sun-drowned', 'mire'])('%s: every pair of objectives', { timeout: 240_000 }, (climate) => {
     const l = DATA.T.secondary.get(climate)!.map((x) => x.id as string), bad: string[] = [];

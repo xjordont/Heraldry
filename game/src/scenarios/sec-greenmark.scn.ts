@@ -5,7 +5,7 @@
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { cells, dist, feet, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
+import { area, cells, dist, feet, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
 import { canPlace, nearestPlaces } from '../engine/geom.ts';
 import { spawn } from '../engine/summon.ts';
 import { D } from '../engine/data.ts';
@@ -558,7 +558,7 @@ const secondaries: SecondaryDef[] = [
   { id: PETAL, place: marker(PETAL, 'sunpetal', 'the Sunpetal Flower', { on: 'open' }, ['pick']), goals: goals(PETAL, 4) },
   { id: POSTS, place: [{ key: 'signpost', n: 3, what: 'a Signpost', spot: { on: 'road path', min: [['signpost', 6]] }, obj: { kind: 'signpost', name: 'Signpost', rule: POSTS, acts: acts(POSTS, 'read') } }], reserve: 1, goals: goals(POSTS, 1) },
   { id: STAG, rules: [STAG], place: [{ key: 'stag', what: 'the Majestic Stag', spot: { on: 'tree', ...middle } }], prepare: (a, sq) => { a.npc('mon.majestic-stag', sq.stag, { key: 'stag', sec: STAG }); }, goals: goals(STAG, 5) },
-  { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'lostsatchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]] }, ['retrieve']), goals: goals(BRAMBLE, 3) },
+  { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'lostsatchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]], covers: (s, q) => area(s, { rect: [4, 4] }, { at: q }) }, ['retrieve']), goals: goals(BRAMBLE, 3) },
   { id: LEANTO, place: marker(LEANTO, 'lean-to', 'the Lean-To', { max: [['edge', 0]], covers: leanTo }, ['search']), prepare: (a, sq, lies) => spread(a, 'lean-to', lies?.['lean-to'] ?? leanTo(a.s, sq['lean-to'])), reserve: 1, goals: goals(LEANTO, 1) },
   { id: GUARD, rules: [GUARD], place: [{ key: 'guardian', what: 'the Forest Guardian', spot: { on: 'cave tree', min: [['zone', 8]] }, group: { name: 'Sleeping Forest Guardian', awake: false, units: BEASTS('apl <= 2', 'apl >= 3') } }],
     // 11242: known only with the victory, and only that of "the party whose objective this is".
@@ -584,7 +584,7 @@ const secondaries: SecondaryDef[] = [
       a.npc('mon.wounded-poacher', at % w > 0 ? at - 1 : at + big, { key: 'poacher', prey: true, sec: POACH });
     },
     goals: (j) => j.s.units.filter((u) => u.at === 'in' && memberOf(j.s, u, POACH)).map((u) => ({ k: 'kill' as const, u: u.id, worth: 3 * j.coin })) },
-  { id: FEY, rules: [FEY], place: marker(FEY, 'ring', 'the Mushroom Ring', { on: 'open', ...middle }, []),
+  { id: FEY, rules: [FEY], place: marker(FEY, 'ring', 'the Mushroom Ring', { on: 'open', ...middle, covers: (s, q) => area(s, { rect: [2, 2] }, { at: q }) }, []),
     goals: (j, side) => (j.s.scen.ringSprung ? [] : goals(FEY, 1)(j).map((x) => ({ ...x, enter: j.s.zones.find((z) => z.name === 'Mushroom Ring')?.cells ?? [] }))) },
   { id: ALPHA, rules: [ALPHA], place: [{ key: 'alpha', what: 'the Alpha Predator', spot: { min: [['zone', 8]] }, group: { name: 'Alpha Predator', awake: true, units: BEASTS('apl <= 2', 'apl >= 3 && apl <= 4', 'apl >= 5') } }],
     goals: (j) => j.s.units.filter((u) => u.at === 'in' && memberOf(j.s, u, ALPHA)).map((u) => ({ k: 'kill' as const, u: u.id, worth: 4 * j.coin })) },

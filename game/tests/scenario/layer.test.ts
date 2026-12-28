@@ -489,7 +489,7 @@ describe('what ten other scenarios need, in short definitions', () => {
     expect(t.left).toBe(0);
   });
   it('scn.pale-city-4: guardians whose places the loser of the Roll-off chooses', () => {
-    const t = made({ groups: () => [{ name: 'Guardians', units: [1, 2].map((i) => ({ m: WOLF, at: 'none', key: `gd${i}`, place: { min: [['zone', 8]] as [string, number][] } })) }] }, { mode: 'pvpve' });
+    const t = made({ groups: () => [{ name: 'Guardians', units: [1, 2].map((i) => ({ m: WOLF, at: 'none', key: `gd${i}`, place: true as const })) }], posts: Object.fromEntries([1, 2].map((i) => [`gd${i}`, { min: [['zone', 8]] as [string, number][] }])) }, { mode: 'pvpve' });
     for (const x of ['gd1', 'gd2']) for (const z of ['A', 'B']) expect(t.gap(x, z)).toBeGreaterThanOrEqual(8);
   });
   it('scn.sun-drowned-4: a prize for the winner that has no part in the comparison', () => {

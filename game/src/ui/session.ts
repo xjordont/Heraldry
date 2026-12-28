@@ -45,6 +45,9 @@ export interface Query {
   /** Rules that may keep this combatant from falling to 0 HP, by name: the odds count them in without a word. */
   keeps?(u: Uid): string[];
   suggest?(ask: Ask): Decision | null;
+  /** The ground that a marker of the setup would take from this square, and the ground that those before it have taken. */
+  ground?(ask: Ask, at: Sq): Sq[] | null;
+  taken?(): Sq[];
   risky?(u: Uid, p: Pick<PathInfo, 'path' | 'provokes' | 'wakes'>): number[];
 }
 /** Binds the engine's queries to the newest view. */
@@ -124,6 +127,8 @@ export interface Marks {
   exits?: { cells: Sq[]; label?: string }[];
   range?: { cells: Sq[]; label?: string };
   deploy?: { yours?: Sq[]; rival?: Sq[]; both?: Sq[] };
+  /** Squares that something else will cover. */
+  shut?: Sq[];
   /** Words or numbers on squares. */
   words?: { sq: Sq; text: string }[];
   /** Squares or origins that may be chosen. */

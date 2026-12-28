@@ -1,8 +1,7 @@
 // Pressure Clocks (10.5.7): solo and cooperative play only. They advance at the end of a round, before the scenario looks at its own ending.
 import { GROUND, type G, type Handler } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { DIR_NAMES, distHalf, terrKeyOf } from '../engine/geom.ts';
-import { freeNear } from '../engine/battle.ts';
+import { canPlace, DIR_NAMES, distHalf, emptyOcc, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { moved, touch } from '../engine/query.ts';
 import { area, G2, objCells, on } from '../engine/space.ts';
@@ -17,8 +16,10 @@ import { CLOCK } from './setup.ts';
 const fail = (s: State, why: string): void => { s.scen.$fail ??= why; };
 const primaries = (s: State): Obj[] => s.objs.filter((o) => lies(o) && !!o.x?.primary);
 const mid = (s: State): Sq => (s.map.h >> 1) * s.map.w + (s.map.w >> 1);
+/** 14798: the nearest legal space to the centre of the battlefield, once all objectives are placed: not on the ground of any of them. */
+const middle = (s: State): Sq => { const full = new Set(s.objs.filter(lies).flatMap(objCells)), g = G2(s), none = emptyOcc(g.w, g.h), at = mid(s); return canPlace(g, none, at, 1) && !full.has(at) ? at : nearestPlaces(g, none, 1, { sq: at, sz: 1 }, { ok: (q) => !full.has(q) })[0] ?? at; };
 CLOCK.start = (a, id) => {
-  if (id === 'clock.ritual') { a.s.scen.ritual = 0; a.add({ at: freeNear(a.s, mid(a.s)), key: 'pressure-ritual', kind: 'token', name: 'Pressure Ritual', acts: ['clock.ritual#act.calm'], x: { pass: true, guard: 0, clock: 1 } }); }
+  if (id === 'clock.ritual') { a.s.scen.ritual = 0; a.add({ at: middle(a.s), key: 'pressure-ritual', kind: 'token', name: 'Pressure Ritual', acts: ['clock.ritual#act.calm'], x: { pass: true, guard: 0, clock: 1 } }); }
   if (id === 'clock.pursuit') a.s.scen.pursuit = 0;
 };
 

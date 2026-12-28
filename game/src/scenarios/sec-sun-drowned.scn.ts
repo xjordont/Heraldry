@@ -8,7 +8,7 @@ import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
 import { distHalf, grid, los, terrKeyOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { objCells, surface } from '../engine/space.ts';
+import { area, objCells, surface } from '../engine/space.ts';
 import { lasting } from '../engine/setup.ts';
 import { inGroup } from '../engine/object.ts';
 import { TAG, type Frame, type SizeCode, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
@@ -615,7 +615,7 @@ const secondaries: SecondaryDef[] = [
   { id: CAIRNS, reserve: 1, place: [{ key: 'cairn', n: 3, what: 'a Cairn', spot: { test: apart(CAIRNS, 8) }, obj: { kind: 'stone', name: 'Cairn', ...acts(CAIRNS, 'dismantle') } }],
     prepare: (a) => { const l = a.s.objs.filter((o) => o.x?.sec === CAIRNS), faces = a.shuffle(l.map((_, i) => (i ? 'blank' : 'water'))); l.forEach((o, i) => { o.secret = faces[i]; o.known = []; }); }, goals: goals(CAIRNS, 1) },
   { id: VULTURE, rules: [VULTURE], hazard: true },
-  { id: SCAR, rules: [FX('scorched')], place: [one('cinder', 'the Heart of Cinder', {}, 'objective', 'Heart of Cinder', acts(SCAR, 'claim'))], goals: goals(SCAR, 4) },
+  { id: SCAR, rules: [FX('scorched')], place: [one('cinder', 'the Heart of Cinder', { covers: (s, q) => area(s, { aura: 3 }, { at: q }) }, 'objective', 'Heart of Cinder', acts(SCAR, 'claim'))], goals: goals(SCAR, 4) },
   { id: TOMB, rules: [TOMB], reserve: 1, place: [one('tomb', 'the Sealed Tomb', { size: 2, on: 'ruin tomb' }, 'marker', 'Sealed Tomb', acts(TOMB, 'search'))],
     prepare: (a) => { const o = find(a.s, 'tomb'); if (o) spread(a.g, o, 2, 2); }, goals: goals(TOMB, 2) },
   { id: WHISPERS, rules: [WHISPERS] },

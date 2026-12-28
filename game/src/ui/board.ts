@@ -46,7 +46,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       put('los', m.line && [{ from: m.line.from, to: m.line.to, cover: m.line.cover }]);
       put('threat', !!m.path?.provokes.length && m.active !== undefined && m.path.provokes.map((u) => ({ from: u, to: m.active! })));
       put('cover', !!of('cover').length && { units: of('cover') });
-      put('forbid', !!of('no').length && { units: of('no') });
+      put('forbid', !!(of('no').length || m.shut?.length) && { units: of('no'), cells: m.shut });
       const units = [...of('legal'), ...of('cover'), ...(m.area?.length ? [] : of('hit'))], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
       // Where a whole zone is open, its own ground says so. Brackets on every square would only hide the map.
       const zone = m.deploy && new Set([...(m.deploy.yours ?? []), ...(m.deploy.rival ?? []), ...(m.deploy.both ?? [])]), cells = zone && (m.squares?.length ?? 0) > 24 && m.squares!.every((q) => zone.has(q)) || wide ? undefined : m.squares;
