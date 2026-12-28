@@ -51,7 +51,7 @@
     #dot[Blocked LOS between two combatants: not adjacent, not Engaged.]
     #gap-v
     #aside-head(seed: 4)[Reflex Attack]
-    1 AP Reaction: an enemy, in its activation, leaves your melee distance with *Move*, or makes a ranged attack within it. One melee attack, base dice with Disadvantage. Never from Shift, forced movement, Falling, or ranged Reactions.
+    1 AP Reaction: an enemy, in its activation, leaves your melee distance with *Move* (Monster AI movement counts), or makes a ranged attack within it. One melee attack, base dice with Disadvantage. Never from Shift, forced movement, Falling, or ranged Reactions.
     #gap-v
     #aid-table((26pt, 1fr, 1fr), ("key", "c", "c"), ("Sz", "Footprint", "Grid"), (
       ([S], [1" × 1"], [1 square]),
@@ -64,7 +64,7 @@
   [
     #aside-head(seed: 6)[Forced Movement]
     #dot[*Push X":* up to X" directly away. *Pull X":* directly toward. *Slide X":* the named direction. In Grid Mode each Push square must increase the distance, each Pull square decrease it.]
-    #dot[Stops at the last legal point. Stopped by Impassable or Blocking Terrain or a combatant: *Collision* (no damage unless a rule says so).]
+    #dot[The effect's controller chooses the distance and each square. Stopped short by Impassable or Blocking Terrain or a combatant: *Collision* (no damage unless a rule says so).]
     #dot[A battlefield edge stops it. A drop does not: move to the edge, then *Fall*.]
     #dot[Terrain costs count against the distance; hazards resolve after it ends.]
     #gap-v

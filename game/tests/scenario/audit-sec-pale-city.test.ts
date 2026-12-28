@@ -7,7 +7,8 @@ import { flag, mods } from '../../src/engine/query.ts';
 import { grid, losSq } from '../../src/engine/geom.ts';
 import { legal } from '../kit.ts';
 import { filterEvents, viewFor } from '../../src/engine/view.ts';
-import type { Op, Sq } from '../../src/engine/types.ts';
+import { squareChoices, squareNo } from '../../src/engine/target.ts';
+import type { Op, Sq, TargetSpec } from '../../src/engine/types.ts';
 
 const S = 'scn.pale-city-3';
 const ID = (k: string): string => `sec.pale-city.${k}`;
@@ -590,12 +591,12 @@ describe('sweep 3: the maze', () => {
     throw new Error('no wall with room on both sides');
   };
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall and goes on in the next has moved entirely through it`, () => {
-    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 3 }), [a, q, b] = way(t, ghosts(t));
     t.put('A2', 0).put('A1', a).start('A1').move(...xy(t, q)).end(); expect(paid(t, MAZE)).toBe(0);
     t.round().start('A1').move(...xy(t, b)); expect(paid(t, MAZE)).toBe(18);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through gains nobody anything, and does not use the Reward up`, () => {
-    const t = go(MAZE, { seed: 4 }), [a, q, b] = way(t, ghosts(t));
+    const t = go(MAZE, { seed: 3 }), [a, q, b] = way(t, ghosts(t));
     t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.tundra-wolf' }], at: 'centre', within: 12 } as Op]);
     const m = monsters(t, 'mon.tundra-wolf')[0].id;
     for (const [f, to] of [[a, q], [q, b]]) t.run((g) => { g.s.units[m].sq = to; g.fire('moveStep', { u: m, e: { trail: [f, to], kind: 'walk' } }); });
@@ -612,6 +613,18 @@ describe('sweep 3: the maze', () => {
     t.set((s) => { s.units[m].at = 'gone'; }).fire('roundEnd'); expect(solidOf(t)).toBe(y);
     t.set((s) => { s.round = 3; }).fire('roundEnd'); expect(solidOf(t)).toBe(y);
     t.set((s) => { s.round = 4; }).fire('roundEnd'); expect(solidOf(t)).toBe(k);
+  });
+  it.each([2, 3, 5, 9])('a wall that turns solid stays where it stands, so that nothing on the map tells which it is (seed %i)', (seed) => {
+    const t = go(MAZE, { seed }), lie = (): unknown => [0, 1, 2].map((i) => { const o = t.s.objs.find((y) => y.key === `wall${i}`)!; return [o.sq, o.cells]; }), was = lie(); let k = solidOf(t);
+    for (const round of [2, 4]) { t.set((s) => { s.round = round; }).fire('roundEnd'); expect(solidOf(t)).not.toBe(k); k = solidOf(t); expect(lie()).toEqual(was); }
+  });
+  it.each([2, 3, 5, 9])('no Power, item, or teleport can be aimed at any of the three walls, and all three say so in the same words (seed %i)', (seed) => {
+    const t = go(MAZE, { seed }), v = viewFor(t.s, 0), specs = [{ t: 'area', shape: { burst: 1 }, range: 12 }, { t: 'point', range: 12 }, { t: 'square', range: 12, air: true }, { t: 'square', range: 12, los: false }] as unknown as TargetSpec[];
+    for (const k of [0, 1, 2]) {
+      const l = wall(t, k), f = l[1] - l[0] === 1, by = [1, -1].map((d) => at(t, l[1], f ? 0 : d, f ? d : 0)).find((q) => !grid(t.s).type[q]); if (by === undefined) continue;
+      for (const s of [t.s, v]) { const u = { ...s.units[t.id('A1')], sq: by, z: 0 }, c = { self: u.id, own: u.id, by: u.id } as never;
+        for (const x of specs) { const got = squareChoices(s, u, x, c); expect(got.length).toBeGreaterThan(5); expect(got.filter((q) => l.includes(q))).toEqual([]); for (const q of l) expect(squareNo(s, u, x, c, q)).toBe('That square is Blocking Terrain.'); } }
+    }
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): tied parties leave the choice to Random Determination, and an Area of Effect does not pass an Illusory wall`, () => {
     const t = go(MAZE, { mode: 'pvpve' }), k = solidOf(t), [a, , b] = way(t, ghosts(t));

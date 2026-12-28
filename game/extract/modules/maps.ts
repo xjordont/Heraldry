@@ -9,7 +9,7 @@ import type { Sq } from '../../src/engine/types.ts';
 import { assemble, boardIds, isFail, lay, pack, Rnd, setupChoices, verify } from '../../src/setup/mapgen.ts';
 import type { Piece } from '../../src/setup/mapgen.ts';
 import { discCells, KINDS, rectCells, TYPE_NAMES } from '../../src/setup/terrain.ts';
-import { fail, GAME, loadCtx, REPO, writeJson } from '../lib/index.ts';
+import { BASE, fail, GAME, loadCtx, writeJson } from '../lib/index.ts';
 import { lineMap } from '../lib/relines.ts';
 import type { Ctx, ExtractModule } from '../lib/index.ts';
 import type { Kind } from '../../src/setup/terrain.ts';
@@ -56,7 +56,11 @@ export function snap(e: Drawn, n: number): Sq[] {
 
 /* ------------------------------------------------------------------- the text */
 
-/** Every line number written here and in scenario_specs.json is a line of RC529. src/setup/terrain.ts and src/setup/mapgen.ts cite lines of the active manuscript. */
+/**
+ * Every line number written here is a line of RC529, carried to the manuscript of `RC`. extract/base/scenario_specs.json cites the
+ * lines of the book that its figures were drawn for, which are the lines of `RC` (the RC530 figures number their lines as RC531 does).
+ * src/setup/terrain.ts and src/setup/mapgen.ts cite lines of `RC`.
+ */
 const at = (n: number): number => lineMap(529)(n);
 
 const WORDS: Record<string, number> = { one: 1, a: 1, an: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6, exactly: NaN };
@@ -354,10 +358,10 @@ const ODDITIES: [number, RegExp, string, string][] = [
   [16235, /adjacent to the centre ruin/, 'The side of the ruin is not stated.', 'Drawn on the south side. Generated boards use the flanks, so that both parties are as far from it.'],
   [17639, /\*\*2\*\* ruins, carts, or low walls within \*\*4"\*\* of the centre/, 'The sides place terrain and markers by hand.', 'The generator places one of the two on each side\'s half, and one piece in each quarter.'],
 ];
-/** The figures' notes cite lines of an earlier manuscript. Each old number maps to the line of RC529 that held the words. Null: RC530 settled the note, and it is dropped. */
+/** The figures' notes cite lines of the book they were drawn for, or of an earlier one. Each cited number maps to the line of RC529 that held the words. Null: RC530 settled the note, and it is dropped. */
 const MOVED: Record<string, [number, RegExp] | null> = {
   12997: [13044, /"start" side of the Chasm/], 13164: [13210, /normal alternating scenario placement/], 13212: null, 13214: [13260, /at least 12" from Party A's deployment edge/],
-  13239: null, 14252: null, 14258: [14306, /\*\*Murky Water:\*\*/],
+  13239: null, 14252: null, 14258: [14306, /\*\*Murky Water:\*\*/], 13362: [13258, /about 36" long/],
 };
 const refresh = (ctx: Ctx, note: string): string | null => {
   const cites = note.match(/\b1\d{4}\b/g) ?? [];
@@ -393,14 +397,14 @@ function printed(spec: MapSpec, fig: Figure): { elements: MapSpec['elements']; m
     for (const p of pieces) { const d = drawn[p.id]; if (d) { const [a, b] = centre(d, spec.w); const [c, e] = centre(p.cells, spec.w); v += Math.abs(a - c) + Math.abs(b - e); } }
     if (!best || v < best.v) best = { pieces, v };
   }
-  if (!best) fail(at(fig.board_line), `no legal printed layout for ${spec.id}: ${[...why].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w, n]) => `${n}x ${w}`).join('; ')}`);
+  if (!best) fail(fig.board_line, `no legal printed layout for ${spec.id}: ${[...why].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w, n]) => `${n}x ${w}`).join('; ')}`);
   const moved: string[] = [];
   const elements = best.pieces.map((p): MapSpec['elements'][number] => {
     const from = p.sem.find((s) => s.startsWith('drawn:'))?.slice(6) ?? p.id; const d = by.get(from); const K = KINDS[p.kind];
     const sem = [...new Set([...(K?.sem ?? []), ...p.sem.filter((s) => !s.startsWith('drawn:')), ...(p.mark ? ['mark'] : []), ...(p.h !== undefined ? [`level-${p.h}`] : [])])];
     const note: string[] = [];
     if (!d) note.push('not drawn; the text asks for it'); else {
-      note.push(`${fig.fig} ${from}, ${d.lines.map((l) => String(at(l))).join(' and ')}`);
+      note.push(`${fig.fig} ${from}, ${d.lines.map(String).join(' and ')}`);
       if (drawn[from]) { const [a, b] = centre(drawn[from], spec.w); const [c, e] = centre(p.cells, spec.w); const far = Math.max(Math.abs(a - c), Math.abs(b - e)); if (far >= 1.5) { note.push(`drawn ${far.toFixed(1)}" away`); moved.push(p.id); } }
     }
     return {
@@ -450,13 +454,13 @@ const maps: ExtractModule = {
   name: 'maps',
   run(ctx) {
     checkKinds(ctx);
-    const figs = JSON.parse(readFileSync(join(REPO, 'figures/src/scenario_specs.json'), 'utf8')) as Figures; const only = process.env.MAPS_ONLY?.split(',');
+    const figs = JSON.parse(readFileSync(join(BASE, 'scenario_specs.json'), 'utf8')) as Figures; const only = process.env.MAPS_ONLY?.split(',');
     const specs = TEXTS.filter((t) => !only || only.includes(t.id)).map((t): MapSpec => {
       const fig = figs.scenarios[t.key] ?? figs.appendix[t.key] ?? fail(at(t.lines[0]), `scenario_specs.json has no ${t.key}`); const n = fig.board_in ?? 36;
-      const size = ctx.ms.line(at(fig.board_line)).match(/(\d+)"×(\d+)"/); if (!size || Number(size[1]) !== n) fail(at(fig.board_line), `the board is not ${n}" wide`);
+      const size = ctx.ms.line(fig.board_line).match(/(\d+)"×(\d+)"/); if (!size || Number(size[1]) !== n) fail(fig.board_line, `the board is not ${n}" wide`);
       const r = new Reader(ctx); t.read(r);
       const spec: MapSpec = { id: t.id, w: n, h: n, climate: t.climate, lines: [at(t.lines[0]), at(t.lines[1])], elements: [], constraints: r.out,
-        undrawn: (fig.undrawn ?? []).map((u) => `${u.what}: ${u.why} (${u.lines.map(at).join(', ')})`), ambiguities: (fig.ambiguities ?? []).flatMap((a) => refresh(ctx, a) ?? []) };
+        undrawn: (fig.undrawn ?? []).map((u) => `${u.what}: ${u.why} (${u.lines.join(', ')})`), ambiguities: (fig.ambiguities ?? []).flatMap((a) => refresh(ctx, a) ?? []) };
       const p = printed(spec, fig); spec.elements = p.elements;
       return spec;
     });

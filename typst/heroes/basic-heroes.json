@@ -1,5 +1,5 @@
 {
- "b4_sha256": "70f3f582f91088811bd4d263987ad5e75d1084d75f2b681c17a8e818fa0f6b58",
+ "b4_sha256": "081cf965d1bf2c3207dcff8b491227a38127bca8b4296d4d16ed6aeda78f374b",
  "reminders": {
   "Darkvision": {
    "head": "Darkvision (12\") Reminder",
@@ -292,7 +292,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -371,7 +371,9 @@
         ["2\"", true],
         [" toward the nearest enemy in ", false],
         ["LOS", true],
-        [" before taking their first action. This movement is voluntary movement and may trigger ", false],
+        [" before taking their first action. If several enemies are equally near, choose one; each ", false],
+        ["1\"", true],
+        [" of this movement must bring this Hero closer to it. This movement is voluntary movement and may trigger ", false],
         ["Reflex Attack", true],
         [" normally.", false]
        ],
@@ -548,7 +550,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -786,7 +788,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -887,9 +889,13 @@
       {
        "runs": [
         ["Nimble Escape:", true],
-        [" Once per round, when damaged by a melee or ranged attack, ", false],
+        [" Once per round, after a melee or ranged attack that damaged you resolves, you may ", false],
         ["Shift 1\"", true],
-        [" directly away from the attacker.", false]
+        [" directly away from the attacker, using the ", false],
+        ["Push", true],
+        [" direction in ", false],
+        ["4.4.6", true],
+        [".", false]
        ],
        "sub": []
       },
@@ -1087,7 +1093,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -1735,7 +1741,7 @@
         ["Interact", true],
         [" with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with ", false],
         ["Advantage", true],
-        [".", false]
+        [". An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.", false]
        ],
        "sub": []
       }
@@ -1965,9 +1971,9 @@
       {
        "runs": [
         ["Elven Grace:", true],
-        [" Once per round, after completing a ", false],
+        [" Once per round, after a ", false],
         ["Move", true],
-        [", ", false],
+        [" ends at its declared final position, ", false],
         ["Shift 1\"", true],
         [".", false]
        ],
@@ -2052,7 +2058,7 @@
       {
        "runs": [
         ["Dimensional Step [0 AP, 1 NRG]:", true],
-        [" Once during each activation, teleport up to ", false],
+        [" Once during each of your activations, teleport up to ", false],
         ["6\"", true],
         [" to a legal unoccupied space you can see.", false]
        ],
@@ -2222,7 +2228,9 @@
         ["2\"", true],
         [" toward the nearest enemy in ", false],
         ["LOS", true],
-        [" before taking their first action. This movement is voluntary movement and may trigger ", false],
+        [" before taking their first action. If several enemies are equally near, choose one; each ", false],
+        ["1\"", true],
+        [" of this movement must bring this Hero closer to it. This movement is voluntary movement and may trigger ", false],
         ["Reflex Attack", true],
         [" normally.", false]
        ],
@@ -2349,9 +2357,9 @@
         ["Prone", true],
         [" or ", false],
         ["Stunned", true],
-        [" targets. When a target you successfully ", false],
+        [" targets. When a ", false],
         ["Push", true],
-        [" suffers a ", false],
+        [" you cause makes a target suffer a ", false],
         ["Collision", true],
         [", they lose ", false],
         ["1 HP", true],
@@ -2425,7 +2433,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -2535,6 +2543,10 @@
         ["Nomad:", true],
         [" Once per round, when terrain, weather, or a scenario hazard would cause this Hero to suffer damage or HP loss, reduce that damage or HP loss by ", false],
         ["1", true],
+        [". Terrain or hazards created by a Power, attack, item, or Special Ability do not count, nor does damage from ", false],
+        ["Falling", true],
+        [" or a ", false],
+        ["Collision", true],
         [".", false]
        ],
        "sub": []
@@ -2680,7 +2692,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -2951,7 +2963,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -3027,9 +3039,9 @@
       {
        "runs": [
         ["Elven Grace:", true],
-        [" Once per round, after completing a ", false],
+        [" Once per round, after a ", false],
         ["Move", true],
-        [", ", false],
+        [" ends at its declared final position, ", false],
         ["Shift 1\"", true],
         [".", false]
        ],
@@ -3199,7 +3211,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -3645,7 +3657,7 @@
       {
        "runs": [
         ["Headlong Rush:", true],
-        [" Once during each activation, when you make a melee weapon attack after using ", false],
+        [" Once during each of your activations, when you make a melee weapon attack after using ", false],
         ["Move", true],
         [" to move at least ", false],
         ["4\"", true],
@@ -3876,7 +3888,7 @@
       {
        "runs": [
         ["Wild Shape [0 AP]:", true],
-        [" Once during each activation, transform into one ", false],
+        [" Once during each of your activations, transform into one ", false],
         ["Novice Beast Form", true],
         [". The form ends at the end of your next activation, when you are reduced to ", false],
         ["0 HP", true],
@@ -3989,11 +4001,11 @@
          ["AV 1", true],
          [", ", false],
          ["Talons:", true],
-         [" 1d4 slashing damage. While using ", false],
+         [" 1d4 slashing damage. After you use ", false],
          ["Fly", true],
          [", you do not gain ", false],
          ["Cover", true],
-         [" from a terrain feature.", false]
+         [" from a terrain feature until the end of the round.", false]
         ],
         [
          ["Lynx:", true],
@@ -4273,7 +4285,7 @@
       {
        "runs": [
         ["Thornwhip [1 AP, 1 NRG]:", true],
-        [" Once during each activation, choose one enemy within ", false],
+        [" Once during each of your activations, choose one enemy within ", false],
         ["8\"", true],
         [" of you and within your ", false],
         ["LOS", true],
@@ -4368,7 +4380,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -4503,7 +4515,7 @@
         ["Interact", true],
         [" with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with ", false],
         ["Advantage", true],
-        [".", false]
+        [". An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.", false]
        ],
        "sub": []
       }
@@ -4559,13 +4571,11 @@
         ["Spot Checks", true],
         [" are rolled with ", false],
         ["Advantage", true],
-        [". Once during each of your activations, choose one ", false],
-        ["Hidden", true],
-        [" or ", false],
-        ["Invisible", true],
-        [" enemy within ", false],
-        ["4\"", true],
-        [". You know that enemy's current space, but this does not remove their state or independently make them a legal target.", false]
+        [". Once during each of your activations, you may ", false],
+        ["Spot", true],
+        [" for ", false],
+        ["0 AP", true],
+        [".", false]
        ],
        "sub": []
       },
@@ -4574,7 +4584,7 @@
         ["Mental Shield [1 AP Reaction]:", true],
         [" ", false],
         ["Trigger:", true],
-        [" A Power or a source that deals ", false],
+        [" A Power or other source that deals ", false],
         ["arcane", true],
         [" or ", false],
         ["psychic", true],
@@ -4739,7 +4749,11 @@
         ["Finesse", true],
         [". Add ", false],
         ["DEX", true],
-        [" to its damage normally. Teeth cannot be dual-wielded, disarmed, removed, bought, sold, or given Item Qualities, and otherwise count as a melee weapon for attacks, Talents, and class abilities.", false]
+        [" to its damage normally. Teeth cannot be dual-wielded, disarmed, removed, bought, sold, or given Item Qualities, and otherwise count as a melee weapon for attacks, Talents, and class abilities. Teeth are never a ", false],
+        ["Primary Weapon", true],
+        [" or ", false],
+        ["Off-Hand Weapon", true],
+        [".", false]
        ],
        "sub": []
       },
@@ -4943,7 +4957,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -5047,7 +5061,7 @@
         ["0 HP", true],
         [", restore up to ", false],
         ["2 HP", true],
-        [" to yourself.", false]
+        [" to yourself. If this restores no HP, the use is not spent.", false]
        ],
        "sub": []
       }
@@ -5275,7 +5289,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -5380,19 +5394,19 @@
         ["Monster", true],
         [" selects a ", false],
         ["Primary Target", true],
-        [" or chooses whom to attack, they ignore you if they have ", false],
-        ["LOS", true],
-        [" to another non-", false],
+        [" or chooses whom to attack, they ignore you if another non-", false],
         ["Monster", true],
         [" combatant within ", false],
         ["8\"", true],
-        [" of you that is no farther from that ", false],
+        [" of you, whom that ", false],
+        ["Monster", true],
+        [" could select, is no farther from that ", false],
         ["Monster", true],
         [" than you are. This rule does not apply to a ", false],
         ["Monster", true],
         [" you damaged this round or that is ", false],
         ["Engaged", true],
-        [" with you.", false]
+        [" with you. Another combatant with this rule does not count as that combatant.", false]
        ],
        "sub": []
       }
@@ -5735,7 +5749,9 @@
         ["1", true],
         [", to a minimum of ", false],
         ["0", true],
-        [".", false]
+        [". An enemy reduced to ", false],
+        ["0 HP", true],
+        [" by that damage does not use this rule.", false]
        ],
        "sub": []
       }
@@ -5815,7 +5831,7 @@
       {
        "runs": [
         ["Marked for Death [0 AP]:", true],
-        [" Once during each activation, choose one visible enemy within ", false],
+        [" Once during each of your activations, choose one visible enemy within ", false],
         ["12\"", true],
         [". The first weapon attack you make against that enemy during each of your activations deals ", false],
         ["+3 damage", true],
@@ -5835,7 +5851,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -6056,9 +6072,7 @@
       },
       {
        "runs": [
-        ["2 Basic Venom", true],
-        [" ", false],
-        ["[1 AP]:", true],
+        ["2 Basic Venom [1 AP]:", true],
         [" Coat one weapon. The poison takes effect the first time an attack made with that weapon damages a target, or it expires at the end of the round, whichever comes first. The weapon attack deals an additional ", false],
         ["1d4 poison damage", true],
         [". Each use is consumed when it takes effect or expires.", false]
@@ -6169,7 +6183,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],
@@ -6382,6 +6396,10 @@
         ["4.3.2", true],
         [", you become ", false],
         ["Hidden", true],
+        [". You may become ", false],
+        ["Hidden", true],
+        [" in this way whether or not you take the ", false],
+        ["Shift", true],
         [".", false]
        ],
        "sub": []
@@ -6759,7 +6777,7 @@
         ["Light:", true],
         [" This weapon may be dual-wielded. To attack with two ", false],
         ["Light", true],
-        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
+        [" weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. ", false],
         ["Luck", true],
         [" rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and ", false],
         ["Multiple Attacks", true],

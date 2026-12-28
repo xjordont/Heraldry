@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="243pt" height="263.8pt" viewBox="0 0 243 263.8">
+<title>Undermarches Scenario 3: The Quake, deployment map</title>
+<desc>Column-width top-down map of the setup for Undermarches 3: battlefield, both deployment zones with depth, objectives and markers, required terrain, Monster placement and any entry or exit edges, using only values the scenario states and the shared symbols of FIG-20.</desc>
+<defs>
+<pattern id="p-cover" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><path d="M0 0.5H5M0.5 0V5" stroke="#444" stroke-width="0.7" fill="none"/></pattern>
+<pattern id="p-diff" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r="0.75" fill="#222"/><circle cx="3" cy="3" r="0.75" fill="#222"/></pattern>
+<pattern id="p-imp" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#fff"/><path d="M0.4 0V2.4" stroke="#000" stroke-width="0.95" fill="none"/></pattern>
+<pattern id="p-mon" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3.2" height="3.2" fill="#fff"/><path d="M0.5 0V3.2" stroke="#000" stroke-width="1" fill="none"/></pattern>
+<pattern id="p-aoe" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="4" height="4" fill="#fff"/><path d="M0.5 0V4" stroke="#777" stroke-width="1.4" fill="none"/></pattern>
+</defs>
+<defs>
+<pattern id="p-cover-l" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><path d="M0 0.5H5M0.5 0V5" stroke="#aaa" stroke-width="0.6" fill="none"/></pattern>
+<pattern id="p-diff-l" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r="0.7" fill="#999"/><circle cx="3" cy="3" r="0.7" fill="#999"/></pattern>
+<pattern id="p-imp-l" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.6" height="2.6" fill="#fff"/><path d="M0.4 0V2.6" stroke="#aaa" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-mon-l" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3.2" height="3.2" fill="#fff"/><path d="M0.5 0V3.2" stroke="#999" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-water" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="#fff"/><path d="M0 2.2Q1.5 0.4 3 2.2T6 2.2" stroke="#333" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-water-l" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="#fff"/><path d="M0 2.2Q1.5 0.4 3 2.2T6 2.2" stroke="#aaa" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-slip" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="6" height="6" fill="#fff"/><path d="M0.5 1.5H3.5M3.5 4.5H5.5" stroke="#333" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-slip-l" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="6" height="6" fill="#fff"/><path d="M0.5 1.5H3.5M3.5 4.5H5.5" stroke="#aaa" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-dark" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#d9d9d9"/><path d="M0 4L4 0" stroke="#fff" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-diffo" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#222"/><circle cx="3" cy="3" r="0.8" fill="#222"/></pattern>
+<pattern id="p-diffo-l" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#999"/><circle cx="3" cy="3" r="0.8" fill="#999"/></pattern>
+<pattern id="p-chasm" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#d4d4d4"/><path d="M1.5 0V6M4.5 0V6" stroke="#333" stroke-width="1.1" stroke-dasharray="2.6 1.6" fill="none"/></pattern>
+<pattern id="p-chasm-l" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#efefef"/><path d="M1.5 0V6M4.5 0V6" stroke="#aaa" stroke-width="1.1" stroke-dasharray="2.6 1.6" fill="none"/></pattern>
+<clipPath id="bclip"><rect x="13.5" y="14" width="216" height="216"/></clipPath>
+</defs>
+<rect x="13.5" y="14" width="216" height="216" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<g data-glyph="zone-AB">
+<rect x="97.5" y="98" width="48" height="48" fill="#f0f0f0" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+</g>
+<g data-glyph="dim">
+<line x1="97.5" y1="140" x2="145.5" y2="140" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="97.5" y1="137" x2="97.5" y2="143" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="145.5" y1="137" x2="145.5" y2="143" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+<g data-glyph="ter-blocking" data-state="illus">
+<rect x="13.5" y="14" width="6" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-blocking" data-state="illus">
+<rect x="223.5" y="14" width="6" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-open" data-state="illus">
+<circle cx="67.5" cy="74" r="13.5" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-open" data-state="illus">
+<circle cx="175.5" cy="170" r="13.5" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-impassable" data-state="illus">
+<rect x="97.5" y="185" width="6" height="6" fill="url(#p-imp-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-impassable" data-state="illus">
+<rect x="145.5" y="50" width="6" height="6" fill="url(#p-imp-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-impassable" data-state="illus">
+<rect x="181.5" y="110" width="6" height="6" fill="url(#p-imp-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+</g>
+<g data-glyph="ter-coverdiff" data-state="illus">
+<rect x="73.5" y="146" width="24" height="18" fill="url(#p-cover-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="73.5" y="146" width="24" height="18" fill="url(#p-diffo-l)"/>
+</g>
+<g data-glyph="ter-coverdiff" data-state="illus">
+<rect x="157.5" y="32" width="24" height="18" fill="url(#p-cover-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="157.5" y="32" width="24" height="18" fill="url(#p-diffo-l)"/>
+</g>
+<g data-glyph="dim">
+<line x1="110.7" y1="107.6" x2="132.3" y2="107.6" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="110.7" y1="105" x2="110.7" y2="110.2" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="132.3" y1="105" x2="132.3" y2="110.2" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+<g data-glyph="obj" data-state="illus">
+<polygon points="67.5,68.8 72.7,74 67.5,79.2 62.3,74" fill="#fff" stroke="#777" stroke-width="1.1" stroke-linejoin="round"/>
+<line x1="64.9" y1="74" x2="70.1" y2="74" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+<line x1="67.5" y1="71.4" x2="67.5" y2="76.6" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+</g>
+<g data-glyph="obj" data-state="illus">
+<polygon points="175.5,164.8 180.7,170 175.5,175.2 170.3,170" fill="#fff" stroke="#777" stroke-width="1.1" stroke-linejoin="round"/>
+<line x1="172.9" y1="170" x2="178.1" y2="170" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+<line x1="175.5" y1="167.4" x2="175.5" y2="172.6" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+</g>
+<g data-glyph="obj" data-state="illus">
+<polygon points="199.5,62.8 204.7,68 199.5,73.2 194.3,68" fill="#fff" stroke="#777" stroke-width="1.1" stroke-linejoin="round"/>
+<line x1="196.9" y1="68" x2="202.1" y2="68" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+<line x1="199.5" y1="65.4" x2="199.5" y2="70.6" stroke="#777" stroke-width="0.9" stroke-linecap="butt"/>
+</g>
+<g data-glyph="chest" data-state="illus">
+<rect x="60.08" y="163.62" width="8.84" height="6.76" fill="#fff" stroke="#777" stroke-width="1" stroke-dasharray="2.4 1.6"/>
+<line x1="60.08" y1="166.48" x2="68.92" y2="166.48" stroke="#777" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+<g data-glyph="mon" data-state="illus">
+<polygon points="93.47,62 90.98,66.3 86.02,66.3 83.53,62 86.02,57.7 90.98,57.7" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+</g>
+<g data-glyph="mon" data-state="illus">
+<polygon points="126.47,188 123.98,192.3 119.02,192.3 116.53,188 119.02,183.7 123.98,183.7" fill="url(#p-mon-l)" stroke="#777" stroke-width="1" stroke-linejoin="round"/>
+</g>
+<g data-glyph="arr-exit" data-state="illus">
+<line x1="121.5" y1="215" x2="121.5" y2="223" stroke="#777" stroke-width="1.4" stroke-linecap="butt" stroke-dasharray="3 2"/>
+<polygon points="121.5,230 118.1,223 124.9,223" fill="#777"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="107.7" cy="107.6" r="4.4" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="107.7" cy="129.2" r="4.4" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="135.3" cy="107.6" r="4.4" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="135.3" cy="107.6" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="135.3" cy="129.2" r="4.4" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="135.3" cy="129.2" r="1.6" fill="#000"/>
+</g>
+<text x="110.24" y="142.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">8"×8"</text>
+<text x="31.76" y="51.29" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Collapsed edge 1"</text>
+<g data-glyph="range">
+<text x="84.2" y="76.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Pocket 4–5"</text>
+</g>
+<text x="72.13" y="190.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Beam</text>
+<text x="100.7" y="157.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Rubble</text>
+<text x="108.63" y="97.6" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">min 3"</text>
+<g data-glyph="leader">
+<line x1="67.5" y1="79.7" x2="67.5" y2="89.84" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
+</g>
+<text x="68.07" y="98.44" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Vein</text>
+<text x="96.76" y="64.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">G1·R</text>
+<text x="129.76" y="190.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">G2·R</text>
+<text x="128.7" y="225.3" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Main Exit</text>
+<text x="13.5" y="10.2" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">Undermarches 3</text>
+<text x="83.62" y="10.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">·  36"×36"</text>
+<g data-glyph="compass">
+<polygon points="224.5,3 221.3,9.5 227.7,9.5" fill="#000"/>
+<text x="218.5" y="10.2" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="end">N</text>
+</g>
+<g data-glyph="scale">
+<line x1="155.69" y1="7.2" x2="191.69" y2="7.2" stroke="#000" stroke-width="1.4" stroke-linecap="butt"/>
+<line x1="155.69" y1="4.2" x2="155.69" y2="10.2" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<line x1="191.69" y1="4.2" x2="191.69" y2="10.2" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<line x1="173.69" y1="5.2" x2="173.69" y2="9.2" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<text x="195.69" y="10.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">6"</text>
+</g>
+<text x="9.5" y="125.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000" text-anchor="end">W</text>
+<text x="233.5" y="125.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">E</text>
+<text x="233.5" y="239" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">S</text>
+<text x="6" y="241" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Schematic. Grey dashed = position not fixed by the rules.</text>
+<text x="6" y="251.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Roll-off winner designates the Main Exit edge.</text>
+</svg>

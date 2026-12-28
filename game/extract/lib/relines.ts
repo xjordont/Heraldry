@@ -1,4 +1,4 @@
-// Line numbers of an earlier manuscript, carried to the active one. maps.ts and figures/src/scenario_specs.json cite lines
+// Line numbers of an earlier manuscript, carried to the active one. maps.ts and tools/rulings.ts cite lines
 // of RC529; the patterns read at each line check that the words are still there.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

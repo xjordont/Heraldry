@@ -442,7 +442,7 @@ describe('9: the Mirror Maze', () => {
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Hero beside a wall learns what it is with an INT Check for 1 AP`, () => {
     const t = go(MAZE, { seed: 4 }), g = ghost(t);
     use(t, 'A1', `wall${g}`, 'reveal', 19);
-    expect((t.evs('note') as { why?: string }[]).some((e) => e.why === `Ice Wall ${g + 1} is Illusory.`)).toBe(true);
+    expect((t.evs('note') as { text?: string }[]).some((e) => e.text === `Ice Wall ${g + 1} is Illusory.`)).toBe(true);
   });
 });
 

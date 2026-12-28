@@ -925,12 +925,13 @@ const marker = (id: string, key: string, name: string, spot: SpotSpec, does: str
 const bareSpot = (key: string, what: string, sizes: [number, number][], solid?: (s: State, l: Sq[]) => Sq[], fit?: (s: State, l: Sq[]) => boolean): Place => [{ key, what, spot: { lays: (s) => rooms(s, sizes, solid, fit), ...(solid ? { solid: (s: State, _: Sq, l: Sq[]) => solid(s, l) } : {}) } }];
 /** The ground of a marker: what it was to cover when it was put there, or in a battle that an older version kept, the room at its square or nearest to it. */
 const ground = (a: Setup, lies: Record<string, Sq[]> | undefined, key: string, q: Sq, sizes: [number, number][], solid?: (s: State, l: Sq[]) => Sq[]): Sq[] => {
-  if (lies?.[key]) return lies[key];
+  if ((lies?.[key]?.length ?? 0) > 1) return lies![key];
   const m = rooms(a.s, sizes, solid), near = [...m.keys()].sort((x, y) => distHalf(a.s.map.w, x, 1, q, 1) - distHalf(a.s.map.w, y, 1, q, 1) || x - y)[0];
   return m.get(q) ?? m.get(near) ?? [q];
 };
 const gap = (s: State, l: Sq[]): Sq[] => { const b = planks(s, l); return l.filter((q) => !b.includes(q)); };
-/** 11447: one can step onto the bridge from both sides. */
+/** 11447: one can step onto the bridge from both sides, at these squares. */
+const landings = (s: State, l: Sq[]): Sq[] => { const b = planks(s, l), d = turned(s, l) ? s.map.w : 1; return [b[0] - d, b[b.length - 1] + d].filter((q) => q >= 0 && q < s.map.w * s.map.h); };
 const landed = (s: State, l: Sq[]): boolean => { const b = planks(s, l), [d] = turned(s, l) ? [s.map.w] : [1], g = G2(s), full = occupied(s); return [b[0] - d, b[b.length - 1] + d].every((q) => { const [x, y] = xy(s, q), [i, j] = xy(s, b[0]); return q >= 0 && q < g.n && (d === 1 ? y === j : x === i) && g.type[q] <= 1 && !full.has(q); }); };
 const pit = (_: State, l: Sq[]): Sq[] => l;
 const put = (a: Setup, id: string, key: string, kind: string, name: string, l: Sq[], more: Record<string, unknown> = {}): Obj => {
@@ -944,7 +945,7 @@ const put = (a: Setup, id: string, key: string, kind: string, name: string, l: S
 const BRIDGE_ROOM: [number, number][] = [[3, 5], [3, 3]], ABYSS: [number, number][] = [[3, 6], [3, 4], [2, 3]], ECHOES: [number, number][] = [[2, 4], [2, 2]], GROVE: [number, number][] = [[4, 4], [3, 3]], DECK: [number, number][] = [[3, 3], [2, 2]], SMALL: [number, number][] = [[2, 2]];
 
 const secondaries: SecondaryDef[] = [
-  { id: BRIDGE, rules: [BRIDGE], place: bareSpot('span', 'the chasm with its Rock Bridge', BRIDGE_ROOM, gap, landed),
+  { id: BRIDGE, rules: [BRIDGE], place: bareSpot('span', 'the chasm with its Rock Bridge', BRIDGE_ROOM, gap, landed).map((x) => ({ ...x, spot: { ...x.spot, free: landings } })),
     prepare: (a, sq, lies) => {
       // 11445: a chasm 3" wide, and a bridge 1" wide over the middle of it.
       const l = ground(a, lies, 'span', sq.span, BRIDGE_ROOM, gap), down = turned(a.s, l), bridge = planks(a.s, l), at = bridge.map((q) => xy(a.s, q)[down ? 1 : 0]);
@@ -956,7 +957,7 @@ const secondaries: SecondaryDef[] = [
       embody(a.g, o, 15, 1);
     }, goals: goals(BRIDGE, 2) },
   { id: GEODE, rules: [GEODE], place: marker(GEODE, 'geode', 'the Geode', { by: 'wall' }, ['crack']), reserve: 1, goals: goals(GEODE, 1) },
-  { id: EGGS, rules: [FX('sacs')], place: bareSpot('ledge', 'the high ledge with its Egg Sacs', [[2, 2]]),
+  { id: EGGS, rules: [FX('sacs')], place: bareSpot('ledge', 'the high ledge with its Egg Sacs', SMALL, pit),
     prepare: (a, sq, lies) => {
       const l = ground(a, lies, 'ledge', sq.ledge, SMALL);
       lay(a.g, l, 'High ledge', { elev: 2, addTags: TAG.climbable });
@@ -979,9 +980,9 @@ const secondaries: SecondaryDef[] = [
     late: (j, winner) => { const n = (j.s.scen.slew ?? [0, 0]) as number[]; return !!j.s.scen.scavengers && !j.s.scen.koboldGot && n[winner] > 0 && n[winner] >= n[1 - winner]; } },
   { id: LOG, rules: [LOG], place: [{ key: 'gap', what: 'the Tension Wire', spot: { min: [['zone', 4]], test: (s, q) => !!choke(s, q), covers: choke } }],
     prepare: (a, sq) => { const l = choke(a.s, sq.gap) ?? [sq.gap]; put(a, LOG, 'wire', 'wire', 'Tension Wire', l, { acts: acts(LOG, 'secure'), tags: ['trap', 'mechanical'], x: { pass: true } }); }, goals: goals(LOG, 3) },
-  { id: COINS, rules: [COINS], place: bareSpot('ledge', 'the ledge with a Coin Pile', [[2, 2]]),
+  { id: COINS, rules: [COINS], place: bareSpot('ledge', 'the ledge with a Coin Pile', SMALL, pit),
     prepare: (a, sq, lies) => { const l = ground(a, lies, 'ledge', sq.ledge, SMALL); lay(a.g, l, 'Ledge', { elev: 2, addTags: TAG.climbable }); put(a, COINS, 'coins', 'coins', 'Coin Pile', [l[0]], { acts: acts(COINS, 'take') }); }, reserve: 1, goals: goals(COINS, 1) },
-  { id: SULPHUR, rules: [SULPHUR], place: bareSpot('basin', 'the Sulphur Pool', [[2, 2]]),
+  { id: SULPHUR, rules: [SULPHUR], place: bareSpot('basin', 'the Sulphur Pool', SMALL),
     prepare: (a, sq, lies) => { const l = ground(a, lies, 'basin', sq.basin, SMALL); a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: (j, side) => (j.s.scen.vented ? [] : goals(SULPHUR, 4)(j, side)) },
   { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { min: [['zone', 4]], test: (s, q) => wet(s, q) || (!Array.from({ length: s.map.w * s.map.h }, (_, i) => i).some((c) => wet(s, c)) && !!block(s, q, 2, 2)?.every((c) => { const [x, y] = xy(s, c); return bare(s, c) && Math.min(x, y, s.map.w - 1 - x, s.map.h - 1 - y) >= 3; })), covers: (s, q) => (wet(s, q) ? [q] : block(s, q, 2, 2)) }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }],
     // 11508: where the cavern has no water, the dark pool comes with the Lure.

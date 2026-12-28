@@ -8,7 +8,7 @@
     (1, [Initiative Phase], [
       #steps[Refresh AP to maximum.][Each side rolls *1d20 + Party Leader's INT + SPI*; higher wins. No Leader on the battlefield: another allied Hero; no Hero: no modifier.][The winner chooses which side activates first.][Resolve start-of-round effects.]
       #v(4pt)
-      #small[*Ties:* highest DEX among the Heroes rolled (if both sides used one); then, from Round 2, last round's winner; then roll again.]]),
+      #small[*Ties:* highest DEX among the Heroes rolled (if both sides used one); then, from Round 2, last round's winner; then both roll Initiative again.]]),
     (2, [Party Phase], [
       #dot[Sides alternate activating *one* eligible combatant at a time.]
       #dot[Each combatant activates *once* per round and must spend at least 1 AP, unless it can take no action.]
@@ -27,7 +27,7 @@
     #aside-head(seed: 1)[Activating]
     #steps[Choose an eligible allied combatant.][Resolve start-of-activation effects.][Spend AP on actions in any order.][Resolve end-of-activation effects.][Mark it as activated.]
     #v(4pt)
-    #small[A Hero reduced to 0 HP in their own activation ends it at once (Player Aid 4).]
+    #small[Any early end still resolves step 4, except a Hero's fall to 0 HP in their own activation (Player Aid 4).]
   ],
   [
     #aside-head(seed: 3)[Eligible If]
@@ -35,7 +35,7 @@
     #v(4pt)
     *Stunned or Sleeping:* may activate with 0 AP only to end the condition.
     #v(4pt)
-    *Summon from a Power:* activates right after the current activation, if its side has not Passed.
+    *Summon from a Power or scroll:* activates as the Summon Power Standard directs (§ 8.2), if its side has not Passed.
   ],
   [
     #aside-head(seed: 5)[Solo & Co-op]
@@ -57,7 +57,7 @@
       ([Special Ability], [var.], [Use one activated ability; it lists its AP.]),
       ([Stand], [1], [Remove Prone. Not movement.]),
       ([Interact], [1], [Use an adjacent, visible battlefield element.]),
-      ([Hide], [1], [Become Hidden: outside every enemy's LOS, or in Cover from each enemy with LOS and none within your Hide distance. Not while Engaged or carrying a Light Source.]),
+      ([Hide], [1], [Become Hidden: outside every enemy's LOS, or in Cover from each enemy with LOS, none of them within your Hide distance. Not while Engaged or carrying a Light Source.]),
       ([Spot], [1], [Pick an eligible Hidden enemy; INT or SPI Check (higher) against 12. Success: it loses Hidden.]),
       ([Wait], [1], [Do nothing.]),
       ([Reload], [1], [Ready an equipped Reload weapon.]),

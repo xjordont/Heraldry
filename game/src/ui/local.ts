@@ -6,11 +6,11 @@ import type { EngineApi } from '../engine/api.ts';
 import type { Ask, Decision, Ev, EvType, State, StepResult } from '../engine/types.ts';
 import { bindQuery, type Batch, type Briefing, type Query, type Session } from './session.ts';
 
-/** After one of these the board is history: a die has been rolled, or something hidden has come out. */
+/** After one of these the board is history: a die has been rolled, or something hidden has come out, which an event of any other kind says with `found`. */
 const LEARNED: ReadonlySet<EvType> = new Set<EvType>(['roll', 'rd', 'check', 'damage.roll', 'av', 'initiative', 'secret', 'question', 'wake', 'summon', 'injury', 'reinforce', 'weather', 'clock', 'round.start', 'game.over', 'interact', 'react', 'parry']);
 /** Picking up what lies open tells nobody anything new. */
 const plainly = (evs: Ev[]): boolean => evs.some((e) => e.t === 'pickup') && !evs.some((e) => e.t === 'coins' || e.t === 'item' || e.t === 'note');
-export const learned = (evs: Ev[]): boolean => evs.some((e) => LEARNED.has(e.t) && !(e.t === 'interact' && plainly(evs)) && !(e.t === 'av' && !e.rolls?.length));
+export const learned = (evs: Ev[]): boolean => evs.some((e) => e.found === 1 || LEARNED.has(e.t) && !(e.t === 'interact' && plainly(evs)) && !(e.t === 'av' && !e.rolls?.length));
 
 /** How a battle came to where it is: every decision of every side, and what is no decision of the engine, such as giving up. */
 export type Move = (Decision & { /** Given for the player by their settings, or by the game: undo goes past it. */ auto?: 1 }) | { give: 0 | 1 };

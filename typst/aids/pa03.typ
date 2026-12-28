@@ -9,7 +9,7 @@
     #aside-head(seed: 1)[The Attack Sequence]
     #stage(1, [Declare and verify])[Name attacker, attack, target, and damage types. Confirm range, LOS, visibility, Cover, and that the target is legal.]
     #dn
-    #stage(2, [Declare Reactions])[Resolve redirection and verify again; an illegal attack fails. Then declare *every* Reaction and pay or commit its cost, *before any damage dice are rolled*.]
+    #stage(2, [Declare Reactions])[Resolve redirection and verify again; an illegal attack fails. Then each side, in § 3.6 order, openly declares *every* Reaction and pays or commits its cost, *before any damage dice are rolled*.]
     #dn
     #stage(3, [Roll and build damage])[Roll base dice with Advantage or Disadvantage and any allowed rerolls. Find Total Miss and Critical Hit; roll exploding and other dice; add modifiers by type. *Luck* now rerolls the whole roll. Use only the final roll: a Total Miss ends the attack.]
     #dn
@@ -43,7 +43,7 @@
     ([Block], [Blunt, piercing, or slashing damage would hit you; shield equipped.], [Roll the shield's AD and add its flat AV to your AV against that source.], [Resolves in step 4, Defend and mitigate.]),
     ([Dodge], [An attack or harmful effect from another combatant would affect you.], [DEX Check (DEX counts up to +5). Success: the source has no effect on you. Natural 1: also Prone. Resolves in step 4.], [Not against: sources that give you a Check avoiding all of it; recurring Aura, condition, or delayed effects; hazards, terrain, weather, Falling; your own HP loss.]),
     ([Parry], [A blunt, piercing, or slashing melee attack targets you; Parrying weapon.], [Roll its base dice plus normal attack modifier. Equal to or above the attack's total damage (before mitigation): take none of it. Resolves in step 4.], [All natural 1s: fails and the attack ignores your AV. Success with a maximum die: the attacker takes a *Riposte* equal to the parry total (AV applies).]),
-    ([Reflex Attack], [In an enemy's activation it leaves your melee distance with Move, or makes a ranged attack within it.], [One melee attack, base dice with Disadvantage.], [Not Shift, forced movement, or ranged Reactions. Movement: resolve before it leaves. Ranged: declare before its damage; resolve right after it.]),
+    ([Reflex Attack], [In an enemy's activation it leaves your melee distance with Move (Monster AI movement counts), or makes a ranged attack within it.], [One melee attack, base dice with Disadvantage.], [Not Shift, forced movement, or ranged Reactions. Movement: resolve before it leaves. Ranged: declare before its damage; resolve right after it.]),
   ), title: [Reactions])
   #v(2pt)
   #grid(columns: (1fr, 1fr, 1fr), column-gutter: 16pt,

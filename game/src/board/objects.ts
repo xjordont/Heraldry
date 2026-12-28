@@ -27,10 +27,10 @@ export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   return 'objective';
 }
 const rank = (s: Shape): number => (s === 'chest' ? 2 : s === 'weapon' || s === 'shield' ? 0 : 1);
-/** How things lie in their squares: one in the middle, several side by side with the Strongbox last and so on top, and all a little lower where a gravestone stands. */
+/** The map draws its own doors. That of a Secondary Objective stands in a wall, and has a marker (11674). How things lie in their squares: one in the middle, several side by side with the Strongbox last and so on top, and all a little lower where a gravestone stands. */
 export function heaps(objs: readonly (Pick<Obj, 'kind' | 'key' | 'name' | 'sq' | 'held' | 'gone'> & { x?: Obj['x'] })[], w: number, graves: readonly Pt[] = []): { shape: Shape; x: number; y: number; dx: number; dy: number; size: number; nth: number; of: number; /** A face-down token lies under it. */ token?: true }[] {
   const by = new Map<Sq, (Pick<Obj, 'kind' | 'key' | 'name'> & { x?: Obj['x'] })[]>(), dug = new Set(graves.map(([x, y]) => Math.floor(y) * w + Math.floor(x)));
-  for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0 && o.kind !== 'door') by.set(o.sq, [...(by.get(o.sq) ?? []), o]);
+  for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0 && (o.kind !== 'door' || (o.x?.sec && !o.x.open))) by.set(o.sq, [...(by.get(o.sq) ?? []), o]);
   return [...by].flatMap(([sq, all0]) => {
     // The marker of a Monster Entry has said where the prize goes. Beside the prize it is only in the way.
     const some = all0.filter((x) => x.kind !== 'entry'), l = (some.length ? some : all0).map(shapeOf);

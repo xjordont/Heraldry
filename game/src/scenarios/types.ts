@@ -108,6 +108,8 @@ export interface SpotSpec {
   lays?: (s: State) => Map<Sq, Sq[]>;
   /** Those of its squares (`l`) that nobody can cross. They cut nothing off from the rest of the battlefield while there is any other place. */
   solid?: (s: State, q: Sq, l: Sq[]) => Sq[];
+  /** Squares that nothing else may take, though it does not cover them: a way in. */
+  free?: (s: State, l: Sq[]) => Sq[];
   /** What it covers may reach into a deployment zone, as a trail does that leads off the board. */
   leads?: true;
   /** It designates something that lies on the board already (11181): the squares of whatever may be chosen, whoever or whatever stands there. The choice is `named(s, key)`. */

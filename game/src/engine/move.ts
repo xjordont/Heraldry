@@ -321,7 +321,7 @@ export function unveil(g: G, id: number, bits: number, by: Uid): void {
   if (!open) return;
   s.patches = s.patches.map((x) => { if (x !== p) return x; const { hid: _, ...y } = x; return left ? { ...y, hid: left } : y; });
   touch(s); moved(s);
-  for (const side of [0, 1] as const) if (open >> side & 1) g.emit('terrain', { cells: p.cells, name: p.name ?? 'Terrain', type: p.type, u: by, only: side });
+  for (const side of [0, 1] as const) if (open >> side & 1) g.emit('terrain', { cells: p.cells, name: p.name ?? 'Terrain', type: p.type, u: by, only: side, found: 1 });
 }
 /** Someone who stands on nothing: a flight that ended, a bridge that is gone (4.4.10). */
 /** Whoever is over a pit that nobody can stand in (13052) is in the air as well, unless they are falling into it at this moment. */
@@ -806,8 +806,10 @@ defOps({
       case 0: {
         const src = g.srcOpt(a.sid);
         if (!on(u) || u.still || (src && (src.ward.includes(u.id) || src.dodged[u.id] === 1)) || (!a.sure && flag(s, 'noForced', u.id, { src, by: a.by, tgt: a.by, e: { kind: a.k, ent: a.ent } }))) { if (on(u)) g.emit('note', { u: u.id, k: 'immune', why: 'cannot be moved', src: a.sid }); return out(); }
-        const t: Forced = { sq: u.sq, sz: u.sz, u: u.id, z: u.z, ease: moverOf(s, u, 'walk'), ...(flag(s, 'custom', u.id, { e: { k: 'hover' } }) ? { hover: true } : {}) }, gr = G2(s), o = occFor(s, u);
+        const t: Forced = { sq: u.sq, sz: u.sz, u: u.id, z: u.z, ease: moverOf(s, u, 'walk'), ...(flag(s, 'custom', u.id, { e: { k: 'hover' } }) ? { hover: true } : {}) }, o = occFor(s, u);
         const by = a.by >= 0 ? s.units[a.by] : null, asks = !!by && human(by.side);
+        // Whoever chooses the way chooses it on the ground that they know of. What stands there in truth is met on the way, in `go`.
+        const gr = asks ? known(s, by) : G2(s);
         const [far, may] = shoved(s, u, a, src), most = far + may, least = 1, max = most * 2;
         if (most <= 0) { g.emit('note', { u: u.id, k: 'immune', why: 'is not moved', src: a.sid }); return out(); }
         const what = { kind: a.k, ent: a.ent };
@@ -852,7 +854,7 @@ defOps({
           for (const r of uniq) for (const land of below(r)) { const k = land < 0 ? '' : `${r.path.length ? r.z : u.z}|${land}|${dangers(s, u, r.path)}`; if (k && seen.has(k)) continue; seen.add(k); opts.push({ r, land }); }
           if (opts.length < 2 && !stay) return go(opts[0].r);
           a.runs = opts; f.step = 1;
-          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}${depth(s, u, r.path.length ? r.z : u.z, land)}`}${dangers(s, u, r.path, true)}`, sq: land >= 0 ? land : shut(r) ? stepSq(gr.w, gr.h, u.sq, u.sz, r.dir) : r.end })), ...(a.upTo ? [] : [{ id: 'stay', label: 'Leave them where they are' }])], { ent: 'rule.4-4-6', ctx: { u: u.id, force: a.k, by: by.id, far: most, ...(src || a.ent ? { cause: src?.name ?? C.name(a.ent) } : {}) } });
+          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}${depth(s, u, r.path.length ? r.z : u.z, land)}`}${dangers(s, u, r.path, true)}`, sq: land >= 0 ? land : shut(r) ? stepSq(gr.w, gr.h, u.sq, u.sz, r.dir) : r.end })), ...(a.upTo ? [] : [{ id: 'stay', label: 'Leave them where they are' }])], { fair: true, ent: 'rule.4-4-6', ctx: { u: u.id, force: a.k, by: by.id, far: most, ...(src || a.ent ? { cause: src?.name ?? C.name(a.ent) } : {}) } });
         }
         const c = straight ? uniq : uniq.filter((r) => r.direct);
         const l = c.length ? c : uniq;
@@ -898,6 +900,15 @@ defOps({
     /** `more`: the second part of a way that nothing has ended. */
     function go(r: ForcedRun, more = false): void {
       delete a.runs;
+      const mind = a.by >= 0 && human(s.units[a.by].side) ? 1 << s.units[a.by].side : 0, walls = s.patches.filter((p) => (p.hid ?? 0) & mind && p.type === 3);
+      const at = walls.length ? r.path.findIndex((q) => cellsOf(s.map.w, q, u.sz).some((c) => walls.some((p) => p.cells.includes(c)))) : -1;
+      let met: number[] = [];
+      if (at >= 0) {
+        // A wall that nobody knew of: they collide with it, and everybody sees it.
+        const path = r.path.slice(0, at), end = path[at - 1] ?? u.sq;
+        met = walls.filter((p) => cellsOf(s.map.w, r.path[at], u.sz).some((c) => p.cells.includes(c))).map((p) => p.id);
+        r = { ...r, path, end, cost: Math.round(2 * inches(s, [u.sq, ...path])), z: at ? r.zs ? r.zs[at - 1] : u.z > surface(s, u) ? u.z : levelAt(s, end, u) : u.z, stop: 'terrain', collision: true, hit: -1, over: -1 };
+      }
       const was = u.sq, high = u.z, low = u.z <= surface(s, u) && !bottomless(G2(s), u.sq, u.sz), k = pausesAt(s, u, r.path);
       if (k < r.path.length) {
         const path = r.path.slice(0, k), end = path[k - 1], cost = Math.round(2 * inches(s, [was, ...path]));
@@ -925,6 +936,7 @@ defOps({
       a.hz = [];
       // One feature once in the whole forced movement, also when a rule could have ended it halfway (905).
       for (const sq of trod) for (const c of feet(s, u, sq)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
+      if (r.collision) for (const id of met) unveil(g, id, 3, u.id);
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
       if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k, trod, ...(low ? {} : { air: 1 }) }); if (!a.rest) ended(); wakeAlong(g, u, r.path, r.up === undefined ? high : r.z, low && r.up === undefined); }

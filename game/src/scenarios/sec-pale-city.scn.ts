@@ -142,7 +142,7 @@ const OPS: ScenarioFile['ops'] = {
       s.patches = s.patches.filter((x) => x.name !== SOLID);
       s.terrKey = terrKeyOf(s);
       moved(s); touch(s);
-      g.emit('note', { u: -1, why: 'The ice walls shift. One that was Illusory is solid now, and the solid one is Illusory.' });
+      g.emit('note', { k: 'text', text: 'The ice walls shift. One that was Illusory is solid now, and the solid one is Illusory.' });
       const hero = who >= 0 ? s.units[who] : s.units.find((u) => u.kind === 'hero');
       if (!hero) return;
       // The party that chose the wall knows it (programs run last in, first out).
@@ -162,7 +162,7 @@ const OPS: ScenarioFile['ops'] = {
     change(pick, p.leader >= 0 ? p.leader : p.heroes[0]);
   },
   /** 11613: what a passed Check tells, to the party of the Hero alone. */
-  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'reveal', u: c.self, obj: o.id, why: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.`, only: s.units[c.self].side as Side }); run(g, c.self, `${FX(`wall${k}`)}#on.2.do`); },
+  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'text', u: c.self, obj: o.id, text: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.`, only: s.units[c.self].side as Side }); run(g, c.self, `${FX(`wall${k}`)}#on.2.do`); },
   /** 11613: a Hero who goes in on one side and comes out on the other. */
   pcMazeStep(g, f) {
     const s = g.s, c = c_(f), u = s.units[c.self], trail = (c.e as { trail?: Sq[] } | undefined)?.trail, x = (u.x ??= {}) as Record<string, number>;
@@ -179,7 +179,11 @@ const OPS: ScenarioFile['ops'] = {
     };
     for (let i = 1; i < trail.length; i++) {
       const from = trail[i - 1], to = trail[i], a = wallAt(from), b = wallAt(to);
-      if (a < 0 && b >= 0) { x.maze = sideAt(b, from); x.mazeWall = b; }
+      if (a < 0 && b >= 0) {
+        x.maze = sideAt(b, from); x.mazeWall = b;
+        // Everybody sees them stand in the ice, so that both parties know what this wall is.
+        g.emit('note', { k: 'text', u: u.id, text: `Ice Wall ${b + 1} is Illusory: ${u.name} walks into it.`, found: 1 });
+      }
       else if (a >= 0 && b < 0 && x.mazeWall === a) {
         const through = sideAt(a, to) === -x.maze;
         delete x.maze; delete x.mazeWall;
@@ -643,9 +647,12 @@ function patch(a: Setup, cells: Sq[], name: string, type: 0 | 1 | 2 | 3, obj?: n
 }
 const corner = (a: Setup, q: Sq, wide: number, high = wide): Sq[] => block(a.s, Math.min(q % a.s.map.w, a.s.map.w - wide) + Math.min((q / a.s.map.w) | 0, a.s.map.h - high) * a.s.map.w, wide, high);
 
+const passable = (s: State, l: Sq[], flat: boolean): boolean => { const { w, h } = s.map, g = grid(s), d = flat ? w : 1, full = occupied(s), ok = (q: Sq, by: Sq): boolean => q >= 0 && q < w * h && (flat || ((q / w) | 0) === ((by / w) | 0)) && g.type[q] <= 1 && !full.has(q); return l.some((q) => ok(q - d, q) && ok(q + d, q)); };
 /** Four squares in a row from here, east or else south, on bare ground. */
-function wallFrom(s: State, q: Sq): Sq[] | null {
-  for (const [w, h] of [[4, 1], [1, 4]]) if (inside(s, q, w, h) && bare(s, block(s, q, w, h))) return block(s, q, w, h);
+function wallFrom(s: State, q: Sq, open?: boolean): Sq[] | null {
+  // 11613: rather one that can be moved through, from open ground on one side to open ground on the other.
+  if (open === undefined) return wallFrom(s, q, true) ?? wallFrom(s, q, false);
+  for (const [w, h] of [[4, 1], [1, 4]]) if (inside(s, q, w, h) && bare(s, block(s, q, w, h)) && (!open || passable(s, block(s, q, w, h), w === 4))) return block(s, q, w, h);
   return null;
 }
 const SHUT = 'The closed study';
@@ -723,7 +730,7 @@ const secondaries: SecondaryDef[] = [
   { ...one(LAIR, 'crack', 'the crack in the ice', obj(LAIR, 'crack', 'Cracked Ice', 'search')), reserve: 1 },
   {
     id: MAZE, rules: [MAZE, FX('wall0'), FX('wall1'), FX('wall2')],
-    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q), covers: wallFrom, solid: (_: State, _q: Sq, l: Sq[]) => l } })),
+    place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q, true), covers: (s: State, q: Sq) => wallFrom(s, q), solid: (_: State, _q: Sq, l: Sq[]) => l } })),
     prepare: (a, sq, lies) => {
       const solid = a.g.rd(3, 'which ice wall is solid', undefined, NOBODY);
       for (const k of [0, 1, 2]) {

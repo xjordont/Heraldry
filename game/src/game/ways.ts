@@ -82,7 +82,7 @@ function lies(s: State, id: string): string {
 }
 /**
  * Where the first sentence of an Interact and the first of a Reward leave out what decides the objective, the short line says it here. The numbers are the
- * book's, and `settled` works them out like the rest. 11370: both Levers; 11476, 11494: the Monster that pays; 11584, 11854: the second success.
+ * book's, and `settled` works them out like the rest. 11370: both Levers; 11476, 11494: the Monster that pays; 11674: the door before the search; 11584, 11854: the second success.
  */
 const KEY: Record<string, string> = {
   'sec.ashlands.twin-levers-puzzle': 'Interact [1 AP]: Pull one lever. If Heroes of the same party pull both in the same round, a secret compartment appears midway between them, with **4 \u00d7 (2 + (4 \u00d7 APL)) Coins** and a Warding Gem.',
@@ -91,6 +91,7 @@ const KEY: Record<string, string> = {
   'sec.undermarches.predators-treasure-lure': 'The Coins are false. The first Hero who uses Interact to take them brings **1 Giant Black Widow** if **APL** is **1-2**, **1 Vrymk** if **APL** is **3-4**, or **1 Cryptstrangler** if **APL** is **5+**, adjacent to that Hero. When that Monster is defeated, they leave a Chest that yields 1 Treasure roll.',
   'sec.pale-city.decipher-glacial-prophecy': 'Interact [2 AP]: Make an INT Check to decipher. It needs 2 successful Checks in total by Heroes of the same party. That party finds a Frozen Scroll Case with **1 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
   'sec.pale-city.shifting-mirror-maze-illusory-ice-walls': 'Two of the three walls are Illusory, and Heroes can move through those. The first party to move a Hero entirely through one gains **3 \u00d7 (2 + (4 \u00d7 APL)) Coins**. Interact [1 AP]: A Hero adjacent to a wall makes an INT Check to reveal whether it is solid.',
+  'sec.pale-city.frozen-sages-hidden-study': 'Interact [1 AP]: A Hero outside, adjacent to the Secret Door, makes an INT Check to spot it. Then another for 1 AP, with a STR Check, forces it open. Inside, Interact [2 AP] with an INT Check finds a **Scroll of Ice Ray** and **1 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
   'sec.sun-drowned.desert-bloom-oasis-fleeting': 'Interact [1 AP]: Drink, which heals 1d8 HP. The Oasis appears at the start of Round 3, provides 2 Drinks in total, and vanishes at the end of Round 5. The party that takes the last Drink finds a Desert Rose Crystal worth **2 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
   'sec.mire.sinking-ruins-fragment': 'Interact [2 AP]: A Hero adjacent to the Ruin Fragment makes a STR Check. It takes 2 successful Checks in total, and the party that makes the second retrieves a Chest that yields 1 Treasure roll. The Fragment sinks at the end of Round 3.',
 };

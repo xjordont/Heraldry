@@ -1,17 +1,17 @@
-// Packs the book's diagrams and scenario maps for the Codex: node tools/figs.ts writes .cache/figs.b64 from ../figures/.
+// Packs the book's diagrams and scenario maps for the Codex: node tools/figs.ts writes .cache/figs.b64 from extract/base/.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pack } from '../extract/bundle.ts';
-import { lineMap } from '../extract/lib/relines.ts';
+import { BASE } from '../extract/lib/source.ts';
 import type { Fig } from '../src/ui/figures.tsx';
 
-const root = join(import.meta.dirname, '..'), from = join(root, '../figures');
+const root = join(import.meta.dirname, '..'), from = BASE;
 interface Placement { id: string; caption: string; scope: 'full' | 'column' }
 
-/** Every figure, numbered in the order of the book, as it is printed. A key 'B01021' is the line of the block that it stands behind, in RC529, from which ../figures/ was last built (as maps.ts reads scenario_specs.json); `line` is that line in the active manuscript. */
+/** Every figure, numbered in the order of the book, as it is printed. A key 'B01045' is the line of the block that it stands behind, in the manuscript of `RC` (extract/base/ holds the figures drawn for it). */
 export function readFigures(): Fig[] {
-  const at = Object.entries(JSON.parse(readFileSync(join(from, 'placements.json'), 'utf8')) as Record<string, Placement[]>).map(([k, l]) => [lineMap(529)(Number(k.slice(1))), l] as const).sort((a, b) => a[0] - b[0]);
+  const at = Object.entries(JSON.parse(readFileSync(join(from, 'placements.json'), 'utf8')) as Record<string, Placement[]>).map(([k, l]) => [Number(k.slice(1)), l] as const).sort((a, b) => a[0] - b[0]);
   const all = at.flatMap(([line, l]) => l.map((f) => ({ line, f }))), n = new Map(all.map(({ f }, i) => [f.id, i + 1]));
   const say = (s: string): string => s.replace(/FIG-\d+/g, (x) => `Figure ${n.get(x) ?? x}`);
   return all.map(({ line, f }) => {

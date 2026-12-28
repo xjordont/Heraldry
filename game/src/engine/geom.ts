@@ -353,6 +353,8 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
   }
   return { map, key: s.terrKey, w, h, n, type, tags, elev, feat, low, top, body, hide, ice, cause, causes, murk, wards: fort, walls: [], flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
 }
+/** Blocking Terrain, or open ground that counts as it for LOS, Cover, and areas (11613): nobody can aim at the square, whichever of the two it is. */
+export const asWall = (g: Grid, q: Sq): boolean => (g.lk[0][q] & SOLID) !== 0;
 /** '1 2' as bits, for `TerrainPatch.wall`. */
 export const tierBits = (l: string): number => l.split(' ').reduce((m, t) => m | 1 << Number(t), 0);
 /** The board as the sight lines and areas of a Power of this Tier find it: what is a wall for them alone is Blocking Terrain there. For nothing else: its `type` stays what it is. */

@@ -7,7 +7,7 @@ import { bodyOf, isPlace, PLACE, placeAt, sqOf } from './place.ts';
 import { near, parsePlace, parseWho, rolls, type Near, type Nearest, type Spot, type Term, type Whom } from './who.ts';
 import { SCAN, TARGETS, type Ctx } from './flow.ts';
 import { whatOf } from './facts.ts';
-import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, near2, type Placement, type Shape } from './geom.ts';
+import { areaDirs, areaOrigins, areaWays, asWall, bandsFlat, canPlace, cellsOf, inMelee, lineCells, near2, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
 import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, sightNo, terrainCells, unitsAt, unseen, veiled, view, within, area, zoneCells } from './space.ts';
@@ -144,6 +144,9 @@ export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: C
   let out = areaOrigins(b, u.sq, u.sz, u.z, max, t.los === false || t.range === 'global').filter((q) => t.los === false || t.range === 'global' || losToSq(s, u, q, max ?? 999, c.ent));
   if (t.t === 'square' && t.air && u.sz >= 2) out = TELE.big(s, u, max ?? 9999, t.los !== false && t.range !== 'global', !!t.clear, human(u.side) && best(s, 'fly', u.id, 'max') !== null, c.ent);
   else if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING && !(t.t === 'area' && b.shut?.has(q)));
+  // A wall that looks solid takes no aim, so that aiming at it does not tell what it is.
+  const wide = t.t === 'square' && t.air && u.sz >= 2 ? u.sz : 1;
+  out = out.filter((q) => (wide === 1 ? !asWall(g, q) : !cellsOf(g.w, q, wide).some((x) => asWall(g, x))));
   if (r === 'melee') out = out.filter((q) => inMelee(g, u.sq, u.sz, u.z, q, 1, g.type[q] === T_IMPASSABLE ? u.z : g.elev[q], 1));
   if (t.t === 'square' && t.air) { const may = TELE.test(s, u, u.id, !!t.clear); out = may ? out.filter(may) : []; } else if (t.clear) { const l = s.units.filter((x) => on(x) && x.hp > 0 && isEnemy(s, u, x)); out = out.filter((q) => !l.some((x) => bandsFlat(g.w, q, 1, x.sq, x.sz) <= 1)); }
   out = where(s, t, c, out, chosen);
@@ -157,7 +160,7 @@ export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: C
 export function squareNo(s: State, u: Unit, t: TargetSpec, c: Ctx, q: Sq, chosen: Sel[] = []): string | null {
   const g = G2(s), sh = shapeOf(s, t, c), r = rangeOfSpec(s, u, t, c), free = t.los === false || t.range === 'global';
   if (t.path !== undefined || !on(u) || t.t === 'feature' || (t.t === 'area' && sh && selfOrigin(t, sh)) || q < 0 || q >= g.n) return null;
-  if (g.type[q] === T_BLOCKING) return 'That square is Blocking Terrain.';
+  if (g.type[q] === T_BLOCKING || asWall(g, q)) return 'That square is Blocking Terrain.';
   if (typeof r === 'number' && t.range !== 'global' && distTo(s, u, q) > r) return 'That square is out of range.';
   const blind = free ? null : sightNo(s, u, q, c.ent);
   if (blind) return blind;

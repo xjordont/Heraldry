@@ -187,7 +187,7 @@ export class Play {
       const shape = a.ctx.shape as [number, number][] | undefined;
       // A marker shows all the ground that it would take, and the map what those before it have taken.
       if (at.length) m.area = shape ? at.flatMap((sq) => shape.map(([x, y]) => sq + y * view.map.w + x)) : at.flatMap((sq) => this.s.q.ground?.(a, sq) ?? [sq]);
-      if (a.point === 'setup' && a.ctx.k === 'sec') { const l = this.s.q.taken?.() ?? []; if (l.length) m.shut = l; }
+      if (a.point === 'setup' && (a.ctx.k === 'sec' || a.ctx.k === 'group')) { const l = this.s.q.taken?.() ?? []; if (l.length) m.shut = l; }
       if (at.length > 1) m.words = at.map((sq, i) => ({ sq, text: String(i + 1) }));
     }
     for (const x of this.sels.value) for (const u of x.u ?? []) units.set(u, 'chosen');

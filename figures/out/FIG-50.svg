@@ -44,7 +44,7 @@
 <line x1="81.3" y1="230" x2="75.3" y2="230" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
 </g>
 <g data-glyph="ter-open" data-state="illus">
-<rect x="106.5" y="107" width="30" height="30" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="103.5" y="104" width="36" height="36" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
 </g>
 <g data-glyph="ter-impassable" data-state="illus">
 <rect x="67.5" y="86" width="9" height="9" fill="url(#p-imp-l)" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
@@ -125,7 +125,7 @@
 </g>
 <text x="84" y="34.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
 <text x="84" y="214.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
-<text x="113.25" y="147.1" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Dais</text>
+<text x="101.08" y="150.1" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Dais 6"×6"</text>
 <text x="79.7" y="93.3" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Column</text>
 <text x="184.7" y="67.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Heated</text>
 <text x="129.9" y="88.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Stone (Impassable)</text>

@@ -18,7 +18,7 @@ const EXHAUSTION = 'fx.weather-2.exhaustion';
 
 const sight = (v: number): NonNullable<RuleSpec['mods']>[number] => ({ q: 'sight', v });
 /** Every area of Open and Cover Terrain becomes Difficult Terrain. */
-const drift = (name: string, cause?: string): Op => ({ op: 'zone', at: 'map', where: "terrain($sq, 'open cover')", terrain: { tags: ['difficult'], ...(cause ? { cause } : {}) }, until: 'adventure', name });
+const drift = (name: string, cause?: string): Op => ({ op: 'zone', at: 'map', where: "terrain($sq, 'open cover') || fn('weather2.veiled', $sq)", terrain: { tags: ['difficult'], ...(cause ? { cause } : {}) }, until: 'adventure', name });
 /** A bank through the centre, the whole length of the battlefield: 1 follows North-South, 2 East-West. */
 const bank = (width: number, name: string, rule?: RuleSpec): Op => ({ op: 'table', die: 2, rows: ([1, 2] as const).map((axis): [number, number, Op[]] => [axis, axis, [{ op: 'zone', at: 'map', where: `fn('weather2.band', $sq, ${axis}, ${width})`, cover: true, ...(rule ? { rule } : {}), until: 'adventure', name }]]) });
 
@@ -28,6 +28,8 @@ export default {
   weathers: [BLIZZARD, SLEET, FREEZE, CHILL, RIME, POLAR, STORM, HEAT, GUSTS, MIRAGE, SWELTER, BLAZE, MIASMA, BANK, INSECTS, BLOOM, HUMID, FEN]
     .map((id) => ({ id, rules: id === POLAR || id === BLAZE || id === FEN ? [] : id === HEAT ? [id, EXHAUSTION] : [id] })),
   fns: {
+    /** Solid ground that nobody knows of yet, such as the one real wall of the Mirror Maze. The snow lies on it as it lies all about it, and tells nothing. */
+    'weather2.veiled': (c: ECtx, at: number) => (c.s.patches.some((p) => p.hid && p.cells.includes(sqOf(at))) ? 1 : 0),
     /** Does the Weather reach them at all (`noWeather`)? */
     'weather2.exposed': (c: ECtx, a: Uid, tag?: string) => (sheltered(c.s, a, { inst: { wx: 1 }, r: { spec: { tags: tag ? [tag] : [] } } } as never) ? 0 : 1),
     /** Is this square in the bank: `axis` 1 runs North-South, 2 East-West, `width` inches wide about the centre. */

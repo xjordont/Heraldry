@@ -90,9 +90,10 @@
 <text x="280" y="251.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">between</text>
 <circle cx="269" cy="271.2" r="6" fill="#000" stroke="#000" stroke-width="0.5"/>
 <text x="269" y="274.5" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">2</text>
-<text x="280" y="274.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">visible, within 12" with LOS: wakes</text>
-<text x="262" y="294.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">× on a sight line: LOS blocked. Third enemy: outside 6", no LOS.</text>
-<text x="262" y="306.8" font-weight="600" font-family="'Source Sans 3'" font-size="9" fill="#333">Schematic - not to scale</text>
+<text x="280" y="274.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">visible, within 12" with LOS: wakes when it enters LOS, or at</text>
+<text x="280" y="284.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">the start of the Monster Phase if it is already there</text>
+<text x="262" y="305.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">× on a sight line: LOS blocked. Third enemy: outside 6", no LOS.</text>
+<text x="262" y="317.4" font-weight="600" font-family="'Source Sans 3'" font-size="9" fill="#333">Schematic - not to scale</text>
 <text x="0" y="344.5" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">Key</text>
 <polygon points="38.36,344.5 35.12,350.11 28.64,350.11 25.4,344.5 28.64,338.89 35.12,338.89" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 <text x="48.88" y="347.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Monster Group</text>

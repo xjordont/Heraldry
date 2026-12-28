@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="504pt" height="376.4pt" viewBox="0 0 504 376.4">
+<title>10.1 Preparation Steps: procedural template</title>
+<desc>Template of the twelve Preparation Steps, zones determined at step 7, terrain placement restrictions, and deployment at step 11.</desc>
+<defs>
+<pattern id="p-cover" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><path d="M0 0.5H5M0.5 0V5" stroke="#444" stroke-width="0.7" fill="none"/></pattern>
+<pattern id="p-diff" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r="0.75" fill="#222"/><circle cx="3" cy="3" r="0.75" fill="#222"/></pattern>
+<pattern id="p-imp" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#fff"/><path d="M0.4 0V2.4" stroke="#000" stroke-width="0.95" fill="none"/></pattern>
+<pattern id="p-mon" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3.2" height="3.2" fill="#fff"/><path d="M0.5 0V3.2" stroke="#000" stroke-width="1" fill="none"/></pattern>
+<pattern id="p-aoe" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="4" height="4" fill="#fff"/><path d="M0.5 0V4" stroke="#777" stroke-width="1.4" fill="none"/></pattern>
+</defs>
+<defs>
+<pattern id="p-cover-l" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><path d="M0 0.5H5M0.5 0V5" stroke="#aaa" stroke-width="0.6" fill="none"/></pattern>
+<pattern id="p-diff-l" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r="0.7" fill="#999"/><circle cx="3" cy="3" r="0.7" fill="#999"/></pattern>
+<pattern id="p-imp-l" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.6" height="2.6" fill="#fff"/><path d="M0.4 0V2.6" stroke="#aaa" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-mon-l" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3.2" height="3.2" fill="#fff"/><path d="M0.5 0V3.2" stroke="#999" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-water" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="#fff"/><path d="M0 2.2Q1.5 0.4 3 2.2T6 2.2" stroke="#333" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-water-l" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="#fff"/><path d="M0 2.2Q1.5 0.4 3 2.2T6 2.2" stroke="#aaa" stroke-width="0.8" fill="none"/></pattern>
+<pattern id="p-slip" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="6" height="6" fill="#fff"/><path d="M0.5 1.5H3.5M3.5 4.5H5.5" stroke="#333" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-slip-l" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><rect width="6" height="6" fill="#fff"/><path d="M0.5 1.5H3.5M3.5 4.5H5.5" stroke="#aaa" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-dark" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#d9d9d9"/><path d="M0 4L4 0" stroke="#fff" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="p-diffo" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#222"/><circle cx="3" cy="3" r="0.8" fill="#222"/></pattern>
+<pattern id="p-diffo-l" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#999"/><circle cx="3" cy="3" r="0.8" fill="#999"/></pattern>
+<pattern id="p-chasm" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#d4d4d4"/><path d="M1.5 0V6M4.5 0V6" stroke="#333" stroke-width="1.1" stroke-dasharray="2.6 1.6" fill="none"/></pattern>
+<pattern id="p-chasm-l" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#efefef"/><path d="M1.5 0V6M4.5 0V6" stroke="#aaa" stroke-width="1.1" stroke-dasharray="2.6 1.6" fill="none"/></pattern>
+</defs>
+<text x="0" y="10" font-weight="700" font-family="'Source Sans 3'" font-size="10.5" fill="#000">10.1 Preparation Steps</text>
+<g data-glyph="step">
+<circle cx="9.5" cy="29.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="32.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">1</text>
+</g>
+<text x="22" y="31.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Determine Average Party Level (APL).</text>
+<line x1="9.5" y1="36.3" x2="9.5" y2="40.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="48.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="51.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">2</text>
+</g>
+<text x="22" y="50.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Choose Climate.</text>
+<line x1="9.5" y1="55.3" x2="9.5" y2="59.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="67.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="70.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">3</text>
+</g>
+<text x="22" y="69.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Choose the Core Scenario.</text>
+<line x1="9.5" y1="74.3" x2="9.5" y2="78.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="86.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="89.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">4</text>
+</g>
+<text x="22" y="88.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Generate Secondary Objectives: record only.</text>
+<line x1="9.5" y1="93.3" x2="9.5" y2="97.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="105.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="108.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">5</text>
+</g>
+<text x="22" y="107.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Generate Weather: record only.</text>
+<line x1="9.5" y1="112.3" x2="9.5" y2="116.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="124.5" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="127.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">6</text>
+</g>
+<text x="22" y="126.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Resolve the Setup Roll-off.</text>
+<line x1="9.5" y1="131.3" x2="9.5" y2="135.6" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<rect x="0" y="135" width="214" height="98.6" fill="#f0f0f0" stroke="#000" stroke-width="0.9" rx="2"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="184.8" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="188.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">7</text>
+</g>
+<text x="22" y="145.2" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Place Terrain.</tspan><tspan font-weight="400"> Determine deployment zones first</tspan></text>
+<text x="22" y="155.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">(scenario; otherwise the Roll-off winner chooses</text>
+<text x="22" y="166" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">opposite edges or corners): 6" deep, or 8"×8"</text>
+<text x="22" y="176.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">corners. Place the terrain the scenario and each</text>
+<text x="22" y="186.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Secondary Objective require, then alternate the</text>
+<text x="22" y="197.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">rest, Roll-off loser first. Unless overridden,</text>
+<text x="22" y="207.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">alternately placed Blocking or Impassable Terrain</text>
+<text x="22" y="218" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">stays out of zones; Blocking pieces are more than</text>
+<text x="22" y="228.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">2" apart.</text>
+<line x1="9.5" y1="191.6" x2="9.5" y2="237.2" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="250" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="253.3" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">8</text>
+</g>
+<text x="22" y="246.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Place Objectives and Markers; alternate placing</text>
+<text x="22" y="257.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">starts with the Roll-off loser.</text>
+<line x1="9.5" y1="256.8" x2="9.5" y2="266" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="278.8" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="282.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">9</text>
+</g>
+<text x="22" y="275.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Generate and Place Monsters; alternately placed</text>
+<text x="22" y="286" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Groups at least 8" from every zone.</text>
+<line x1="9.5" y1="285.6" x2="9.5" y2="294.8" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="302.7" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="306" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">10</text>
+</g>
+<text x="22" y="304.7" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Assign Guard Points.</text>
+<line x1="9.5" y1="309.5" x2="9.5" y2="313.8" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<rect x="0" y="313.2" width="214" height="36.2" fill="#f0f0f0" stroke="#000" stroke-width="0.9" rx="2"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="331.8" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="335.1" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">11</text>
+</g>
+<text x="22" y="323.4" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Deploy the Parties</tspan><tspan font-weight="400"> in the zones determined in</tspan></text>
+<text x="22" y="333.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">step 7. Follow scenario instructions; otherwise</text>
+<text x="22" y="344.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">alternate placing Heroes, the Roll-off loser first.</text>
+<line x1="9.5" y1="338.6" x2="9.5" y2="353" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
+<g data-glyph="step">
+<circle cx="9.5" cy="360.9" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
+<text x="9.5" y="364.2" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">12</text>
+</g>
+<text x="22" y="362.9" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Begin Round 1 with the Initiative Phase.</text>
+<rect x="232" y="6" width="272" height="17" fill="#fff" stroke="#000" stroke-width="1.2" rx="2"/>
+<text x="368" y="18.2" font-weight="700" font-family="'Source Sans 3'" font-size="10" fill="#000" text-anchor="middle">Template - not a fixed battlefield</text>
+<text x="232" y="34" font-weight="600" font-family="'Source Sans 3'" font-size="9" fill="#000">Deployment zones determined before terrain.</text>
+<text x="238" y="50.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">Step 7 default: edge zones</text>
+<text x="370.8" y="50.8" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">Step 7 default: corner zones</text>
+<rect x="238" y="58" width="118.8" height="118.8" fill="#fff"/>
+<rect x="238" y="58" width="118.8" height="118.8" fill="none" stroke="#000" stroke-width="1.2"/>
+<g data-glyph="zone-A">
+<rect x="238" y="58" width="19.8" height="118.8" fill="url(#p-aoe)" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="238" y="58" width="3.2" height="118.8" fill="#000"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="247.9" cy="81.76" r="3.6" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="247.9" cy="117.4" r="3.6" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="247.9" cy="153.04" r="3.6" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="zone-B">
+<rect x="337" y="58" width="19.8" height="118.8" fill="url(#p-aoe)" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="353.6" y="58" width="3.2" height="118.8" fill="#fff" stroke="#000" stroke-width="0.8"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="346.9" cy="81.76" r="3.6" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="346.9" cy="81.76" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="346.9" cy="117.4" r="3.6" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="346.9" cy="117.4" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="346.9" cy="153.04" r="3.6" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="346.9" cy="153.04" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="dim">
+<line x1="238" y1="99.58" x2="257.8" y2="99.58" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="238" y1="96.78" x2="238" y2="102.38" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="257.8" y1="96.78" x2="257.8" y2="102.38" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+<text x="247.9" y="102.78" font-family="'Source Sans 3'" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">6"</text>
+<rect x="370.8" y="58" width="118.8" height="118.8" fill="#fff"/>
+<rect x="370.8" y="58" width="118.8" height="118.8" fill="none" stroke="#000" stroke-width="1.2"/>
+<g data-glyph="zone-A">
+<rect x="370.8" y="58" width="26.4" height="26.4" fill="url(#p-aoe)" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="370.8" y="58" width="3.2" height="26.4" fill="#000"/>
+<rect x="370.8" y="58" width="26.4" height="3.2" fill="#000"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="379.38" cy="66.58" r="3.6" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="388.62" cy="75.82" r="3.6" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+<g data-glyph="zone-B">
+<rect x="463.2" y="150.4" width="26.4" height="26.4" fill="url(#p-aoe)" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="486.4" y="150.4" width="3.2" height="26.4" fill="#fff" stroke="#000" stroke-width="0.8"/>
+<rect x="463.2" y="173.6" width="26.4" height="3.2" fill="#fff" stroke="#000" stroke-width="0.8"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="471.78" cy="158.98" r="3.6" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="471.78" cy="158.98" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="481.02" cy="168.22" r="3.6" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="481.02" cy="168.22" r="1.6" fill="#000"/>
+</g>
+<g data-glyph="dim">
+<line x1="370.8" y1="89.35" x2="397.2" y2="89.35" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="370.8" y1="86.55" x2="370.8" y2="92.15" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="397.2" y1="86.55" x2="397.2" y2="92.15" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+<text x="384" y="92.55" font-family="'Source Sans 3'" font-size="9" font-weight="700" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="middle">8"</text>
+<text x="238" y="188.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Zones are 6" deep. The other pair</text>
+<text x="238" y="199.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">of opposite edges works the</text>
+<text x="238" y="209.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">same way.</text>
+<text x="370.8" y="188.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Corner zones are 8"×8"; the</text>
+<text x="370.8" y="199.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">second zone is diagonally</text>
+<text x="370.8" y="209.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">opposite.</text>
+<g data-strip="zone-A">
+<g data-glyph="zone-A">
+<rect x="232" y="224.5" width="30" height="14" fill="#f0f0f0" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="232" y="224.5" width="3.2" height="14" fill="#000"/>
+</g>
+<g data-glyph="hero-A">
+<circle cx="250" cy="231.5" r="4.4" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+</g>
+<text x="266" y="234.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Party A zone</text>
+<g data-strip="zone-B">
+<g data-glyph="zone-B">
+<rect x="321.57" y="224.5" width="30" height="14" fill="#f0f0f0" stroke="#000" stroke-width="0.9" stroke-dasharray="3.2 2.2"/>
+<rect x="321.57" y="224.5" width="3.2" height="14" fill="#fff" stroke="#000" stroke-width="0.8"/>
+</g>
+<g data-glyph="hero-B">
+<circle cx="339.57" cy="231.5" r="4.4" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="339.57" cy="231.5" r="1.6" fill="#000"/>
+</g>
+</g>
+<text x="355.57" y="234.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Party B zone</text>
+<g data-strip="hero-A">
+<g data-glyph="hero-A">
+<circle cx="426.55" cy="231.5" r="5" fill="#000" stroke="#000" stroke-width="0.75"/>
+</g>
+</g>
+<text x="445.55" y="234.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Party A Hero</text>
+<g data-strip="hero-B">
+<g data-glyph="hero-B">
+<circle cx="247" cy="247" r="5" fill="#fff" stroke="#000" stroke-width="1.4"/>
+<circle cx="247" cy="247" r="1.6" fill="#000"/>
+</g>
+</g>
+<text x="266" y="250" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Party B Hero</text>
+<g data-strip="dim">
+<g data-glyph="dim">
+<line x1="324.22" y1="247" x2="350.22" y2="247" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="324.22" y1="244" x2="324.22" y2="250" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+<line x1="350.22" y1="244" x2="350.22" y2="250" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
+</g>
+</g>
+<text x="356.22" y="250" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Stated distance</text>
+<text x="232" y="270" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Hatched zones: alternately placed Blocking or Impassable Terrain</text>
+<text x="232" y="280.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">cannot be inside these zones unless the scenario says otherwise.</text>
+<text x="232" y="290.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Required scenario terrain follows its printed instructions.</text>
+<text x="232" y="312.2" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Tabletop:</tspan><tspan font-weight="400"> Unless the scenario says otherwise, alternately placed</tspan></text>
+<text x="232" y="322.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Blocking Terrain must be more than 2" from all other Blocking Terrain,</text>
+<text x="232" y="333" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">measured between nearest edges. </tspan><tspan font-weight="700">Grid:</tspan><tspan font-weight="400"> The same restriction is more</tspan></text>
+<text x="232" y="343.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">than 2 squares. No general clearance band applies to terrain.</text>
+</svg>

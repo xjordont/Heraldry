@@ -34,10 +34,10 @@
 <line x1="145.5" y1="137" x2="145.5" y2="143" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
 </g>
 <g data-glyph="ter-blocking" data-state="illus">
-<rect x="13.5" y="14" width="4.8" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="13.5" y="14" width="6" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
 </g>
 <g data-glyph="ter-blocking" data-state="illus">
-<rect x="224.7" y="14" width="4.8" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
+<rect x="223.5" y="14" width="6" height="216" fill="#c4c4c4" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
 </g>
 <g data-glyph="ter-open" data-state="illus">
 <circle cx="67.5" cy="74" r="13.5" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
@@ -111,7 +111,7 @@
 <circle cx="135.3" cy="129.2" r="1.6" fill="#000"/>
 </g>
 <text x="110.24" y="142.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">8"×8"</text>
-<text x="31.35" y="53.19" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Collapsed edge</text>
+<text x="31.76" y="51.29" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Collapsed edge 1"</text>
 <g data-glyph="range">
 <text x="84.2" y="76.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">Pocket 4–5"</text>
 </g>

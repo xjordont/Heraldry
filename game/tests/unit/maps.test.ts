@@ -27,7 +27,7 @@ describe('maps.json', () => {
   });
   it('is what the manuscript and the figures give today, and the same on every run', () => {
     const r = maps.run(ctx); expect(JSON.stringify(r.files['maps.json'])).toBe(JSON.stringify(SPECS));
-    const odd = r.oddities ?? []; expect(odd.length).toBe(24); // RC530 and RC531 settled ten of RC529's 34 (the commit that reads RC531 dropped them from maps.ts). for (const o of odd) expect([o.line, o.what.length > 10, o.reading.length > 10]).toEqual([o.line, true, true]);
+    const odd = r.oddities ?? []; expect(odd.length).toBe(24); for (const o of odd) expect([o.line, o.what.length > 10, o.reading.length > 10]).toEqual([o.line, true, true]); // RC530 and RC531 settled ten of RC529's 34 (the commit that reads RC531 dropped them from maps.ts).
   });
   it('quotes its constraints from the lines that print them', () => {
     for (const s of SPECS) for (const c of s.constraints) {
@@ -48,11 +48,8 @@ describe('maps.json', () => {
     }
   });
   it('keeps the notes of the figures, with today\'s line numbers', () => {
-    const notes = SPECS.flatMap((s) => s.ambiguities.map((a) => [s, a] as const)); const figs = JSON.parse(readFileSync(new URL('../../../figures/src/scenario_specs.json', import.meta.url), 'utf8')) as Record<'scenarios' | 'appendix', Record<string, { undrawn?: unknown[]; ambiguities?: unknown[] }>>;
-    const all = [...Object.values(figs.scenarios), ...Object.values(figs.appendix)]; const count = (k: 'undrawn' | 'ambiguities'): number => all.reduce((n, f) => n + (f[k]?.length ?? 0), 0);
-    // RC530 settled the three notes that cite the figures' lines 13212, 13239, and 14252 (the Under Passage, Party A's edge, and the murky water), so maps.ts drops them.
-    const settled = all.reduce((n, f) => n + ((f.ambiguities ?? []) as string[]).filter((x) => /\b(13212|13239|14252)\b/.test(x)).length, 0); expect(settled).toBe(3);
-    expect([notes.length, SPECS.flatMap((s) => s.undrawn).length]).toEqual([count('ambiguities') - settled, count('undrawn')]); expect(notes.length).toBeGreaterThan(0);
+    const notes = SPECS.flatMap((s) => s.ambiguities.map((a) => [s, a] as const)); const figs = JSON.parse(readFileSync(new URL('../../extract/base/scenario_specs.json', import.meta.url), 'utf8')) as Record<'scenarios' | 'appendix', Record<string, { undrawn?: unknown[]; ambiguities?: unknown[] }>>;
+    const all = [...Object.values(figs.scenarios), ...Object.values(figs.appendix)]; const count = (k: 'undrawn' | 'ambiguities'): number => all.reduce((n, f) => n + (f[k]?.length ?? 0), 0); expect([notes.length, SPECS.flatMap((s) => s.undrawn).length]).toEqual([count('ambiguities'), count('undrawn')]); expect(notes.length).toBeGreaterThan(0);
     for (const [s, a] of notes) for (const n of a.match(/\b1\d{4}\b/g) ?? []) expect(Number(n) >= s.lines[0] && Number(n) <= s.lines[1], a).toBe(true);
   });
   it('gives every Monster, objective, and marker the name that its scenario prints', () => {
