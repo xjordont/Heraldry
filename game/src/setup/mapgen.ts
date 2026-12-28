@@ -774,7 +774,7 @@ const LAYOUTS: Record<string, Def> = {
     b.group('g1', { at: [['s1|s2|s3', null, 3]] }); b.group('g2', { in: 'clr', at: [['rim', 4, 4]] }); b.group('g3', { at: [['c1|c2', null, 3]] });
     wilds(b, [2, 4], [0, 0]);
   } },
-  // Bandit's Toll: one road, one barricade, and woods that let the patient walk around it.
+  // Bandit's Toll: one road, one barricade across it, and woods that let the patient walk around it.
   'greenmark-3': { run(b) {
     b.zones('SE'); b.edge('x', 'NESW', 'Battlefield edges (solo and co-op play)');
     const wide = b.int(3, 4, 4); const xs = wander(b, b.int(15, 18, 16), 14, 19, 5); const y0 = b.int(17, 18, 17);
@@ -782,7 +782,8 @@ const LAYOUTS: Record<string, Def> = {
     for (let y = y0 + 4; y < b.h; y++) if (Math.abs(xs[y] - xs[y - 1]) > 1) xs[y] = xs[y - 1] + Math.sign(xs[y] - xs[y - 1]);
     for (let y = y0 - 4; y >= 0; y--) if (Math.abs(xs[y] - xs[y + 1]) > 1) xs[y] = xs[y + 1] + Math.sign(xs[y] - xs[y + 1]);
     const trail = b.put('trail', 'trail', xs.flatMap((x, y) => b.rect(x, y, wide, 1)), { name: 'Trail', sem: ['road'] });
-    const long = b.int(2, 3, 3); const bx = xs[y0] + (b.chance(50) ? wide - long : 0);
+    // 12281 (RC531): the Barricade is as long as the Trail is wide. The two draws stay, so that the rest of the board is what it was.
+    b.int(2, 3, 3); b.chance(50); const long = wide, bx = xs[y0];
     b.put('bar', 'toll', b.rect(bx, y0, long, 1));
     b.spot('w1', { in: trail, zone: true, test: (_, __, y) => y === 8, name: 'Stolen Wagon 1', sem: ['wagon', 'chest'] });
     b.spot('w3', { in: trail, zone: true, test: (_, __, y) => y === b.h - 9, name: 'Stolen Wagon 3', sem: ['wagon', 'chest'] });
@@ -864,7 +865,8 @@ const LAYOUTS: Record<string, Def> = {
     steps('st1', 12 + j, 12 + k, b.int(0, 1, 1)); steps('st2', 22 - k, 22 - j, b.int(2, 3, 3));
     b.spot('pc1', { in: 'p1', name: 'Treasure Chest', sem: ['chest'] }); b.spot('pc2', { in: 'p2', name: 'Treasure Chest', sem: ['chest'] });
     b.spot('lens', { in: b.rect(17, 17, 2, 2), kind: 'pedestal', name: 'Star Lens pedestal', keep: 0 });
-    b.shuffle([[15, 15], [19, 15], [16, 19], [19, 19]].slice(0, 4)).slice(0, 3).forEach(([x, y], i) => { b.put(`u${i + 1}`, 'unstable', b.rect(x, y, 2, 2).filter((s) => b.placed.dome.includes(s)), { name: 'Unstable Floor' }); });
+    // 12598: 2"×2" sections, each at least 2" from the others: three of the dome's four corners.
+    b.shuffle([[15, 15], [19, 15], [15, 19], [19, 19]].slice(0, 4)).slice(0, 3).forEach(([x, y], i) => { b.put(`u${i + 1}`, 'unstable', b.rect(x, y, 2, 2).filter((s) => b.placed.dome.includes(s)), { name: 'Unstable Floor' }); });
     b.monster('sen', { in: 'dome', at: [['lens', 1, 2]], name: 'Observatory Sentinel' });
     b.protect(b.rect(14, 14, 8, 8), KEEP);
     b.alcoves(['al1', 'al2', 'al3'], 2, 2, { at: [['dome', 5, 11], ['p1|p2', 3, null], ['@zones', 2, null]], apart: 9, toward: 'dome', name: 'Ruin alcove', floor: 'flagstone' });
@@ -1140,7 +1142,8 @@ const LAYOUTS: Record<string, Def> = {
     const bw = b.int(4, 5, 5); const bh = b.int(3, 5, 4); const by = ly - bh + b.int(1, 2, 2); const bd2 = b.put('bd2', 'floor', b.rect(lx + 9, by, bw, bh), { name: 'Ruined building', sem: ['building'] }); b.shell('bd2w', 'ruin', bd2, 'Building wall'); b.open('bd2d1', 'doorway', 'bd2w', 2); if (b.chance(50, true)) b.maybe(() => b.open('bd2d2', 'doorway', 'bd2w', 2, () => true, 'bd2d1', 4));
     b.houses(['bd1', 'bd3'], [3, 5], [3, 4], { at: [['lab|bd2', 4, 14]], apart: 9, name: 'Ruined building' });
     b.spot('tc', { in: b.chance(50, false) ? 'bd1' : 'bd3', keep: 0, name: 'Treasure Chest', sem: ['chest'] });
-    b.scatter('bk', 'ruin', [2, 3], { w: [3, 5], h: [3, 4], shape: 'rect', gap: 2, same: 6, walls: 4, clear: true, name: 'Collapsed building' }); b.rename('bk', 'bd', 3);
+    // RC531 13588: all 6 to 7 buildings have Blocking walls, open doorways, and Open floors, these two or three as well.
+    b.houses(['bd4', 'bd5', 'bd6'].slice(0, b.int(2, 3, 2)), [2, 3], [2, 3], { apart: 3, doors: [1, 1], name: 'Ruined building' });
     b.group('g1', { on: ['frost'], at: [['lab', 3, 8]] }); b.group('g2', { in: 'bd2', room: 7 });
     const n = b.int(4, 6, 4); const ib = b.int(2, 3, 2); b.scatter('ib', 'icebar', [ib, ib], { w: [2, 4], h: [1, 1], shape: 'line', gap: 1, same: 5, clear: true, from: ['ib1', 'ib2'] }); b.scatter('fd', 'frozendebris', [n - ib, n - ib], { w: [3, 5], h: [3, 4], gap: 0, same: 5, from: ['fd'] });
   } },
@@ -1280,7 +1283,8 @@ const LAYOUTS: Record<string, Def> = {
   // Obsidian Prison: the Dais in the middle, three Stones about it, and heat on the straight road in.
   'sun-drowned-6': { climb: true, run(b) {
     b.zones('SE'); b.edge('x'); b.put('fl', 'flagstone', b.disc(36, 36, b.int(17, 21, 19)), { name: 'Scorched flagstones', lock: false }); b.base.add('flagstone');
-    b.put('dais', 'dais', b.pick([b.rect(15, 15, 6, 6), b.disc(36, 36, 6)])); b.protect(b.ring(b.placed.dais, 2), KEEP); const da = b.dist('dais'); triangle(b, ['gs1', 'gs2', 'gs3'], b.rect(0, 0, 36, 36).filter((s) => da[s] >= 5 && da[s] <= 8), 9, 15, { kind: 'glyph', name: 'Glyphic Stone', keep: 1 }, 3);
+    // 14285: the Dais is 6"×6". The pick is kept so that the dice of every later placement stay the same.
+    b.put('dais', 'dais', b.pick([b.rect(15, 15, 6, 6), b.rect(15, 15, 6, 6)])); b.protect(b.ring(b.placed.dais, 2), KEEP); const da = b.dist('dais'); triangle(b, ['gs1', 'gs2', 'gs3'], b.rect(0, 0, 36, 36).filter((s) => da[s] >= 5 && da[s] <= 8), 9, 15, { kind: 'glyph', name: 'Glyphic Stone', keep: 1 }, 3);
     b.monster('mp1', { at: [['dais', 1, 2]], name: 'Flame Mephit' }); b.monster('mp2', { at: [['dais', 1, 2], ['mp1', 7, null]], name: 'Flame Mephit' });
     b.spot('c1', { edge: 0, test: (_, x, y) => x <= 2 && y > 8 && y < 27, name: 'Treasure Chest', sem: ['chest'] }); b.spot('c2', { edge: 0, test: (_, x, y) => x >= 33 && y > 8 && y < 27, name: 'Treasure Chest', sem: ['chest'] });
     b.group('g1', { at: [[b.chance(50, true) ? 'c1' : 'c2', 1, 3]] }); b.group('g2', { at: [['dais', 8, null], ['c1|c2', 4, null]] });

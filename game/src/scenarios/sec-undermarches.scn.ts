@@ -20,6 +20,8 @@ import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
 
 const ID = (k: string): string => `sec.undermarches.${k}`;
+/** Where a Hero is out of play. */
+const OUT: ReadonlySet<string> = new Set(['reserve', 'escaped', 'dead', 'gone']);
 const BRIDGE = ID('unstable-rock-bridge-hazard'), GEODE = ID('luminous-crystal-geode-harvest'), EGGS = ID('spider-ambush-ledge-and-eggs'), SPRING = ID('subterranean-spring-of-vigour');
 const FUNGUS = ID('cavern-fungus-grove-hazard-and-boon'), MINER = ID('lost-miners-final-stand'), ECHO = ID('echoing-chasm-of-nightmares'), KOBOLD = ID('kobold-scavenger-warren-exit');
 const LOG = ID('ancient-cave-hazard-swinging-log'), COINS = ID('predators-treasure-lure'), SULPHUR = ID('sulphur-pool-and-geyser'), GLOW = ID('predators-glowing-lure');
@@ -537,8 +539,8 @@ const FNS: ScenarioFile['fns'] = {
   umShards: (c: ECtx, a: Uid) => Number((scen(c.s).shards as Record<number, number> | undefined)?.[a] ?? 0),
   /** Do the squares of this combatant lie on those of the named area? */
   umOn: (c: ECtx, a: Uid, k: string) => (a >= 0 && eq(c, a).at === 'in' && onCells(c.s, eq(c, a), zoneCells(c.s, k)) ? 1 : 0),
-  /** Has every Hero in play drunk from the Spring? */
-  umDry: (c: ECtx) => (c.s.units.some((u) => u.kind === 'hero' && u.at === 'in' && !u.rules.some((r) => r.r === FX('drunk'))) ? 0 : 1),
+  /** 11563 (RC531): no more drinks in total than there are Heroes in play. Whoever drank and has left play still counts as a drink. */
+  umDry: (c: ECtx) => (c.s.units.filter((u) => u.kind === 'hero' && u.rules.some((r) => r.r === FX('drunk'))).length >= c.s.units.filter((u) => u.kind === 'hero' && !OUT.has(u.at)).length ? 1 : 0),
   umCells: (c: ECtx, k: string) => zoneCells(c.s, k),
   umWireAt: (c: ECtx) => { const o = objOf(c.s, 'wire'); return o ? objCells(o) : []; },
   /** Does somebody else stand on the platform already? */
@@ -651,10 +653,10 @@ const specs: Record<string, RuleSpec> = {
   [FX('sacs')]: { name: 'Egg Sacs', on: [{ at: 'dropped', who: 'any', do: [custom('dropped')] }] },
   [SPRING]: {
     name: 'Bubbling Spring',
-    acts: [{ id: 'drink', name: 'Drink from the Spring', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1, per: 'unit' }, { n: 4 }], do: [
+    acts: [{ id: 'drink', name: 'Drink from the Spring', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('umDry')", caps: [{ n: 1, per: 'unit' }, { n: 4 }], do: [
       { op: 'tally', key: 'spring' }, { op: 'heal', to: 'self', roll: '1d6' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('vigour') },
       { op: 'grant', to: 'self', until: 'adventure', rule: FX('drunk') },
-      // Owner, section 5: no more drinks than there are Heroes in play, at most 4, and the last one finds the Geode.
+      // 11563-11564 (RC531): no more drinks than there are Heroes in play, at most 4, and the last one finds the Geode.
       { op: 'if', if: `tally('spring') == 4 || fn('umDry')`, then: [claim(SPRING, coins(2)), gone] },
     ] }],
   },

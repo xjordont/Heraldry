@@ -145,14 +145,15 @@ describe('Corpsehound', () => {
 
 describe('Gnoll', () => {
   const pair = (rows: string[], a = 1): Table => field(rows, { W: GNOLL }, { A: { hp: a } });
-  it('mon.gnoll (9439): the profile, and one activation: a downed Hero is the nearest enemy still (X2), so no Shift', () => {
+  // RC531 9545: "they immediately Shift 3\" toward the nearest enemy above 0 HP", so the downed Hero no longer holds them (X2 gave way).
+  it('mon.gnoll (9439): the profile, and one activation: past the downed Hero they Shift 3" toward the nearest enemy above 0 HP (RC531 9545)', () => {
     const t = pair(['AW...B']);
     expect(t.u('W')).toMatchObject({ hp: 16, sz: 1, lvl: 2 });
-    t.dice([6, 4, 'Spear'], [20, 10, 'Injuries']).start('W');
+    t.dice([6, 4, 'Spear'], [2, 1, 'which way'], [20, 10, 'Injuries']).start('W');
     expect(used(t)).toEqual(['Spear']);
     // Down at 0 HP: what the Injuries Roll brings after that is the Hero's affair.
     expect(t.evs('ko')).toHaveLength(1);
-    expect(at(t, 'W')[0]).toBe(1);
+    expect(at(t, 'W')[0]).toBe(4);
   });
   it('mon.gnoll.spear (9448): 1d6 + 3 piercing, Thrown 6"', () => {
     const near = field(['AW'], { W: GNOLL }).dice([6, 5, 'Spear']).start('W');
@@ -165,7 +166,7 @@ describe('Gnoll', () => {
     expect(far.u('A').hp).toBe(40 - 7);
     expect(DATA.attacks.get('mon.gnoll.longbow')).toMatchObject({ range: 18 });
   });
-  it('mon.gnoll.rampage (9452): a Shift of no more than 3" toward the nearest visible enemy, a Knocked Out one too (X2), which provokes nothing', () => {
+  it('mon.gnoll.rampage (9452): a Shift of no more than 3" toward the nearest visible enemy above 0 HP (RC531 9545), which provokes nothing', () => {
     const t = field(['AW.......B'], { W: GNOLL, A: { m: 'mon.goblin', side: 0, hp: 1 } }).dice([6, 4, 'Spear'], [2, 1, 'which way']).start('W');
     expect(at(t, 'W')[0]).toBe(4);
     expect(t.last.filter((e) => e.t === 'attack' && e.reflex)).toEqual([]);

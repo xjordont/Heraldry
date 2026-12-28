@@ -8,13 +8,14 @@
    "sec.undermarches.unstable-rock-bridge-hazard (11446)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/consistency-b1.test.ts#b1 sec.undermarches.unstable-rock-bridge-hazard (11447)",
-   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.unstable-rock-bridge-hazard"
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.unstable-rock-bridge-hazard",
+   "tests/unit/audit-rc531-12.test.ts#sec.undermarches.unstable-rock-bridge-hazard (11548): a combatant on the section that crumbles"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "A crumbling section is taken at random, and whoever stood on it is put on the nearest legal space, unhurt, since no depth is printed. The collapse is HP 0 or the last section; a collapse with no party's blow pays nobody. A Group rolls at most once in a round, when one of it gets from one side to the other.",
   "note": "Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Monster that is pushed over the whole bridge has crossed it.",
-  "auditedBy": "consistency-c1",
-  "auditedHash": "c28c616e86a233fe"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "ed4f9412e85439f0"
  },
  {
   "id": "sec.undermarches.luminous-crystal-geode-harvest",
@@ -52,16 +53,16 @@
  },
  {
   "id": "sec.undermarches.subterranean-spring-of-vigour",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.subterranean-spring-of-vigour (11462)",
    "sec.undermarches.subterranean-spring-of-vigour (11463)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/unit/audit-rc531-12.test.ts#sec.undermarches.subterranean-spring-of-vigour (11563, 11564): no more drinks than Heroes in play"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes drink.",
-  "auditedBy": "sec-undermarches auditor",
-  "auditedHash": "61f21b98e6e16b09"
+  "note": "Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk."
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
@@ -74,13 +75,14 @@
    "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
    "tests/scenario/audit-consistency-c2b.test.ts#c2b sec.undermarches.cavern-fungus-grove-hazard-and-boon",
    "tests/scenario/audit-consistency-c3.test.ts#c3 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-   "tests/scenario/audit-consistency-c4.test.ts#c4 sec.undermarches.cavern-fungus-grove-hazard-and-boon"
+   "tests/scenario/audit-consistency-c4.test.ts#c4 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+   "tests/scenario/sec-undermarches.test.ts#sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468): the attuned add 1d4 to one Check, declared before the roll"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
   "note": "Corrected (consistency-b3): a failed Jump over the Grove leaves a Hero who is not attuned before it (1405). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Found by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right. Corrected (consistency-d1): whoever comes out of the air above the area onto its ground, by a Push, a teleport, or a step, enters it there (836, 1355, R-327).",
-  "auditedBy": "consistency-e1",
-  "auditedHash": "40bde14b8840a4e6"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "67fd630c73d097f4"
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
@@ -93,8 +95,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen.",
   "note": "Corrected after the simulation of all endings (tools/outcomes.ts): the wall's own terrain now names the Unstable Wall as its object, so that a battle with one is sound.",
-  "auditedBy": "consistency-sa",
-  "auditedHash": "3784a02640148ebc"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "9c48286c831a99af"
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
@@ -118,17 +120,20 @@
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.kobold-scavenger-warren-exit",
    "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.undermarches.kobold-scavenger-warren-exit",
-   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.kobold-scavenger-warren-exit ("
+   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.kobold-scavenger-warren-exit (",
+   "tests/scenario/sec-undermarches.test.ts#sec.undermarches.kobold-scavenger-warren-exit (11484, D-796): a Kobold takes the nearest unlooted Treasure Chest"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Unattended means no Hero beside it. Nobody is paid if no Kobold was defeated or placed. Kobolds are worth no CV.",
   "note": "Corrected (consistency-b2) after the audit c1: a Kobold that had to wait for room (11037) scavenges too (11484), by the field rule of the op arrive. For another auditor.",
-  "auditedBy": "consistency-c1",
-  "auditedHash": "5949b9314a2c9e23"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "b3fd8f65b72857ff"
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "bf77d65801bc010b",
+  "status": "audited",
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "e7eedd4e90f9a9ed",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -202,8 +207,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them.",
   "note": "Corrected by the closer: a Sorcery works although its Casting Check fails, and then the longer duration was lost. It now goes with that one Power, whether its Check passes or not.",
-  "auditedBy": "sweep-3 auditor c1",
-  "auditedHash": "781a00c8a1f426ad"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "00d811a37f9edbc3"
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
@@ -228,8 +233,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "R-221. Once for both parties together.",
   "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered.",
-  "auditedBy": "sec-undermarches closer",
-  "auditedHash": "c0ae4e3d6a7a2156"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "3af4358322c97160"
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
@@ -249,8 +254,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
   "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334). Corrected (placed-d2): adjacent asks for no more than 1\" of height between them (955, 961), for whoever steps, lands, falls, or is Pushed beside it, at the start of a round, and for the hazard that it is.",
-  "auditedBy": "placed-e2",
-  "auditedHash": "912ee15df3e25852"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "300a16f04216e553"
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
@@ -275,7 +280,9 @@
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
-  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e8b257b8ad1235dd",
+  "status": "audited",
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "a29a6e8ba26d7dce",
   "tests": [
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
    "sec.undermarches.flooded-section-with-hidden-current (11546)",

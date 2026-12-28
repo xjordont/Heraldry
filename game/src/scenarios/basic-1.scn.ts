@@ -2,6 +2,7 @@
 // its id, such as 'advanced-ogre'. Random Monster Groups name their Climate: 'random-monster-groups:greenmark'.
 import { handsMax, hold, holdNo, type Hands } from '../engine/actors.ts';
 import { attach } from '../engine/unit.ts';
+import { C } from '../engine/content.ts';
 import type { G } from '../engine/core.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
@@ -39,11 +40,25 @@ const HORDES = [['undead-horde', 'skeleton-warrior'], ['goblin-horde', 'goblin']
 const handsOf = (u: Unit): Hands => { const h: Hands = {}; for (const k of ['main', 'off', 'both'] as const) { const i = u.items.findIndex((x) => x.slot === k); if (i >= 0) h[k] = i; } return h; };
 /** How this combatant would hold one thing more in a free Hand, or null. */
 const torchHand = (s: State, u: Unit, i: number): Hands | null => { const h = handsOf(u); return h.both !== undefined ? null : [{ ...h, off: i }, { ...h, main: i }].find((x, n) => (n ? h.main : h.off) === undefined && Object.keys(x).length <= handsMax(s, u)) ?? null; };
-/** 17685: a Torch gives light while it is in hand (4652), so it goes into a free Hand. Nothing that they hold is put away for it. */
+/**
+ * 17795 (RC531): the Torch is "carried lit", and a Torch is lit while it is equipped (4727), so it goes into a Hand. A free Hand takes it. Without one, it takes
+ * the off hand, and what was held there is put away; an item held in both Hands stays in one if it can, and is put away if it cannot.
+ */
+const torchGrip = (s: State, u: Unit, i: number): Hands | null => {
+  const free = torchHand(s, u, i);
+  if (free && !holdNo(s, u, free)) return free;
+  const h = handsOf(u), l: Hands[] = h.both !== undefined ? [{ main: h.both, off: i }, { main: i }] : [{ ...(h.main === undefined ? {} : { main: h.main }), off: i }, { main: i }];
+  return l.find((x) => !holdNo(s, u, x)) ?? null;
+};
+/** What a Hero puts away to hold the Torch, or '' when a Hand is free. */
+const putAway = (s: State, u: Unit): string => {
+  const v: Unit = { ...u, items: [...u.items, { e: 'gear.torch', q: 1 }] }, g = torchGrip(s, v, u.items.length), kept = new Set(Object.values(g ?? {}));
+  return u.items.filter((x, k) => (x.slot === 'main' || x.slot === 'off' || x.slot === 'both') && !kept.has(k)).map((x) => C.title(x)).join(' and ');
+};
 function takeTorch(s: State, u: Unit): void {
   u.items.push({ e: 'gear.torch', q: 1 });
-  const h = torchHand(s, u, u.items.length - 1);
-  if (h && !holdNo(s, u, h)) hold(null, s, u, h);
+  const h = torchGrip(s, u, u.items.length - 1);
+  if (h) hold(null, s, u, h);
 }
 /** 17663: three distinct results of the lowest tier of one Climate, in the column of the Heroes on a side. */
 function randomGroups(a: Setup, c: string): Pack[][] {
@@ -77,7 +92,7 @@ export default {
     ],
     exits: (s, u) => s.map.zones[(s.scen.zone as string[])[u.side] === 'A' ? 'xa' : 'xb'],
     // 17665: the winner places the fourth marker before the three of Monster Setup.
-    choices: (['winner', 'loser'] as const).map((who) => ({ key: `torch.${who}`, who, title: 'Who carries your Torch?', options: (a: Setup) => (has(a.s, 'night-skirmish') ? a.s.parties[who === 'winner' ? a.winner : a.loser]!.heroes.map((h) => ({ id: String(h), label: `${a.s.units[h].name}${torchHand(a.s, a.s.units[h], 0) ? '' : ' (no free Hand: the Torch starts stowed and unlit)'}`, u: h })) : []) })),
+    choices: (['winner', 'loser'] as const).map((who) => ({ key: `torch.${who}`, who, title: 'Who carries your Torch?', options: (a: Setup) => (has(a.s, 'night-skirmish') ? a.s.parties[who === 'winner' ? a.winner : a.loser]!.heroes.map((h) => ({ id: String(h), label: `${a.s.units[h].name}${putAway(a.s, a.s.units[h]) ? ` (no free Hand: puts away the ${putAway(a.s, a.s.units[h])} to hold the lit Torch)` : ''}`, u: h })) : []) })),
     placing: [
       { marks: ['ogre'], first: 'winner', what: 'the fourth Monster Entry marker', spot: { min: [['centre', 5], ['zone', 0]], max: [['centre', 7]] } },
       // D-1109: these keep 4" from the fourth, not the fourth from where they stand on the map.

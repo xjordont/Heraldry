@@ -7,8 +7,8 @@
   ],
   "implementedBy": "weapons author",
   "ruling": "3582/3608: separate items of one kind are separate weapons, each with its own count. The knives of one set of Throwing Knives count together as \"this weapon\", because the set is one entry with one row of traits (3688), and each knife can be thrown only once in an activation: counted singly, Agile could never help a thrown knife.",
-  "auditedBy": "weapons closer",
-  "auditedHash": "684cd474aba5386e"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "56348763235061ed"
  },
  {
   "id": "trait.cleave",
@@ -85,12 +85,13 @@
   "id": "trait.light",
   "status": "audited",
   "tests": [
-   "trait.light (3590)"
+   "trait.light (3590)",
+   "tests/unit/voc-extra.test.ts#trait.light (3590): none for a Hand Crossbow and a Shortsword"
   ],
   "implementedBy": "weapons author",
   "ruling": "3590: both weapons must be legal for that attack, and one declaration has one way of attacking, so two Light weapons attack together only when both strike in melee, both are thrown, or both shoot.",
-  "auditedBy": "weapons closer",
-  "auditedHash": "233ae01dfd3bca51"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "59b3ed6f835f3e37"
  },
  {
   "id": "trait.parrying",
@@ -166,11 +167,12 @@
   "id": "trait.versatile",
   "status": "audited",
   "tests": [
-   "trait.versatile (3598)"
+   "trait.versatile (3598)",
+   "tests/unit/audit-rc531-12.test.ts#trait.versatile (3669): with the other hand empty a Longsword Parries two-handed"
   ],
   "implementedBy": "weapons author",
-  "auditedBy": "auditor weapons",
-  "auditedHash": "b1085dc7b7c6a849"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "d1ccad45fef08083"
  },
  {
   "id": "rule.7-7.thrown-weapons",
@@ -842,10 +844,11 @@
   "id": "rule.7-9.throwing-knives",
   "status": "audited",
   "tests": [
-   "rule.7-9.throwing-knives (3684)"
+   "rule.7-9.throwing-knives (3684)",
+   "tests/unit/audit-rc531-12.test.ts#rule.7-9.throwing-knives (3755): the Item Quality of a set goes with every knife"
   ],
   "implementedBy": "weapons author",
-  "auditedBy": "auditor weapons",
-  "auditedHash": "7edfcfecdcab28f5"
+  "auditedBy": "rc531 auditor 12",
+  "auditedHash": "e879988b8b8d2fa1"
  }
 ]

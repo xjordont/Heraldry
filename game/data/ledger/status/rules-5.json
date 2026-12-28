@@ -40,12 +40,15 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1487): each enemy whose melee attack could target the shooter is asked: at 1\", and at 2\" only with Reach",
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1493): a total below 1 is 0 damage and no Total Miss, and nothing that waits for damage happens",
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1501): with Advantage or Disadvantage on two base dice, one of three is dropped, and STR is added once",
-      "tests/golden/audit-rules-5.test.ts#rule.5-1 (1485): a Reach attack up or down 2\" does not make anybody Engaged, and 1\" of height does not end it"
+      "tests/golden/audit-rules-5.test.ts#rule.5-1 (1485): a Reach attack up or down 2\" does not make anybody Engaged, and 1\" of height does not end it",
+      "tests/unit/class-6.test.ts#3144: once for a Sorcery and each combatant, not once for each roll (R-77)",
+      "tests/unit/voc-extra.test.ts#pow.psychic.psychic-reversal (7495): what adds to psychic damage rolls (7399) adds nothing to it",
+      "tests/unit/voc-extra.test.ts#tal.psion.mind-spear (3066): speaks of damage and not of rolls"
     ],
     "implementedBy": "engine lead",
     "ruling": "Tabletop Mode is not used: the game always measures in Grid Mode.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "7d30eebd9cf8ace8"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "aaf9a6ff6ec11dfa"
   },
   {
     "id": "rule.5-1-1",
@@ -117,12 +120,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1538): a Hero whom a slashing Critical Hit fells is Bleeding too, and a Monster that it removes is simply gone",
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1540): Unarmed Combat rolls nothing, so Disadvantage does not matter, and a Dodge against it is rolled when declared",
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1536): Luck rebuilds the roll with every reroll that is still unused",
-      "tests/golden/audit-rules-5.test.ts#rule.5-2 (1532): 700 random duels end as the steps of 5.1.1 to 5.7 say, die for die"
+      "tests/golden/audit-rules-5.test.ts#rule.5-2 (1532): 700 random duels end as the steps of 5.1.1 to 5.7 say, die for die",
+      "tests/unit/audit-rc531-10.test.ts#rule.5-2 (1594): rules that add base damage dice add none"
     ],
     "implementedBy": "engine lead",
     "ruling": "The announcement of step 3 is the damage event, which lists the total of each type before mitigation.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "e4785979c5ccd8e8"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "adf747eb7caafce4"
   },
   {
     "id": "rule.5-3",
@@ -158,12 +162,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1552): the primary damage type is the first one listed, whichever die Advantage drops: blunt",
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1552): the primary damage type is the first one listed, whichever die Advantage drops: slashing",
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1559): a Hero whom a blunt Critical Hit fells loses 1 AP as well",
-      "tests/golden/audit-rules-5.test.ts#rule.5-3 (1554): \"damage type\" in the singular is the primary type of the source, whatever else it deals"
+      "tests/golden/audit-rules-5.test.ts#rule.5-3 (1554): \"damage type\" in the singular is the primary type of the source, whatever else it deals",
+      "tests/unit/or-2.test.ts#R-201 (1548): a Total Miss uses up what answers the next damage instance"
     ],
     "implementedBy": "engine lead",
     "ruling": "With a wider critical range, a die below its maximum scores a Critical Hit with its riders but does not explode, because 1547 speaks only of the maximum value.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "4d059add6e4d5920"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "e3d7d1cce722f8c5"
   },
   {
     "id": "rule.5-4-1",
@@ -178,12 +183,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-4-1 (1570): HP loss is not damage: a rule that asks whom you damaged does not count it",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-1 (1570): HP loss while Knocked Out marks one Wound for each source, whatever AV and Immune say",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-1 (1574): a modifier without a type joins the primary type, also when Advantage drops the first die",
-      "tests/golden/audit-rules-5.test.ts#rule.5-4-1 (1576): additional damage for one target of a shared roll reaches that target only, before its mitigation"
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-1 (1576): additional damage for one target of a shared roll reaches that target only, before its mitigation",
+      "tests/unit/audit-rc531-10.test.ts#rule.5-4-1 (1632): damage that another rule deals because of an attack"
     ],
     "implementedBy": "engine lead",
     "ruling": "Damage \"after the attack resolves\" is its own source, so it opens its own Reaction window. It never resolves inside the source that a combatant Dodged, and Dodge may answer it as an effect of its own.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "01aee2c6c3ae04ee"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "808fdd40fe3c7d78"
   },
   {
     "id": "rule.5-4-2",
@@ -207,12 +213,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the log says when Temporary HP ends because its owner fell",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1582): an HP cost also asks for every restriction of its own rule",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the end of the round and leaving the battlefield are named as the reason too",
-      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): being swallowed or going under the ground is leaving the battlefield as well"
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): being swallowed or going under the ground is leaving the battlefield as well",
+      "tests/unit/or-1.test.ts#Temporary HP absorbs Blood Price"
     ],
     "implementedBy": "engine lead",
     "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player. A loss that a combatant did not choose, as from a condition, a trigger, or a failed Check, comes off Temporary HP.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "aa53047bea6ceece"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "e78343b8acef141d"
   },
   {
     "id": "rule.5-4-3",
@@ -252,11 +259,13 @@
       "rule.5-4-4 (1637): several instances do not stack",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-4 (1632): Immune stops the Bleeding of a Critical Hit, which needs damage, and not the AP loss of a blunt one, which needs none",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-4 (1634): whoever ignores Resistance leaves only Vulnerable",
-      "tests/golden/audit-rules-5.test.ts#rule.5-4-4 (1633): halving comes after AV and before the total, for each type alone"
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-4 (1633): halving comes after AV and before the total, for each type alone",
+      "tests/unit/or-2.test.ts#R-94: whoever becomes Immune to a condition loses it",
+      "tests/unit/audit-psychic-2.test.ts#pow.psychic.astral-anchor (7378): one who is Invisible already stays so"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "55a7c9b81bb8b489"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "e005d7d84f2b2727"
   },
   {
     "id": "rule.5-5",
@@ -288,12 +297,13 @@
       "tests/golden/audit-rules-5.test.ts#react.block (1653): shield AV lowers physical damage only, and what is left over does not touch another type",
       "tests/golden/audit-rules-5.test.ts#react.block (1653): a rule that ignores some AV takes it from the combined total",
       "tests/golden/audit-rules-5.test.ts#react.block (1647): a Knocked Out Hero, a Summon, and a Monster never Block, and nobody Blocks pure fire",
-      "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool, spent across both (1439)"
+      "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool, spent across both (1439)",
+      "tests/unit/or-5.test.ts#D-125 (1439): other AV counts first"
     ],
     "implementedBy": "engine lead",
     "ruling": "One Block of a use with several damage effects rolls the shield once. Chest armour reduces each effect first, and what is left of the shield's AV goes on to the next (1439).",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "77b4632aceb6f320"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "18c427f1cad4e5e2"
   },
   {
     "id": "react.dodge",
@@ -397,12 +407,13 @@
       "tests/golden/audit-rules-5.test.ts#react.reflex-attack (1707): an enemy Hireling that shoots beside a Hero triggers it",
       "tests/golden/audit-rules-5.test.ts#react.reflex-attack (1709): a Hireling may make one, a Summon may not, and a Knocked Out Hero may not",
       "tests/golden/audit-rules-5.test.ts#react.reflex-attack (1709): two enemies answer one shot, and the second still strikes a Hero whom the first has felled",
-      "tests/golden/audit-rules-5.test.ts#react.reflex-attack (1709): one melee attack with two Light weapons is one Reflex Attack"
+      "tests/golden/audit-rules-5.test.ts#react.reflex-attack (1709): one melee attack with two Light weapons is one Reflex Attack",
+      "tests/golden/monster-ai.test.ts#R-01 (1301, 1707, 646)"
     ],
     "implementedBy": "engine lead",
     "ruling": "A Monster's voluntary movement up to its Speed is a Move (R-01), and movement outside the enemy's own activation never triggers it. A Reflex Attack that was paid for still strikes a shooter who has been Knocked Out meanwhile (1437, 1791). Two Light weapons may make it together, as one attack (3594).",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "071fd7e9eadc3dd3"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "e4bf49443bd779f9"
   },
   {
     "id": "rule.5-6",
@@ -456,12 +467,14 @@
       "tests/golden/audit-rules-5.test.ts#act.trip (1739): a Small combatant cannot Trip a Medium one, and a Large one can",
       "tests/golden/audit-rules-5.test.ts#act.trip (1741): a Summon and a Hireling can be Tripped, and a Trip on a Prone target rolls and changes nothing",
       "tests/golden/audit-rules-5.test.ts#act.trip (1739): a weapon that has been thrown cannot Trip until the next activation (3607)",
-      "tests/golden/audit-rules-5.test.ts#act.trip (1739): needs a wielded weapon with the Trip trait, and a target within its Range or melee distance"
+      "tests/golden/audit-rules-5.test.ts#act.trip (1739): needs a wielded weapon with the Trip trait, and a target within its Range or melee distance",
+      "tests/unit/voc-checks.test.ts#condImmune and noProne with e('what')",
+      "tests/unit/audit-potion-2.test.ts#pot.t4.potion-of-immunity (4270)"
     ],
     "implementedBy": "engine lead",
     "ruling": "The game may refuse Trip against an immune target at declaration, at no cost, because it could have no effect.",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "986559d5c0b4c19f"
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "7fc55822473c95cf"
   },
   {
     "id": "rule.5-7",
@@ -487,11 +500,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-7 (1749): an Animal Companion is a Hireling (3256): its second attack has Disadvantage",
       "tests/golden/audit-rules-5.test.ts#rule.5-7 (1753): each Hero keeps an own chain, and a Reflex Attack in between changes neither",
       "rule.5-7 (1762): two Light weapons make one attack, also when a rule grants \"one melee weapon attack\"",
-      "rule.5-7 (1762): and in a Reaction's attack, where each roll has what the rule gives it"
+      "rule.5-7 (1762): and in a Reaction's attack, where each roll has what the rule gives it",
+      "tests/unit/class-6.test.ts#3236: a Pounce made as a Reaction in an enemy activation is not the first again",
+      "tests/unit/consistency-1.test.ts#R-326, tal.sorcerer.cataclysmic-pulse (3155)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-5",
-    "auditedHash": "ce6b2281088d3745",
+    "auditedBy": "rc531 auditor 10",
+    "auditedHash": "38d8713f41570e00",
     "ruling": "3590 with 2624 and 2765: two Light weapons may make a granted \"one melee weapon attack\" together, as one attack."
   }
 ]

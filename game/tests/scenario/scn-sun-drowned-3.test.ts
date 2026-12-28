@@ -613,7 +613,8 @@ describe('scn.sun-drowned-6: more', () => {
     const side = jail(u) === 'A' ? 0 : 1;
     expect(u.j.def.judge.tie!(u.j, side)).toBe(u.j.worth(side, 'cv'));
   });
-  it('mon.bound-cinder-lord.cinder-wall (14193): a Jump is normal movement, and does not cross it', () => {
+  // RC531 14297: "Movement treats it as Impassable Terrain, which a Jump or a flying Move may cross": a walk may not enter it, nor end on it.
+  it('mon.bound-cinder-lord.cinder-wall (14193): a walk does not enter it, and no Move ends on it', () => {
     const t = table({ rows: ['L.....A...', '......B...', '..........', '..........', '..........', '..........', '..........'], who: { L: { m: LORD }, A: { plain: [3, 3, 0, 0], hp: 60 }, B: { plain: [0, 0, 0, 0], hp: 60 } } });
     t.start('L').end();
     const z = t.s.zones.find((x) => x.name === 'Cinder Wall')!, w = t.s.map.w;

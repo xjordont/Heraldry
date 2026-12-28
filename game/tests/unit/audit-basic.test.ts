@@ -365,7 +365,8 @@ describe('audit: the replay variants', () => {
       const lights = [c, ...p.heroes().filter((x) => x.items.some((i) => i.e === 'gear.torch')).map((u) => u.sq)], far = Array.from({ length: 576 }, (_, q) => q).filter((q) => lights.every((x) => distHalf(24, q, 1, x, 1) > 9));
       expect(far.every((q) => darkAt(p.s, q) === 1)).toBe(true);
     }
-    expect([lit > 0, stowed > 0]).toEqual([true, true]);
+    // RC531 17795: "Each side begins with 1 Torch carried lit by one allied combatant of its choice." No Torch of the variant starts stowed and dark.
+    expect([lit, stowed]).toEqual([24, 0]);
   });
   it('audit variant.night-skirmish (17685): whose Hands are full takes the Torch up for 1 AP, and it is lit', () => {
     const t = bt(['A...B'], { A: hero('ironscar'), B: dummy() }, { dark: true });
@@ -552,7 +553,8 @@ describe('audit, the closer: Hands, the ground, the Hordes, and the Torch', () =
     expect(who.map((x) => p.s.units[x].side).sort()).toEqual([0, 1]);
     let took = 0;
     while (setting(p) && /hold\?$/.test(p.q.title)) { const u = p.q.u, o = p.q.options.find((x) => x.id !== 'keep' && / and Torch$/.test(x.label)); if (who.includes(u) && !p.s.units[u].items.some((i) => i.e === 'gear.torch' && i.slot)) { expect(o, p.s.units[u].name).toBeTruthy(); took++; say(p, o!.id); } else say(p); }
-    expect(took).toBeGreaterThan(0);
+    // RC531 17795: the Torch is "carried lit" from the start, so a bearer whose Hands were full already holds it when Hands are chosen, and nobody takes it up.
+    expect(took).toBe(0);
     done(p);
     for (const x of who) { const u = p.s.units[x]; expect(u.items.filter((i) => i.e === 'gear.torch' && DROP.includes(i.slot ?? '')), u.name).toHaveLength(1); expect(darkAt(p.s, u.sq), u.name).toBe(0); }
     // Two Torches and the one at the centre: nothing else shines.

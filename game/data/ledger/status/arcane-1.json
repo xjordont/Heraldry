@@ -15,12 +15,13 @@
   "status": "audited",
   "tests": [
    "pow.arcane.mage-hand (5477): Interacts with an unlocked thing within 8\", not a locked one or one farther, and completes no objective",
-   "pow.arcane.mage-hand (5477): lifts a loose object and places it, within 8\""
+   "pow.arcane.mage-hand (5477): lifts a loose object and places it, within 8\"",
+   "tests/unit/audit-rc531-10.test.ts#pow.arcane.mage-hand (5556)"
   ],
   "implementedBy": "arcane-1 author",
   "note": "Corrected by the auditor: the place where the object is set down has to be within 8\" and in LOS of the caster as well (5281), not only 8\" from where it lay.",
-  "auditedBy": "arcane-1+divine-1 closer",
-  "auditedHash": "872f14dab2cf7594",
+  "auditedBy": "rc531 auditor 10",
+  "auditedHash": "501736afed906e79",
   "ruling": "5477: the hand carries a loose object by a legal way of at most 8\". What a lever sets off is the work of the lever, and not damage of this Power."
  },
  {

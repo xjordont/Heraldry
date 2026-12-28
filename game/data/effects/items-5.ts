@@ -242,9 +242,10 @@ export default {
         ],
       }],
     },
+    // 5153: a standing stone, whether a piece of the map or a scenario's marker, or a terrain feature with the Natural tag.
     'itm.old-wodes-iron-shod-staff': {
       acts: [{
-        id: 'strike', name: 'Strike the landmark three times', cost: { ap: 2 }, limit: 'adventure', harmful: false, if: "nearTerrain(self, 'natural', 'adj')",
+        id: 'strike', name: 'Strike the landmark three times', cost: { ap: 2 }, limit: 'adventure', harmful: false, if: "nearTerrain(self, 'natural standing-stone', 'adj') || fn('items-5.stone')",
         do: [{ op: 'check', who: 'self', ab: 'SPI', tn: 12, pass: [
           { op: 'heal', to: 'allies(self, 6)', roll: '1d6' },
           { op: 'grant', to: 'allies(self, 6)', until: 'adventure', rule: { name: 'Answered Strikes', mods: [{ q: 'check', v: 1, type: 'SPI', once: 'next' }] } },

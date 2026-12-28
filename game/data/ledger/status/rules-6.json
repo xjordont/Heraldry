@@ -17,12 +17,13 @@
       "rule.5-8.reduced-to-0-hp (1785): HP above 0 ends Knocked Out, and nothing else: Wound, injury, and Prone stay",
       "rule.5-8.reduced-to-0-hp (1787): a Hireling, a Monster, and a Boss are removed, with no Wound and no Injuries Roll",
       "tests/golden/audit-rules-6.test.ts#rule.5-8.reduced-to-0-hp (1776): only a fall in their own activation uses that activation up",
-      "tests/golden/audit-rules-6.test.ts#rule.5-8.reduced-to-0-hp (1785): healed above 0 HP before they have activated, they may activate, still Prone and with their Wound and injury"
+      "tests/golden/audit-rules-6.test.ts#rule.5-8.reduced-to-0-hp (1785): healed above 0 HP before they have activated, they may activate, still Prone and with their Wound and injury",
+      "tests/golden/audit-rules-6.test.ts#rule.5-8.reduced-to-0-hp (1776): Bleeding fells them"
     ],
     "implementedBy": "engine lead",
     "ruling": "What the Hero was doing stops where it is: the Move, an attack before its damage roll, a Cleave, a cast before its Casting Check, and an ability before it takes effect. Reactions go on. If Bleeding fells a Hero at the end of their activation, what has not triggered yet does not, and an untriggered Poisoned remains (1776).",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "dd2925b8dc58c9fa"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "e7562e2b768ffcfe"
   },
   {
     "id": "rule.5-8.damaging-a-knocked-out-hero",
@@ -68,12 +69,14 @@
       "rule.5-8.lingering-injuries (1811): 1, 2, and 20 count as rolled when they come first",
       "rule.5-8.lingering-injuries (1811): a Hero with all 17 gains no other",
       "tests/golden/audit-rules-6.test.ts#rule.5-8.lingering-injuries (1807): it goes into the next adventure of the campaign, with its modifiers, and without its conditions",
-      "tests/golden/audit-rules-6.test.ts#rule.5-8.lingering-injuries (1807): Cleanse Affliction in the Town Phase"
+      "tests/golden/audit-rules-6.test.ts#rule.5-8.lingering-injuries (1807): Cleanse Affliction in the Town Phase",
+      "tests/unit/or-5.test.ts#D-162 (1809)",
+      "tests/unit/audit-rc531-11.test.ts#rule.5-8.lingering-injuries (1874)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "A Hero with all 17 injuries, or with none left that their modifier can reach, gains none, and nothing more is rolled (1811). Of two items that a Mangled Arm no longer allows, the Primary Weapon stays in hand (1809).",
-    "auditedBy": "closing auditor of chapters 2 to 5",
-    "auditedHash": "c36848df9b3297ba"
+    "ruling": "A Hero with all 17 injuries, or with none left that their modifier can reach, gains none, and the rest of the rolled result resolves (1874). Of items that a lingering injury no longer allows, the controller chooses which to stow (1872).",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "97171e6a85ee2eef"
   },
   {
     "id": "rule.5-8.death",
@@ -126,11 +129,12 @@
       "inj.2 (1826): an adjacent ally treats it with Bandages, 1 AP, and an INT Check of 12, and the Hero stays Knocked Out",
       "inj.2 (1826): a failed Check, someone too far away, or no Bandages does not save them",
       "tests/golden/audit-rules-6.test.ts#inj.2 (1826): a Cursed Hero is not restored by healing, so only the Bandages save them",
-      "tests/golden/audit-rules-6.test.ts#inj.2 (1826): saved from one, a second Severed Artery sets a new deadline: the end of the round after that one"
+      "tests/golden/audit-rules-6.test.ts#inj.2 (1826): saved from one, a second Severed Artery sets a new deadline: the end of the round after that one",
+      "tests/unit/audit-rc531-11.test.ts#inj.2 (1889)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "81b7648eb4518448"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "ca055bdbf4955ed3"
   },
   {
     "id": "inj.3",
@@ -142,12 +146,13 @@
       "inj.3 (1827): it also kills a Hero who is still Knocked Out when the adventure ends",
       "inj.3 (1827): HP restored by a Power prevents that death",
       "tests/golden/audit-rules-6.test.ts#inj.3 (1827): only the adventure in which it was rolled kills: a Hero who begins with it lives, and 3 rolled again is another injury",
-      "tests/golden/audit-rules-6.test.ts#inj.3 (1827): a Power that restores nothing, because they are Cursed or at full HP, saves nobody"
+      "tests/golden/audit-rules-6.test.ts#inj.3 (1827): a Power that restores nothing, because they are Cursed or at full HP, saves nobody",
+      "tests/unit/audit-rc531-11.test.ts#inj.3 (1890)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "The death comes after the result of the adventure is settled, and changes nothing in it. It also takes a Hero who has escaped, or who is still Knocked Out (1827).",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "eb71d7fdec3627f2"
+    "ruling": "The death comes after the result of the adventure is settled, and changes nothing in it: what the Hero extracted stays secured. It also takes a Hero who has escaped, or who is still Knocked Out (1890).",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "753eecaad4a7003e"
   },
   {
     "id": "inj.4",
@@ -353,12 +358,13 @@
       "rule.5-9 (1854): \"next activation\" is the one after, for a condition gained during an activation",
       "rule.5-9 (1856): the 13 negative conditions, and not Hidden, Invisible, Knocked Out, Wounds, or injuries",
       "tests/golden/audit-rules-6.test.ts#rule.5-9 (1852): the immunity comes although whoever applied the condition is gone, and it lasts to the end of the next activation",
-      "tests/golden/audit-rules-6.test.ts#rule.5-9 (1852): Immune to Sleeping, they do not fall Prone from it either, and Prone itself is never kept away"
+      "tests/golden/audit-rules-6.test.ts#rule.5-9 (1852): Immune to Sleeping, they do not fall Prone from it either, and Prone itself is never kept away",
+      "tests/unit/or-2.test.ts#R-305 (1850)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "A condition gained during an activation lasts to the end of the following one, the \"next activation\" (1852, 1868). A second copy that keeps the longer duration changes nothing else: Frightened keeps its first source (1850).",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "90149772c953916b"
+    "ruling": "A condition gained during an activation lasts to the end of the following one, the \"next activation\". Of two copies, the one with the longer duration is kept with its source (1915, R-305).",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "3873d4270c77c9f5"
   },
   {
     "id": "cond.bleeding",
@@ -401,11 +407,12 @@
       "cond.burning (1874): ends when they enter water",
       "cond.burning (1874): ends when a rule removes it",
       "tests/golden/audit-rules-6.test.ts#cond.burning (1872): it is damage: Resistance halves the 1 to 0, so a Hidden Hero stays Hidden and a Knocked Out one has no Wound",
-      "tests/golden/audit-rules-6.test.ts#cond.burning (1874): a Large combatant enters water with any part of its space, and one who flies over it does not"
+      "tests/golden/audit-rules-6.test.ts#cond.burning (1874): a Large combatant enters water with any part of its space, and one who flies over it does not",
+      "tests/unit/audit-rc531-11.test.ts#cond.burning (1937)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "c9850287945e749b"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "feb69d3b1350bab1"
   },
   {
     "id": "cond.cursed",
@@ -414,11 +421,13 @@
       "cond.cursed (1878): no HP can be regained",
       "cond.cursed (1878): an Injuries Table result still returns them to its HP, but does not end Bleeding",
       "cond.cursed (1878): a rule that removes Bleeding still works",
-      "cond.cursed (1880): lasts the whole adventure, until a rule removes it"
+      "cond.cursed (1880): lasts the whole adventure, until a rule removes it",
+      "tests/unit/audit-potion-3.test.ts#pot.t5.potion-of-vitality (4305): a Knocked Out and Cursed ally",
+      "tests/unit/audit-scroll-3.test.ts#scr.divine.t3.scroll-of-heal (4612)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "77673d32a67ab947"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "a16a8b2c896edc43"
   },
   {
     "id": "cond.frightened",
@@ -443,7 +452,7 @@
   },
   {
     "id": "cond.hidden",
-    "status": "audited",
+    "status": "implemented",
     "tests": [
       "cond.hidden (1890): cannot be targeted by anything that requires LOS, although LOS is not blocked",
       "cond.hidden (1892): an enemy may move through the space, but not end in it",
@@ -470,12 +479,15 @@
       "tests/golden/audit-rules-6.test.ts#cond.hidden (1890, 479): Hidden is Hidden from enemies: an ally may still choose them, and an enemy may not",
       "tests/golden/audit-rules-6.test.ts#cond.hidden (1916): a Reaction in the middle of an enemy's Move is no moment to lose Hidden, if the line is closed again when the Move ends",
       "tests/golden/audit-rules-6.test.ts#cond.hidden (1911, 1866): a Blinded enemy has LOS to 2\" only, so no Cover is needed from it, until it sees again at the end of its activation",
-      "tests/golden/audit-rules-6.test.ts#cond.hidden (1892): a Monster of two squares may cross them too, which ends Hidden, and it does not stop upon them"
+      "tests/golden/audit-rules-6.test.ts#cond.hidden (1892): a Monster of two squares may cross them too, which ends Hidden, and it does not stop upon them",
+      "tests/unit/or-5.test.ts#D-185 (1902)",
+      "tests/unit/or-5.test.ts#D-188 (1900)",
+      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1953)",
+      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967)"
     ],
     "implementedBy": "engine lead",
     "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage. Only one Check is helped or hindered, whatever the number of targets, and a Dodge is a Check of the target like any other (1900). Hidden is Hidden from enemies: an ally may still choose a Hidden combatant (1890, with 479 and 764). A Reaction that finishes in the middle of somebody else's movement does not check Hidden there: the check comes when that movement ends (1916).",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "df17757ceee02486"
+    "note": "RC531 1967 is not yet done by the engine: a Special Ability counts as harmful by its spec (src/engine/cast.ts, ability step 4, `if (src?.harmful) unhide`), not by whether, as it resolves, it damages an enemy, imposes a condition on them, moves them, or makes them make a Check. A harmful area ability aimed at empty ground still ends Hidden. Failing test: tests/unit/audit-rc531-11.test.ts, cond.hidden (1967). The other RC531 clauses (1953 position known, 1963 each target, 1965 a failed Casting Check) are audited by rc531 auditor 11."
   },
   {
     "id": "cond.immobilized",
@@ -519,11 +531,14 @@
       "cond.knocked-out (1940): damage to them follows 5.8",
       "cond.knocked-out (1942): ends when HP rises above 0, and with nothing less",
       "tests/golden/audit-rules-6.test.ts#cond.knocked-out (1942): up again, they can use the AP they kept for a Reaction at once",
-      "tests/golden/audit-rules-6.test.ts#cond.knocked-out (1938): they have no Move, no Stand, and no Hide, and they threaten nobody with a Reflex Attack"
+      "tests/golden/audit-rules-6.test.ts#cond.knocked-out (1938): they have no Move, no Stand, and no Hide, and they threaten nobody with a Reflex Attack",
+      "tests/unit/consistency-1.test.ts#R-285: retaliation",
+      "tests/unit/consistency-1.test.ts#R-285, itm.the-antlered-path-seal",
+      "tests/unit/consistency-1.test.ts#R-285, itm.cloak-of-divine-life"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "616d3c890093bcf0"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "59d57e84da3f54ac"
   },
   {
     "id": "cond.poisoned",
@@ -622,11 +637,12 @@
     "tests": [
       "cond.weakened (1992): attack damage rolls have Disadvantage, melee and ranged",
       "cond.weakened (1992): Checks, and the damage of an ability that is not an attack, are normal (ruling R-04)",
-      "cond.weakened (1994): lasts to the end of their next activation, or until a rule removes it"
+      "cond.weakened (1994): lasts to the end of their next activation, or until a rule removes it",
+      "tests/unit/or-2.test.ts#R-40 (1992)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "A damaging Power or ability is not an attack (ruling R-04).",
-    "auditedBy": "auditor rules-6",
-    "auditedHash": "ee838451070c3d72"
+    "ruling": "Damage rolls of damaging Powers have Disadvantage too (2061, R-40). A damaging ability that is neither an attack nor a Power is normal (R-04).",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "d9b8db4fe5508c70"
   }
 ]

@@ -1,7 +1,7 @@
 [
   {
     "id": "sec.pale-city.precarious-icicle-formation",
-    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "4842959339cbe3b4",
+    "status": "tested",
     "tests": [
       "sec.pale-city.precarious-icicle-formation (11562): a 1",
       "sec.pale-city.precarious-icicle-formation (11563): a success halves the damage and does not Slow",
@@ -11,11 +11,13 @@
       "sec.pale-city.precarious-icicle-formation (11565): in solo play a Monster that is hurt, and no Hero, pays 2 x the unit",
       "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.pale-city.precarious-icicle-formation",
       "tests/scenario/audit-consistency-e3.test.ts#e3 sec.pale-city.precarious-icicle-formation",
-      "tests/scenario/placed-hazards.test.ts#placed sec.pale-city.precarious-icicle-formation"
+      "tests/scenario/placed-hazards.test.ts#placed sec.pale-city.precarious-icicle-formation",
+      "tests/scenario/or-8.test.ts#D-804",
+      "tests/unit/audit-rc531-11.test.ts#sec.pale-city.precarious-icicle-formation (11666)"
     ],
     "implementedBy": "sec-pale-city author",
-    "ruling": "The line is centred under the formation and lies east-west or north-south by a die at setup. The patch is left whenever they fall, over two squares of the line. One die for the whole line. If a fall hurts Heroes of both parties at once, Random Determination settles whose opponent is paid.",
-    "note": "Corrected by the auditor: a combatant who is pushed or teleported under the formation brings it down too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer half, and no Slowed (11563). Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), for half the damage, and the ground under it counts along the whole way of a flight (R-334)."
+    "ruling": "The line is centred under the formation and lies along its length, or east-west or north-south by a die at setup. The centre 1\" x 2\" of the line is left Difficult whenever they fall. One die for the whole line. If a fall first hurts Heroes of both parties at once, Random Determination among those Heroes settles whose opponent is paid (11666).",
+    "note": "Corrected for RC531: 11666, Random Determination was made between the two parties; it is now made among the Heroes first hurt at once, so with one Hero of one party and two of the other the odds are 1 in 3 and 2 in 3. Earlier: Corrected by the auditor: a combatant who is pushed or teleported under the formation brings it down too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer half, and no Slowed (11563). Every other clause was checked and is right. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), for half the damage, and the ground under it counts along the whole way of a flight (R-334)."
   },
   {
     "id": "sec.pale-city.frozen-sages-locked-chest",
@@ -27,8 +29,8 @@
     ],
     "implementedBy": "sec-pale-city author",
     "ruling": "The ice must be broken before the chest can be picked or forced.",
-    "auditedBy": "consistency-sb",
-    "auditedHash": "3cc8a0f69909cb0c",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "12d62e4e73dbaea0",
     "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
   },
   {
@@ -43,18 +45,22 @@
       "sec.pale-city.awakening-frozen-statue (11574): the Heart is used once for 1 AP and puts out the fire of those within 2",
       "sec.pale-city.awakening-frozen-statue (11575): a Hero's magical fire that resolves within 3",
       "tests/scenario/audit-consistency-3.test.ts#audit3 sec.pale-city.awakening-frozen-statue",
-      "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.awakening-frozen-statue"
+      "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.awakening-frozen-statue",
+      "tests/unit/audit-rc531-11.test.ts#sec.pale-city.awakening-frozen-statue (11675)"
     ],
     "implementedBy": "sec-pale-city author",
     "ruling": "Only the three printed deeds wake the Guardians, not even damage. Their Primary Target is the Hero nearest as they wake, for as long as that Hero can be seen. The pre-designated chest is a Treasure Chest of the scenario within 4\", where there is one, near which the statue is placed. Ordinary fire is the Burning condition, Torches, Lanterns, and placed lights. In solo and cooperative play the Heart is the party's however the last Guardian falls.",
     "note": "Corrected by the auditor: both Guardians stand adjacent to the statue on every map; a last Guardian felled by nobody pays nobody in competitive play; magical fire counts also as a second damage type and from a special item; the nearest Hero is measured from a Large Guardian as a whole. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): between two Heroes equally near, the shared tie-breakers of 7685 to 7690 decide (R-328). A Knocked Out Hero is not chosen.",
-    "auditedBy": "consistency-c1",
-    "auditedHash": "281845318dd94df9"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "1d16c4542981609d"
   },
   {
     "id": "sec.pale-city.icy-rune-hazard",
-    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "a12ff265214f0ca4",
-    "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.pale-city.icy-rune", 
+    "status": "audited",
+    "auditedBy": "placed-e1",
+    "auditedHash": "a12ff265214f0ca4",
+    "tests": [
+      "tests/scenario/audit-placed-e1.test.ts#sec.pale-city.icy-rune",
       "sec.pale-city.icy-rune-hazard (11578): 1d2 runes on open floor, and neutralizing each pays 2 x the unit, after it is spotted",
       "sec.pale-city.icy-rune-hazard (11582): the first Hero onto it takes 1d6 ice, as do all within 1",
       "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only",
@@ -93,8 +99,8 @@
     ],
     "implementedBy": "sec-pale-city author",
     "ruling": "The party that breaks the ice has the contents; if no party did, they lie there for Interact [1 AP].",
-    "auditedBy": "consistency-sb",
-    "auditedHash": "d0bb4eb53f0bada5",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "8a464c70e5e3153e",
     "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
   },
   {
@@ -164,9 +170,9 @@
       "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.oracles-frozen-scrying-shard ("
     ],
     "implementedBy": "sec-pale-city author",
-    "ruling": "The shard cracks after a success too. R-221 for competitive play.",
-    "auditedBy": "consistency-sb",
-    "auditedHash": "87ce9f3f7f2b7308",
+    "ruling": "The shard cracks after a success too (11719). With no face-down marker on the battlefield there is nothing to look at, and the party is still paid (11719).",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "d78bc82ba239dbe2",
     "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
   },
   {
@@ -269,8 +275,11 @@
   },
   {
     "id": "sec.pale-city.glyph-of-absolute-zero",
-    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "12bc626a2fcae557",
-    "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.pale-city.glyph", 
+    "status": "audited",
+    "auditedBy": "placed-e1",
+    "auditedHash": "12bc626a2fcae557",
+    "tests": [
+      "tests/scenario/audit-placed-e1.test.ts#sec.pale-city.glyph",
       "sec.pale-city.glyph-of-absolute-zero (11662): spotted with an INT Check, neutralized only by a Caster or Hybrid, for 4 x the unit",
       "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3",
       "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.glyph-of-absolute-zero (",

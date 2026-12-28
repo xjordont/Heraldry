@@ -284,8 +284,9 @@ describe('audit: the boards', () => {
       expect([t.s.map.w, t.s.map.h], why).toEqual([36, 36]);
       expect(n('tree'), why).toBeGreaterThanOrEqual(6); expect(n('tree'), why).toBeLessThanOrEqual(8);
       expect(n('undergrowth'), why).toBeGreaterThanOrEqual(3); expect(n('undergrowth'), why).toBeLessThanOrEqual(4);
+      // RC531 12281: "Place one "Makeshift Barricade" (as long as the Trail is wide, ...) across the Trail". The Trail is about 3-4" wide.
       const bar = t.cells('barricade').length;
-      expect(bar, why).toBeGreaterThanOrEqual(2); expect(bar, why).toBeLessThanOrEqual(3);
+      expect(bar, why).toBeGreaterThanOrEqual(3); expect(bar, why).toBeLessThanOrEqual(4);
       expect(t.gap('captain', 'w2'), why).toBeLessThanOrEqual(1);
       const g3 = t.s.map.marks.g3[0];
       for (const w of ['w1', 'w2', 'w3', 'A', 'B']) expect(t.gap(g3, w), `${why}, ${w}`).toBeGreaterThanOrEqual(8);

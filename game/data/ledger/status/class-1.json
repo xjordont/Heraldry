@@ -130,8 +130,8 @@
   ],
   "implementedBy": "class-1 author",
   "ruling": "R-63",
-  "auditedBy": "class-shared and class-1 auditor",
-  "auditedHash": "69b863699c53e2f2"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "855a5d8814f17a80"
  },
  {
   "id": "tal.fighter.iron-discipline",
@@ -193,8 +193,8 @@
   ],
   "implementedBy": "class-1 author",
   "ruling": "R-64",
-  "auditedBy": "class-shared and class-1 auditor",
-  "auditedHash": "083b181bce5b7fd3"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "c0a39dcf72d158da"
  },
  {
   "id": "cls.berserker",
@@ -273,12 +273,13 @@
   "tests": [
    "tal.berserker.reckless-charge (2802): 2 more damage after a Move of at least 3\" straight toward the target",
    "tal.berserker.reckless-charge (2802): a Shift is not the Move action, and a ranged attack gets nothing",
-   "tests/unit/audit-class-1.test.ts#tal.berserker.reckless-charge (2802): along a diagonal, not round a corner, and not after two Moves of 2\" with a bend"
+   "tests/unit/audit-class-1.test.ts#tal.berserker.reckless-charge (2802): along a diagonal, not round a corner, and not after two Moves of 2\" with a bend",
+   "tests/unit/audit-rc531-13.test.ts#tal.berserker.reckless-charge (2869, D-265)"
   ],
   "implementedBy": "class-1 author",
   "ruling": "In a Sweep the 2 damage is added for each target that the straight line led toward.",
-  "auditedBy": "class-shared and class-1 auditor",
-  "auditedHash": "f28b93fb7c8889c3"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "ea496063d91b7a63"
  },
  {
   "id": "tal.berserker.rage",

@@ -8,13 +8,14 @@
       "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-1 (13",
       "tests/scenario/scenario-fix-1.test.ts#scn.pale-city-1 (12015)",
-      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-1 (12015)"
+      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-1 (12015)",
+      "tests/scenario/or-8.test.ts#D-950"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them. Changed since by the engine author: the layer itself keeps the terms of 13448 for every Monster, before anybody is deployed, and no `ready` moves them afterwards.",
     "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. A party with an escaped Hero beats one without, and with nobody escaped 12015 decides.",
-    "auditedBy": "consistency-c2",
-    "auditedHash": "062b0f643b79ff19"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "767da38467505ecf"
   },
   {
     "id": "scn.pale-city-1.looting-treasures",
@@ -22,13 +23,14 @@
     "tests": [
       "scn.pale-city-1.looting-treasures (13454)",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.looting-treasures (13",
-      "tests/scenario/audit-consistency-sa.test.ts#scn.pale-city-1.looting-treasures ("
+      "tests/scenario/audit-consistency-sa.test.ts#scn.pale-city-1.looting-treasures (",
+      "tests/scenario/or-8.test.ts#D-950"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "ruling": "13454: the seal is shown as soon as a Hero who may contest stands adjacent, so it is always shown before anything is paid.",
+    "ruling": "13558: a Hero who declares a looting attempt sees the seal first, and may take the declaration back at no cost (D-950).",
     "note": "Corrected by the auditor: a Hero whom an effect placed beside a sealed Chest in their activation did not see the seal, so that the 1 AP way was offered. The seal is shown then too (13454). For another auditor. Earlier: Corrected after the simulation of all endings (tools/outcomes.ts): what a player sees now knows a seal that has been shown, so a sealed Chest is no longer offered as an unsealed one. Needs a new audit.",
-    "auditedBy": "consistency-c1",
-    "auditedHash": "9609930e17ccfafa"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "44fc581af9020c1d"
   },
   {
     "id": "scn.pale-city-1.attracting-attention",
@@ -43,20 +45,19 @@
   },
   {
     "id": "scn.pale-city-2",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-2 (13",
       "tests/scenario/scenario-fix-1.test.ts#scn.pale-city-2 (12015)",
-      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-2 (12015)"
+      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-2 (12015)",
+      "tests/unit/audit-rc531-11.test.ts#scn.pale-city-2 (13588)"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
-    "auditedBy": "consistency-c2",
-    "auditedHash": "c46590ed156f6e4d"
+    "note": "Corrected for RC531: 13588, the two or three \"Collapsed buildings\" of the board were solid Blocking blocks; every one of the 6 to 7 buildings now has Blocking walls, an open doorway, and an Open floor (src/setup/mapgen.ts, pale-city-2). Earlier: Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed."
   },
   {
     "id": "mon.alchemical-golem",
@@ -140,14 +141,19 @@
   },
   {
     "id": "scn.pale-city-2.slippery-ground",
-    "status": "audited", "auditedBy": "placed-e3", "auditedHash": "b87a00a4f7acdea5",
-    "tests": ["tests/scenario/audit-placed-e3.test.ts#scn.pale-city-2.slippery-ground (13520): a Jump that lands", "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913", 
+    "status": "audited",
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "5da2d63f29da33d8",
+    "tests": [
+      "tests/scenario/audit-placed-e3.test.ts#scn.pale-city-2.slippery-ground (13520): a Jump that lands",
+      "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913",
       "scn.pale-city-2.slippery-ground (13520)",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.slippery-ground (13",
-      "tests/scenario/audit-placed-e2.test.ts#scn.pale-city-2.slippery-ground (13520, 913, 1405, R-331)"
+      "tests/scenario/audit-placed-e2.test.ts#scn.pale-city-2.slippery-ground (13520, 913, 1405, R-331)",
+      "tests/scenario/or-8.test.ts#D-955"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "ruling": "13520: each step of a Move onto outdoor Slippery Terrain counts as entering it. A Shift keeps the check of 913.",
+    "ruling": "13624: each step of a Move onto outdoor Slippery Terrain counts as entering it. The Check replaces the one of 2.9.5 for Heroes, and a Shift makes none (D-955).",
     "note": "Corrected (placed-d3): a failed Jump stops before the exposed icy ground, as before all Slippery Terrain (1405, R-331). Audited (placed-e3): a Jump onto the ice makes this Check, and a Jump or a flight over it does not."
   },
   {
@@ -155,11 +161,12 @@
     "status": "audited",
     "tests": [
       "scn.pale-city-2.looting-a-reagent-chest (13522)",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.looting-a-reagent-chest (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.looting-a-reagent-chest (13",
+      "tests/unit/audit-rc531-11.test.ts#scn.pale-city-2.looting-a-reagent-chest (13626)"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "auditedBy": "audit-scn-pale-city-1",
-    "auditedHash": "b70c05e1024a666c"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "f53991fa56b15fea"
   },
   {
     "id": "scn.pale-city-2.volatile-reagents",
@@ -185,7 +192,7 @@
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13526: heat is a lit Torch, Lantern, or candle, a Torchbearer, a Burning combatant, or an effect of a Power, scroll, or potion whose rule deals fire damage while it lasts, within 1\". A hooded Lantern, unlit Oil, and a Weather Shift give none.",
     "note": "Corrected by the closer: 13526, the Ashen Vortex (6715) gave no heat, and The Burning Bridge (4965), which is holy, did. The auditor's corrections (carried lights, candles, Arctic Gear, and the stairs) are confirmed.",
-    "auditedBy": "sweep-3 auditor p1",
-    "auditedHash": "e6a888f6c8a67ad0"
+    "auditedBy": "rc531 auditor 11",
+    "auditedHash": "44a104455d55149a"
   }
 ]

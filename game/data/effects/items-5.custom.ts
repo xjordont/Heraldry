@@ -7,7 +7,7 @@ import type { Ctx } from '../../src/engine/flow.ts';
 import { G2, on, terrainAt } from '../../src/engine/space.ts';
 import { sqOf } from '../../src/engine/place.ts';
 import { marked } from '../../src/engine/target.ts';
-import { touch } from '../../src/engine/query.ts';
+import { SPACE, touch } from '../../src/engine/query.ts';
 
 /** A space between two opposing pieces of Impassable or Blocking Terrain (north and south, or east and west), a doorway, or a bridge. */
 function choke(c: ECtx): number {
@@ -29,6 +29,8 @@ function same(s: State, q: number, t: number): boolean {
 }
 const piece = (c: ECtx, q: number, t: number): number => (same(c.s, sqOf(q), sqOf(t)) ? 1 : 0);
 const sill = (c: ECtx, q: number): number => (SILLS.some((k) => marked(c.s, k).includes(sqOf(q))) ? 1 : 0);
+/** 5153: beside a Standing Stone that a scenario places as a marker. */
+const stone = (c: ECtx): number => { const u = c.s.units[c.self]; return on(u) && c.s.objs.some((o) => !o.gone && /standing stone/i.test(o.name) && SPACE.nearObj(c.s, o.id, u, 'adj' as never, false)) ? 1 : 0; };
 const noted = (c: ECtx): number => (c.src && (c.s.units[c.self].x as Record<string, unknown> | undefined)?.notes === c.src.ent ? 1 : 0);
 
 /** One effect of an Arcane Spell that ends at a counted moment, and the records that hold its end. */
@@ -55,7 +57,7 @@ export default {
   fns: {
     /** Was a Monster among those whom this attack, Power, or ability was aimed at or has affected (R-134)? */
     'items-5.monster': (c: ECtx) => !!c.src && [...c.src.tg, ...c.src.aff].some((u) => c.s.units[u]?.kind === 'monster'),
-    'items-5.choke': choke, 'items-5.piece': piece, 'items-5.sill': sill, 'items-5.noted': noted,
+    'items-5.choke': choke, 'items-5.piece': piece, 'items-5.sill': sill, 'items-5.noted': noted, 'items-5.stone': stone,
   },
   ops: {
     'items-5.apply'(g, f) {

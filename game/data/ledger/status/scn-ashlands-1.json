@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.ashlands-1",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-1 (12474): laid out",
    "scn.ashlands-1 (12490): solo, the Lens and one",
@@ -16,12 +16,11 @@
    "tests/scenario/scenario-fix-2.test.ts#scn.ashlands-1 (12538): a",
    "tests/scenario/scenario-fix-2.test.ts#scn.ashlands-1 (12538): once",
    "tests/scenario/scenario-fix-2.test.ts#scn.ashlands-1 (12015)",
-   "tests/scenario/audit-consistency-c4.test.ts#c4 scn.ashlands-1"
+   "tests/scenario/audit-consistency-c4.test.ts#c4 scn.ashlands-1",
+   "tests/unit/audit-rc531-07.test.ts#scn.ashlands-1 (12598)"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected (scenario-fix-2): 12538, a party with a Hero who escaped beats one without, on relics, Chests, and Monster CV, without the Coins of a Secondary Objective, and where nobody at all has escaped the most total Coin Value wins, with every Coin in it (12015, R-332).",
-  "auditedBy": "consistency-c4",
-  "auditedHash": "e9197b21bc8cfa72"
+  "note": "Corrected for RC531: the Unstable Floor sections are 2\" by 2\" (12598), so one of the four places in the dome stood only 1\" from another; they now stand in three of its four corners, each at least 2\" from the others."
  },
  {
   "id": "mon.observatory-sentinel",
@@ -137,12 +136,13 @@
    "tests/scenario/scenario-fix-6.test.ts#scn.ashlands-2 (12558): the warning",
    "tests/scenario/scenario-fix-6.test.ts#scn.ashlands-2 (12558): the panel",
    "tests/scenario/audit-close-1.test.ts#scn.ashlands-2 (12571): the Guardian",
-   "tests/scenario/audit-close-1.test.ts#scn.ashlands-2 (12601, 12605)"
+   "tests/scenario/audit-close-1.test.ts#scn.ashlands-2 (12601, 12605)",
+   "tests/scenario/or-6.test.ts#scn.ashlands-2 (12562, owner): the archway is Blocking Terrain"
   ],
   "implementedBy": "scn-ashlands-1 author",
   "note": "Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge.",
-  "auditedBy": "close-audit-1",
-  "auditedHash": "18ace1ff373ff752"
+  "auditedBy": "rc531 auditor 07",
+  "auditedHash": "bb8254b7ea4664df"
  },
  {
   "id": "mon.guardian-construct",
@@ -246,8 +246,8 @@
    "scn.ashlands-2 (12599)"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "auditedBy": "scn-ashlands-1 auditor",
-  "auditedHash": "347ecc3c8360be42"
+  "auditedBy": "rc531 auditor 07",
+  "auditedHash": "5c596589fc77185e"
  },
  {
   "id": "scn.ashlands-2.opening-the-gateway",

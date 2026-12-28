@@ -15,8 +15,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "A defensive Check is a Dodge or a Check against harm. The token gives Advantage to a Check or to one AD, or +2 to one AD result. After a failure the Altar may be tried again.",
   "note": "Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037), and a Dire Wolf that had to wait for room is Incorporeal too (11201). Earlier: Corrected by the closer: the Warding Charm now offers Advantage on a Chest AD or on the AD of a Block, in place of the +2, and the Dire Wolf may stand on a diagonal square, which is adjacent too (469).",
-  "auditedBy": "sweep-3 auditor b2",
-  "auditedHash": "075407107095c479"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "c340b0d5bc760170"
  },
  {
   "id": "sec.greenmark.lost-hunters-secure-cache",
@@ -29,8 +29,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "R-233. Looting without the procedure springs the Snare and then gives the contents.",
   "note": "Corrected (placed-d2): the DEX Check against the Snare (11207) is a Terrain Check, and no Interact Check (529, R-333).",
-  "auditedBy": "placed-e2",
-  "auditedHash": "85e47f869b518c9c"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "4b7409ecc4533725"
  },
  {
   "id": "sec.greenmark.sunpetal-bloom",
@@ -52,12 +52,13 @@
    "sec.greenmark.goblin-ambush-signposts (11215)",
    "sec.greenmark.goblin-ambush-signposts (11219)",
    "tests/scenario/consistency-1.test.ts#R-325, sec.greenmark",
-   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.goblin-ambush-signposts (11219): who walks past"
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.goblin-ambush-signposts (11219): who walks past",
+   "tests/unit/audit-rc531-13.test.ts#sec.greenmark.goblin-ambush-signposts (11320)"
   ],
   "implementedBy": "sec-greenmark author",
   "note": "Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
-  "auditedBy": "sweep-3 auditor b1",
-  "auditedHash": "f3a768d098ce2441"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "631663b5d8b7ec9f"
  },
  {
   "id": "sec.greenmark.sacred-deer-of-the-grove",
@@ -107,8 +108,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement tests for each square (R-327); flight above and a teleport do not.",
   "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). The Checks come one after another until one fails. The Brambles were not Difficult Terrain at all (11227), because their tag was given in a form that the zone ignored: corrected as well. Corrected (consistency-d1): The area is a hazard for a failed Jump and for the ways of a Monster (1405, 7698, R-331) for Heroes alone.",
-  "auditedBy": "consistency-e1",
-  "auditedHash": "7f9c14bf5777ef75"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "7b98815bc05bc869"
  },
  {
   "id": "sec.greenmark.abandoned-hunters-lean-to",
@@ -134,13 +135,14 @@
    "sec.greenmark.sleeping-forest-guardian (11242)",
    "sec.greenmark.sleeping-forest-guardian (11243)",
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.sleeping-forest-guardian (11241): each wake trigger has a die of its own, and 5 does not wake it",
-   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.sleeping-forest-guardian (11241): a missed ranged attack and damage without an attack both wake it witho"
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.sleeping-forest-guardian (11241): a missed ranged attack and damage without an attack both wake it witho",
+   "tests/unit/audit-rc531-13.test.ts#sec.greenmark.sleeping-forest-guardian (11342)"
   ],
   "implementedBy": "sec-greenmark author",
   "note": "Corrected by the closer: `late` counts the unwoken Guardian for the outcome grade, and only for the party whose objective it is (11242).",
   "ruling": "Touched is a Push, a Trip, or a harmful Source aimed at it. In competitive play the Primary Objective is completed by the winner.",
-  "auditedBy": "sweep-3 auditor b1",
-  "auditedHash": "c2a73f205cc67377"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "55497d5459ee2135"
  },
  {
   "id": "sec.greenmark.runestone-of-shifting-paths",
@@ -154,8 +156,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "Fit entirely means the same footprint. A piece with a hazard or a fall of its own, or under an objective, does not move.",
   "note": "Corrected by the closer: a Large combatant, or an objective of several squares, counted as on a piece only with its first square (11248).",
-  "auditedBy": "sweep-3 auditor b1",
-  "auditedHash": "a88f9b871d54f9e8"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "b55caa7acaf7805c"
  },
  {
   "id": "sec.greenmark.spider-nest-infestation",
@@ -241,8 +243,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "The bearer of the Guide is a Hero whom the party chooses. A simple hazard is a thing tagged trap or hazard.",
   "note": "Corrected by the auditor: A Hunter's Guide was also offered for the DEX Check of a hazard that is sprung already, which is no part of its Interact procedure.",
-  "auditedBy": "sec-greenmark closer",
-  "auditedHash": "6920c033b902b900"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "1970a896fc061a55"
  },
  {
   "id": "mon.wounded-poacher",
@@ -285,8 +287,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "A Hero who is deployed in the quadrant has entered it.",
   "note": "Corrected (consistency-3): a Hero whom forced movement carries into the territory, or through it, has entered it (1359, R-325).",
-  "auditedBy": "consistency-audit-3",
-  "auditedHash": "3df82f44383c3ef6"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "0e14bbde7e430dd4"
  },
  {
   "id": "sec.greenmark.ancient-tree-of-wisdom",
@@ -390,12 +392,13 @@
    "sec.greenmark.ritual-of-the-antlered-lord (11310)",
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11309): 3 net successes in Round 6 are in time, and nothing advances in Round 7",
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11309): the Defiler's Mark is offered in one Monster Phase only once used,",
-   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11307, 11308): both ways are for"
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11307, 11308): both ways are for",
+   "tests/unit/audit-rc531-13.test.ts#sec.greenmark.ritual-of-the-antlered-lord (11411)"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The ritual is complete the moment it has 3 net successes. The Boon Wolf appears beside the Hero who calls it. No Disruptor gain if the adventure ends before Round 6.",
   "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309). Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sweep-3 auditor b1",
-  "auditedHash": "c31839d20e50d77e"
+  "auditedBy": "rc531 auditor 13",
+  "auditedHash": "30980ab05f6e1cd9"
  }
 ]

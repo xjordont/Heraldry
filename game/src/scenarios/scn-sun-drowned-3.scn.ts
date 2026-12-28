@@ -61,6 +61,20 @@ const UP = 2;
 /** The enemies whose melee distance the Climb leaves, but not the Colossus itself, to which they stay adjacent. */
 const provokes = (s: State, u: Unit, c: Unit): Uid[] => (u.acting && !flag(s, 'noProvoke', u.id) ? leavers(s, u, c.sq, c.z + UP).filter((i) => i !== c.id) : []);
 
+/** 14297: the Cinder Walls whose squares a combatant stands in, or whose squares the Jump of this step passed over (1457: a Jump enters none of them). */
+const walls = (s: State): { id: number; cells: Sq[] }[] => s.zones.filter((z) => z.r.startsWith(`${LORD}.cinder-wall`) || C.rules.get(z.r)?.name === 'Cinder Wall');
+function crossed(s: State, u: Unit, trail: unknown): number[] {
+  const w = s.map.w, [a, b] = (Array.isArray(trail) ? trail : []) as [Sq, Sq];
+  if (a === undefined || b === undefined) return [];
+  const ax = a % w, ay = (a / w) | 0, dx = (b % w) - ax, dy = ((b / w) | 0) - ay, n = Math.max(Math.abs(dx), Math.abs(dy)) * 4, over = new Set<Sq>();
+  for (let i = 1; i < n; i++) { const q = Math.round(ay + (dy * i) / n) * w + Math.round(ax + (dx * i) / n); if (q !== a && q !== b) for (const c of cellsOf(w, q, u.sz)) over.add(c); }
+  for (const c of [...cellsOf(w, a, u.sz), ...cellsOf(w, b, u.sz)]) over.delete(c);
+  return walls(s).filter((z) => z.cells.some((c) => over.has(c))).map((z) => z.id);
+}
+const inWalls = (s: State, u: Unit): number[] => { const mine = cellsOf(s.map.w, u.sq, u.sz); return walls(s).filter((z) => z.cells.some((c) => mine.includes(c))).map((z) => z.id); };
+/** Has the wall burnt them this round? */
+const burnt = (s: State, u: Unit, z: number): boolean => (u.x?.cinder as Record<string, number> | undefined)?.[z] === s.round;
+
 const s1 = (s: State, by: Uid, u: Uid): void => { const k = `${by}>${u}`; if (s.damage[k]) s.damage[k]--; };
 
 /** 14126, 14128: once it is up again, or before it is removed, whoever is on it is put on the ground, and falls. */
@@ -146,7 +160,8 @@ const SPECS: Record<string, RuleSpec> = {
     ] },
   ] },
   // 14125.
-  [`${COL}.glowing-rune-weakness`]: { name: 'Glowing Rune Weakness', mods: [{ q: 'ignoreAv', if: "atk.attack && self.hero && fn('sd3Col', tgt) && (dist(self, at('obj:rune')) <= 1 || fn('sd3Aloft', self) || fn('sd3Atop', self) || higher(self, tgt))" }] },
+  // 14229 (D-985): within 1" of the marker, or standing on the Colossus. A Hero who is only higher does not count.
+  [`${COL}.glowing-rune-weakness`]: { name: 'Glowing Rune Weakness', mods: [{ q: 'ignoreAv', if: "atk.attack && self.hero && fn('sd3Col', tgt) && (dist(self, at('obj:rune')) <= 1 || fn('sd3Aloft', self) || fn('sd3Atop', self))" }] },
   // 14124. Cursed keeps them from regaining HP; whatever ends it, it is back.
   [`${COL}.cursed`]: { name: 'Cursed', on: [{ at: 'condEnded', if: "cname == 'cursed' && self.hp > 0", do: [{ op: 'cond', to: 'self', c: 'cursed', until: 'adventure' }] }] },
   [`${COL}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "tgt.bears('heart')" }] },
@@ -208,12 +223,15 @@ const SPECS: Record<string, RuleSpec> = {
   // 14193.
   [`${LORD}.cinder-wall`]: { acts: [{ id: 'step', cost: {}, if: "count('enemies', self, 8) >= 2", target: [{ t: 'area', shape: { line: [6, 1] }, range: 8, hits: 'enemy' }], do: [
     { op: 'zone', at: 'area', name: 'Cinder Wall', until: 'roundEnd', rule: { name: 'Cinder Wall', on: [
-      // D-989: Impassable Terrain (`sd3Line`), so a Jump or a flying Move may cross it, and burns as it does.
-      { at: 'enters', who: 'any', once: 'round', do: [{ op: 'damage', to: 'self', roll: '1d8', type: 'fire', noDodge: true }] },
+      // D-989: Impassable Terrain (`sd3Line`), so a Jump or a flying Move may cross it, and burns as it does. A Jump enters none of its squares,
+      // so `${FX}.cinder-leap` hears it. 14297: the first entry or crossing of each wall in a round, whichever comes first.
+      { at: 'enters', who: 'any', if: "fn('sd3Fresh', self)", do: [{ op: 'custom', fn: 'sd3Burnt' }, { op: 'damage', to: 'self', roll: '1d8', type: 'fire', noDodge: true }] },
       ...(['leaves', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'sd3Line' }] })),
     ] } },
     { op: 'custom', fn: 'sd3Line' },
   ] }] },
+  // 14297: a Jump over the line crosses it (1457), and burns like an entry.
+  [`${FX}.cinder-leap`]: { name: 'Cinder Wall', on: [{ at: 'moveStep', who: 'any', if: "e('jump') > 0 && fn('sd3Leapt', self)", do: [{ op: 'custom', fn: 'sd3Burnt', a: { leap: 1 } }, { op: 'damage', to: 'self', roll: '1d8', type: 'fire', noDodge: true }] }] },
   // 14194.
   [VOLLEY]: { acts: [{ id: 'step', cost: {}, if: `!self.engaged && !has(self, '${FX}.hasted-now')`, target: [{ t: 'unit', who: 'enemy', range: 10 }], do: [{ op: 'strike', nat: VOLLEY, n: 3, pick: 'near' }] }] },
 
@@ -286,7 +304,7 @@ export default {
   }, {
     id: C6,
     rounds: 8,
-    rules: [`${C6}.dais-energy`, `${C6}.cinder-lords-release`],
+    rules: [`${C6}.dais-energy`, `${C6}.cinder-lords-release`, `${FX}.cinder-leap`],
     // 14160: Party A are the Jailers, Party B the Liberators. 14177: solo and cooperative play takes the Liberators.
     roles: { how: 'd2', names: ['Jailers', 'Liberators'], pve: 'Liberators' },
     deploy: { zones: ['A', 'B'], word: 'short edge' },
@@ -464,6 +482,13 @@ export default {
       }
       return g.pop();
     },
+    /** 14297: the walls that they entered, or leapt over (`leap`), have burnt them this round. */
+    sd3Burnt(g: G, f: Frame) {
+      const c = f.v.c as Ctx, s = g.s, u = s.units[c.self], leap = (f.v.a as { leap?: number } | undefined)?.leap;
+      const l = leap ? crossed(s, u, c.e?.trail) : inWalls(s, u), was = (u.x?.cinder ?? {}) as Record<string, number>;
+      u.x = { ...u.x, cinder: { ...was, ...Object.fromEntries(l.map((z) => [z, s.round])) } } as never; touch(s);
+      return g.pop();
+    },
     /** 14222: a Stone is Reinforced once, gains so much Max HP, and regains as much. */
     sd3Reinforce(g: G, f: Frame) {
       const c = f.v.c as Ctx, s = g.s, o = s.objs[Number(c.names?.obj)], n = (f.v.a as { n: number }).n;
@@ -565,6 +590,10 @@ export default {
     sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && x.z <= surface(c.s, x) && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
     sd3Fireproof: (c: ECtx, u: Uid) => (u >= 0 && mult(c.s, c.s.units[u], 'fire', null, -1).m < 1 ? 1 : 0),
     sd3Lord: (c: ECtx) => lord(c.s)?.id ?? -1,
+    /** 14297: they stand in a Cinder Wall that has not burnt them this round. */
+    sd3Fresh: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && inWalls(c.s, x).some((z) => !burnt(c.s, x, z)) ? 1 : 0; },
+    /** 14297: the Jump of this step passed over a Cinder Wall that has not burnt them this round. */
+    sd3Leapt: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && crossed(c.s, x, c.e?.trail).some((z) => !burnt(c.s, x, z)) ? 1 : 0; },
     sd3Jailer: (c: ECtx, u: Uid) => (u >= 0 && roleOf(c.s, c.s.units[u].side) === 'Jailers' ? 1 : 0),
   },
   specs: SPECS,

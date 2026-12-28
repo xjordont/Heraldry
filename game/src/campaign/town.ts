@@ -405,6 +405,8 @@ defOps({
   'town.open'(k, f) {
     const p = k.party(f.v.side), v = k.c.adv!;
     if (k.first(f, 'open')) {
+      // 15569 (RC531): the other party learns of changes to this party's open information when the Town Phase ends (viewOf).
+      p.x.shown = copyData({ heroes: p.heroes, comps: p.comps, vets: p.vets }) as never;
       const fix = p.mods.flatMap((m) => (m.k === 'tap' ? [m.n] : [])), more = p.mods.reduce((n, m) => n + (m.k === 'more' ? m.n : 0), 0);
       // 3240: the APL of the party that completed the adventure, for the whole phase.
       p.town = { tap: (fix.length ? Math.min(...fix) : TAP) + more + best(k, p.side, 'tap', 0), apl: v.apl[p.side], reserve: best(k, p.side, 'reserve', 0), used: {} };
@@ -447,6 +449,8 @@ defOps({
   },
   /** 15660: after both Town Phases. A solo campaign goes on to its Finale instead (15797). */
   triumph(k) {
+    // 15569 (RC531): the Town Phase ends, and both parties reveal their changes.
+    for (const p of k.c.parties) delete p.x.shown;
     if (!k.rival) return;
     const won = k.c.parties.filter((p) => new Set(p.comps).size >= 5).map((p) => p.side);
     if (won.length) return k.end(won, won.length > 1 ? 'Both parties complete their fifth Component: a shared Triumph.' : `${k.party(won[0]).name} completes five Components.`, 'rule.11-1-5.triumph');
