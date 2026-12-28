@@ -532,9 +532,9 @@ def fig09():
     panel_title(s, 0, 0, "A", "Push, Pull, Slide (4.4.6)")
     y = 24
     strips = [
-        ("Push X\": directly away from the source", "push"),
-        ("Pull X\": directly toward the source", "pull"),
-        ("Slide X\": in the direction the effect names", "slide"),
+        ("Push X\": up to X\" away from the source", "push"),
+        ("Pull X\": up to X\" toward the source", "pull"),
+        ("Slide X\": up to X\" in the named direction", "slide"),
     ]
     for ttl, kind in strips:
         s.text(0, y + 8, ttl, 9, 600)
@@ -553,13 +553,13 @@ def fig09():
             arrow(s, g.c(1, 0)[0] + 8, cy, g.c(5, 0)[0], cy, "forced")
             s.text(g.ox + 6 * K, cy + 3.2, "", 9)
         y += 13 + K + 11
-    yy = s.para(0, y + 4, "Forced movement never triggers Reflex Attack. Terrain movement costs count against the listed distance (4.4.7).", PW - 4, 9, lead=10.6)
+    yy = s.para(0, y + 4, "The controller of the effect chooses the distance, up to X\", and each square. Forced movement never triggers Reflex Attack. Terrain costs count against the distance (4.4.7).", PW - 4, 9, lead=10.6)
     ya = yy
     # ---------------- Panel B: Collision ----------------
     bx = PW + gap + 6
     panel_title(s, bx, 0, "B", "Collision (4.4.6)")
     y = 24
-    s.text(bx, y + 8, "Impassable Terrain in the path", 9, 600)
+    s.text(bx, y + 8, "Impassable or Blocking Terrain", 9, 600)
     g = Grid(s, bx, y + 13, 7, 1, K)
     cy = g.c(0, 0)[1]
     g.fillcell(4, 0, "impassable")
@@ -577,7 +577,7 @@ def fig09():
     arrow(s, g.c(1, 0)[0] + 8, cy, g.c(3, 0)[0] - 1, cy, "forced")
     s.line(g.c(3, 0)[0] + 5, cy - 7, g.c(3, 0)[0] + 5, cy + 7, INK, 2.0)
     y3 = y2 + 13 + K + 11
-    yy = s.para(bx, y3 + 4, "The target stops at the last legal position and suffers a Collision. A Collision deals no damage by itself; a rule that deals Collision damage says so.", PW - 4, 9, lead=10.6)
+    yy = s.para(bx, y3 + 4, "If terrain or a combatant stops the target before the chosen distance is spent, the target suffers a Collision. A Collision deals no damage by itself; a rule that deals Collision damage says so.", PW - 4, 9, lead=10.6)
     yb = yy
     # ---------------- Panel C: ledge ----------------
     cx = 2 * (PW + gap) + 12

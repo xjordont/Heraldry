@@ -516,7 +516,7 @@ def fig62():
         cw = [150, 196, w - 2 * gap - 346]
         cols = [
             ("Monsters never make a Check", "A **Monster** has no **STR**, **DEX**, **INT**, or **SPI** score. If a rule would require one to make a Check, do not roll it. Resolve the normal failed-Check effect (not a **Critical Failure**) against that **Monster** automatically unless they are **Immune** to it."),
-            ("Exception: Terrain Check", "A **Monster** automatically succeeds on every **Terrain Check**: a Check required by the **Climb** or **Jump** rules, by a Terrain Type or **Terrain Tag**, or by a terrain feature or hazard marker that a scenario or Secondary Objective places. A Check that a Power, scroll, item, attack, Special Ability, or weather result requires directly is not a **Terrain Check**."),
+            ("Exception: Terrain Check", "A **Monster** automatically succeeds on every **Terrain Check**: a Check required by the **Climb** or **Jump** rules, by a Terrain Type or **Terrain Tag**, or by a terrain feature or hazard marker that a scenario or Secondary Objective places. A Check that a Power, scroll, item, attack, Special Ability, or weather result requires directly is not a **Terrain Check**, even if that effect creates or alters terrain."),
             ("Casting Check", "If a **Power** or scroll would require a **Monster** to make such a Check and that **Monster's LVL** is higher than the Level of the Hero using it, its **Casting Check** is made with **Disadvantage**."),
         ]
         bh = max(nlines(b, cw[k]) for k, (_, b) in enumerate(cols)) * 10.6 + 8 + 14
@@ -641,7 +641,7 @@ def fig63():
             "**Hidden** and **Invisible** are separate conditions; a combatant may have either or both. Neither blocks **LOS** (**5.9**).",
             "With both, **Invisible** governs targeting and the combatant does not gain the **Hidden** benefit in **5.9** until **Invisible** ends. They remain **Hidden** for every other rule.",
             "**Spot** removes only **Hidden** unless a rule says otherwise.",
-            "A rule that explicitly removes **Hidden** or **Invisible** bars regaining it until the end of the round unless a more specific rule says otherwise. Ordinary end conditions in **5.9** do not trigger this.",
+            "A rule that names **Hidden** or **Invisible** and ends it, such as **Spot** or **Search**, bars regaining it until the end of the round unless a more specific rule says otherwise. The other end conditions in **5.9** do not.",
             "To close on a concealed enemy, move within their **Hide distance**, use **Spot**, or break their **Cover** by changing the angle of approach. **Areas of Effect** are the exception at every step.",
         ])
         return yy
@@ -730,22 +730,22 @@ _SRC_CHECKS = {
                             "use the more restrictive rule", "Examples, summaries, and reference tables never override the main rules text",
                             "marks a required instruction", "marks a permission or choice", "marks a prohibition",
                             "do not create a separate precedence system"]),
-    "FIG-61": ((504, 516), ["Monsters never have or use ability scores", "treat that score as +0 for that Check only", "between -1 and +3",
+    "FIG-61": ((508, 520), ["Monsters never have or use ability scores", "treat that score as +0 for that Check only", "between -1 and +3",
                             "may be negative and have no maximum unless a rule says otherwise", "melee force, physical power, climbing, forcing objects, and resisting bodily harm",
                             "ranged accuracy, speed, balance, stealth, dodging, and delicate physical tasks",
                             "perception, reasoning, knowledge, investigation, initiative, Arcane Spells, and Psychic Abilities",
                             "willpower, faith, resolve, leadership, and powers of faith, nature, and sorcery", "listed in their profile"]),
-    "FIG-62": ((517, 567), ["roll 1d20 and add the listed ability score", "12 or higher", "11 or lower", "natural 1", "Critical Failure", "natural 20",
+    "FIG-62": ((521, 573), ["roll 1d20 and add the listed ability score", "12 or higher", "11 or lower", "natural 1", "Critical Failure", "natural 20",
                             "Critical Success", "always fails", "always succeeds", "only to d20 Checks", "do not roll it", "not a Critical Failure",
                             "Terrain Check", "automatically succeeds", "add one extra die of the affected type, then ignore the lowest single die",
                             "add one extra die of the affected type, then ignore the highest single die", "cancel each other out", "do not stack",
                             "Casting Check is made with Disadvantage"]),
-    "FIG-63": ((754, 827), ["Exposed", "Hidden", "cannot be targeted by anything that requires LOS", "Aura 3\"", "removing Darkness there but not any other source of Cover",
+    "FIG-63": ((774, 849), ["Exposed", "Hidden", "cannot be targeted by anything that requires LOS", "Aura 3\"", "removing Darkness there but not any other source of Cover",
                             "Darkness provides Cover", "non-adjacent enemies", "cannot be Hidden unless a rule says otherwise", "Visibility State",
                             "the battlefield starts in Light", "Hide distance", "use Spot", "Invisible governs targeting", "Spot removes only Hidden",
                             "cannot regain the removed condition until the end of the round", "falls to step 1 and loses Hidden with it",
                             "outside every enemy's LOS entirely"]),
-    "FIG-64": ((965, 986), ["after seeing the result", "before applying consequences", "Reroll the entire Check or damage roll", "same Advantage or Disadvantage",
+    "FIG-64": ((987, 1010), ["after seeing the result", "before applying consequences", "Reroll the entire Check or damage roll", "same Advantage or Disadvantage",
                             "Total Misses, Critical Hits, exploding dice, and total damage", "every combatant affected by that roll",
                             "the side that won Initiative decides first", "Party Leader's controller chooses the decision order",
                             "no other Hero can spend Luck on that roll", "only once", "even if it is worse", "refresh to their maximum at the start of each new adventure"]),

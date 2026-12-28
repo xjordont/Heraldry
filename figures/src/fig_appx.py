@@ -24,12 +24,13 @@ def fig18():
     y += 12
     ix, iy = 46, y + 26
     k = 10.0
+    K.ring(s, ix, iy, 2 * k)
     K.marker(s, "obj", ix, iy, False, 4.8)
-    for n, (dx, dy) in enumerate(((0, 2), (2, 0), (-2, 0), (0, -2)), 1):
+    for n, (dx, dy) in enumerate(((0, 1.4), (1.4, 0), (-1.4, 0), (0, -1.4)), 1):
         K.monster(s, "M", ix + dx * k, iy + dy * k, False)
         s.htext(ix + dx * k + (8 if dx >= 0 else -8), iy + dy * k + 3.2, "W%d" % n, 9, 600, "start" if dx >= 0 else "end")
-    K.dim_labeled(s, ix, iy + 32, ix + 2 * k, iy + 32, '2"', 2.6, off=9)
-    yt = s.para(ix + 54, iy - 22, "W1 to W4 are Dire Wolves 1 to 4: 2\" south, east, west and north of the Satchel (A.11). On the board, the ruin leaves no space for W3 and W4 beside Edric.", LEFT_W - ix - 54, 9, lead=10.4)
+    K.pill_label(s, ix, iy + 2 * k + 11, 'within 2"', 9, 700)
+    yt = s.para(ix + 54, iy - 22, "W1 to W4 are Dire Wolves 1 to 4: within 2\" of the Satchel to its south, east, west and north, outside the centre ruin (A.11). On the board, the ruin leaves no space for W3 and W4 beside Edric.", LEFT_W - ix - 54, 9, lead=10.4)
     y = max(iy + 46, yt) + 2
     labels18 = {"hero-A": "Road Wardens (Party A)", "hero-B": "Black Briar Raiders (Party B)", "mon": "Dire Wolf (A = Awake)", "obj": "Dispatch Satchel",
               "zone-A": "Party A zone", "zone-B": "Party B zone", "ter-impassable": "Low wall", "ter-blocking": "Centre ruin",

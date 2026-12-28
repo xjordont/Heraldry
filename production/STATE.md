@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Figures: RC530 figure updates (branch, not merged) - 2026-12-28
+
+Owner request (Claude project thread, 2026-12-28): bring the rule figures in line with RC530 as merged on `main`, on a branch for review. Figure line citations now point at RC530 (`tools/remap_figure_lines.py`, plus a by-hand pass for the 3-digit citations that tool skips; it also misread "U+2045" as a line number, restored). Changed to match RC530: FIG-09, 10, 11, 12, 13, 15, 18, 57, 62, 63, 65, 67, 68, 70, and 77 (redrawn for the nine 7.4 bullets), and the maps FIG-23, 27, 28, 29, 34, 35, 40, 50, 51, and 56, plus spec notes for FIG-22, 36, and 37. FIG-37's passage length waits on the owner's call. `selfcheck`, SVG validation, and the FIG-20 registry check pass against RC530. Figure files, `manifest.json`, `placements.json`, and the coverage report are not yet regenerated (`make parse` needs `markdown-it-py` in the working session). No build was requested.
+
 ## Figures: RC530 figure check - 2026-12-27
 
 Owner request (Claude project thread, 2026-12-27): check the 72 figures whose source sections RC530 changed. 17 need work before the next book build: redraws of FIG-77, FIG-28, and FIG-37 (the last is the owner's call), and label or caption fixes to FIG-09, FIG-10, FIG-11, FIG-12, FIG-13, FIG-15, FIG-18, FIG-56, FIG-57, FIG-63, FIG-65, FIG-67, FIG-68, and FIG-70. The other 55 still match. The list, reasons, and open calls are in `editorial/proposals/rc530-figure-check.md`. No figure or manuscript change was made.
