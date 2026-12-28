@@ -142,7 +142,7 @@ const OPS: ScenarioFile['ops'] = {
       s.patches = s.patches.filter((x) => x.name !== SOLID);
       s.terrKey = terrKeyOf(s);
       moved(s); touch(s);
-      g.emit('note', { u: -1, why: 'The ice walls shift. One that was Illusory is solid now, and the solid one is Illusory.' });
+      g.emit('note', { k: 'text', text: 'The ice walls shift. One that was Illusory is solid now, and the solid one is Illusory.' });
       const hero = who >= 0 ? s.units[who] : s.units.find((u) => u.kind === 'hero');
       if (!hero) return;
       // The party that chose the wall knows it (programs run last in, first out).
@@ -162,7 +162,7 @@ const OPS: ScenarioFile['ops'] = {
     change(pick, p.leader >= 0 ? p.leader : p.heroes[0]);
   },
   /** 11613: what a passed Check tells, to the party of the Hero alone. */
-  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'reveal', u: c.self, obj: o.id, why: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.`, only: s.units[c.self].side as Side }); run(g, c.self, `${FX(`wall${k}`)}#on.2.do`); },
+  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'text', u: c.self, obj: o.id, text: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.`, only: s.units[c.self].side as Side }); run(g, c.self, `${FX(`wall${k}`)}#on.2.do`); },
   /** 11613: a Hero who goes in on one side and comes out on the other. */
   pcMazeStep(g, f) {
     const s = g.s, c = c_(f), u = s.units[c.self], trail = (c.e as { trail?: Sq[] } | undefined)?.trail, x = (u.x ??= {}) as Record<string, number>;
@@ -179,7 +179,11 @@ const OPS: ScenarioFile['ops'] = {
     };
     for (let i = 1; i < trail.length; i++) {
       const from = trail[i - 1], to = trail[i], a = wallAt(from), b = wallAt(to);
-      if (a < 0 && b >= 0) { x.maze = sideAt(b, from); x.mazeWall = b; }
+      if (a < 0 && b >= 0) {
+        x.maze = sideAt(b, from); x.mazeWall = b;
+        // Everybody sees them stand in the ice, so that both parties know what this wall is.
+        g.emit('note', { k: 'text', u: u.id, text: `Ice Wall ${b + 1} is Illusory: ${u.name} walks into it.`, found: 1 });
+      }
       else if (a >= 0 && b < 0 && x.mazeWall === a) {
         const through = sideAt(a, to) === -x.maze;
         delete x.maze; delete x.mazeWall;

@@ -15,6 +15,9 @@ export class EngineError extends Error {}
  */
 export interface HookCtx { u: Uid; tgt?: Uid; by?: Uid; src?: number; e?: Record<string, any> }
 
+/** What a side may be offered. Set by space.ts: squares that would tell it what it does not know are left out. */
+export const OFFER: { fair: (s: State, side: Side, u: Uid, options: Choice[], sz?: number) => Choice[] } = { fair: (_s, _side, _u, l) => l };
+
 /** The engine at work on one state. Handlers receive it; nothing outside a step keeps it. */
 export class G {
   s: State;
@@ -51,7 +54,8 @@ export class G {
     if (p) p.v.$ = result === undefined ? null : result;
   }
   /** Asks a side. The answer arrives in the top frame's v.$ : option ids, or an action. */
-  ask(side: Side, point: AskPoint, u: Uid, title: string, options: Choice[], x: { min?: number; max?: number; domain?: 'act' | 'path' | 'sel'; ent?: string; ctx?: Record<string, any> } = {}): void {
+  ask(side: Side, point: AskPoint, u: Uid, title: string, options: Choice[], x: { min?: number; max?: number; domain?: 'act' | 'path' | 'sel'; ent?: string; ctx?: Record<string, any>; /** The options come from what the side knows already. */ fair?: boolean } = {}): void {
+    if (!x.fair) options = OFFER.fair(this.s, side, u, options, x.ctx?.sz ?? (point === 'square' ? this.s.units[u]?.sz : undefined));
     this.s.ask = { n: this.s.turnNo, side, point, u, title, options, min: x.min ?? 1, max: x.max ?? 1, ctx: x.ctx ?? {}, ...(x.domain ? { domain: x.domain } : {}), ...(x.ent ? { ent: x.ent } : {}) };
   }
   id(): number { return this.s.nextId++; }

@@ -122,6 +122,8 @@ export function* newBattleSteps(plan: Plan, o: BattleOptions): Steps<Battle> {
   yield;
   return open(o, plan, first, { moves: [], deeds: [] });
 }
+/** What a log must agree with to be the log of this battle: the ground, the round, and where and how everybody stands. */
+const gist = (s: State): string => encode([s.map, s.round, s.units.map((u) => [u.sq, u.at, u.hp])]);
 /** Opens a kept battle where it stood. */
 export const reopen = (data: unknown, o: BattleOptions): Battle => atOnce(reopenSteps(data, o));
 export function* reopenSteps(data: unknown, o: BattleOptions): Steps<Battle> {
@@ -131,9 +133,11 @@ export function* reopenSteps(data: unknown, o: BattleOptions): Steps<Battle> {
   if (!SCN.scenarios.has(x.plan.scenario)) throw new Error('The scenario of this battle is not in this build.');
   // A copy: the save's own objects stay as they were read.
   const state = decode<State>(encode(x.state));
+  // Version 1.0.0 moved the marker of an ice wall when the wall turned solid.
+  for (const o of state.objs) { const l = o.kind === 'ice-wall' && !o.gone ? (state.scen.sites as Record<string, number[]> | undefined)?.[`w${o.key.slice(-1)}`] : undefined; if (l?.length && o.sq !== l[0]) { o.sq = l[0]; o.cells = [...l]; } }
   let history: Batch[] = [], past: Past = [];
   // The log is told again from the seed. If the rules have changed since, the battle goes on, and its log starts here.
-  try { history = yield* retelling(x.plan, x.moves, past); if (encode(history[history.length - 1].view) !== encode(state)) past = []; } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
+  try { history = yield* retelling(x.plan, x.moves, past); const v = history[history.length - 1].view; if (encode(v) !== encode(state)) past = []; if (gist(v) !== gist(state)) { console.warn('This battle was kept by another version, which played it otherwise, so its log starts here.'); history = []; } } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
   yield;
   return open(o, x.plan, { state, events: [], next: state.ask }, x, history, past);
 }

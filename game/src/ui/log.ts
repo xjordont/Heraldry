@@ -30,7 +30,7 @@ const middle = (cells: readonly Sq[], w: number): Sq => { const n = Math.max(1, 
 const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 /** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies', 'Elemental Loci'. */
 export const plural = (n: string): string => { const x = /^([^:(]+?)(\s*[:(].*| (?:of|in|with) .*)$/.exec(n); return x ? many(x[1]) + x[2] : many(n); };
-const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /folk$/.test(n) ? n : `${n}s`);
+const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /(?:folk|Vrymk)$/.test(n) ? n : `${n}s`);
 /** Is this name of a thing a plural? The Battle Plans lie, and the Star Lens, the Royal Sarcophagus, and the Hoard of the Wastes lies. */
 const several = (n: string): boolean => { const head = n.replace(/ (?:of|in|with|for) .*$/, ''); return /s$/.test(head) && !/(?:ss|us|Lens)$/.test(head); };
 /** One thing with its article, or none before a name that belongs to somebody: "the Star Lens", and "Kest's Reliquary". */
@@ -303,7 +303,8 @@ export class Log {
       case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `${does(named, 'is', 'are')} placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
       case 'forced': if (e.path?.length) this.#say(e, `${U} is ${({ push: 'pushed', pull: 'pulled', slide: 'moved' } as Record<string, string>)[e.k] ?? 'moved'} ${e.path.length}" to ${at(e.sq)}.`); return;
       case 'collision': this.#say(e, `${U} hits ${typeof e.with === 'number' && e.with >= 0 ? nm(e.with) : 'something solid'}: a **Collision**.`); return;
-      case 'fall': this.#say(e, `${U} falls ${Number(e.from) - Number(e.to)}".`); return;
+      // Into a Chasm without a floor there is no height to tell: what becomes of them follows.
+      case 'fall': if (Number(e.from) === Number(e.to)) return; this.#say(e, `${U} falls ${Number(e.from) - Number(e.to)}".`); return;
       case 'attack': {
         const t = uids(e.tg).map(nm), natural = !/^(wpn|itm|gear|shd)\./.test(e.ent ?? ''), what = `${natural ? '' : 'the '}**${e.name}**`;
         this.#rolls = [];
@@ -543,7 +544,7 @@ export class Log {
 }
 /** The heading of a question. The engine names a Reaction after what is happening: say who does it, and to whom. */
 export function heading(a: Ask, s: State): string {
-  if (a.ctx.k === 'group') return a.title.replace(/(\d+) ([A-Z][^,.]+)/g, (x, n: string, m: string) => (+n > 1 ? `${n} ${plural(m)}` : x));
+  if (a.ctx.k === 'group') return a.title.replace(/(\d+) ([A-Z][^,.]*?)(?=,|\.| up to )/g, (x, n: string, m: string) => (+n > 1 ? `${n} ${plural(m)}` : x));
   const share = /^(.*: share out )(-?\d+)$/.exec(a.title);
   if (share) return `${share[1]}${share[2]} ${Math.abs(Number(share[2])) === 1 ? 'point' : 'points'}`;
   if (a.point === 'luck') {

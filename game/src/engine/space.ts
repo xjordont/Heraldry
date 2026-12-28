@@ -1,6 +1,7 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
 import { type ItemInst, TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
+import { OFFER } from './core.ts';
+import { aim, areaCells, asWall, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
 import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
@@ -412,6 +413,15 @@ export function grounded(s: State, a: Unit, b: Unit): boolean {
 export const surface = (s: State, u: Unit): number => (u.x?.on ? perch(s, u) : null) ?? level(grid(s), u.sq, u.sz);
 /** The ground as somebody's party knows it: without the terrain that is hidden from them. What they may declare goes by this. */
 export const known = (s: State, u: Unit): Grid => { const bit = u.side === 2 ? 0 : 1 << u.side; return bit && s.patches.some((p) => (p.hid ?? 0) & bit) ? memo(s, `known${bit}`, () => grid(unknown(s, bit))) : grid(s); };
+/**
+ * Ground that looks solid and may be open (11613): a side that does not know which walls are which is offered no square in any of them, since those of the solid
+ * one alone would be missing. Once it knows the solid one, the others are open ground like any other.
+ */
+OFFER.fair = (s, side, _u, l, sz = 1) => {
+  if (!l.some((o) => o.sq !== undefined) || !s.patches.some((p) => (p.hid ?? 0) >> side & 1)) return l;
+  const g = G2(s), out = l.filter((o) => o.sq === undefined || o.u !== undefined || !cellsOf(g.w, o.sq, sz as 1).some((c) => c < g.n && asWall(g, c)));
+  return out.some((o) => o.sq !== undefined) ? out : l;
+};
 export const objAt = (s: State, sq: Sq): Obj[] => s.objs.filter((o) => !o.gone && o.held < 0 && (o.sq === sq || !!o.cells?.includes(sq)));
 export const objCells = (o: Obj): Sq[] => o.cells ?? (o.sq >= 0 ? [o.sq] : []);
 /** Within Interact distance: adjacent, or on it (4.3.1). */
