@@ -223,14 +223,16 @@
   },
   {
     "id": "rule.10.attacking-scenario-objects",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tests/scenario/fix1-rc531-objects.test.ts#rule.10.attacking-scenario-objects (11122)",
       "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.glyphic-stones (14220)",
       "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-binding-points (12897)"
     ],
     "implementedBy": "fix1 engine author",
-    "note": "RC531 new entry (11122), checked: any combatant may attack and damage a scenario object with HP; the party named in a heading limits only its Interact actions. Party A may attack a Binding Point (Breaking (Party B), 13011) and may not force one; the Jailers may attack a Glyphic Stone (Shatter (Party B), 14330) and the Liberators may not Reinforce; the Corruptors may attack the Heartwood (Destroying (Party A), 14635), and its fall still pays Party A. No engine change was needed."
+    "note": "RC531 new entry (11122), checked: any combatant may attack and damage a scenario object with HP; the party named in a heading limits only its Interact actions. Party A may attack a Binding Point (Breaking (Party B), 13011) and may not force one; the Jailers may attack a Glyphic Stone (Shatter (Party B), 14330) and the Liberators may not Reinforce; the Corruptors may attack the Heartwood (Destroying (Party A), 14635), and its fall still pays Party A. No engine change was needed.",
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "0e67b1613d313f15"
   },
   {
     "id": "rule.10.defeated-heroes",
@@ -276,7 +278,7 @@
   },
   {
     "id": "rule.10.touching-objects",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tests/scenario/fix1-rc531-objects.test.ts#rule.10.touching-objects (11128)",
       "tests/scenario/scn-ashlands-3.test.ts#mon.broken-saint-revenant (12799): touching the altar",
@@ -285,7 +287,9 @@
       "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432, 12457): a failed attempt to pry the Totem loose touches it"
     ],
     "implementedBy": "fix1 engine author",
-    "note": "RC531 new entry (11128), checked: a Hero touches an object when they Interact with it or carry it. The game reads every \"touches\" so: the Saints wake on an Interact with or a pickup of the altar, the Reliquary, or a Bone Fragment (12903, interacted and pickedUp), and not on standing beside them; the Frozen Statue's Touch is an Interact (11676); the Heartwood Totem is touched by an Interact on it, a failed one too, and by carrying it into a round (12536, 12553). No engine change was needed."
+    "note": "RC531 new entry (11128), checked: a Hero touches an object when they Interact with it or carry it. The game reads every \"touches\" so: the Saints wake on an Interact with or a pickup of the altar, the Reliquary, or a Bone Fragment (12903, interacted and pickedUp), and not on standing beside them; the Frozen Statue's Touch is an Interact (11676); the Heartwood Totem is touched by an Interact on it, a failed one too, and by carrying it into a round (12536, 12553). No engine change was needed.",
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "941e2a021ff5f453"
   },
   {
     "id": "rule.10.monsters-placed-after-setup",
@@ -375,7 +379,7 @@
   },
   {
     "id": "rule.10",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10 (11017):",
       "tests/scenario/layer.test.ts#rule.10 (11037): a marker or an objective on",
@@ -401,11 +405,14 @@
       "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): an area that affects each enemy",
       "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12889): combat in the entrance hall",
       "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
-      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
+      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
+      "tests/scenario/audit-aud4-rc531.test.ts#rule.10 (11114): a harmful Power from inside"
     ],
     "implementedBy": "adventure-1 author",
     "note": "Corrected by the auditor: \"Combat occurs when a combatant attacks, deals damage to, or resolves a harmful Power against an enemy\" (11114). The located wake triggers of scn.ashlands-2 (Courtyard), scn.ashlands-6 (entrance hall), scn.greenmark-5 (Camp), and scn.greenmark-6 (Grove) took any attack, harmful casting, or damage, an ally's or one at a scenario object too; they now need an enemy combatant on the other end (enemy() and not a thing). Earlier: Engine corrected for RC531: the Escorted NPCs paragraph (11126) is met, see rule.10.escorted-npcs. Earlier: RC531 (11126): the Escorted NPCs paragraph is not met: a Hero's area that affects each enemy hurts a scenario NPC (see rule.10.escorted-npcs). Every other changed clause (Combat occurs, Attacking Scenario Objects, Touching Objects, reward items, placement within 3\") is met and tested. Earlier: Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
-    "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\"."
+    "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\".",
+    "auditedBy": "rc531 second auditor 4",
+    "auditedHash": "1d997b277b4c8c3c"
   },
   {
     "id": "rule.10.scenario-reward-items",

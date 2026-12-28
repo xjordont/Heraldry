@@ -124,7 +124,7 @@
  },
  {
   "id": "scn.ashlands-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.ashlands-2 (12542): laid out",
    "scn.ashlands-2 (12591)",
@@ -143,10 +143,13 @@
    "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
    "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
    "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there",
-   "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): in the Courtyard, a harmful area cast"
+   "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): in the Courtyard, a harmful area cast",
+   "tests/scenario/audit-aud4-rc531.test.ts#rule.10 (11114): a harmful Power from inside"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Courtyard (12590) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge."
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Courtyard (12590) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge.",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "bb8254b7ea4664df"
  },
  {
   "id": "mon.guardian-construct",

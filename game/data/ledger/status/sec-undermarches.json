@@ -53,7 +53,7 @@
  },
  {
   "id": "sec.undermarches.subterranean-spring-of-vigour",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.subterranean-spring-of-vigour (11462)",
    "sec.undermarches.subterranean-spring-of-vigour (11463)",
@@ -63,7 +63,9 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes drink.",
-  "note": "Engine corrected for RC531: 11564 (SPR-01), \"When no more drinks can be taken, the party that took the latest drink finds a Geode\": when a Hero leaving the battlefield is what leaves no more drinks to take, the party of the latest drink (the last to Interact with the Spring, even if that Hero has left) now finds the Geode, 2 x (2 + 4 x APL), and the Spring is removed (rule fx.sec-undermarches.spring-dry, custom springDry). With no drink taken nobody finds it. Earlier: Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk."
+  "note": "Engine corrected for RC531: 11564 (SPR-01), \"When no more drinks can be taken, the party that took the latest drink finds a Geode\": when a Hero leaving the battlefield is what leaves no more drinks to take, the party of the latest drink (the last to Interact with the Spring, even if that Hero has left) now finds the Geode, 2 x (2 + 4 x APL), and the Spring is removed (rule fx.sec-undermarches.spring-dry, custom springDry). With no drink taken nobody finds it. Earlier: Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk.",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "d09385328b4d51d1"
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",

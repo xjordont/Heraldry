@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.greenmark-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5 (10.5.7, 12325): solo, lost when Round 8 ends with nobody out",
    "scn.greenmark-5 (12319): laid out for ",
@@ -36,7 +36,9 @@
    "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Camp (12359) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone."
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Camp (12359) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "1e1d19ceb0313e0e"
  },
  {
   "id": "mon.captured-emissary",
@@ -176,7 +178,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
    "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",
@@ -218,7 +220,9 @@
    "tests/scenario/audit-fix1-rc531.test.ts#rule.10 (11114): a harmful Power that resolves against an enemy there"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Sacred Grove (12441) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. The wake rule of the Grove now stands apart from the rule of the rite, so that D-887 (what counts as an attack on the Treant) is untouched. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331)."
+  "note": "Corrected by the auditor (RC531 second audit, rule.10, 11114): combat in the Sacred Grove (12441) that wakes a Group was checked at castDeclared, before the Casting Check and for the first target only, so a harmful Power that failed its Casting Check woke the Group, and a harmful Power that resolved against an enemy there from outside without dealing damage (Web Field, Arcane Snare) did not. It now wakes on `aimed` for every enemy that an attack or a harmful Power (or scroll) reaches, by or against somebody who stands there; attacks still wake at attackDeclared, and damage at damaged. The wake rule of the Grove now stands apart from the rule of the rite, so that D-887 (what counts as an attack on the Treant) is untouched. Earlier: Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331).",
+  "auditedBy": "rc531 second auditor 4",
+  "auditedHash": "a155199e794af3ee"
  },
  {
   "id": "mon.old-growth-treant",
