@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "current": 530,
+  "current": 531,
   "revisions": [
     {
       "number": 484,
@@ -1367,6 +1367,21 @@
       ],
       "patch_file": "editorial/history/RC530.json",
       "patch_sha256": "8760b386753fef4eebf9d7b071a9a3555fed2c658250cf379b52c5116b81476b"
+    },
+    {
+      "number": 531,
+      "path": "source/Heraldry_RC531.md",
+      "sha256": "02856e1b66764f74f5c6959ae0c2b9bff48f05b2dd6ba0567fff8130bb27084b",
+      "bytes": 1572860,
+      "parent_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
+      "created_at": "2026-12-28T13:17:25.592646+00:00",
+      "reason": "Setup placement: markers stay off other markers and placed areas, and no setup placement may cut off part of the battlefield (editorial/proposals/rc531-setup-placement.json)",
+      "authorization": "Owner instruction 2026-12-28 in a Claude project thread: 'please ensure the HTML5 game rules and RC530 rules are full synchronized and the best version of the rules possible'",
+      "patch_ids": [
+        "PLACE-01"
+      ],
+      "patch_file": "editorial/history/RC531.json",
+      "patch_sha256": "360ea4eb81e74277d864c668c7197fd5789c07db691880b82a7a0dbc0ea6c46a"
     }
   ]
 }

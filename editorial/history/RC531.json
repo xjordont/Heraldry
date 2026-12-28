@@ -1,0 +1,16 @@
+{
+ "base": "source/Heraldry_RC530.md",
+ "base_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
+ "status": "approved",
+ "note": "RC531 setup placement: the finished game build (1.0.1) found that setup could stack markers on one another or wall off part of the board. One sentence in 10.1 step 8 settles both.",
+ "patches": [
+  {
+   "id": "PLACE-01",
+   "status": "approved",
+   "where": "10.1, step 8, Place Objectives and Markers",
+   "find": "Each marker must be legally placed and outside deployment zones unless the Weather says otherwise.",
+   "replace": "Each marker must be legally placed, off other markers and placed areas, and outside deployment zones unless the Weather says otherwise. No terrain, marker, or objective placed during setup may cut off any part of the battlefield.",
+   "expected_count": 1
+  }
+ ]
+}

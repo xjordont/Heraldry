@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Manuscript: RC531 setup placement - 2026-12-28
+
+Owner request (Claude project thread, 2026-12-28): make sure everything the HTML5 game learned is in the rulebook. Since RC530, game 1.0.1 found only one more rules gap: setup could stack markers on one another or wall off part of the board. RC531 adds one sentence to 10.1 step 8 (`editorial/proposals/rc531-setup-placement.json`, archived as `editorial/history/RC531.json`). No figure draws that sentence. `dist/` and the last PDF release predate RC530 and RC531. No build was requested.
+
 ## Figures: RC530 figure check - 2026-12-27
 
 Owner request (Claude project thread, 2026-12-27): check the 72 figures whose source sections RC530 changed. 17 need work before the next book build: redraws of FIG-77, FIG-28, and FIG-37 (the last is the owner's call), and label or caption fixes to FIG-09, FIG-10, FIG-11, FIG-12, FIG-13, FIG-15, FIG-18, FIG-56, FIG-57, FIG-63, FIG-65, FIG-67, FIG-68, and FIG-70. The other 55 still match. The list, reasons, and open calls are in `editorial/proposals/rc530-figure-check.md`. No figure or manuscript change was made.
