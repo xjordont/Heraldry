@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game: version 1.0.1 - 2026-12-28
+
+The browser game in `game/` is at version 1.0.1, delivered to the owner as a file and as a private artifact. It corrects the small flaws of 1.0.0, faults in setup placement, and the ways in which the Shifting Mirror Maze gave away its solid ice wall. It plays by RC529; RC530 is a later update (`game/docs/RC530_FIXES.md`). The full acceptance run was not repeated for 1.0.1. Checks, open minors, and what was not run are in `game/docs/PROGRESS.md`. The GitHub release is still to be made by the owner.
+
 ## Hero cards and player aids: RC530 - 2026-12-28
 
 Owner request (Claude project thread, 2026-12-28): bring the Hero card data and the player aids up to RC530, so `main`'s checks pass again. `typst/heroes/basic-heroes.json` is re-extracted from RC530 (`python tools/hero_cards.py extract`): 21 of the 24 Heroes have changed text (among them the Light weapon trait, Nimble Escape, Nomad, Elven Grace, and Dimensional Step). All ten player aids were stale against RC530, not only PA-1; each sheet's RC528 to RC530 section diff was checked and every line RC530 made wrong was corrected, among them PA-1's Summon activation and Hide, PA-2's Monster end position, PA-5's Burning, Cursed, Hidden, and Weakened, PA-6's forced-movement distance, PA-7's Hide, PA-9's Buy and Sell Goods and Monster Writ, and PA-10's alternating placement and 8" Monster distance. Short clarifications were added only where they fit. `python tools/render_aids.py --png` renders every sheet to exactly two sides, all 20 sides were checked by eye for overlap, and `production/aids/fidelity.json` is recorded against RC530. `tools/run_tests.py` passes (423 tests). The Hero record sheets were not rendered (`sheet.py heroes` needs Playwright, not installed here), so their cell-fit check waits for the next build. No build was requested.

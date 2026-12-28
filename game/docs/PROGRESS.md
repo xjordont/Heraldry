@@ -2,8 +2,20 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** All gates pass, and version 1.0.0 went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.0.1 is with the owner as a file and as the private artifact. Gates 0 to 10 passed for 1.0.0; for 1.0.1 the final `npm run accept` was not run again (see the newest entry), so G9 and G10 hold the evidence of 1.0.0. **No GitHub release exists yet:** GitHub refused it for this kind of session (HTTP 403), so the owner has to make it, best with the 1.0.1 file, not marked latest. The game plays by RC529; `docs/RC530_FIXES.md` lists what RC530 changes.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-28: version 1.0.1
+
+- Final file: 14,074,917 bytes, sha256 `4b778fd91e3fb0b54961636b2db8b54711f46d0518ad854d83648bdb3a6ce680`, source hash `2853c5cbe43fff11`.
+- Corrected: the four small flaws of 1.0.0 (caption ahead of the map, rivals who Hide and walk out, "?.", and the rapier with two names); faults in setup placement; and every known way in which the Shifting Mirror Maze gave away its solid ice wall. One rule, `tried()` in `src/engine/move.ts`, now decides when a wall is found.
+- Checked: the Critic and a second reader both pass commit ec3534a, with minors only. After that came two small corrections (hidden terrain of other kinds; a log line that said "runs into" after a mere study), which no reviewer has read.
+- The whole suite before the second correction: 18,176 tests, one failure, a time limit on a loaded machine that passes alone. The browser matrix on that build: 39 of 40; the solo campaign in WebKit stopped once at a contrast check of "Leave Town" and passes on the final file. On the final file itself: 597 tests of the parts that changed, `play.ts` at 390x844 and `hosts.ts` at 1440x900 in three browsers, and the solo campaign in WebKit.
+- **Not run on 1.0.1's last builds:** the long simulation, replay, mutations, `heroes.ts`, `ios.ts`, `town.ts`, and `speed.ts` suites, and `npm run accept`. To close the gates, run them at this source hash and record G9 and G10.
+- Open minors, maze: in PvPvE a wall that only the mover's party knows still ends their undo; "runs into the solid Ice Wall" comes before the line of the walk and has no wall number; the Magistrate's place of arrival, a flier's step past a wall's corner beside raised ground, and rare Pulls by Monsters can still hint at the solid wall.
+- Open minors, elsewhere: a Monster Group placed by hand is one small cross without a name; the Secret Door's marker tells nothing when pressed; the story card can name another than the one acting, and at 844x390 with four Heroes it covers names; "The usual" in Town has empty boxes; a Rope is told twice; long Hero names break on a narrow briefing; at 390x844 with text at 150% one line is cut off. A Hero of Speed 4" who carries the Survey Map cannot jump with it.
+- Unexplained: Firefox once stood still at 1180x820 ("Nothing to do for 48 seconds"). It never came back; a safeguard timer was added.
+- Safari was tested only in WebKit profiles, never on a real device.
 
 ## 2026-12-27: version 1.0.0
 

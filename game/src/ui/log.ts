@@ -290,7 +290,7 @@ export class Log {
         return;
       }
       // Whoever runs into a wall that nobody knew of has found it (11613). What a Check shows is told by its own note.
-      case 'terrain': if (e.found) this.#say(e, `${U} runs into the ${lower(String(e.name))}: that one is real.`, { fresh: true }); return;
+      case 'terrain': if (e.ran) this.#say(e, `${U} runs into the ${lower(String(e.name))}: that one is real.`, { fresh: true }); return;
       case 'move.start': this.#move = { u: e.u!, mode: e.mode, cost: 0, at: -1 }; return;
       case 'step': if (this.#move?.u === e.u) { this.#move!.cost += (e.cost as number) ?? 0; this.#move!.at = e.sq as number; } return;
       case 'move.end': {

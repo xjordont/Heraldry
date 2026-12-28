@@ -71,8 +71,10 @@ describe('11613: which ice wall is solid', () => {
       t.put('A1', gate(t.s, 0).at).start('A1'); t.ev = [];
       t.dice([20, 19]).act(t.way('wall0', 'reveal'));
       expect(told(t, t.ev)).toContain(`Ice Wall 1 is ${k ? 'Illusory' : 'solid'}.`);
+      expect(told(t, t.ev)).not.toContain('runs into');
       t.end(); t.ev = []; t.free().round().round();
       expect(told(t, t.ev)).toContain('The ice walls shift.');
+      expect(told(t, t.ev)).not.toContain('runs into');
     }
     expect(solid(lay().s)).toBeGreaterThanOrEqual(0);
   });

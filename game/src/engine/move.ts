@@ -341,19 +341,19 @@ function tried(g: G, u: Unit, at: Sq[], how: (gr: Grid) => string | number | boo
   const open = unknown(s, 3), base = how(grid(open)), found = l.filter((z) => how(ifSolid(s, z)) !== base);
   const real = [...found.map((z) => iced(s, z)).filter((p) => p !== undefined), ...other.filter((p) => { const x = { ...open, patches: [...open.patches, p] }; return how(grid({ ...x, terrKey: terrKeyOf(x) })) !== base; })];
   ghost(g, u, found.filter((z) => !iced(s, z)));
-  for (const p of real) unveil(g, p.id, 3, u.id);
+  for (const p of real) unveil(g, p.id, 3, u.id, true);
   return real.length > 0;
 }
 function ghost(g: G, u: Unit, l: readonly Zone[]): void {
   for (const z of l) { z.open = 3; g.emit('note', { k: 'text', u: u.id, text: `${z.name} is Illusory: ${u.name} finds no ice there.`, found: 1 }); }
 }
 /** These parties know of a piece of hidden terrain from now on. */
-export function unveil(g: G, id: number, bits: number, by: Uid): void {
+export function unveil(g: G, id: number, bits: number, by: Uid, ran = false): void {
   const s = g.s, p = s.patches.find((x) => x.id === id)!, left = (p.hid ?? 0) & ~bits, open = (p.hid ?? 0) & bits;
   if (!open) return;
   s.patches = s.patches.map((x) => { if (x !== p) return x; const { hid: _, ...y } = x; return left ? { ...y, hid: left } : y; });
   touch(s); moved(s);
-  for (const side of [0, 1] as const) if (open >> side & 1) g.emit('terrain', { cells: p.cells, name: p.name ?? 'Terrain', type: p.type, u: by, only: side, found: 1 });
+  for (const side of [0, 1] as const) if (open >> side & 1) g.emit('terrain', { cells: p.cells, name: p.name ?? 'Terrain', type: p.type, u: by, only: side, found: 1, ...(ran ? { ran: 1 } : {}) });
 }
 /** Someone who stands on nothing: a flight that ended, a bridge that is gone (4.4.10). */
 /** Whoever is over a pit that nobody can stand in (13052) is in the air as well, unless they are falling into it at this moment. */
