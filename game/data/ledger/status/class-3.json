@@ -157,7 +157,7 @@
   },
   {
     "id": "tal.ranger.monster-hunter",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.ranger.monster-hunter (2915): neutral Beasts ignore you, but not other Heroes",
       "tal.ranger.monster-hunter (2915): a sleeping Group of Beasts does not wake because of you",
@@ -170,7 +170,9 @@
     ],
     "implementedBy": "class-3 author",
     "ruling": "Targeting or damaging one Beast ends the indifference of its whole Group. A Beast in a Group that is hostile to all is not neutral.",
-    "note": "Corrected for RC531: \"until you target or damage any Beast in that Group\" (2982): targeting or damaging a Monster of the Group that is no Beast no longer ends the indifference of its Beasts (class3Provoke)."
+    "note": "Corrected for RC531: \"until you target or damage any Beast in that Group\" (2982): targeting or damaging a Monster of the Group that is no Beast no longer ends the indifference of its Beasts (class3Provoke).",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "adff6d9bd0d25211"
   },
   {
     "id": "tal.ranger.skirmish-shot",

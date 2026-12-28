@@ -45,7 +45,7 @@
   },
   {
     "id": "scn.pale-city-2",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13",
@@ -57,7 +57,9 @@
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected for RC531: 13588, the two or three \"Collapsed buildings\" of the board were solid Blocking blocks; every one of the 6 to 7 buildings now has Blocking walls, an open doorway, and an Open floor (src/setup/mapgen.ts, pale-city-2). Earlier: Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed."
+    "note": "Corrected for RC531: 13588, the two or three \"Collapsed buildings\" of the board were solid Blocking blocks; every one of the 6 to 7 buildings now has Blocking walls, an open doorway, and an Open floor (src/setup/mapgen.ts, pale-city-2). Earlier: Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "3a86f098f407c96a"
   },
   {
     "id": "mon.alchemical-golem",

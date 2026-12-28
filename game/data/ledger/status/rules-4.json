@@ -375,7 +375,7 @@
   },
   {
     "id": "rule.4-4-5",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.4-4-5 (1353): places a combatant past terrain and enemies, without a Reflex Attack",
       "rule.4-4-5 (1355): the destination must be legal, supported, and within the distance",
@@ -392,7 +392,9 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325). They stand at the rim first, and someone who hovers stays there. Monsters and automatic choices never take empty air.",
-    "note": "Engine corrected for RC531: a scroll that teleports somebody else (4551 applies 1391 to it) keeps the place within the farthest Range its targets print, measured from its reader, and in the reader's LOS, as a Power does (printedRange in src/engine/ops.ts). The Scroll of Teleport already kept its ally beside the reader."
+    "note": "Engine corrected for RC531: a scroll that teleports somebody else (4551 applies 1391 to it) keeps the place within the farthest Range its targets print, measured from its reader, and in the reader's LOS, as a Power does (printedRange in src/engine/ops.ts). The Scroll of Teleport already kept its ally beside the reader.",
+    "auditedBy": "rc531 second auditor 1",
+    "auditedHash": "62b2028f7b329007"
   },
   {
     "id": "rule.4-4-6",
@@ -581,7 +583,7 @@
       "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool"
     ],
     "implementedBy": "engine lead",
-    "ruling": "1491 is read with 1489 and 1710: Block, Dodge, and Parry each answer one source; a Block against a whole use spends one shield roll across its effects in order (D-125).",
+    "ruling": "Dodge and Parry each answer one damage instance (1491). Block may answer a whole use: read with 1489 and 1710, it resolves once and spends one shield roll across that use's effects in order, counting the combatant's other AV first (D-125).",
     "note": "Corrected by an earlier auditor, and audited since: a Monster that a rule allows to react pays no AP (1122, 1443), whatever a rule adds to the cost.",
     "auditedBy": "rc531 auditor 14",
     "auditedHash": "e88b97227e440df2"

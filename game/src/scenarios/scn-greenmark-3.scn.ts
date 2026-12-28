@@ -451,8 +451,8 @@ export default {
       name: 'The forest road',
       on: [
         // 12359: Group 3 wakes when combat occurs in the Camp or within 4" of it.
-        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g5inCamp', self) || fn('g5inCamp', tgt))`, do: [{ op: 'wake' as const, who: 'group:camp' }] })),
-        { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g5inCamp', self) || fn('g5inCamp', by))", do: [{ op: 'wake', who: 'group:camp' }] },
+        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing)' : 'tgt >= 0 && enemy(self, tgt) && !tgt.thing'} && (fn('g5inCamp', self) || fn('g5inCamp', tgt))`, do: [{ op: 'wake' as const, who: 'group:camp' }] })),
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('g5inCamp', self) || fn('g5inCamp', by))", do: [{ op: 'wake', who: 'group:camp' }] },
         ...(['moveStep', 'forcedEnd', 'teleported', 'placed'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'g5watch' }] })),
         { at: 'moveStart', who: 'any', do: [{ op: 'custom', fn: 'g5from' }] },
         { at: 'moveEnd', who: 'any', do: [{ op: 'custom', fn: 'g5watch', a: { edge: 1 } }] },
@@ -511,8 +511,8 @@ export default {
         ]),
         { at: 'moveEnd', who: 'any', if: "fn('g6subject', self)", do: [{ op: 'custom', fn: 'g6on' }] },
         // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
-        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
-        { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
+        ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing)' : 'tgt >= 0 && enemy(self, tgt) && !tgt.thing'} && (fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
         // 12432, D-887: attacked with a real attack, or the Totem is touched.
         { at: 'aimed', who: 'any', if: `self.key == '${TREANT}' && atk.attack`, do: [{ op: 'custom', fn: 'g6attacked' }] },
         { at: 'pickedUp', who: 'any', if: "self.hero && self.bears('totem')", do: [{ op: 'custom', fn: 'g6touch' }] },

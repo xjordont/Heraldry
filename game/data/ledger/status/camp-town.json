@@ -1,7 +1,7 @@
 [
  {
   "id": "rule.11-2-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.11-2-4 (15459): 4 TAP for each party, actions in any or",
    "rule.11-2-4 (15459): a Journey changes the number for that T",
@@ -9,7 +9,9 @@
    "tests/unit/audit-rc531-12.test.ts#rule.11-2-4 (15569): the rival sees the Components of the other party"
   ],
   "implementedBy": "camp-town author",
-  "note": "Corrected for RC531: \"When the Town Phase ends, both parties reveal any changes to their open information\" (15569): the other party's Roster, Components, and Legendary Veterans are shown as they stood at the start of its Town Phase until the Town Phase ends (town.open keeps p.x.shown, viewOf shows it, triumph clears it). Before, the party that acted second saw the first party's changes at once."
+  "note": "Corrected for RC531: \"When the Town Phase ends, both parties reveal any changes to their open information\" (15569): the other party's Roster, Components, and Legendary Veterans are shown as they stood at the start of its Town Phase until the Town Phase ends (town.open keeps p.x.shown, viewOf shows it, triumph clears it). Before, the party that acted second saw the first party's changes at once.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "7998e62c0c0a258e"
  },
  {
   "id": "town.buy-and-sell-goods",

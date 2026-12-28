@@ -106,7 +106,7 @@
  },
  {
   "id": "scn.ashlands-6",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-6 (12887)",
    "scn.ashlands-6 (12918)",
@@ -122,10 +122,12 @@
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12917)",
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-6 (12846)",
    "tests/scenario/or-8.test.ts#D-912: a Binding Point stands in its door square",
-   "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12917): Sealed again after the vault opened"
+   "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12917): Sealed again after the vault opened",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
   ],
   "implementedBy": "scn-ashlands-3 author",
-  "note": "Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back.",
+  "note": "Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back.",
   "auditedBy": "rc531 auditor 01",
   "auditedHash": "88cb49bafa6a91f6"
  },

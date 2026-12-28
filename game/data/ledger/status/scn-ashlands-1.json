@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.ashlands-1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.ashlands-1 (12474): laid out",
    "scn.ashlands-1 (12490): solo, the Lens and one",
@@ -20,7 +20,9 @@
    "tests/unit/audit-rc531-07.test.ts#scn.ashlands-1 (12598)"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected for RC531: the Unstable Floor sections are 2\" by 2\" (12598), so one of the four places in the dome stood only 1\" from another; they now stand in three of its four corners, each at least 2\" from the others."
+  "note": "Corrected for RC531: the Unstable Floor sections are 2\" by 2\" (12598), so one of the four places in the dome stood only 1\" from another; they now stand in three of its four corners, each at least 2\" from the others.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "6c2c0a1b1aff9ffa"
  },
  {
   "id": "mon.observatory-sentinel",
@@ -122,7 +124,7 @@
  },
  {
   "id": "scn.ashlands-2",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-2 (12542): laid out",
    "scn.ashlands-2 (12591)",
@@ -137,10 +139,12 @@
    "tests/scenario/scenario-fix-6.test.ts#scn.ashlands-2 (12558): the panel",
    "tests/scenario/audit-close-1.test.ts#scn.ashlands-2 (12571): the Guardian",
    "tests/scenario/audit-close-1.test.ts#scn.ashlands-2 (12601, 12605)",
-   "tests/scenario/or-6.test.ts#scn.ashlands-2 (12562, owner): the archway is Blocking Terrain"
+   "tests/scenario/or-6.test.ts#scn.ashlands-2 (12562, owner): the archway is Blocking Terrain",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge.",
+  "note": "Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge.",
   "auditedBy": "rc531 auditor 07",
   "auditedHash": "bb8254b7ea4664df"
  },

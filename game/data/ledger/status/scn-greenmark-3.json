@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.greenmark-5",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.greenmark-5 (10.5.7, 12325): solo, lost when Round 8 ends with nobody out",
    "scn.greenmark-5 (12319): laid out for ",
@@ -30,10 +30,12 @@
    "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381)",
    "scn.greenmark-5 (12323, 12375): the Emissary who",
    "tests/scenario/audit-close-2.test.ts#scn.greenmark-5 (12323, 12379): the other",
-   "tests/unit/audit-rc531-07.test.ts#scn.greenmark-5 (12432)"
+   "tests/unit/audit-rc531-07.test.ts#scn.greenmark-5 (12432)",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
+  "note": "Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
   "auditedBy": "rc531 auditor 07",
   "auditedHash": "1e1d19ceb0313e0e"
  },
@@ -175,7 +177,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "audited",
+  "status": "tested",
   "auditedBy": "rc531 auditor 07",
   "auditedHash": "a155199e794af3ee",
   "tests": [
@@ -213,10 +215,12 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12441): Group 1 wakes when somebody outside",
    "tests/scenario/audit-consistency-sa.test.ts#scn.greenmark-6 (",
    "tests/scenario/placed-hazards.test.ts#placed scn.greenmark-6 (12410)",
-   "tests/unit/audit-rc531-07.test.ts#mon.old-growth-treant (12532)"
+   "tests/unit/audit-rc531-07.test.ts#mon.old-growth-treant (12532)",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+   "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331)."
+  "note": "Corrected by the auditor (rule.10, 11114): combat that wakes a Group here is an attack, damage, or a harmful casting against an enemy combatant, not an ally or a scenario object. Earlier: Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. Corrected (placed-d1): the Grove, which tests whoever enters, is a hazard for the failed Jump of a Hero whom it would test (1405, R-331)."
  },
  {
   "id": "mon.old-growth-treant",

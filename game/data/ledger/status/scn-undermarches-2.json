@@ -58,7 +58,7 @@
  },
 {
   "id": "scn.undermarches-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-4 (13127): laid out",
    "scn.undermarches-4 (13147): solo victory",
@@ -77,18 +77,22 @@
    "tests/unit/audit-rc531-12.test.ts#mon.outpost-commander-deep-elf.command-underlings (13278): Deep Elves, Giant Black Widows, and Giant Tarantulas"
   ],
   "implementedBy": "scn-undermarches-2 author",
-  "note": "Corrected for RC531: Command Underlings (13278) names \"Deep Elf, Giant Black Widow, and Giant Tarantula Monsters\": a Monster of the spider family that is none of these, such as a Broodmother Spider, no longer gains the 1 damage (fn underling). Partial Objective A (13331, the Commander alive when the adventure ends) and the Monster Deployment heading already matched. Earlier: Corrected (consistency-3): a Hero whom forced movement carries past within 6\" of the Group in the passage, or through the sight of a Guard Tower at 12\", counts as one who walks (1359, 13209, 13216)."
+  "note": "Corrected for RC531: Command Underlings (13278) names \"Deep Elf, Giant Black Widow, and Giant Tarantula Monsters\": a Monster of the spider family that is none of these, such as a Broodmother Spider, no longer gains the 1 damage (fn underling). Partial Objective A (13331, the Commander alive when the adventure ends) and the Monster Deployment heading already matched. Earlier: Corrected (consistency-3): a Hero whom forced movement carries past within 6\" of the Group in the passage, or through the sight of a Guard Tower at 12\", counts as one who walks (1359, 13209, 13216).",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "06374444002fa2c5"
  },
 {
   "id": "mon.outpost-commander-deep-elf",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.outpost-commander-deep-elf (13159)",
    "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf (13159) mon.outpost-commander-dwarf-commander (13177) mon.elite-guard (13195): ",
    "tests/unit/audit-rc531-12.test.ts#mon.outpost-commander-deep-elf.command-underlings (13278): Deep Elves, Giant Black Widows, and Giant Tarantulas"
   ],
   "implementedBy": "scn-undermarches-2 author",
-  "note": "Corrected for RC531: Command Underlings (13278) names \"Deep Elf, Giant Black Widow, and Giant Tarantula Monsters\": a Broodmother Spider no longer gains the 1 damage (fn underling)."
+  "note": "Corrected for RC531: Command Underlings (13278) names \"Deep Elf, Giant Black Widow, and Giant Tarantula Monsters\": a Broodmother Spider no longer gains the 1 damage (fn underling).",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "bf1333bae4d6f27a"
  },
 {"id": "mon.outpost-commander-deep-elf.poisoned-rapier", "status": "audited", "tests": ["mon.outpost-commander-deep-elf.poisoned-rapier", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.poisoned-rapier (13166): no damage, no Check"], "implementedBy": "scn-undermarches-2 author", "auditedBy": "scn-undermarches-2 auditor", "auditedHash": "b028b07b5f450907"},
 {"id": "mon.outpost-commander-deep-elf.hand-crossbow", "status": "audited", "tests": ["mon.outpost-commander-deep-elf.hand-crossbow", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.hand-crossbow (13167): a shot does not bring the poison of the Rapier"], "implementedBy": "scn-undermarches-2 author", "auditedBy": "scn-undermarches-2 auditor", "auditedHash": "eabfa677ef247401"},
@@ -97,14 +101,16 @@
 {"id": "mon.outpost-commander-deep-elf.fey-ancestry", "status": "audited", "tests": ["mon.outpost-commander-deep-elf.superior-darkvision", "mon.outpost-commander-deep-elf.superior-darkvision (13171) mon.outpost-commander-deep-elf.light-aversion (1317"], "implementedBy": "scn-undermarches-2 author", "auditedBy": "scn-undermarches-2 auditor", "auditedHash": "4417b16fbdf898c2"},
 {
   "id": "mon.outpost-commander-deep-elf.command-underlings",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.outpost-commander-deep-elf.command-underlings",
    "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.command-underlings (13174): Spiders and the Deep Elf Guards at 6\", not beyond i",
    "tests/unit/audit-rc531-12.test.ts#mon.outpost-commander-deep-elf.command-underlings (13278): Deep Elves, Giant Black Widows, and Giant Tarantulas"
   ],
   "implementedBy": "scn-undermarches-2 author",
-  "note": "Corrected for RC531: \"Allied Deep Elf, Giant Black Widow, and Giant Tarantula Monsters within 6\"\" (13278): before, every Monster of the spider family counted, a Broodmother Spider too (fn underling)."
+  "note": "Corrected for RC531: \"Allied Deep Elf, Giant Black Widow, and Giant Tarantula Monsters within 6\"\" (13278): before, every Monster of the spider family counted, a Broodmother Spider too (fn underling).",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "112440c5dc282305"
  },
 {"id": "mon.outpost-commander-deep-elf.umbral-veil", "status": "audited", "tests": ["mon.outpost-commander-deep-elf.umbral-veil (13175): two enemies in", "mon.outpost-commander-deep-elf.umbral-veil (13175): one", "mon.outpost-commander-deep-elf.umbral-veil (13175): two enemies too", "mon.outpost-commander-deep-elf.umbral-veil (13175): no", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 791): magical Darkness gives Cover, and does not block LOS,", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175): the witchlight takes away the Cover of a cloud, but not th", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 804): the witchlight takes", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175): as many enemies as possible", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 7683), sweep 3: of two who are equal", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: both effects end the activ", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: with nobody in reach it is", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175), sweep 3: the witchlight reaches 10\"", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 7685), f2", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 7687), f2", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175), f2", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf.umbral-veil (13175, 7691), f2"], "implementedBy": "scn-undermarches-2 author", "note": "Corrected by sweep-3 auditor f1: of several enemies who are equally near, the witchlight takes the one with the lowest current HP, then the most recent attacker, and only then a random one (7683 to 7687). It was random at once. Before that: Corrected by the closer: the witchlight no longer takes away the Cover that a rule gives by itself (804), such as that of distance in a Heat Haze (7117), because 13175 names only Darkness and areas. Before that, by the auditor: the Darkness no longer blocks LOS, which 13175 does not say (8859 does), and the witchlight also takes away the Cover of a cloud or another area.", "auditedBy": "sweep-3 auditor f2", "auditedHash": "f9a383e1db172f3f"},
 {"id": "mon.outpost-commander-dwarf-commander", "status": "audited", "tests": ["mon.outpost-commander-dwarf-commander (13177)", "tests/scenario/audit-scn-undermarches-2.test.ts#mon.outpost-commander-deep-elf (13159) mon.outpost-commander-dwarf-commander (13177) mon.elite-guard (13195): "], "implementedBy": "scn-undermarches-2 author", "auditedBy": "scn-undermarches-2 auditor", "auditedHash": "5f062c80721edb8b"},

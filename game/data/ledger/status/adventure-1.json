@@ -250,7 +250,7 @@
   },
   {
     "id": "rule.10.escorted-npcs",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10.escorted-npcs (11029):",
       "tests/scenario/audit-adventure.test.ts#audit rule.10.escorted-npcs (11029): an NPC that cannot keep",
@@ -259,7 +259,9 @@
       "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): the area rule leaves ordinary targeting alone"
     ],
     "implementedBy": "adventure-1 author",
-    "note": "Engine corrected for RC531: relation() in src/engine/target.ts takes an `area` flag, set by selHits and by the area op in lands.ts, and an area that affects each enemy leaves out a scenario NPC (side 2, kind npc), whoever makes it (11126). Ordinary targeting is unchanged, so an attack may still choose the NPC. Earlier: RC531 (11126): \"an area that affects each enemy does not\" affect a scenario NPC. The engine counts a scenario NPC as an enemy for an area with hits: 'enemy' when a Hero makes it (relation in src/engine/target.ts, used by lands.ts:201 and target.ts:233, takes isFoe, which includes neutral combatants), so a Hero's area hurts the Lost Child. A Monster's does not. The failing test shows it. Engine work."
+    "note": "Engine corrected for RC531: relation() in src/engine/target.ts takes an `area` flag, set by selHits and by the area op in lands.ts, and an area that affects each enemy leaves out a scenario NPC (side 2, kind npc), whoever makes it (11126). Ordinary targeting is unchanged, so an attack may still choose the NPC. Earlier: RC531 (11126): \"an area that affects each enemy does not\" affect a scenario NPC. The engine counts a scenario NPC as an enemy for an area with hits: 'enemy' when a Hero makes it (relation in src/engine/target.ts, used by lands.ts:201 and target.ts:233, takes isFoe, which includes neutral combatants), so a Hero's area hurts the Lost Child. A Monster's does not. The failing test shows it. Engine work.",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "1b105bf1584da989"
   },
   {
     "id": "rule.10.monsters-placed-after-setup",
@@ -373,10 +375,12 @@
       "tests/scenario/audit-adventure.test.ts#sweep3c rule.10 (11037)",
       "tests/unit/audit-rc531-01.test.ts#rule.10 (11122): any combatant may attack a scenario object",
       "tests/unit/audit-rc531-01.test.ts#rule.10.escorted-npcs (11126): an area that affects each enemy",
-      "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12889): combat in the entrance hall"
+      "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12889): combat in the entrance hall",
+      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
+      "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally"
     ],
     "implementedBy": "adventure-1 author",
-    "note": "Engine corrected for RC531: the Escorted NPCs paragraph (11126) is met, see rule.10.escorted-npcs. Earlier: RC531 (11126): the Escorted NPCs paragraph is not met: a Hero's area that affects each enemy hurts a scenario NPC (see rule.10.escorted-npcs). Every other changed clause (Combat occurs, Attacking Scenario Objects, Touching Objects, reward items, placement within 3\") is met and tested. Earlier: Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
+    "note": "Corrected by the auditor: \"Combat occurs when a combatant attacks, deals damage to, or resolves a harmful Power against an enemy\" (11114). The located wake triggers of scn.ashlands-2 (Courtyard), scn.ashlands-6 (entrance hall), scn.greenmark-5 (Camp), and scn.greenmark-6 (Grove) took any attack, harmful casting, or damage, an ally's or one at a scenario object too; they now need an enemy combatant on the other end (enemy() and not a thing). Earlier: Engine corrected for RC531: the Escorted NPCs paragraph (11126) is met, see rule.10.escorted-npcs. Earlier: RC531 (11126): the Escorted NPCs paragraph is not met: a Hero's area that affects each enemy hurts a scenario NPC (see rule.10.escorted-npcs). Every other changed clause (Combat occurs, Attacking Scenario Objects, Touching Objects, reward items, placement within 3\") is met and tested. Earlier: Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
     "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\"."
   },
   {

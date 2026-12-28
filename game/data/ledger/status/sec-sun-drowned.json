@@ -47,8 +47,8 @@
  },
  {
   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "tested",
-  "auditedBy": "rc531 auditor 05",
+  "status": "audited",
+  "auditedBy": "rc531 second auditor 2",
   "auditedHash": "3a4e6ac597583aaa",
   "tests": [
    "tests/scenario/audit-placed-e3.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, 1409)",

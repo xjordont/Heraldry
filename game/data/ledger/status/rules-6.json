@@ -1,7 +1,7 @@
 [
   {
     "id": "rule.5-8.reduced-to-0-hp",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-8.reduced-to-0-hp (1771): HP cannot fall below 0",
       "rule.5-8.reduced-to-0-hp (1775): Knocked Out, Prone, no Temporary HP, 1 Wound, then the Injuries Roll, in that order",
@@ -24,7 +24,9 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "What the Hero was doing stops where it is: the Move, an attack before its damage roll, a Cleave, a cast before its Casting Check, and an ability before it takes effect. Reactions go on. If Bleeding fells a Hero at the end of their activation, what has not triggered yet does not, and an untriggered Poisoned remains (1776).",
-    "note": "Engine corrected for RC531: a Hero felled in their own activation stops the cast under way where it is (1839), back on their feet or not; a Sorcery that their own Blood Price fells still resolves (6408). Attacks and movement already stopped."
+    "note": "Engine corrected for RC531: a Hero felled in their own activation stops the cast under way where it is (1839), back on their feet or not; a Sorcery that their own Blood Price fells still resolves (6408). Attacks and movement already stopped.",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "e7562e2b768ffcfe"
   },
   {
     "id": "rule.5-8.damaging-a-knocked-out-hero",
@@ -453,7 +455,7 @@
   },
   {
     "id": "cond.hidden",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "cond.hidden (1890): cannot be targeted by anything that requires LOS, although LOS is not blocked",
       "cond.hidden (1892): an enemy may move through the space, but not end in it",
@@ -485,11 +487,14 @@
       "tests/unit/or-5.test.ts#D-188 (1900)",
       "tests/unit/audit-rc531-11.test.ts#cond.hidden (1953)",
       "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967)",
-      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967): an ability that hits only an ally"
+      "tests/unit/audit-rc531-11.test.ts#cond.hidden (1967): an ability that hits only an ally",
+      "tests/unit/audit-rc531-aud2.test.ts#cond.hidden (1963)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage. Only one Check is helped or hindered, whatever the number of targets, and a Dodge is a Check of the target like any other (1900). Hidden is Hidden from enemies: an ally may still choose a Hidden combatant (1890, with 479 and 764). A Reaction that finishes in the middle of somebody else's movement does not check Hidden there: the check comes when that movement ends (1916).",
-    "note": "Engine corrected for RC531: a Special Ability is harmful if it can damage an enemy, impose a condition on them, move them, or make them make a Check (1967, BOOK-30), judged by its nature when it is used (the source's harmful mark, from its spec or its ops), and not by what it did as it resolved. cast.ts ends Hidden after any harmful ability (1965); the as-it-resolves harms() marking in unit.ts, hp.ts, move.ts, and flow.ts is removed."
+    "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage. With no base dice and no Check of the acting combatant, each target makes its own first Check with Disadvantage, and only that one (1963); a Dodge is a Check of the target like any other. Hidden is Hidden from enemies: an ally may still choose a Hidden combatant (1890, with 479 and 764). A Reaction that finishes in the middle of somebody else's movement does not check Hidden there: the check comes when that movement ends (1916).",
+    "note": "Engine corrected for RC531: a Special Ability is harmful if it can damage an enemy, impose a condition on them, move them, or make them make a Check (1967, BOOK-30), judged by its nature when it is used (the source's harmful mark, from its spec or its ops), and not by what it did as it resolved. cast.ts ends Hidden after any harmful ability (1965); the as-it-resolves harms() marking in unit.ts, hp.ts, move.ts, and flow.ts is removed.",
+    "auditedBy": "rc531 second auditor 2",
+    "auditedHash": "b00817c1f84347e1"
   },
   {
     "id": "cond.immobilized",

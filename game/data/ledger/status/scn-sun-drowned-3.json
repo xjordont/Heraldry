@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.sun-drowned-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-5 (14147): in competitive play as in solo anybody may leave (X1)",
    "scn.sun-drowned-5 (14095): solo, won with the Heartstone and half the party out",
@@ -17,7 +17,9 @@
    "tests/unit/audit-rc531-07.test.ts#mon.cursed-colossus.glowing-rune-weakness (14229)"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV."
+  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "94626902d5ae24cf"
  },
  {
   "id": "scn.sun-drowned-5.colossus-elevation",
@@ -32,14 +34,16 @@
  },
  {
   "id": "mon.cursed-colossus",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.cursed-colossus (14105):",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus (14109): HP is halved last and rounds down, and LVL stops at 10",
    "tests/unit/audit-rc531-07.test.ts#mon.cursed-colossus.glowing-rune-weakness (14229)"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV."
+  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "a9d60d6994b92e23"
  },
  {
   "id": "mon.cursed-colossus.target-priority",
@@ -111,7 +115,7 @@
  },
  {
   "id": "mon.cursed-colossus.glowing-rune-weakness",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.cursed-colossus.glowing-rune-weakness (14125): from within 1",
    "mon.cursed-colossus.glowing-rune-weakness (14125): from on top of it the AV counts for nothing, from the ground beside it it does",
@@ -125,7 +129,9 @@
    "tests/unit/audit-rc531-07.test.ts#mon.cursed-colossus.glowing-rune-weakness (14229)"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV."
+  "note": "Corrected for RC531: Glowing Rune Weakness asks a Hero within 1\" of the marker or \"standing on the Colossus\" (14229, D-985). A Hero who is only 2\" higher than the Colossus no longer ignores its AV.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "6667ad39442414f7"
  },
  {
   "id": "mon.cursed-colossus.awaken-protocol",
@@ -205,7 +211,7 @@
  },
  {
   "id": "scn.sun-drowned-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-6 (14234): the Jailers win at the end of Round 4, not before, with every Stone Reinforced and a majority intact",
    "scn.sun-drowned-6 (14234): one Stone not Reinforced keeps the adventure going until Round 8 ends, and then the Coin Value decides",
@@ -228,11 +234,13 @@
    "tests/unit/audit-rc531-07.test.ts#mon.bound-cinder-lord.cinder-wall (14297): \"each combatant"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Engine corrected for RC531: the Cinder Wall burns each combatant once each round across all walls, at their first entry or crossing (14297, BOOK-26). Earlier: Corrected for RC531: the Obsidian Dais is always 6\" by 6\" and 2\" high (14285); a round Dais could be laid before. a Jump over the Cinder Wall crosses it (14297, 1457) and burns 1d8 fire like an entry, once per wall each round, shared with entries (a rule of the battle, fx.scn-sun-drowned-3.cinder-leap)."
+  "note": "Engine corrected for RC531: the Cinder Wall burns each combatant once each round across all walls, at their first entry or crossing (14297, BOOK-26). Earlier: Corrected for RC531: the Obsidian Dais is always 6\" by 6\" and 2\" high (14285); a round Dais could be laid before. a Jump over the Cinder Wall crosses it (14297, 1457) and burns 1d8 fire like an entry, once per wall each round, shared with entries (a rule of the battle, fx.scn-sun-drowned-3.cinder-leap).",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "c28bdd6b5b3d81d8"
  },
  {
   "id": "mon.bound-cinder-lord",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.bound-cinder-lord (14185): statistics",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord (14189): Party Size 4 and APL 6",
@@ -240,11 +248,13 @@
    "tests/unit/audit-rc531-07.test.ts#mon.bound-cinder-lord.cinder-wall (14297): \"each combatant"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Engine corrected for RC531: each combatant's first entry or crossing of a Cinder Wall each round deals them 1d8 fire, across all walls (14297, BOOK-26), not once per wall; a Jump over the line crosses it (1457) and burns like an entry. src/scenarios/scn-sun-drowned-3.scn.ts keeps one mark of the round on the combatant."
+  "note": "Engine corrected for RC531: each combatant's first entry or crossing of a Cinder Wall each round deals them 1d8 fire, across all walls (14297, BOOK-26), not once per wall; a Jump over the line crosses it (1457) and burns like an entry. src/scenarios/scn-sun-drowned-3.scn.ts keeps one mark of the round on the combatant.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "9eafcbb30a8f9279"
  },
  {
   "id": "mon.bound-cinder-lord.cinder-wall",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.bound-cinder-lord.cinder-wall (14193): two enemies within 8",
    "mon.bound-cinder-lord.cinder-wall (14193): nobody may walk into it, those on it may leave, and it goes at the end of the round",
@@ -257,10 +267,13 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.bound-cinder-lord.cinder-wall (14193): it does not block LOS",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close mon.bound-cinder-lord.cinder-wall (14193): a second crossing in the round is free of damage, and another combatant takes their own",
    "tests/unit/audit-rc531-07.test.ts#mon.bound-cinder-lord.cinder-wall (14297): a Jump crosses the line",
-   "tests/unit/audit-rc531-07.test.ts#mon.bound-cinder-lord.cinder-wall (14297): \"each combatant"
+   "tests/unit/audit-rc531-07.test.ts#mon.bound-cinder-lord.cinder-wall (14297): \"each combatant",
+   "tests/unit/audit-rc531-aud2.test.ts#mon.bound-cinder-lord.cinder-wall (14297): \"first entry or crossing each round\""
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Engine corrected for RC531: each combatant's first entry or crossing of a Cinder Wall each round deals them 1d8 fire, across all walls (14297, BOOK-26), not once per wall; a Jump over the line crosses it (1457) and burns like an entry. src/scenarios/scn-sun-drowned-3.scn.ts keeps one mark of the round on the combatant."
+  "note": "Engine corrected for RC531: each combatant's first entry or crossing of a Cinder Wall each round deals them 1d8 fire, across all walls (14297, BOOK-26), not once per wall; a Jump over the line crosses it (1457) and burns like an entry. src/scenarios/scn-sun-drowned-3.scn.ts keeps one mark of the round on the combatant.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "0110d01d7d50459f"
  },
  {
   "id": "mon.bound-cinder-lord.cinder-volley",

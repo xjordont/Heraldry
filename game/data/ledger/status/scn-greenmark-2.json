@@ -1,7 +1,7 @@
 [
 {
   "id": "scn.greenmark-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-3 (12181): ",
    "scn.greenmark-3 (12181): with 2",
@@ -18,7 +18,9 @@
   ],
   "implementedBy": "scn-greenmark-2 author",
   "ruling": "12225: 'immediately' gains the Coins at once but does not bank them (10.5.11). 12232: the Trade Route bonus is also paid to a solo party that meets its terms.",
-  "note": "Corrected for RC531: \"Place one Makeshift Barricade (as long as the Trail is wide, ...) across the Trail\" (12281): the map generator laid a Barricade of 2\" or 3\" on one side of a Trail 3\" or 4\" wide, so that a gap was left; it now spans the Trail (src/setup/mapgen.ts). Command Raiders (12307) and the Monster Deployment on Wagon 2's side (12311) already matched."
+  "note": "Corrected for RC531: \"Place one Makeshift Barricade (as long as the Trail is wide, ...) across the Trail\" (12281): the map generator laid a Barricade of 2\" or 3\" on one side of a Trail 3\" or 4\" wide, so that a gap was left; it now spans the Trail (src/setup/mapgen.ts). Command Raiders (12307) and the Monster Deployment on Wagon 2's side (12311) already matched.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "50dee9c9d34e8ec0"
  },
 {
   "id": "mon.toll-captain",

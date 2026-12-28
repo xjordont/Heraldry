@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.sun-drowned-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-3 (13971): 3 Sarcophagi as 10.6.9 scales them, a Chest with Disadvantage, and 1d3 Pressure Plates, never in Deep Sand",
    "scn.sun-drowned-3 (13998): Interacting with the Sarcophagus by Group 1 wakes it, and with another does not",
@@ -21,18 +21,22 @@
    "tests/unit/audit-rc531-03.test.ts#mon.tomb-herald.terror-aura (14096): only the start"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected for RC531: its Terror Aura (14096) is now the universal one, at the start of an activation within 3\", with no rule of the Herald's own; see mon.tomb-herald.terror-aura."
+  "note": "Corrected for RC531: its Terror Aura (14096) is now the universal one, at the start of an activation within 3\", with no rule of the Herald's own; see mon.tomb-herald.terror-aura.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "140ea2e0cbf0b45d"
  },
  {
   "id": "mon.tomb-herald",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.tomb-herald (13973): HP (5 x Party Size x (5 + APL)) ",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald (13977): LVL and CV at both ends of the scale",
    "tests/unit/audit-rc531-03.test.ts#mon.tomb-herald.terror-aura (14096): only the start"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected for RC531: its Terror Aura (14096) is now the universal one, at the start of an activation within 3\", with no rule of the Herald's own; see mon.tomb-herald.terror-aura."
+  "note": "Corrected for RC531: its Terror Aura (14096) is now the universal one, at the start of an activation within 3\", with no rule of the Herald's own; see mon.tomb-herald.terror-aura.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "b350c5dacf4abbbe"
  },
  {
   "id": "mon.tomb-herald.target-priority",
@@ -93,7 +97,7 @@
  },
  {
   "id": "mon.tomb-herald.terror-aura",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tests/scenario/scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (13992): an enemy who starts an activation within 3",
    "tests/unit/audit-rc531-03.test.ts#mon.tomb-herald.terror-aura (14096): only the start",
@@ -105,10 +109,14 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992): the Herald coming closer",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (14096, 9725, 497)",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (14096), sweep 3: whoever leaves",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (14096), sweep 3: a teleport"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#mon.tomb-herald.terror-aura (14096), sweep 3: a teleport",
+   "tests/unit/audit-rc531-aud2.test.ts#mon.tomb-herald.terror-aura (14096): \"within 3",
+   "tests/unit/audit-rc531-aud2.test.ts#mon.tomb-herald.terror-aura (14096): \"an enemy non-Monster combatant\""
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected for RC531: 14096 now reads \"An enemy non-Monster combatant that starts their activation within 3\\\" of this Monster\", the universal Terror Aura (7859, 7832). The Herald's own rule (entering the Aura, and the Aura stopped by Blocking Terrain) is gone from data/effects/scn-sun-drowned-2.ts, so sa.terror-aura measures 3\" through walls, at the start of an activation only. Beside another Monster with a Terror Aura one Check is made, as for any two (2.1.2, 497)."
+  "note": "Corrected for RC531: 14096 now reads \"An enemy non-Monster combatant that starts their activation within 3\\\" of this Monster\", the universal Terror Aura (7859, 7832). The Herald's own rule (entering the Aura, and the Aura stopped by Blocking Terrain) is gone from data/effects/scn-sun-drowned-2.ts, so sa.terror-aura measures 3\" through walls, at the start of an activation only. Beside another Monster with a Terror Aura one Check is made, as for any two (2.1.2, 497).",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "abbcb75ea36f6fea"
  },
  {
    "id": "scn.sun-drowned-3.ancient-hazards",
@@ -163,7 +171,7 @@
  },
  {
   "id": "scn.sun-drowned-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-4 (14039): 2 Chests with Disadvantage, no Hoard, and the Sandwyrm Awake under the sand",
    "scn.sun-drowned-4 (14039): the Hoard lies where the Sandwyrm fell",
@@ -177,7 +185,9 @@
    "tests/unit/audit-rc531-03.test.ts#rule.9-3 (7680)"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Engine corrected for RC531: layGroup in src/scenarios/arrivals.ts now gives each Monster of Group 2 the mark's printed distance, near (within 3\" of, 11171) a Treasure Chest (14166, 7680); see rule.9-3. The rest of the entry, Monster Deployment (14161) included, matches."
+  "note": "Engine corrected for RC531: layGroup in src/scenarios/arrivals.ts now gives each Monster of Group 2 the mark's printed distance, near (within 3\" of, 11171) a Treasure Chest (14166, 7680); see rule.9-3. The rest of the entry, Monster Deployment (14161) included, matches.",
+  "auditedBy": "rc531 second auditor 2",
+  "auditedHash": "676f1e5a4874d3bd"
  },
  {
   "id": "mon.great-sandwyrm",

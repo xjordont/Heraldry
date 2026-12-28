@@ -115,7 +115,7 @@
  },
  {
   "id": "hire.scout",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "hire.scout (15576): Advantage on Spot, on observation-based Interact Checks, and",
    "tests/campaign/audit-camp-crew.test.ts#audit hire.scout (",
@@ -124,7 +124,7 @@
   ],
   "implementedBy": "camp-crew author",
   "ruling": "Made to spot, search, track, or read: Checks about sight, search, a clue (deciphering is reading), a track, or an inscription.",
-  "auditedBy": "rc531 auditor 04",
+  "auditedBy": "rc531 second auditor 1",
   "auditedHash": "d1c40533995f6baf",
   "note": "Engine corrected for RC531: Keen Scout's Advantage reaches every scenario Interact Check made to spot (15686); the Check to spot the Ancient Tomb Entrance Hazard (11808) is now tagged as a search, as the other spotted hazards are."
  },

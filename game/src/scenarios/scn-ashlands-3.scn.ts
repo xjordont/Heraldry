@@ -326,9 +326,9 @@ export default {
     [`${FX}.hall`]: {
       name: 'Combat in the Entrance Hall',
       on: [
-        { at: 'attackDeclared', who: 'any', if: "fn('inHall', self) || fn('inHall', tgt)", do: [{ op: 'wake', who: 'group:hall' }] },
-        { at: 'castDeclared', who: 'any', if: "atk.harmful && (fn('inHall', self) || fn('inHall', tgt))", do: [{ op: 'wake', who: 'group:hall' }] },
-        { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('inHall', self) || fn('inHall', by))", do: [{ op: 'wake', who: 'group:hall' }] },
+        { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('inHall', self) || fn('inHall', tgt))", do: [{ op: 'wake', who: 'group:hall' }] },
+        { at: 'castDeclared', who: 'any', if: "atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing) && (fn('inHall', self) || fn('inHall', tgt))", do: [{ op: 'wake', who: 'group:hall' }] },
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('inHall', self) || fn('inHall', by))", do: [{ op: 'wake', who: 'group:hall' }] },
       ],
     },
     // 12873. "Then end this activation" is the step's own.

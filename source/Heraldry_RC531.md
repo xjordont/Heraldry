@@ -3473,7 +3473,7 @@ Specific item text overrides general equipment rules only where it explicitly sa
 - **Lost attacks:** An attack lost before its damage dice are rolled does not use up an effect that lasts a set number of attacks.
 - **Default item duration:** If an item, **Critical Hit**, poison, scroll, or special item creates a **temporary ongoing effect** and gives no duration, that effect ends at the end of the round. This default does not end a passive benefit that functions while an item is equipped, worn, or held; a permanent change; a named condition; or an effect with an explicit duration. A placed marker whose entry says when it is removed lasts until then.
 - **Damage modifiers:** Use **Immune**, **Resistant**, and **Vulnerable** exactly as defined in **5.4 Damage Types, AV, and Damage Modifiers**. Multiple instances of the same modifier do not stack.
-- **Ending ongoing effects:** If a rule says to **end** an ongoing Power or special item effect, choose one active non-instantaneous effect affecting a target, area, held item, or equipped item in range. Instantaneous damage, healing, and permanent destruction cannot be ended this way. This can end a **Summon** that a Power or special item created, but not a condition, a potion effect, or a scroll effect. A rule that ends an effect **on** or **affecting** a combatant chooses among effects applied to that combatant or their held or equipped items, never an area they stand in.
+- **Ending ongoing effects:** If a rule says to **end** an ongoing Power or special item effect, choose one active non-instantaneous effect affecting a target, area, held item, or equipped item in range. Instantaneous damage, healing, and permanent destruction cannot be ended this way. This can end a **Summon**, a condition, or **Temporary HP** that a Power or special item created, but not a potion effect or a scroll effect. A rule that ends an effect **on** or **affecting** a combatant chooses among effects applied to that combatant or their held or equipped items, never an area they stand in.
 - **Special-item rules:** Special items, Powers, and supernatural effects function only as written.
 - **Weapon damage types:** Each weapon profile has exactly one **primary damage type**. If an effect changes a weapon's damage type, choose one listed damage type from **5.4 Damage Types, AV, and Damage Modifiers**; that type replaces the weapon's primary damage type until the effect ends. Additional damage with an explicitly listed type retains its own type unless the effect says otherwise.
 - **Armour and source:** **Chest AD** is rolled automatically whenever you would suffer **blunt**, **piercing**, or **slashing** damage. Shield **AD** is rolled, and flat shield **AV** applies, only through **Block**. Apply all **AV** under **5.4 Damage Types, AV, and Damage Modifiers**.
@@ -11561,7 +11561,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 **4. Subterranean Spring of Vigour.**
 **Setup:** Place a "Bubbling Spring" (1").
 **Interact [1 AP]:** Drink. Max 1 drink per Hero, no more drinks in total than there are Heroes on the battlefield, to a maximum of **4**.
-**Reward:** The Hero heals **1d6 HP** and gains **+1 AP** during their next activation. The party that takes the last drink finds a Geode worth **2 × (2 + (4 × APL)) Coins**.
+**Reward:** The Hero heals **1d6 HP** and gains **+1 AP** during their next activation. When no more drinks can be taken, the party that took the latest drink finds a Geode worth **2 × (2 + (4 × APL)) Coins**.
 
 **5. Cavern Fungus Grove (Hazard and Boon).**
 **Setup:** Designate a **4"×4"** square area as the "Fungus Grove" (**Difficult Terrain**).
@@ -11590,7 +11590,7 @@ If an interactable element does not list a **Failure** result, a failed **Check*
 **Success:** The wire is secured and cannot trigger.
 **Failure:** The wire triggers.
 **Reward:** The party gains **3 × (2 + (4 × APL)) Coins** if the wire is secured.
-**Special Rules:** The first combatant that crosses the wire triggers a swinging log. Each combatant in the **1"×3"** line behind the wire makes a **DEX Check**. The line starts on the wire square that was crossed and runs **3"** away from the wire at right angles to it. On a failure, that combatant suffers **2d6 blunt damage** and falls **Prone**.
+**Special Rules:** The first combatant that crosses the wire triggers a swinging log. Each combatant in the **1"×3"** line behind the wire makes a **DEX Check**. The line starts on the wire square that was crossed and runs **3"** away from the wire at right angles to it, on the far side from where the crosser came. On a failure, that combatant suffers **2d6 blunt damage** and falls **Prone**.
 
 **10. Predator's "Treasure" Lure.**
 **Setup:** Place a **Coin Pile** on a ledge. Do not place its hidden Monster yet.
@@ -16512,7 +16512,7 @@ The **Dispatch Satchel** must be picked up, carried, and extracted. Reaching it 
 
 ### A.11 Sample Opening: Two Full Rounds of Play
 
-This example begins from the normal learn-to-play deployment and follows the first two rounds of the game. It uses fixed positions and fixed rolls to show the rules procedure.
+This example follows the first two rounds of the learn-to-play game. It uses fixed positions and fixed rolls to show the rules procedure.
 
 #### Initial Positions and Values
 
@@ -16520,18 +16520,18 @@ Use the following positions. The battlefield is **24"×24"**. Party A deploys fr
 
 | Element | Starting Position |
 | --- | --- |
-| **Dispatch Satchel** | Adjacent to the centre ruin. |
+| **Dispatch Satchel** | Adjacent to the north end of the centre ruin's west face. |
 | **Treasure Chest** | **5"** east of the battlefield centre, outside both deployment zones. |
 | **Edric** | **4"** from Party A's edge on the centre line. |
 | **Mara** | **4"** from Party A's edge and **6"** east of the centre line. |
 | **Varek** | **4"** from Party B's edge on the centre line. |
 | **Senna** | **4"** from Party B's edge and **6"** east of the centre line. |
 | **Dire Wolf 1** | Within **2"** of the **Dispatch Satchel** to its south, outside the centre ruin. |
-| **Dire Wolf 2** | Within **2"** of the **Dispatch Satchel** to its east, outside the centre ruin. |
-| **Dire Wolf 3** | Within **2"** west of the centre ruin, behind it from Edric's approach. |
+| **Dire Wolf 2** | Within **2"** of the **Dispatch Satchel** to its north-east, outside the centre ruin. |
+| **Dire Wolf 3** | Within **2"** of the centre ruin, off its south-west corner and directly south of Dire Wolf 1. |
 | **Dire Wolf 4** | Within **2"** of the **Dispatch Satchel** to its north, outside the centre ruin. |
 
-After Varek, Dire Wolf 1, and Dire Wolf 2 move into contact during Round 1, the centre ruin leaves no open space for Dire Wolf 3 or Dire Wolf 4 to engage Edric. In **Grid Mode**, use the same relative positions on the nearest legal **1"** squares.
+To keep the example short, Dire Wolf 3 and Dire Wolf 4 hold their starting positions and do not attack in either round. In a real game, they would move and attack. In **Grid Mode**, use the same relative positions on the nearest legal **1"** squares, with Edric on the square just west of the centre line and Varek on the square just east of it.
 
 At the start of Round 1, each Hero has **3 AP**. Edric has **16 HP**, Mara has **12 HP**, Varek has **15 HP**, and Senna has **11 HP**. Each Dire Wolf has **15 HP**. Varek holds the **Battleaxe** in one hand and a **Javelin** in the other, so the Battleaxe uses its one-handed **1d8**.
 
@@ -16557,13 +16557,13 @@ Edric falls from **16 HP** to **11 HP**. Varek has spent all **3 AP** and cannot
 
 **Party Phase, Activation 3: Mara**
 
-Mara uses **Move [1 AP]** to advance along the flank and gain **LOS** to Dire Wolf 3. Mara then uses **Attack [1 AP]** with the **Shortbow**. The attack rolls damage directly. Mara rolls damage [**1d6 = 4, +3 DEX, total 7**]. Dire Wolf 3 has **AV 1**, so they take **6** damage.
+Mara uses **Move [1 AP]** to advance along the flank, keeping **LOS** to Dire Wolf 3. Mara then uses **Attack [1 AP]** with the **Shortbow**. The attack rolls damage directly. Mara rolls damage [**1d6 = 4, +3 DEX, total 7**]. Dire Wolf 3 has **AV 1**, so they take **6** damage.
 
 Dire Wolf 3 falls from **15 HP** to **9 HP**. Mara keeps **1 AP** for a possible **Reaction** and cannot activate this round again.
 
 **Party Phase, Activation 4: Senna**
 
-Senna uses **Move [1 AP]** to gain **LOS** to Mara. Senna then uses **Attack [1 AP]** with the **Shortbow**. Mara declares **Dodge [1 AP]** before Senna rolls any damage dice. Senna then rolls damage directly [**1d6 = 5, +3 DEX, total 8**]. Mara rolls the **Dodge Check** [**1d20 = 11, +3 DEX, total 14**]. Mara succeeds and takes **0** damage.
+Senna uses **Move [1 AP]** to bring Mara within range. Senna then uses **Attack [1 AP]** with the **Shortbow**. Mara declares **Dodge [1 AP]** before Senna rolls any damage dice. Senna then rolls damage directly [**1d6 = 5, +3 DEX, total 8**]. Mara rolls the **Dodge Check** [**1d20 = 11, +3 DEX, total 14**]. Mara succeeds and takes **0** damage.
 
 Mara has spent all **3 AP** for the round. Senna keeps **1 AP** for a possible **Reaction** and cannot activate this round again.
 
@@ -16579,11 +16579,11 @@ The Dire Wolves activate one at a time. Edric carries the **Dispatch Satchel**, 
 
 **Dire Wolf 1** begins close enough to Edric to move into **Engagement**. They move into **Engagement** with Edric and attack with **Bite**. Dire Wolf 1 is not applying **Pack Tactics** yet because no other Dire Wolf is within the **Bite** attack's melee distance of Edric when the attack is made. Dire Wolf 1 rolls damage [**1d8 = 5, +1, total 6**]. Edric rolls **AD** [**d8 = 3**], reducing the damage to **3**. Edric falls from **11 HP** to **8 HP**. Because **Bite** dealt damage, Edric makes a **STR Check** [**1d20 = 9, +3 STR, total 12**] and succeeds. Edric does not become **Prone**.
 
-**Dire Wolf 2** moves toward Edric and ends adjacent to Edric and Dire Wolf 1. They attack Edric with **Bite**. Because Dire Wolf 1 is also within the **Bite** attack's melee distance of Edric, **Pack Tactics** applies. Dire Wolf 2 rolls damage with **Advantage** [**1d8 = 4 and 7, keep 7, +1, total 8**]. Edric rolls **AD** [**d8 = 5**], reducing the damage to **3**. Edric falls from **8 HP** to **5 HP**. Because **Bite** dealt damage, Edric makes a **STR Check** [**1d20 = 6, +3 STR, total 9**] and fails. Edric becomes **Prone**.
+**Dire Wolf 2** moves toward Edric and ends adjacent to Edric. They attack Edric with **Bite**. Because Dire Wolf 1 is also within the **Bite** attack's melee distance of Edric, **Pack Tactics** applies. Dire Wolf 2 rolls damage with **Advantage** [**1d8 = 4 and 7, keep 7, +1, total 8**]. Edric rolls **AD** [**d8 = 5**], reducing the damage to **3**. Edric falls from **8 HP** to **5 HP**. Because **Bite** dealt damage, Edric makes a **STR Check** [**1d20 = 6, +3 STR, total 9**] and fails. Edric becomes **Prone**.
 
-**Dire Wolf 3** has **9 HP** after Mara's arrow. They move toward Edric, but Varek, Dire Wolf 1, Dire Wolf 2, and the centre ruin leave no legal open position from which they can engage Edric this activation. They end as close as possible to Edric and do not attack.
+**Dire Wolf 3** has **9 HP** after Mara's arrow. They hold their starting position and do not attack.
 
-**Dire Wolf 4** moves toward Edric by the shortest legal route. They cannot reach a legal open position from which they can engage Edric, and do not attack.
+**Dire Wolf 4** holds their starting position and does not attack.
 
 **State after Round 1 Monster Phase:** Edric **5 HP, 0 AP, Prone, carrying Dispatch Satchel, Engaged by Varek, Dire Wolf 1, and Dire Wolf 2**; Mara **12 HP, 0 AP**; Varek **15 HP, 0 AP**; Senna **11 HP, 1 AP**; Dire Wolf 1 **15 HP**; Dire Wolf 2 **15 HP**; Dire Wolf 3 **9 HP**; Dire Wolf 4 **15 HP**.
 
@@ -16637,13 +16637,13 @@ The Black Briar Raiders pass. All Heroes have either activated, been **Knocked O
 
 The Dire Wolves follow their target priority again. No Hero currently carries the **Dispatch Satchel**, and **Knocked Out** Heroes are not valid targets, so each Dire Wolf chooses the nearest non-**Knocked Out** Hero within **6"** of the battlefield centre. Dire Wolf 1 and Dire Wolf 2 are adjacent to Edric, but Edric is **Knocked Out** and does not prevent them from selecting Varek.
 
-**Dire Wolf 1** moves around Edric's dropped satchel and attacks Varek with **Bite**. Before any damage dice are rolled, Varek spends their remaining **1 AP** to declare **Dodge**. Dire Wolf 1 then rolls damage [**1d8 = 6, +1, total 7**]. Varek rolls **Dodge** [**1d20 = 7, +1 DEX, total 8**] and fails. The attack resolves normally. Varek rolls **AD** [**d6 = 4**], reducing the damage to **3**. Varek falls from **15 HP** to **12 HP**. Because **Bite** dealt damage, Varek makes a **STR Check** [**1d20 = 5, +3 STR, total 8**] and becomes **Prone**.
+**Dire Wolf 1** moves past Edric's dropped satchel and attacks Varek with **Bite**. Before any damage dice are rolled, Varek spends their remaining **1 AP** to declare **Dodge**. Dire Wolf 1 then rolls damage [**1d8 = 6, +1, total 7**]. Varek rolls **Dodge** [**1d20 = 7, +1 DEX, total 8**] and fails. The attack resolves normally. Varek rolls **AD** [**d6 = 4**], reducing the damage to **3**. Varek falls from **15 HP** to **12 HP**. Because **Bite** dealt damage, Varek makes a **STR Check** [**1d20 = 5, +3 STR, total 8**] and becomes **Prone**.
 
-**Dire Wolf 2** is adjacent to Varek and Dire Wolf 1, so **Pack Tactics** applies. Varek is also **Prone**, but multiple instances of **Advantage** do not stack. Dire Wolf 2 rolls their base die with **Advantage** [**1d8 = 3 and 8, keep 8**], scoring a **Critical Hit**. The retained **8** explodes [**bonus d8 = 2**]. Add **+1** for **11 piercing damage**. The piercing **Critical Hit** ignores Varek's **AV**, including **AD**, so Varek falls from **12 HP** to **1 HP**. Because **Bite** dealt damage, Varek makes a **STR Check** [**1d20 = 16, +3 STR, total 19**] and remains **Prone** only from the earlier failed **Check**.
+**Dire Wolf 2** moves adjacent to Varek. Because Dire Wolf 1 is also within the **Bite** attack's melee distance of Varek, **Pack Tactics** applies. Varek is also **Prone**, but multiple instances of **Advantage** do not stack. Dire Wolf 2 rolls their base die with **Advantage** [**1d8 = 3 and 8, keep 8**], scoring a **Critical Hit**. The retained **8** explodes [**bonus d8 = 2**]. Add **+1** for **11 piercing damage**. The piercing **Critical Hit** ignores Varek's **AV**, including **AD**, so Varek falls from **12 HP** to **1 HP**. Because **Bite** dealt damage, Varek makes a **STR Check** [**1d20 = 16, +3 STR, total 19**] and remains **Prone** only from the earlier failed **Check**.
 
-**Dire Wolf 3** has **9 HP**. They move toward Varek but cannot reach through the scrum. They end as close as possible without attacking.
+**Dire Wolf 3** has **9 HP**. They hold their starting position and do not attack.
 
-**Dire Wolf 4** moves toward Varek and cannot attack this activation.
+**Dire Wolf 4** holds their starting position and does not attack.
 
 **State after Round 2 Monster Phase:** Edric **0 HP, Knocked Out, Dispatch Satchel dropped**; Mara **7 HP, 0 AP**; Varek **1 HP, 0 AP, Prone, Engaged by Dire Wolf 1 and Dire Wolf 2**; Senna **7 HP, 1 AP**; Dire Wolf 1 **15 HP**; Dire Wolf 2 **15 HP**; Dire Wolf 3 **9 HP**; Dire Wolf 4 **15 HP**.
 

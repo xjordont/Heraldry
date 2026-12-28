@@ -2,7 +2,7 @@
  "base": "source/Heraldry_RC530.md",
  "base_sha256": "6f7d6eeb2c31b203ff6837c7fe8b78385bbcb3cc4288208f29d0dab6158c1311",
  "status": "approved",
- "note": "RC531: what the finished game build (1.0.1) and its RC531 audit found. Setup placement keeps markers apart and the board open; 30 short wording fixes settle doubts the game's auditors met (Block pooling, Terror Aura range, lost attacks, Hidden harm, chosen HP loss, sample sheets, A.11 Wolf 3, Cinder Wall, and others).",
+ "note": "RC531: what the finished game build (1.0.1) and its RC531 audit found. Setup placement keeps markers apart and the board open; 30 short wording fixes, a worked example (A.11) that can be laid out as printed, settle doubts the game's auditors met (Block pooling, Terror Aura range, lost attacks, Hidden harm, chosen HP loss, sample sheets, A.11 Wolf 3, Cinder Wall, and others).",
  "patches": [
   {
    "id": "PLACE-01",
@@ -250,6 +250,142 @@
    "where": "Secondary Objectives, Tension Wire",
    "find": "and runs **3\"** in the direction of that movement.",
    "replace": "and runs **3\"** away from the wire at right angles to it.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-01",
+   "status": "approved",
+   "where": "A.11",
+   "find": "| **Dispatch Satchel** | Adjacent to the centre ruin. |",
+   "replace": "| **Dispatch Satchel** | Adjacent to the north end of the centre ruin's west face. |",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-02",
+   "status": "approved",
+   "where": "A.11",
+   "find": "| **Dire Wolf 2** | Within **2\"** of the **Dispatch Satchel** to its east, outside the centre ruin. |",
+   "replace": "| **Dire Wolf 2** | Within **2\"** of the **Dispatch Satchel** to its north-east, outside the centre ruin. |",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-03",
+   "status": "approved",
+   "where": "A.11",
+   "find": "| **Dire Wolf 3** | Within **2\"** west of the centre ruin, behind it from Edric's approach. |",
+   "replace": "| **Dire Wolf 3** | Within **2\"** of the centre ruin, off its south-west corner and directly south of Dire Wolf 1. |",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-04",
+   "status": "approved",
+   "where": "A.11",
+   "find": "After Varek, Dire Wolf 1, and Dire Wolf 2 move into contact during Round 1, the centre ruin leaves no open space for Dire Wolf 3 or Dire Wolf 4 to engage Edric. In **Grid Mode**, use the same relative positions on the nearest legal **1\"** squares.",
+   "replace": "To keep the example short, Dire Wolf 3 and Dire Wolf 4 hold their starting positions and do not attack in either round. In a real game, they would move and attack. In **Grid Mode**, use the same relative positions on the nearest legal **1\"** squares, with Edric on the square just west of the centre line and Varek on the square just east of it.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-05",
+   "status": "approved",
+   "where": "A.11",
+   "find": "Mara uses **Move [1 AP]** to advance along the flank and gain **LOS** to Dire Wolf 3.",
+   "replace": "Mara uses **Move [1 AP]** to advance along the flank, keeping **LOS** to Dire Wolf 3.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-06",
+   "status": "approved",
+   "where": "A.11",
+   "find": "Senna uses **Move [1 AP]** to gain **LOS** to Mara.",
+   "replace": "Senna uses **Move [1 AP]** to bring Mara within range.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-07",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 2** moves toward Edric and ends adjacent to Edric and Dire Wolf 1.",
+   "replace": "**Dire Wolf 2** moves toward Edric and ends adjacent to Edric.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-08",
+   "status": "approved",
+   "where": "A.11",
+   "find": "They move toward Edric, but Varek, Dire Wolf 1, Dire Wolf 2, and the centre ruin leave no legal open position from which they can engage Edric this activation. They end as close as possible to Edric and do not attack.",
+   "replace": "They hold their starting position and do not attack.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-09",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 4** moves toward Edric by the shortest legal route. They cannot reach a legal open position from which they can engage Edric, and do not attack.",
+   "replace": "**Dire Wolf 4** holds their starting position and does not attack.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-10",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 1** moves around Edric's dropped satchel and attacks Varek",
+   "replace": "**Dire Wolf 1** moves past Edric's dropped satchel and attacks Varek",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-11",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 2** is adjacent to Varek and Dire Wolf 1, so **Pack Tactics** applies.",
+   "replace": "**Dire Wolf 2** moves adjacent to Varek. Because Dire Wolf 1 is also within the **Bite** attack's melee distance of Varek, **Pack Tactics** applies.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-12",
+   "status": "approved",
+   "where": "A.11",
+   "find": "They move toward Varek but cannot reach through the scrum. They end as close as possible without attacking.",
+   "replace": "They hold their starting position and do not attack.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-13",
+   "status": "approved",
+   "where": "A.11",
+   "find": "**Dire Wolf 4** moves toward Varek and cannot attack this activation.",
+   "replace": "**Dire Wolf 4** holds their starting position and does not attack.",
+   "expected_count": 1
+  },
+  {
+   "id": "LOG-01",
+   "status": "approved",
+   "where": "10.2, Swinging Log",
+   "find": "runs **3\"** away from the wire at right angles to it.",
+   "replace": "runs **3\"** away from the wire at right angles to it, on the far side from where the crosser came.",
+   "expected_count": 1
+  },
+  {
+   "id": "A11-14",
+   "status": "approved",
+   "where": "A.11",
+   "find": "This example begins from the normal learn-to-play deployment and follows the first two rounds of the game.",
+   "replace": "This example follows the first two rounds of the learn-to-play game.",
+   "expected_count": 1
+  },
+  {
+   "id": "DIS-01",
+   "status": "approved",
+   "where": "7.2 Ending ongoing effects",
+   "find": "This can end a **Summon** that a Power or special item created, but not a condition, a potion effect, or a scroll effect.",
+   "replace": "This can end a **Summon**, a condition, or **Temporary HP** that a Power or special item created, but not a potion effect or a scroll effect.",
+   "expected_count": 1
+  },
+  {
+   "id": "SPR-01",
+   "status": "approved",
+   "where": "10.2 Subterranean Spring of Vigour",
+   "find": "The party that takes the last drink finds a Geode",
+   "replace": "When no more drinks can be taken, the party that took the latest drink finds a Geode",
    "expected_count": 1
   }
  ]

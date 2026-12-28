@@ -262,9 +262,9 @@ export default {
       name: 'Combat in the Courtyard',
       // Combat: an attack, a harmful casting, or damage that an enemy deals, by or against somebody who stands there.
       on: [
-        { at: 'attackDeclared', who: 'any', if: "fn('inCourt', self) || fn('inCourt', tgt)", do: [{ op: 'wake', who: 'group:court' }] },
-        { at: 'castDeclared', who: 'any', if: "atk.harmful && (fn('inCourt', self) || fn('inCourt', tgt))", do: [{ op: 'wake', who: 'group:court' }] },
-        { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('inCourt', self) || fn('inCourt', by))", do: [{ op: 'wake', who: 'group:court' }] },
+        { at: 'attackDeclared', who: 'any', if: "tgt >= 0 && enemy(self, tgt) && !tgt.thing && (fn('inCourt', self) || fn('inCourt', tgt))", do: [{ op: 'wake', who: 'group:court' }] },
+        { at: 'castDeclared', who: 'any', if: "atk.harmful && (tgt < 0 || enemy(self, tgt) && !tgt.thing) && (fn('inCourt', self) || fn('inCourt', tgt))", do: [{ op: 'wake', who: 'group:court' }] },
+        { at: 'damaged', who: 'any', if: "by >= 0 && enemy(self, by) && !self.thing && (fn('inCourt', self) || fn('inCourt', by))", do: [{ op: 'wake', who: 'group:court' }] },
       ],
     },
   },

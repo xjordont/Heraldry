@@ -307,14 +307,16 @@
  },
  {
   "id": "itm.boots-of-the-limitless-leap",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "itm.boots-of-the-limitless-leap (4865):",
    "tests/unit/audit-items-4.test.ts#audit itm.boots-of-the-limitless-leap (4865)",
    "tests/unit/audit-rc531-04.test.ts#itm.boots-of-the-limitless-leap (4940)"
   ],
   "implementedBy": "items-4 author",
-  "note": "Corrected for RC531: a Jump of up to 10\" during a Move now costs 1\" for each 1\" and needs no Check (the leap word of Standing Leap); a longer Jump is ordinary, with a Check and 2\" for each 1\"."
+  "note": "Corrected for RC531: a Jump of up to 10\" during a Move now costs 1\" for each 1\" and needs no Check (the leap word of Standing Leap); a longer Jump is ordinary, with a Check and 2\" for each 1\".",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "a5fa758c8e3e9680"
  },
  {
   "id": "itm.ring-of-absolute-regeneration",

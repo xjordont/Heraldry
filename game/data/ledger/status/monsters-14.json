@@ -658,14 +658,16 @@
  },
  {
   "id": "mon.the-broodmother-prime",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.the-broodmother-prime (10272): a Bos",
    "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime (10272): the whole profile, with a Climb of 7\" (10290)",
    "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Widow at 8\""
   ],
   "implementedBy": "monsters-14 author",
-  "note": "Corrected for RC531: Web Tyrant (10386) gives Advantage to allied Giant Black Widows alone, no longer to Giant Tarantulas."
+  "note": "Corrected for RC531: Web Tyrant (10386) gives Advantage to allied Giant Black Widows alone, no longer to Giant Tarantulas.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "27172688ef772e04"
  },
  {
   "id": "mon.the-broodmother-prime.spawn-brood",
@@ -757,13 +759,15 @@
  },
  {
   "id": "mon.the-broodmother-prime.web-tyrant",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.the-broodmother-prime.web-tyrant (10",
    "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Widow at 8\""
   ],
   "implementedBy": "monsters-14 author",
-  "note": "Corrected for RC531: \"Allied Giant Black Widows within 8\"\" (10386): a Giant Tarantula no longer rolls with Advantage. The audit test now expects that."
+  "note": "Corrected for RC531: \"Allied Giant Black Widows within 8\"\" (10386): a Giant Tarantula no longer rolls with Advantage. The audit test now expects that.",
+  "auditedBy": "rc531 second auditor 1",
+  "auditedHash": "6f62225a0e70ab04"
  },
  {
   "id": "mon.the-broodmother-prime.terror-aura",
