@@ -771,3 +771,5 @@ The game build finished version 1.0.0 on 27 December. Its extractor's list of pr
 - **GC-03** (7.x rules interactions, illegal spaces): Scenario collapses and terrain changes can turn an occupied space into Blocking Terrain, and the book only covers an effect that places someone in an illegal space.
 - **GC-04** (8.2 Power entry defaults, Targets): 8.2 says one roll for shared damage and healing, but not for a reduction such as Storm Shelter's 2d8 + SPI against each ally.
 - **ODD-c-01** (Triumph Finale, Chest Hunt setup): Say which line.
+
+**Owner decision, 2026-12-28 ("Keep the book"):** a Boss takes the 9.7 penalty whenever an enemy effect would restrict it, zones and Auras included. No exception is added.

@@ -69,7 +69,7 @@ The game's readings below differ from RC530. RC530 holds unless the owner decide
 - **Free attacks (D-373):** only attacks the text calls free; the game also treats "for 0 AP" attacks as free.
 - **A party that is down (R-44):** every Hero Defeated; the game keeps a party in while something could still heal it.
 - **Searing Blood when the caster falls:** the outer Sorcery stops (5.8); the game resolves it.
-- **Boss restrictions from zones and Auras (D-718):** 9.7 gives the Boss its penalty whenever an enemy effect would restrict it; the game spares it the penalty for zones and Auras. Owner's call.
+- **Boss restrictions from zones and Auras (D-718):** 9.7 gives the Boss its penalty whenever an enemy effect would restrict it, zones and Auras included; the game spares it the penalty for those. The owner chose the book on 2026-12-28, so the game should apply the penalty.
 - **The Bandit's Toll Barricade:** it now spans the Trail; the game leaves the rest of the Trail open beside it.
 - **Creature types:** the Great Forest Boar, Broodmother Spider, Great Swamp Serpent, and Giant Leech Swarm are Beasts, and the Old Growth Treant is a Plant (so it is immune to Poisoned and Bleeding).
 - **The other follow-ups** (ids ODD-, GA-, GB-, GC- in `editorial/history/RC530.json`) mostly write down what the game already does. Check each changed ledger entry after the re-parse.
