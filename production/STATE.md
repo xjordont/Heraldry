@@ -2,6 +2,14 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Figures: RC530 figure check - 2026-12-27
+
+Owner request (Claude project thread, 2026-12-27): check the 72 figures whose source sections RC530 changed. 17 need work before the next book build: redraws of FIG-77, FIG-28, and FIG-37 (the last is the owner's call), and label or caption fixes to FIG-09, FIG-10, FIG-11, FIG-12, FIG-13, FIG-15, FIG-18, FIG-56, FIG-57, FIG-63, FIG-65, FIG-67, FIG-68, and FIG-70. The other 55 still match. The list, reasons, and open calls are in `editorial/proposals/rc530-figure-check.md`. No figure or manuscript change was made.
+
+## Manuscript: RC530 rules clarifications - 2026-12-26
+
+Owner request (Claude project thread, 2026-12-26): settle every open rules question the HTML5 game build recorded, then "Ok fix all that" and "Both". RC530 applies 489 approved exact patches (`editorial/proposals/rc530-rules-clarifications.json`, archived as `editorial/history/RC530.json`). They come from the owner-approved Claude Doc "Heraldry RC529: draft wording for the open rulings": rulings R-01 to R-343, owner questions 1 to 30, and readings D-1 to D-1143, plus the errata found while checking them. On 2026-12-27, after the game finished, 59 more patches folded in its printed oddities and design notes. The decision record is `editorial/proposals/rc530-rules-clarifications.md`, the figures to update are in `editorial/proposals/rc530-figure-check.md` (with an addendum for the maps the follow-ups touch), and the game fixes that follow are listed in `game/docs/RC530_FIXES.md`. The FIG-56 and FIG-37 content anchors follow the new deployment text. The changed sections touch the source evidence of 72 figures, which need a fresh look before the next build. `dist/` and the last PDF release predate RC530. No build was requested. The game in `game/` (version 1.0.0) plays RC529 with the owner's rulings; `game/docs/RC530_FIXES.md` lists what it changes to take in RC530.
+
 ## 2026-12-27: digital edition 1.0.0 finished
 
 - The video game in `game/` is finished: all gates pass, and the owner has `heraldry.html` as a file and as a private artifact. The GitHub release `game-v1.0.0` is still to be made: the platform refused releases for the session that built it (HTTP 403). It must not be marked latest, so that the rulebook keeps that place. It plays by RC529 and the owner's settled rulings (`game/docs/OWNER_RULINGS.md`). The manuscript is unchanged: those rulings still wait for an approved patch. Results and open points are in `game/docs/PROGRESS.md`.

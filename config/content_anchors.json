@@ -212,7 +212,7 @@
   "FIG-37": {
     "section": "h-scenario-5-the-shadowed-under-passage",
     "type": "para",
-    "prefix": "Party Deployment: Party A deploys within 6\" of one short battlefield edge (the end of the Under Passage farther from the"
+    "prefix": "Party Deployment: Party A deploys within 6\" of one short battlefield edge. Party B deploys"
   },
   "FIG-38": {
     "section": "h-scenario-6-the-ritual-of-shadow-binding",
@@ -307,7 +307,7 @@
   "FIG-56": {
     "section": "h-scenario-6-the-serpents-sunken-hoard",
     "type": "para",
-    "prefix": "Party Deployment: Parties deploy on opposite short battlefield edges, outside the immediate Sinkhole area."
+    "prefix": "Party Deployment: Parties deploy on opposite short battlefield edges, within 6\" of their edge and more than 6\" from the Sinkhole Pool."
   },
   "FIG-57": {
     "section": "h-preparation-steps",
