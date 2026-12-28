@@ -242,6 +242,7 @@ export default {
     random: [{ at: 'g1' }, { at: 'g2' }],
     minionSwarm: true,
     clock: 'clock.swarm',
+    lays: (s) => [...statueCells(s), ...s.map.features.filter((f) => f.sem?.includes('chest-cavity')).flatMap((f) => f.cells)],
     // 14126: inert, it is the statue: a body on every square of it, with its AV, and one store of HP.
     ready: (a) => {
       const s = a.s, u = colossus(s)!, w = s.map.w, cs = statueCells(s);

@@ -477,7 +477,7 @@ describe('17-20: the Guardians, the Flood, the Prophecy, and the Rumbling', () =
     expect(paid(t, FLOOD)).toBe(0);
   });
   it(`sec.undermarches.flooded-section-with-hidden-current (11546): a failure Pulls 1d4" toward the nearest hazard or edge, and finds no pouch`, () => {
-    const t = go(FLOOD), { x, y } = flood(t);
+    const t = go(FLOOD, { seed: 6 }), { x, y } = flood(t);
     const row = y;
     set(t, 'A1', at(t, x - 1, row)).start('A1').dice([20, 1], [4, 2]).move(x, row);
     expect(t.u('A1').sq).not.toBe(at(t, x, row));

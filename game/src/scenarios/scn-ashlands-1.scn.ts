@@ -102,6 +102,7 @@ export default {
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // The archway is Blocking Terrain until it opens (owner). 12562: the Sealed Gateway is the whole wall section with the archway in it, so whoever is beside any part of it is adjacent to it (12608).
+    lays: (s) => [...feature(s, 'gate'), ...s.map.marks.arch],
     prepare: (a) => { const o = a.s.objs.find((x) => x.key === 'gateway'); if (o) o.cells = [...new Set([...(o.cells ?? [o.sq]), ...feature(a.s, 'gate')])]; a.s.patches.push({ id: a.s.nextId++, cells: [...a.s.map.marks.arch], name: SEALED, type: 3 }); a.s.terrKey = terrKeyOf(a.s); moved(a.s); touch(a.s); },
     // 12590 and 12591. The second comes from an edge that is neither party's: the parties deploy north and south.
     random: [{ at: 'g1', x: { court: 1 } }, {

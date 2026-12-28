@@ -14,9 +14,10 @@ import { targetNo } from '../engine/attack.ts';
 import { attacksOf, gear } from '../engine/unit.ts';
 import { maxLuck, moved, touch } from '../engine/query.ts';
 import { grid, terrKeyOf } from '../engine/geom.ts';
-import type { Frame, Op, RuleSpec, State, TargetSpec, Unit, Uid } from '../engine/types.ts';
+import type { Frame, Op, RuleSpec, Sq, State, TargetSpec, Unit, Uid } from '../engine/types.ts';
 import { placeNpc } from './arrivals.ts';
 import { value, wayOf } from './objects.ts';
+import { occupied } from './placing.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -529,17 +530,24 @@ const acts = (id: string, ...l: string[]): string[] => l.map((a) => `${id}#act.$
 /** One marker with acts. */
 const marker = (id: string, key: string, name: string, spot: NonNullable<SecondaryDef['place']>[number]['spot'], does: string[], kind = 'marker', more: Record<string, unknown> = {}): NonNullable<SecondaryDef['place']> => [{ key, what: name, spot, obj: { kind, name, acts: acts(id, ...does), ...more } }];
 /** A marker of more than one square: the first of these footprints that lies on the board and is free. Without one it keeps its single square. */
-const spread = (a: Setup, key: string, sq: number, shapes: [number, number][][]): void => {
-  const s = a.s, o = s.objs.find((x) => x.key === key), { w, h } = s.map, x = sq % w, y = (sq / w) | 0;
-  const l = shapes.filter((p) => p.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h && (!(dx || dy) || canPlace(G2(s), occ(s), sq + dy * w + dx, 1))));
-  if (!o || !l.length) return;
+const spreads = (s: State, sq: number, shapes: [number, number][][]): Sq[] => {
+  const { w, h } = s.map, x = sq % w, y = (sq / w) | 0, full = occupied(s);
+  const l = shapes.filter((p) => p.every(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h && (!(dx || dy) || (!full.has(sq + dy * w + dx) && canPlace(G2(s), occ(s), sq + dy * w + dx, 1)))));
+  if (!l.length) return [sq];
   // 11181: out of the deployment zones where there is a choice.
   const zone = [...(s.map.zones.A ?? []), ...(s.map.zones.B ?? [])], at = l.find((p) => p.every(([dx, dy]) => !zone.includes(sq + dy * w + dx))) ?? l[0];
-  o.cells = at.map(([dx, dy]) => sq + dy * w + dx).sort((p, q) => p - q);
-  moved(s); touch(s);
+  return at.map(([dx, dy]) => sq + dy * w + dx).sort((p, q) => p - q);
 };
+const spread = (a: Setup, key: string, l: Sq[]): void => { const s = a.s, o = s.objs.find((x) => x.key === key); if (!o || l.length < 2) return; o.cells = l; moved(s); touch(s); };
+/** The Ritual Site: 2" x 2". */
+const site = (s: State, q: Sq): Sq[] => spreads(s, q, ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).map(([p, r]): [number, number][] => [[0, 0], [p, 0], [0, r], [p, r]]));
+const leanTo = (s: State, q: Sq): Sq[] => spreads(s, q, along(s, q));
+/** The Grove: 3" x 3" about its middle. */
+const groveAt = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = Math.max(0, Math.min(q % w - 1, w - 3)), y = Math.max(0, Math.min(((q / w) | 0) - 1, h - 3)); return [0, 1, 2].flatMap((dy) => [0, 1, 2].map((dx) => (y + dy) * w + x + dx)); };
+/** The two Small Footprints: the second half-way from the first to the nearest edge. */
+const prints = (s: State, q: Sq): Sq[] => { const { w, h } = s.map, x = q % w, y = (q / w) | 0, d = [y, w - 1 - x, h - 1 - y, x], to = d.indexOf(Math.min(...d)); return [q, q + Math.ceil(d[to] / 2) * [-w, 1, w, -1][to]]; };
 /** 11235: 2" x 1", with its long side against the nearest edge. */
-const along = (a: Setup, sq: number): [number, number][][] => { const { w, h } = a.s.map, x = sq % w, y = (sq / w) | 0, up: [number, number][][] = [[[0, 0], [0, 1]], [[0, 0], [0, -1]]], flat: [number, number][][] = [[[0, 0], [1, 0]], [[0, 0], [-1, 0]]]; return Math.min(x, w - 1 - x) <= Math.min(y, h - 1 - y) ? [...up, ...flat] : [...flat, ...up]; };
+const along = (s: State, sq: number): [number, number][][] => { const { w, h } = s.map, x = sq % w, y = (sq / w) | 0, up: [number, number][][] = [[[0, 0], [0, 1]], [[0, 0], [0, -1]]], flat: [number, number][][] = [[[0, 0], [1, 0]], [[0, 0], [-1, 0]]]; return Math.min(x, w - 1 - x) <= Math.min(y, h - 1 - y) ? [...up, ...flat] : [...flat, ...up]; };
 /** 11252: all the Egg Sacs lie within one and the same Spider Nest, which the first of them designates, and which has room for four. */
 const inNest = (s: State, q: number): boolean => { const l = s.objs.filter((o) => o.kind === 'egg' && !o.gone); return s.map.features.some((f) => ['ruin', 'building', 'tree'].some((k) => f.sem?.includes(k) || f.art === k) && f.cells.length >= 4 && f.cells.includes(q) && l.every((o) => f.cells.includes(o.sq))); };
 const middle = { max: [['centre', 8]] as [string, number][] };
@@ -551,17 +559,16 @@ const secondaries: SecondaryDef[] = [
   { id: POSTS, place: [{ key: 'signpost', n: 3, what: 'a Signpost', spot: { on: 'road path', min: [['signpost', 6]] }, obj: { kind: 'signpost', name: 'Signpost', rule: POSTS, acts: acts(POSTS, 'read') } }], reserve: 1, goals: goals(POSTS, 1) },
   { id: STAG, rules: [STAG], place: [{ key: 'stag', what: 'the Majestic Stag', spot: { on: 'tree', ...middle } }], prepare: (a, sq) => { a.npc('mon.majestic-stag', sq.stag, { key: 'stag', sec: STAG }); }, goals: goals(STAG, 5) },
   { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'lostsatchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]] }, ['retrieve']), goals: goals(BRAMBLE, 3) },
-  { id: LEANTO, place: marker(LEANTO, 'lean-to', 'the Lean-To', { max: [['edge', 0]] }, ['search']), prepare: (a, sq) => spread(a, 'lean-to', sq['lean-to'], along(a, sq['lean-to'])), reserve: 1, goals: goals(LEANTO, 1) },
+  { id: LEANTO, place: marker(LEANTO, 'lean-to', 'the Lean-To', { max: [['edge', 0]], covers: leanTo }, ['search']), prepare: (a, sq, lies) => spread(a, 'lean-to', lies?.['lean-to'] ?? leanTo(a.s, sq['lean-to'])), reserve: 1, goals: goals(LEANTO, 1) },
   { id: GUARD, rules: [GUARD], place: [{ key: 'guardian', what: 'the Forest Guardian', spot: { on: 'cave tree', min: [['zone', 8]] }, group: { name: 'Sleeping Forest Guardian', awake: false, units: BEASTS('apl <= 2', 'apl >= 3') } }],
     // 11242: known only with the victory, and only that of "the party whose objective this is".
     late: (j, winner) => !j.s.scen.guardianWoke && winner === Number((j.s.scen.secOf as Record<string, number> | undefined)?.[GUARD] ?? 0) },
   { id: RUNE, place: marker(RUNE, 'runestone', 'the Runestone', { max: [['centre', 1]] }, ['attune']), goals: goals(RUNE, 2) },
   { id: SPIDER, rules: ['fx.sec-greenmark.antitoxin'], place: [{ key: 'sac', n: '1d3+1', what: 'an Egg Sac', spot: { on: 'ruin building tree', test: inNest }, obj: { kind: 'egg', name: 'Egg Sac', hp: 1, av: 0, rule: SPIDER } }], reserve: 1,
     goals: (j) => j.s.objs.filter((o) => o.x?.sec === SPIDER && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: j.coin })) },
-  { id: CHILD, rules: [CHILD], place: [{ key: 'footprint1', what: 'the first Small Footprint', spot: { min: [['edge', 8]] } }],
+  { id: CHILD, rules: [CHILD], place: [{ key: 'footprint1', what: 'the first Small Footprint', spot: { min: [['edge', 8]], covers: prints, leads: true } }],
     prepare: (a, sq) => {
-      const { w, h } = a.s.map, x = sq.footprint1 % w, y = (sq.footprint1 / w) | 0, d = [y, w - 1 - x, h - 1 - y, x], to = d.indexOf(Math.min(...d)), n = Math.ceil(d[to] / 2);
-      const second = sq.footprint1 + n * [-w, 1, w, -1][to];
+      const [, second] = prints(a.s, sq.footprint1);
       const print = (key: string, at: number, name: string, act: string): void => { a.add({ at, key, kind: 'clue', name, acts: acts(CHILD, act), tags: ['track'], x: { pass: true, sec: CHILD } }); };
       print('footprint1', sq.footprint1, 'Small Footprint 1', 'first'); print('footprint2', second, 'Small Footprint 2', 'second');
     }, spoils: true, goals: goals(CHILD, 3) },
@@ -585,14 +592,13 @@ const secondaries: SecondaryDef[] = [
   { id: EFFIGY, place: [{ key: 'effigy', what: 'the Blighted Effigy', spot: { min: [['zone', 2]] }, obj: { kind: 'effigy', name: 'Blighted Effigy', hp: 10, av: 1, rule: EFFIGY } }], reserve: 1,
     goals: (j) => j.s.objs.filter((o) => o.x?.sec === EFFIGY && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: 3 * j.coin })) },
   { id: POOL, place: marker(POOL, 'pool', 'the Pool', { on: 'open' }, ['drink']), goals: goals(POOL, 1) },
-  { id: GROVE, rules: [GROVE], place: [{ key: 'grove', what: 'the Grove', spot: middle }],
+  { id: GROVE, rules: [GROVE], place: [{ key: 'grove', what: 'the Grove', spot: { ...middle, covers: groveAt } }],
     prepare: (a, sq) => {
-      const { w, h } = a.s.map, x = Math.max(0, Math.min(sq.grove % w - 1, w - 3)), y = Math.max(0, Math.min(((sq.grove / w) | 0) - 1, h - 3));
-      const cells = [0, 1, 2].flatMap((dy) => [0, 1, 2].map((dx) => (y + dy) * w + x + dx));
+      const cells = groveAt(a.s, sq.grove);
       a.s.scen.grove = cells;
       a.shuffle([...cells]).slice(0, 3).forEach((at, i) => a.add({ at, key: `offering${i + 1}`, kind: 'offering', name: 'Offering', carry: `${GROVE}#act.take`, cv: '2 * coin', x: { pass: true, sec: GROVE } }));
     }, goals: goals(GROVE, 2) },
-  { id: RITUAL, rules: [RITUAL], place: marker(RITUAL, 'ritual-site', 'the Ritual Site', middle, ['advance', 'defile']), prepare: (a, sq) => spread(a, 'ritual-site', sq['ritual-site'], ([[1, 1], [-1, 1], [1, -1], [-1, -1]] as const).map(([p, q]): [number, number][] => [[0, 0], [p, 0], [0, q], [p, q]])), goals: goals(RITUAL, 2),
+  { id: RITUAL, rules: [RITUAL], place: marker(RITUAL, 'ritual-site', 'the Ritual Site', { ...middle, covers: site }, ['advance', 'defile']), prepare: (a, sq, lies) => spread(a, 'ritual-site', lies?.['ritual-site'] ?? site(a.s, sq['ritual-site'])), goals: goals(RITUAL, 2),
     // D-770: the Disruptors have their Reward too when the adventure ends first.
     late: (j, winner) => !j.pve && !j.s.scen.ritualOver && winner >= 0 && winner !== Number((j.s.scen.secOf as Record<string, number> | undefined)?.[RITUAL] ?? 0) },
 ];

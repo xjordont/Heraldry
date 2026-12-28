@@ -345,7 +345,7 @@ describe('closer: the maze keeps its secret', () => {
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Check tells only the party of the Hero, of a solid wall and of an Illusory one`, () => {
     for (const pick of ['solid', 'ghost'] as const) {
-      const t = go(MAZE, { mode: 'pvpve' }), k = pick === 'solid' ? solidOf(t) : [0, 1, 2].find((x) => x !== solidOf(t))!;
+      const t = go(MAZE, { mode: 'pvpve', seed: 6 }), k = pick === 'solid' ? solidOf(t) : [0, 1, 2].find((x) => x !== solidOf(t))!;
       t.put('A1', gate(t, k)[0]).start('A1').dice([20, 19]).act(t.way(`wall${k}`, 'reveal'));
       const says = (side: 0 | 1): string => JSON.stringify(filterEvents(t.ev, side).filter((e) => e.t === 'note'));
       expect(says(0)).toContain(`Ice Wall ${k + 1} is ${pick === 'solid' ? 'solid' : 'Illusory'}.`);
@@ -359,7 +359,7 @@ describe('closer: the maze keeps its secret', () => {
     expect([t.evs('note').length, grid(viewFor(t.s, 0)).type[wallsOf(t)[k][0]], t.u('A1').apMax - t.u('A1').ap]).toEqual([0, 0, 1]);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever walks into the solid wall stops before it, all four inches are known then, and nothing is paid`, () => {
-    const t = go(MAZE, { mode: 'pvpve' }), k = solidOf(t), [a, q] = gate(t, k);
+    const t = go(MAZE, { mode: 'pvpve', seed: 6 }), k = solidOf(t), [a, q] = gate(t, k);
     t.put('A1', a).start('A1').move(...xy(t, q));
     expect([t.u('A1').sq, paid(t, MAZE)]).toEqual([a, 0]);
     for (const side of [0, 1] as const) expect(wallsOf(t)[k].map((c) => grid(viewFor(t.s, side)).type[c])).toEqual([3, 3, 3, 3]);

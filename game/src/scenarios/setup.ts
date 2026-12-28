@@ -317,6 +317,7 @@ defOps({
       case 10: {
         const q = v.q as Spot[], x = q[v.at as number];
         if (!x) { f.step = 12; break; }
+        if (x.k !== 'mark' && def.lays) keep(s, s.map.id, 'core', def.lays(s));
         const own = x.k === 'mark' ? def.placing![x.i].spot : null, names = x.k !== 'mark' ? spec(x).of : undefined, l = names ? names(s) : x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
         if (!l.length) { if (!names) g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
         const hint = x.k === 'mark' && l.includes(markOf(s, x.id)) ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
@@ -332,7 +333,7 @@ defOps({
         if (x.k === 'mark') { (s.scen.marks as Record<string, Sq>)[x.id] = at; const o = s.objs.find((y) => y.key === x.id); if (o) { o.sq = at; g.emit('place', { obj: o.id, sq: at, kind: o.kind, name: o.name, how: 'object' }); moved(s); touch(s); } break; }
         const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
         const key = x.k === 'sec' ? `${p.key}${x.j === undefined ? '' : x.j + 1}` : '';
-        if (x.k === 'sec' && !p.spot.of) { const l = covered(s, p.spot, at); if (l.length > 1) keep(s, x.id, key, l); }
+        if (x.k === 'sec' && !p.spot.of) { const l = covered(s, p.spot, at); if (l.length > 1 || !p.obj) keep(s, x.id, key, l); }
         if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
         if (p.spot.of) ((s.scen as Record<string, unknown>).$named = { ...(s.scen.$named as Record<string, Sq> | undefined), [p.key]: at });
         if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);

@@ -47,6 +47,8 @@ type Held = Record<string, Record<string, Sq[]>>;
 export const held = (s: State): Sq[] => (s.scen.$held ? Object.values(s.scen.$held as Held).flatMap((x) => Object.values(x).flat()) : []);
 /** The squares that a marker here will cover. */
 export const covered = (s: State, c: SpotSpec, q: Sq): Sq[] => c.covers?.(s, q) ?? foot(s.map.w, s.map.h, q, c.size ?? 1) ?? [q];
+/** Every square on which a marker stands, or will. */
+export const occupied = (s: State): Set<Sq> => new Set([...held(s), ...placesOf(s, 'objects')]);
 export function keep(s: State, id: string, key: string, l: Sq[]): void { ((s.scen.$held ??= {}) as Held)[id] = { ...(s.scen.$held as Held)[id], [key]: l }; }
 /** Lets go of what this objective holds, before it is laid out, and says what it was. */
 export function release(s: State, id: string): Record<string, Sq[]> { const h = s.scen.$held as Held | undefined, l = h?.[id] ?? {}; if (h) delete h[id]; return l; }
@@ -63,13 +65,14 @@ export function spots(s: State, c: SpotSpec, but = -1, terms = false): Sq[] {
     if (!cs || cs.some((x) => full.has(x) || zone?.has(x) || off?.has(x))) continue;
     if (!cs.every((x) => (on ? on.has(x) : canPlace(g, free, x, 1)))) continue;
     if (!cs.some((x) => walk[x] || (on && near4(w, h, x).some((y) => walk[y])))) continue;
-    const edge = Math.min(...cs.map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
+    const all = terms ? cs : c.covers?.(s, q) ?? cs;
+    if (all !== cs && all.some((x) => full.has(x) || (!c.leads && zone?.has(x)))) continue;
+    const edge = Math.min(...(c.whole ? all : cs).map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
     if (edge < edgeMin || edge > edgeMax) continue;
     if (by && !cs.some((x) => near4(w, h, x).some((y) => by.has(y)))) continue;
     if (min.some(([p, d]) => p.some((x) => cs.some((y) => distSq(w, x, y) < d)))) continue;
     if (max.some(([p, d]) => !p.some((x) => cs.some((y) => distSq(w, x, y) <= d)))) continue;
     if (c.test && !c.test(s, q)) continue;
-    if (!terms && c.covers?.(s, q)?.some((x) => full.has(x) || zone?.has(x))) continue;
     out.push(q);
   }
   return out;
@@ -88,8 +91,10 @@ export function groupSpots(s: State, c: SpotSpec, at: Sq, sz: SizeCode): Set<Sq>
 export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
   let l = spots(s, c);
   if (l.length) return l;
+  // Something stands where it belongs, such as the centre: as near to that as may be.
+  if (c.max) for (const more of [1, 2, 3, 4, 6, 8]) { l = spots(s, { ...c, max: c.max.map(([w, d]) => [w, d + more]) }); if (l.length) return l; }
   // What covers more ground than its first square would lie across something else without its test: it comes nearer first.
-  if (c.covers) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min?.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
+  if (c.covers && c.min) for (let k = 3; k >= 0; k--) { l = spots(s, { ...c, min: c.min?.map(([w, d]) => [w, (d * k) >> 2]) }); if (l.length) return l; }
   const { test: _, ...x } = c;
   for (const y of [x, { ...x, by: undefined }, { ...x, by: undefined, on: undefined }]) { l = spots(s, y); if (l.length) return l; }
   for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min) }); if (l.length) return l; }

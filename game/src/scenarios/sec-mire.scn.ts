@@ -14,7 +14,7 @@ import { TAG, type Frame, type Op, type RuleSpec, type Sq, type State, type Targ
 import { placesWithin, roomNear } from './arrivals.ts';
 import type { J } from './judge.ts';
 import { addObj, value } from './objects.ts';
-import { named, spotsOrNear } from './placing.ts';
+import { named, occupied, spotsOrNear } from './placing.ts';
 import type { Setup } from './setup.ts';
 import type { Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
@@ -59,15 +59,16 @@ function body(s: State, from: Sq, tag: number): Sq[] {
   return [...seen];
 }
 const zonesOf = (s: State): Set<Sq> => new Set([...(s.map.zones.A ?? []), ...(s.map.zones.B ?? [])]);
-/** A rectangle of squares that holds `at`: the first that lies on open ground and out of the deployment zones, else the one with the fewest such faults. */
+/** A rectangle of squares that holds `at`: the first that lies on open ground and out of the deployment zones, and on which no other marker stands or will, else the one with the fewest such faults. */
 function block(s: State, at: Sq, a: number, b: number): Sq[] {
+  const full = occupied(s);
   const { w, h } = s.map, x = at % w, y = (at / w) | 0, gr = grid(s), zone = zonesOf(s);
   let best: Sq[] = [], least = 1e9;
   for (const [bw, bh] of a === b ? [[a, b]] : [[a, b], [b, a]]) for (let dy = 0; dy < bh; dy++) for (let dx = 0; dx < bw; dx++) {
     const x0 = x - dx, y0 = y - dy;
     if (x0 < 0 || y0 < 0 || x0 + bw > w || y0 + bh > h) continue;
     const l = Array.from({ length: bw * bh }, (_, i) => (y0 + ((i / bw) | 0)) * w + x0 + (i % bw));
-    const bad = l.filter((q) => gr.type[q] >= 2 || zone.has(q)).length;
+    const bad = l.filter((q) => gr.type[q] >= 2 || zone.has(q) || (q !== at && full.has(q))).length;
     if (bad < least) { least = bad; best = l; }
   }
   return best;
@@ -99,9 +100,9 @@ function lagoon(a: Pick<Setup, 's' | 'g'>, q: Sq): void {
   flood(a, pool.filter((x) => x !== nest), true);
   facts(s).hoard = body(s, q, TAG.deep);
 }
-/** Lays ground of a size about a marker, and keeps its squares under `name`. */
-function ground(a: Setup, key: string, at: Sq, w: number, h: number, name: string): Sq[] {
-  const l = block(a.s, at, w, h);
+/** Lays ground of a size about a marker, where it was to lie when that was chosen, and keeps its squares under `name`. */
+function ground(a: Setup, at: Sq, w: number, h: number, name: string, lies?: Sq[]): Sq[] {
+  const l = lies ?? block(a.s, at, w, h);
   facts(a.s)[name] = l;
   return l;
 }
@@ -567,9 +568,17 @@ type Place = NonNullable<SecondaryDef['place']>[number];
 const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], more: Record<string, unknown> = {}): Place => ({ key, what: name, spot, obj: { kind: 'marker', name, acts: does.map((a) => `${id}#act.${a}`), ...more } });
 const beasts = (key: string, what: string, spot: SpotSpec, m: string, name: string, awake: boolean, n?: string): Place => ({ key, what, spot, ...(n ? { n } : {}), group: { name, awake, units: [{ m, n: 1 }] } });
 
+/** 11873: the two squares of the Ruin Fragment. */
+function fragment(s: State, q: Sq): Sq[] {
+  const full = occupied(s), l = near8(s, q).filter((p) => !full.has(p)), next = [q + 1, q - 1, q + s.map.w, q - s.map.w];
+  return [q, next.find((p) => l.includes(p) && tagged(s, p, TAG.shallow | TAG.deep)) ?? l.find((p) => grid(s).type[p] < 2) ?? near8(s, q)[0]];
+}
+/** What a marker takes up with the ground about it. */
+const wide = (w: number, h: number): Pick<SpotSpec, 'covers'> => ({ covers: (s, q) => block(s, q, w, h) });
+
 const secondaries: SecondaryDef[] = [
-  { id: LEECH, rules: [LEECH], place: [marker(LEECH, 'shallows', 'the Leech-Infested Shallows', { on: 'shallow' }, [])],
-    prepare: (a, sq) => { const l = ground(a, 'shallows', sq.shallows, 3, 3, 'shallows'); flood(a, l, false); cover(a, 'shallows', l); }, goals: goals(LEECH, 0) },
+  { id: LEECH, rules: [LEECH], place: [marker(LEECH, 'shallows', 'the Leech-Infested Shallows', { on: 'shallow', ...wide(3, 3) }, [])],
+    prepare: (a, sq, lies) => { const l = ground(a, sq.shallows, 3, 3, 'shallows', lies?.shallows); flood(a, l, false); cover(a, 'shallows', l); }, goals: goals(LEECH, 0) },
   // 11812: in Deep Water, beside the bank.
   { id: IDOL, place: [marker(IDOL, 'idol', 'Idol', { on: 'deep', test: (s, q) => near8(s, q).some((n) => !tagged(s, n, TAG.deep | TAG.shallow) && grid(s).type[n] < 2) }, ['retrieve'])],
     prepare: (a, sq) => pond(a, sq.idol, true), reserve: 1, goals: goals(IDOL, 7) },
@@ -580,12 +589,12 @@ const secondaries: SecondaryDef[] = [
       const d = [y, w - 1 - x, h - 1 - y, x], e = d.indexOf(Math.min(...d)), at = e === 0 ? (h - 1) * w + x : e === 1 ? y * w : e === 2 ? x : y * w + w - 1;
       a.add({ at, key: 'light', kind: 'marker', name: 'Flickering Light', x: { pass: true, sec: WISP } });
     }, goals: kills(WISP, 2) },
-  { id: TAR, rules: [TAR], place: [marker(TAR, 'bone', 'Fossilized Bone', { on: 'open', min: [['edge', 3]] }, ['take'])],
-    prepare: (a, sq) => { const l = ground(a, 'bone', sq.bone, 2, 2, 'tar'); cover(a, 'bone', l); }, goals: goals(TAR, 4) },
-  { id: MAZE, rules: [MAZE], place: [marker(MAZE, 'pack', 'Lost Explorer\'s Pack', { on: 'open', min: [['edge', 4]] }, ['take'])],
-    prepare: (a, sq) => { ground(a, 'pack', sq.pack, 4, 6, 'maze'); }, goals: goals(MAZE, 3) },
-  { id: HUT, place: [marker(HUT, 'hut', 'Hut', { on: 'open', min: [['edge', 2]] }, ['search'])],
-    prepare: (a, sq) => cover(a, 'hut', block(a.s, sq.hut, 2, 2)), reserve: 1, goals: goals(HUT, 1) },
+  { id: TAR, rules: [TAR], place: [marker(TAR, 'bone', 'Fossilized Bone', { on: 'open', min: [['edge', 3]], ...wide(2, 2) }, ['take'])],
+    prepare: (a, sq, lies) => { const l = ground(a, sq.bone, 2, 2, 'tar', lies?.bone); cover(a, 'bone', l); }, goals: goals(TAR, 4) },
+  { id: MAZE, rules: [MAZE], place: [marker(MAZE, 'pack', 'Lost Explorer\'s Pack', { on: 'open', min: [['edge', 4]], ...wide(4, 6) }, ['take'])],
+    prepare: (a, sq, lies) => { ground(a, sq.pack, 4, 6, 'maze', lies?.pack); }, goals: goals(MAZE, 3) },
+  { id: HUT, place: [marker(HUT, 'hut', 'Hut', { on: 'open', min: [['edge', 2]], ...wide(2, 2) }, ['search'])],
+    prepare: (a, sq, lies) => cover(a, 'hut', lies?.hut ?? block(a.s, sq.hut, 2, 2)), reserve: 1, goals: goals(HUT, 1) },
   // 11841, D-840: the party that rolled it designates the water (11181), and the Bundle lies within 3" of it.
   { id: CURSE, rules: [CURSE], place: [{ key: 'drowned-water', what: 'the Shallow Water of the Drowned Spirit', spot: { of: (s) => Array.from({ length: s.map.w * s.map.h }, (_, q) => q).filter((q) => tagged(s, q, TAG.shallow)) } },
     marker(CURSE, 'bundle', 'Sacred Reed Bundle', { test: (s, q) => { const l = body(s, named(s, 'drowned-water'), TAG.shallow); return !l.length || l.some((p) => inches(s, q, p) <= 3); } }, ['find'], { carry: `${CURSE}#act.find` })],
@@ -602,13 +611,12 @@ const secondaries: SecondaryDef[] = [
         .map((who) => (o.held < 0 ? { k: 'use' as const, obj: o.id, who, worth: 5 * j.coin } : { k: 'use' as const, u: i, act: `${F('drowned')}#act.lift`, who, worth: 5 * j.coin }));
     }, late: (j) => !!lifted(j.s) },
   // The marker keeps its squares to itself (1325), so that no Crocodile is laid on the Eggs.
-  { id: NEST, rules: [NEST], place: [marker(NEST, 'eggs', 'Crocodile Eggs', { min: [['edge', 4]] }, ['claim'], { x: { pass: false } }),
-    beasts('croc', 'a Crocodile', { size: 2, max: [['eggs', 3]], test: (s, q) => { const o = s.objs.find((x) => x.key === 'eggs'), bank = o ? block(s, o.sq, 2, 2) : []; return ![q, q + 1, q + s.map.w, q + s.map.w + 1].some((x) => bank.includes(x)); } }, 'mon.crocodile', 'Guardian Crocodile', false, '1 + (apl >= 4)')],
-    prepare: (a, sq) => cover(a, 'eggs', block(a.s, sq.eggs, 2, 2)), goals: (j, _side) => [...goals(NEST, 6)(j), ...kills(NEST, 1)(j)] },
-  { id: RUIN, rules: [RUIN], place: [marker(RUIN, 'ruin', 'Ruin Fragment', { on: 'shallow deep' }, ['haul'])],
-    prepare: (a, sq) => {
-      const s = a.s, q = sq.ruin;
-      const second = [q + 1, q - 1, q + s.map.w, q - s.map.w].find((p) => near8(s, q).includes(p) && tagged(s, p, TAG.shallow | TAG.deep) && !s.objs.some((o) => o.sq === p)) ?? near8(s, q)[0];
+  { id: NEST, rules: [NEST], place: [marker(NEST, 'eggs', 'Crocodile Eggs', { min: [['edge', 4]], ...wide(2, 2) }, ['claim'], { x: { pass: false } }),
+    beasts('croc', 'a Crocodile', { size: 2, max: [['eggs', 3]] }, 'mon.crocodile', 'Guardian Crocodile', false, '1 + (apl >= 4)')],
+    prepare: (a, sq, lies) => cover(a, 'eggs', lies?.eggs ?? block(a.s, sq.eggs, 2, 2)), goals: (j, _side) => [...goals(NEST, 6)(j), ...kills(NEST, 1)(j)] },
+  { id: RUIN, rules: [RUIN], place: [marker(RUIN, 'ruin', 'Ruin Fragment', { on: 'shallow deep', covers: fragment }, ['haul'])],
+    prepare: (a, sq, lies) => {
+      const [q, second] = lies?.ruin ?? fragment(a.s, sq.ruin);
       pond(a, q, false, TAG.shallow | TAG.deep); flood(a, [q, second], false); cover(a, 'ruin', [q, second]);
     }, goals: goals(RUIN, 3) },
   { id: POLE, place: [marker(POLE, 'pole', 'Offering Pole', { min: [['edge', 4]] }, ['take', 'leave'])], goals: goals(POLE, 1) },
@@ -619,10 +627,10 @@ const secondaries: SecondaryDef[] = [
     obj: { kind: 'marker', name: key === 'treasure' ? 'Treasure' : `Fetish ${i + 1}`, rule: HAG, acts: key === 'treasure' ? [] : [`${HAG}#act.read`], x: { pass: true, ...x } } })), reserve: 1,
     late: (j) => hagWinner(j.s) >= 0, goals: goals(HAG, 1) },
   { id: RELIC, place: [marker(RELIC, 'relic', 'Sunken Relic Chest', { on: 'deep' }, ['retrieve'])], prepare: (a, sq) => pond(a, sq.relic, true), goals: goals(RELIC, 3) },
-  { id: LILY, rules: [LILY], place: [marker(LILY, 'lily', 'Lily Pads', { min: [['edge', 4]] }, ['claim']), beasts('warrior', 'the Lizardfolk Warrior', { max: [['lily', 2]] }, 'mon.lizardfolk-warrior', 'Territorial Lizardfolk', true)],
-    prepare: (a, sq) => { const l = ground(a, 'lily', sq.lily, 4, 4, 'lily'); cover(a, 'lily', l); }, goals: (j) => [...(j.n('lilyFree') ? goals(LILY, 5)(j) : []), ...kills(LILY, 5)(j)] },
-  { id: WILLOW, rules: [WILLOW], place: [marker(WILLOW, 'willows', 'Willows', { on: 'open', min: [['edge', 3]] }, ['search'])],
-    prepare: (a, sq) => { const l = ground(a, 'willows', sq.willows, 3, 3, 'willows'); cover(a, 'willows', l); }, goals: goals(WILLOW, 2) },
+  { id: LILY, rules: [LILY], place: [marker(LILY, 'lily', 'Lily Pads', { min: [['edge', 4]], ...wide(4, 4) }, ['claim']), beasts('warrior', 'the Lizardfolk Warrior', { max: [['lily', 2]] }, 'mon.lizardfolk-warrior', 'Territorial Lizardfolk', true)],
+    prepare: (a, sq, lies) => { const l = ground(a, sq.lily, 4, 4, 'lily', lies?.lily); cover(a, 'lily', l); }, goals: (j) => [...(j.n('lilyFree') ? goals(LILY, 5)(j) : []), ...kills(LILY, 5)(j)] },
+  { id: WILLOW, rules: [WILLOW], place: [marker(WILLOW, 'willows', 'Willows', { on: 'open', min: [['edge', 3]], ...wide(3, 3) }, ['search'])],
+    prepare: (a, sq, lies) => { const l = ground(a, sq.willows, 3, 3, 'willows', lies?.willows); cover(a, 'willows', l); }, goals: goals(WILLOW, 2) },
   { id: GLYPH, place: [marker(GLYPH, 'glyph', 'Glyph', { on: 'shallow', min: [['edge', 2]] }, ['neutralize'], { rule: GLYPH })], prepare: (a, sq) => pond(a, sq.glyph, false), goals: goals(GLYPH, 3) },
   { id: GAS, place: [{ key: 'seep', n: 3, what: 'a Gas Seep', spot: { min: [['seep', 4]] }, obj: { kind: 'gas', name: 'Gas Seep', hp: 1, av: 0, rule: GAS } }],
     goals: (j) => (j.s.parties.some((p) => p?.coins.some((c: { ent?: string }) => c.ent === GAS)) ? [] : j.s.objs.filter((o) => o.x?.sec === GAS && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: 3 * j.coin }))) },

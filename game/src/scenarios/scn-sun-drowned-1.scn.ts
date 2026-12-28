@@ -127,6 +127,7 @@ export default {
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // The Altar is 2" x 2": adjacent to any of its squares is adjacent to it.
+    lays: (s) => s.map.marks.alt,
     ready: (a) => { a.s.objs.find((o) => o.key === 'altar')!.cells = [...a.s.map.marks.alt]; },
     // 13927, 13928.
     random: [{ at: 'g1' }, { at: 'g2' }],

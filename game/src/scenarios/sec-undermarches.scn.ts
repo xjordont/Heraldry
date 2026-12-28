@@ -56,7 +56,7 @@ function bare(s: State, q: Sq): boolean {
 }
 /** A marker that needs a rectangle of bare ground. */
 /** It keeps off the battlefield edges: an exit there may fall in, and terrain would cover what can be attacked. */
-const room = (w: number, h: number): SpotSpec => ({ covers: (s, q) => block(s, q, w, h), test: (s, q) => !!block(s, q, w, h)?.every((c) => { const [x, y] = xy(s, c); return bare(s, c) && Math.min(x, y, s.map.w - 1 - x, s.map.h - 1 - y) >= 3; }) });
+const room = (w: number, h: number): SpotSpec => ({ covers: (s, q) => block(s, q, w, h), whole: true, min: [['edge', 3]], test: (s, q) => !!block(s, q, w, h)?.every((c) => bare(s, c)) });
 function lay(g: G, l: Sq[], name: string, x: { type?: 0 | 1 | 2 | 3; addTags?: number; elev?: number; clearTags?: number }): void {
   const s = g.s;
   s.patches.push({ id: g.id(), cells: [...l], name, ...x });
@@ -939,7 +939,7 @@ const secondaries: SecondaryDef[] = [
     prepare: (a, sq) => { const l = around(a, sq.ledge, 2, 2); lay(a.g, l, 'Ledge', { elev: 2, addTags: TAG.climbable }); put(a, COINS, 'coins', 'coins', 'Coin Pile', [l[0]], { acts: acts(COINS, 'take') }); }, reserve: 1, goals: goals(COINS, 1) },
   { id: SULPHUR, rules: [SULPHUR], place: bareSpot(2, 2, 'basin', 'the Sulphur Pool'),
     prepare: (a, sq) => { const l = around(a, sq.basin, 2, 2); a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: (j, side) => (j.s.scen.vented ? [] : goals(SULPHUR, 4)(j, side)) },
-  { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { min: [['zone', 4]], test: (s, q) => wet(s, q) || (!Array.from({ length: s.map.w * s.map.h }, (_, i) => i).some((c) => wet(s, c)) && room(2, 2).test!(s, q)), covers: (s, q) => (wet(s, q) ? [q] : block(s, q, 2, 2)) }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }],
+  { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { min: [['zone', 4]], test: (s, q) => wet(s, q) || (!Array.from({ length: s.map.w * s.map.h }, (_, i) => i).some((c) => wet(s, c)) && !!block(s, q, 2, 2)?.every((c) => { const [x, y] = xy(s, c); return bare(s, c) && Math.min(x, y, s.map.w - 1 - x, s.map.h - 1 - y) >= 3; })), covers: (s, q) => (wet(s, q) ? [q] : block(s, q, 2, 2)) }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }],
     // 11508: where the cavern has no water, the dark pool comes with the Lure.
     prepare: (a, sq) => { if (wet(a.s, sq.glow)) return; const [x, y] = xy(a.s, sq.glow), l = [[0, 0], [1, 0], [0, 1], [1, 1]].filter(([i, j]) => inside(a.s, x + i, y + j) && G2(a.s).type[(y + j) * a.s.map.w + x + i] === 0).map(([i, j]) => (y + j) * a.s.map.w + x + i); lay(a.g, l, 'Dark pool', { addTags: TAG.shallow }); }, reserve: 1, goals: goals(GLOW, 5) },
   { id: ELF, place: marker(ELF, 'alcove', 'the candles and the Obsidian Knife', { by: 'wall' }, ['examine']), goals: goals(ELF, 1) },

@@ -14,7 +14,7 @@ import { inGroup } from '../engine/object.ts';
 import { TAG, type Frame, type SizeCode, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { addObj, claim as claimKey, credit, removeObj, takeLoot } from './objects.ts';
 import type { J } from './judge.ts';
-import { featuresOf, held } from './placing.ts';
+import { featuresOf, held, occupied } from './placing.ts';
 import type { ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 
 const ID = (k: string): string => `sec.sun-drowned.${k}`;
@@ -604,7 +604,7 @@ const secondaries: SecondaryDef[] = [
     let cells = dunes(a.s).find((d) => d.includes(sq['dune-mark'])) ?? [];
     if (!cells.length) {
       // A board without a dune: the party that brought the objective has one heaped up in open ground, 2" x 2" (D-826).
-      const l = Array.from({ length: a.s.map.w * a.s.map.h }, (_, q) => q).filter((q) => openRect(2, 2)(a.s, q) && !a.s.objs.some((o) => !o.gone && rect(a.s, q, 2, 2)!.includes(o.sq)));
+      const full = occupied(a.s), l = Array.from({ length: a.s.map.w * a.s.map.h }, (_, q) => q).filter((q) => openRect(2, 2)(a.s, q) && !rect(a.s, q, 2, 2)!.some((c) => full.has(c)));
       if (!l.length) return;
       cells = rect(a.s, a.rd(l, 'where the Sand Dune lies'), 2, 2)!;
       lay(a.g, cells, 'Sand Dune', 1, TAG.natural);

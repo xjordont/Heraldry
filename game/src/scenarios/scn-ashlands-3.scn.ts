@@ -81,6 +81,7 @@ export default {
       ...['bf1', 'bf2'].map((at) => ({ at, kind: 'relic', name: 'Saintly Bone Fragment', carry: true, cv: '2 * coin' })),
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
+    lays: (s) => feature(s, 'alt'),
     prepare: (a) => { const o = a.s.objs.find((x) => x.key === 'altar')!; o.cells = [...feature(a.s, 'alt')]; touch(a.s); },
     // 12799: two Revenants beside the altar, one Group, Resting.
     groups: () => [{ name: 'Broken Saint Revenants', awake: false, x: { saints: 1 }, units: [{ m: SAINT, at: 'rv1' }, { m: SAINT, at: 'rv2' }] }],
@@ -139,6 +140,7 @@ export default {
         ...['c1', 'c2'].map((m) => ({ at: m, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
       ];
     },
+    lays: (s) => feature(s, 'door'),
     prepare: (a) => {
       a.s.objs.find((x) => x.key === 'door')!.cells = [...feature(a.s, 'door')];
       // 12891: "at a Binding Point": the map marks a hinge, and without a Point there (12854, 12855) it is the centre lock.

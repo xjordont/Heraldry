@@ -117,6 +117,7 @@ export default {
       ...['c1', 'c2', 'c3'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const }, acts: [`${FX}.chest#act.open`] })),
       ...['wb1', 'wb2', 'wb3'].filter((id) => feature(a.s, id).length).map((id) => ({ at: feature(a.s, id)[0], key: id, kind: 'marker', name: 'Workbench', acts: [`${C4}.repair-bench#act.repair`] })),
     ],
+    lays: (s) => ['wb1', 'wb2', 'wb3'].flatMap((id) => feature(s, id)),
     prepare: (a) => { for (const o of a.s.objs) if (o.name === 'Workbench') o.cells = [...feature(a.s, o.key)]; },
     // 13645: one Guardian adjacent to each Workbench, any other within 3" of the centre; the loser chooses the exact square.
     groups: () => [{
