@@ -60,7 +60,7 @@ describe('The Fallen Observatory', () => {
       const at = (who: string, id: string, d: number): void => { for (const q of spots(id, d)) { t.put(who, q); if (t.u(who).sq === q && t.gap(who, 'sen') > 2) return; } throw new Error(`no room ${seed}`); };
       at('A1', 'p2', 1); at('B1', 'p2', 2); at('A2', 'p1', 1);
       const hp = (): number[] => ['A1', 'B1', 'A2'].map((k) => t.u(k).hp), was = hp();
-      const said = (): string => (t.last as unknown as { t: string; k?: string; text?: string }[]).find((e) => e.t === 'note' && e.k === 'text' && /^Rotating Lens turns/.test(e.text ?? ''))!.text!;
+      const said = (): string => (t.last as unknown as { t: string; k?: string; why?: string }[]).find((e) => e.t === 'note' && e.k === 'lens')!.why!;
       t.dice([6, 5]).say('p2').fire('monsterPhaseStart');
       expect(hp(), `seed ${seed}`).toEqual([was[0] - 5, was[1], was[2]]);
       expect(said()).toContain(name('p2'));
