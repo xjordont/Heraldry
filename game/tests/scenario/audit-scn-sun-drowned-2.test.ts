@@ -332,11 +332,11 @@ describe('audit: the Hoard', () => {
 });
 
 describe('closing audit: the Terror Aura', () => {
-  it('closer mon.tomb-herald.terror-aura (14096): "within 3"" is a distance through Blocking Terrain for whoever starts there, and walking up behind it calls for nothing', () => {
-    // RC531 14096 measures "within 3" of this Monster" (7832), where RC529 spoke of the Aura (2.7.3).
+  it('closer mon.tomb-herald.terror-aura (14096): "within 3"" stops at Blocking Terrain, and walking up behind it calls for nothing', () => {
+    // RC532 7858: "Blocking Terrain stops both, as it stops an Aura".
     const start = herald(['G#A', '.#.', '.#.', '.#.', '.#.'], { A: plain });
-    start.dice([20, 1, 'Terror Aura']).start('A');
-    expect([has(start, 'A', 'frightened'), start.left]).toEqual([true, 0]);
+    start.dice().start('A');
+    expect([has(start, 'A', 'frightened'), start.left]).toEqual([false, 0]);
     const enter = herald(['G#..A.', '.#....', '.#....', '.#....', '.#....'], { A: plain });
     enter.start('A').dice().move(3, 0);
     expect(has(enter, 'A', 'frightened')).toBe(false);

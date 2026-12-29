@@ -262,7 +262,7 @@ describe('audit: the Berserker', () => {
   });
   it('tal.berserker.deathless-rage (2807): a Riposte in your own activation is damage too', () => {
     const t = put(['.AB.....'], { A: man(['wpn.longsword'], [`${B}deathless-rage`]), B: { ...man(['wpn.longsword']), side: 1, hp: 60 } });
-    hurt(t, 'A', 4).start('A').say('react.parry').dice([10, 2], [10, 10], [10, 3]).act('attack:0', 'B');
+    hurt(t, 'A', 4).start('A').say('react.parry', 'yes').dice([10, 2], [10, 10], [10, 3]).act('attack:0', 'B'); // RC532 2870: "you may instead be reduced to 1 HP and become Stunned until the end of the round".
     expect([t.left, t.u('A').hp, cond(t, 'A', 'stunned')]).toEqual([0, 1, true]);
   });
   it('tal.berserker.bonebreaker (2808): a ranged blunt attack too, every target of a Sweep, and the 4 are blunt: AV reduces them', () => {

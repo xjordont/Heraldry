@@ -234,7 +234,7 @@ export default {
       if (!u.x?.slipDone && !u.x?.slipWas) delete u.used['act:slip'];
       return g.pop();
     },
-    /** 13520: the first step of the Move action onto exposed icy ground. */
+    /** 13623: the first step of the Move action onto Slippery Terrain. A failure ends that Move action. */
     paleCity2Slip(g, f) {
       const c = f.v.c as Ctx, s = g.s, u = s.units[c.self];
       if (f.step === 0) {
@@ -287,7 +287,7 @@ export default {
       name: 'Slippery Ground',
       on: [
         { at: 'moveStart', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'paleCity2Move' }] },
-        { at: 'moveStep', who: 'any', if: "self.hero && e('act') && kind != 'shift' && !self.flying && terrain(self, 'slippery') && !terrain(self, 'indoors')", do: [{ op: 'custom', fn: 'paleCity2Dir' }, { op: 'custom', fn: 'paleCity2Slip' }] },
+        { at: 'moveStep', who: 'any', if: "self.hero && e('act') && kind != 'shift' && !self.flying && terrain(self, 'slippery')", do: [{ op: 'custom', fn: 'paleCity2Dir' }, { op: 'custom', fn: 'paleCity2Slip' }] },
         { at: 'moveEnd', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'paleCity2Moved' }] },
       ],
     },

@@ -255,10 +255,13 @@ describe('common traits (6.8)', () => {
     expect(second.u('A').wounds).toBe(1);
   });
 
-  it('anc.elf.elven-grace (2273): Shift 1" after a completed Move, once each round, and not after a Shift; it asks no yes or no (R-159, owner)', () => {
+  it('anc.elf.elven-grace (2273): Shift 1" after a completed Move, once each round, and not after a Shift; it may be declined', () => {
     const t = put(['A.........'], { A: of('elf', { spd: 6 }) }).start('A');
     t.stop = true;
+    // RC532 2336: "Once per round, after you complete a Move that was not cut short, you may Shift 1"."
     t.move(3, 0);
+    expect(t.ask!.title).toMatch(/Elven Grace/);
+    t.answer('yes');
     expect(t.ask!.title).toMatch(/Elven Grace/);
     expect(t.ask!.ctx).toMatchObject({ mode: 'shift', max: 2 });
     t.decide({ n: t.ask!.n, act: { k: 'shift', path: [[4, 'w']] } as never });
@@ -269,9 +272,9 @@ describe('common traits (6.8)', () => {
     const s = put(['A.........'], { A: of('elf') }).start('A');
     s.stop = true;
     expect(s.shift(1, 0).ask!.point).toBe('act');
-    // R-159 (owner): it is not optional, so whoever stays has had the use of the round.
-    s.move(3, 0).answer(s.ask!.options[0].id);
-    expect(s.move(5, 0).ask!.title).not.toMatch(/Elven Grace/);
+    // RC532 2336 says "may" (it replaces R-159), so whoever declines keeps the use of the round.
+    s.move(3, 0).answer('no');
+    expect(s.move(5, 0).ask!.title).toMatch(/Elven Grace/);
   });
 
   const stab = (rows: string[], x: One = {}, b: One = {}, w = 'wpn.longsword'): Table => put(rows, { A: of('goblin', { hp: 20, ap: 0, ...x }), B: foe({ ap: 3, ...gearOf(w), ...b }, [3, 3, 0, 0]) }).start('B');

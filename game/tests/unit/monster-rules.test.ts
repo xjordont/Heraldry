@@ -70,13 +70,12 @@ describe('9.1 Monster Stat Profile', () => {
     slay(t, 'A', 'W');
     expect([coins(t, 0), coins(t, 1)]).toEqual([0, 3]);
   });
-  it('rule.9-1 (7564): defeated "otherwise" counts too, and a Summon earns nothing (R-323)', () => {
+  it('rule.9-1 (7564): defeated "otherwise" counts too, and a Summon earns the Coins for its party (RC532 7638)', () => {
     const t = ops(field(['A..W'], { W: 'wolf' }), 'A', [{ op: 'remove', who: 'tgt', how: 'defeated' }], 'W');
     expect([t.u('W').at, coins(t)]).toEqual(['dead', 3]);
     const s = field(['S..W', 'A'], { W: 'wolf', S: { m: 'mon.summon.dire-wolf', side: 0 } });
-    // The owner (R-323): 590 beats 7564.
     slay(s, 'S', 'W');
-    expect([s.u('W').at, coins(s)]).toEqual(['dead', 0]);
+    expect([s.u('W').at, coins(s)]).toEqual(['dead', 3]);
   });
   it('rule.9-1 (7564): when another Monster or nobody defeats them, no party collects', () => {
     const t = slay(field(['X..W', 'A'], { W: 'wolf', X: { m: 'wolf', group: 2 } }), 'X', 'W');
@@ -373,8 +372,8 @@ describe('RC531 engine corrections', () => {
     const far = ['o' + 'o'.repeat(22) + '.'];
     const t = table({ rows: ['AoW', ...far], who: { A: hero({ hp: 60 }), W: { m: 'mon.undead-sentinel' } } }).free().start('W');
     expect([t.u('W').sq, t.evs('attack').length]).toEqual([t.sq(2, 0), 1]);
-    // With (1, 0) open, a step Engages A, and it does.
-    expect(go('o'.repeat(23) + '.')).toEqual([t.sq(1, 0), 1]);
+    // With (1, 0) open it stays too: its Reach attack is legal where it stands (RC532 7783).
+    expect(go('o'.repeat(23) + '.')).toEqual([t.sq(2, 0), 1]);
   });
   it('rule.9-3 (7680): each Monster, a Large one by its nearest square, keeps its Group mark\'s printed distance; a Group moved off its mark keeps only the 3" of 7680', async () => {
     await load('scn-sun-drowned-2', 'monsters-basic', 'monsters-8', 'monsters-14');

@@ -29,7 +29,7 @@ export default {
       mods: [{ q: 'custom', if: "e('k') == 'stillForm'" }],
       on: [{ at: 'actEnd', who: 'enemy', within: 3, if: '!self.awake && los(self, it)', do: [{ op: 'wake', who: 'group' }] }],
     },
-    'sa.terror-aura': { on: [{ at: 'actStart', who: 'enemy', within: "v('x')", if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
+    'sa.terror-aura': { on: [{ at: 'actStart', who: 'enemy', within: "v('x')", if: "!it.monster && auraTo(self, it, v('x'))", do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
     'sa.undead': { mods: [{ q: 'condImmune', v: 'poisoned bleeding frightened sleeping' }] },
 
     /* ------------------------------------------ learning and Basic Mode profiles */
@@ -76,7 +76,7 @@ export default {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'area', shape: { cone: 8 }, hits: 'enemy' }], do: [{ op: 'damage', to: 'area', roll: '2d6 + apl', type: 'ice' }, { op: 'cond', to: 'area', c: 'slowed' }] }],
     },
     'mon.ice-wyrm.multi-attack': plain,
-    // 13811 (RC531): "within 6" of this Monster" is the universal Terror Aura (7859, 7832), measured as a distance through walls (2.6), so 'sa.terror-aura' does it.
+    // 13811 (RC531): "within 6" of this Monster" is the universal Terror Aura (7859, 7832), which Blocking Terrain stops as it stops an Aura, so 'sa.terror-aura' does it.
     'mon.ice-wyrm.tail-sweep': {
       on: [{ at: 'actStart', do: [
         { op: 'damage', to: 'enemies(self, 2)', if: 'tgt != self.primary', roll: '1d8 + apl / 2', type: 'blunt', also: [{ roll: 'max(1, apl / 2)', type: 'ice' }], sep: false },

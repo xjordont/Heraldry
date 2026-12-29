@@ -203,7 +203,7 @@ describe('The Sun-Crowned Prince (10340)', () => {
 describe('The Antlered Warden of the Tithe (10362)', () => {
   const quiet: Roll[] = [[6, 1, 'Stamp']];
   it('mon.the-antlered-warden-of-the-tithe (10362): a whole activation: the Tithe drags them in, and the Wild Staff strikes', () => {
-    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 1, 'bonus'], [20, 2, '']).start('W');
+    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, 2, '']).start('W');
     expect([steps(t), attacks(t)]).toEqual([['Enforce the Tithe'], ['Wild Staff>A']]);
     expect([at(t, 'A')[0], has(t, 'A', 'immobilized'), has(t, 'A', 'slowed')]).toEqual([6, true, true]);
   });
@@ -234,7 +234,7 @@ describe('The Antlered Warden of the Tithe (10362)', () => {
     expect([(r.dice as { d: number; type: string }[]).map((x) => `${x.d} ${x.type}`), (r.flat as { n: number }[]).map((x) => x.n)]).toEqual([['8 piercing', '8 piercing'], [4]]);
   });
   it('mon.the-antlered-warden-of-the-tithe.wild-staff (10376): Reach 2, 2d6 + 4 blunt, and a STR Check or Slowed until the end of the round', () => {
-    const run = (n: number): Table => field(large('WW.A........'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [2, 2, 'which attack'], [6, 2, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, n, '']).start('W');
+    const run = (n: number): Table => field(large('WW.A........'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [6, 2, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, n, '']).start('W');
     const t = run(2);
     expect([attacks(t), 200 - t.u('A').hp, has(t, 'A', 'slowed')]).toEqual([['Wild Staff>A'], 9, true]);
     expect(has(run(20), 'A', 'slowed')).toBe(false);
@@ -273,7 +273,7 @@ describe('The Antlered Warden of the Tithe (10362)', () => {
     immune(t, 'W', ['poisoned', 'bleeding']);
     expect([burn(t, 'W', 'fire'), burn(t, 'W', 'blunt')]).toEqual([16, 8]);
     expect(t.u('W').rules.map((r) => r.r)).toContain('sa.charge');
-    const c = field(large('WW......A...'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 4, ''], [20, 20, '']).start('W');
+    const c = field(large('WW......A...'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 4, ''], [20, 20, '']).start('W');
     expect(200 - c.u('A').hp).toBe(14);
   });
 });

@@ -185,7 +185,7 @@ export default {
     },
     [`${T3}arcane-mass-healing`]: {
       target: [{ t: 'unit', who: 'allyOrSelf', range: 6, n: 3, upTo: true, if: 'tgt.hero' }], harmful: false,
-      do: [{ op: 'heal', to: 't0', roll: '3d6' }, { op: 'uncond', to: 't0', c: 'negative', n: 1 }],
+      do: [{ op: 'uncond', to: 't0', c: 'negative', n: 1 }, { op: 'heal', to: 't0', roll: '3d6' }],
     },
   }),
   numbers: {

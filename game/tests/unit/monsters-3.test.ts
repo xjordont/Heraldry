@@ -1,5 +1,6 @@
 // The Bestiary from the Werewolf to the Spectre (8163-8334).
 import { beforeAll, describe, expect, it } from 'vitest';
+import { C } from '../../src/engine/content.ts';
 import { openSrc } from '../../src/engine/flow.ts';
 import { maxHp, sum } from '../../src/engine/query.ts';
 import { lightOf } from '../../src/engine/space.ts';
@@ -338,7 +339,9 @@ describe('Spectre', () => {
     expect(touch(7)).toBe(7);
   });
   it('mon.spectre.draining-touch (8326): only by what was dealt after Resistance, and nothing on a Total Miss', () => {
-    const go = (n: number): number => { const t = field(['AW'], { W: SPECTRE }, { A: { rules: ['sa.incorporeal'] } }).dice([8, n, 'Draining']).start('W'); return t.u('A').hpMax - maxHp(t.s, t.u('A')); };
+    // RC532 3467: necrotic damage is no non-magical weapon damage, so Incorporeal does not halve it, and Resistance to necrotic does.
+    C.addRule('fx.test.grave', 'fx.test.grave', { name: 'Grave ward', mods: [{ q: 'resist', v: 'necrotic' }] });
+    const go = (n: number): number => { const t = field(['AW'], { W: SPECTRE }, { A: { rules: ['fx.test.grave'] } }).dice([8, n, 'Draining']).start('W'); return t.u('A').hpMax - maxHp(t.s, t.u('A')); };
     expect([go(5), go(1)]).toEqual([2, 0]);
   });
   it('mon.spectre.fly (8329): flies at 8"', () => {

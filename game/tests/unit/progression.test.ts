@@ -876,7 +876,7 @@ describe('the check, held against the ready-made Heroes and the printed text', (
     // Every fault is a sentence with a line of the book.
     for (const f of check(db, { ...h, ab: [9, 0, 0, 0], hpMax: 1, luckMax: 9, wounds: -1, talents: [], powers: ['x'], items: [it('wpn.great-falchion', 'main')] })) { expect(f.text).toMatch(/^[A-Z].*\.$/s); expect(f.line).toBeGreaterThan(1990); }
   });
-  const INJURIES = BOOK.slice(1886, 1908).flatMap((l) => { const m = /^\| (\d+) \| (.*) \|$/.exec(l); return m ? [[`inj.${m[1]}`, m[2]]] : []; });
+  const INJURIES = BOOK.slice(1882, 1904).flatMap((l) => { const m = /^\| (\d+) \| (.*) \|$/.exec(l); return m ? [[`inj.${m[1]}`, m[2]]] : []; });
   it('the rules that change a maximum say what the arithmetic of the sheet does with them', () => {
     const say: Record<string, string> = {
       'bg.farmer': 'Gain +3 Max HP.', 'bg.courier': 'Gain +1" SPD.', 'bg.apprentice': 'increase their Max NRG by 2', 'gen.bulwark': 'While you are equipped with metal Chest armour as defined in 7.2, increase your Max HP by 4.', 'gen.inner-light': 'increase your Max HP by 3', 'gen.fleet': 'Increase your Speed by 2".',
@@ -1105,7 +1105,7 @@ describe('items, requirements, and the bite of a Ratkin', () => {
   it('rule.6-6.rare-ancestry-table (2165): the bite poisons one enemy in a round, and another in the next', () => {
     const t = table({ rows: ['BAC'], who: { A: { plain: [0, 3, 0, 0], ap: 9, rec: { anc: 'anc.ratkin', marks: [RATKIN_MARK] } }, B: foe({ hp: 90 }), C: foe({ hp: 90 }) } });
     const bite = (who: string): void => { const n = t.u(who).hp; for (let i = 0; i < 6 && t.u(who).hp === n; i++) t.act('nat:anc.ratkin.teeth', who); expect(t.u(who).hp).toBeLessThan(n); }, sick = (): boolean[] => ['B', 'C'].map((x) => t.u(x).cond.some((c) => c.c === 'poisoned'));
-    t.start('A'); bite('B');
+    t.say('yes', 'yes').start('A'); bite('B'); // RC532 2228: "you may make that enemy Poisoned [d4]".
     expect([sick(), t.u('B').cond.find((c) => c.c === 'poisoned')?.d]).toEqual([[true, false], 4]);
     bite('C');
     expect(sick()).toEqual([true, false]);

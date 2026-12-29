@@ -78,9 +78,10 @@ describe('acid', () => {
     expect([t.u('A').hp, attacks(t), t.left]).toEqual([33, [], 0]);
     expect(offered(field(['A..W'], { W: 'spitter' }, { A: { ap: 3, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: 'shd.shield', q: 1 }] } } }), 'W')).toBe('dodge');
   });
-  it('sa.acid-spit (7722, 7787): beside an enemy it always replaces the normal attack (R-06)', () => {
+  it('sa.acid-spit (7722, 7787): beside an enemy it does not replace a legal normal attack (R-06)', () => {
+    // RC532: "If the Monster's normal attack is also legal this activation, the Monster uses the normal attack."
     const l = Array.from({ length: 20 }, (_, i) => field(['AW'], { W: 'both' }, {}, { seed: i + 1 }).start('W')), bit = l.filter((t) => attacks(t).length === 1).length, spat = l.filter((t) => t.last.some((e) => e.t === 'damage' && e.type === 'acid')).length;
-    expect([bit, spat]).toEqual([0, 20]);
+    expect([bit, spat]).toEqual([20, 0]);
   });
 });
 

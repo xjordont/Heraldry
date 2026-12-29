@@ -78,13 +78,13 @@ describe('attacks of the Monster', () => {
     const go = (m: string, av = 0): number | undefined => field(['AW'], { W: { m, rules: [p] } }, { A: { av } }).start('W').u('A').cond.find((c) => c.c === 'poisoned')?.d;
     expect([go('twice'), go('wolf'), go('twice', 30)]).toEqual([6, undefined, undefined]);
   });
-  it('sa.reach (7756): melee attacks on a Knocked Out target at 3", none at 4", on any other only when Engaged (Q10), and shots are as they were', () => {
+  it('sa.reach (7756): melee attacks on a Knocked Out target at 3", none at 4", on any other the same (RC532 7787), and shots are as they were', () => {
     const go = (x: number, row: string, m = 'wolf', a: Partial<Who> = { hp: 0, cond: { knockedOut: true, prone: true } }): [string[], [number, number]] => { const t = field([row], { W: { m, spd: 0, rules: [{ r: 'sa.reach', v: { x } }] } }, { A: a }).start('W'); return [attacks(t), at(t, 'W')]; };
     expect([go(3, 'A..W')[0], go(3, 'A...W')[0], go(3, 'A........W', 'archer')[0]]).toEqual([['Bite>A'], [], []]);
-    // RC531 7758 (Q10 revised): a standing target already within Reach is attacked when no legal route makes the Monster Engaged with them this activation, as with Speed 0 here.
+    // RC532 7787: they end in the nearest position from which the attack reaches, and "then attack, even if they are not Engaged".
     expect([go(3, 'AW', 'wolf', {})[0], go(3, 'A..W', 'wolf', {})[0]]).toEqual([['Bite>A'], ['Bite>A']]);
     const end = (a?: Partial<Who>): unknown => { const t = field(['A....W'], { W: with_('sa.reach', 3) }, a ? { A: a } : {}).start('W'); return [at(t, 'W'), attacks(t)]; };
-    expect([end(), end({ hp: 0, cond: { knockedOut: true, prone: true } })]).toEqual([[[1, 0], ['Bite>A']], [[3, 0], ['Bite>A']]]);
+    expect([end(), end({ hp: 0, cond: { knockedOut: true, prone: true } })]).toEqual([[[3, 0], ['Bite>A']], [[3, 0], ['Bite>A']]]);
   });
   it('sa.rend (7758): two attacks that damage one target in one activation, once, and not one attack at each of two', () => {
     const r = rule('rend', rend([{ op: 'damage', to: 'tgt', roll: '5', type: 'psychic' }]));

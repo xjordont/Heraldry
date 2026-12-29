@@ -69,8 +69,9 @@ describe('sec.greenmark.sacred-deer-of-the-grove and mon.majestic-stag (11224)',
     }
     throw new Error('no way');
   };
-  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): a Monster whose Shift goes past at exactly 3" makes the Stag flee, and not at 3.5", nor does a Push past (R-207)', () => {
-    expect([run(3, 'shift', 'monster'), run(3.5, 'shift', 'monster'), run(3, 'push', 'monster')]).toEqual([true, false, false]);
+  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): a Monster whose Shift goes past at exactly 3" makes the Stag flee, and not at 3.5", and a Push past does so too', () => {
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
+    expect([run(3, 'shift', 'monster'), run(3.5, 'shift', 'monster'), run(3, 'push', 'monster'), run(3.5, 'push', 'monster')]).toEqual([true, false, true, false]);
   });
   it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): no teleport of a Monster makes them flee (R-207), and a Hero never does', () => {
     expect([run(3, 'jump', 'monster'), run(3, 'shift', 'hero'), run(3, 'jump', 'hero')]).toEqual([false, false, false]);

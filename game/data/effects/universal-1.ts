@@ -32,12 +32,13 @@ export default {
     'sa.evasive': { mods: [{ q: 'defDis', if: 'atk.attack && atk.melee' }] },
     'sa.fearless': { mods: [{ q: 'condImmune', v: 'frightened' }] },
     'sa.fiend': { mods: [{ q: 'condImmune', v: 'poisoned frightened' }, { q: 'resist', v: 'fire' }] },
-    // The same as Terror Aura (7768).
-    'sa.frightful-presence': { on: [{ at: 'actStart', who: 'enemy', within: "v('x')", if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
+    // The same as Terror Aura. Blocking Terrain stops both, as it stops an Aura (RC532 7858).
+    'sa.frightful-presence': { on: [{ at: 'actStart', who: 'enemy', within: "v('x')", if: "!it.monster && auraTo(self, it, v('x'))", do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
     'sa.immune': plain,
-    'sa.incorporeal': { mods: [{ q: 'resist', v: 'all', if: 'atk.attack && !atk.magical' }, { q: 'moveThrough', v: 'all' }] },
+    // RC532 3467: non-magical weapon damage is the blunt, piercing, or slashing damage of an attack without a magical weapon, and no other.
+    'sa.incorporeal': { mods: [{ q: 'resist', v: 'blunt piercing slashing', if: 'atk.attack && !atk.magical' }, { q: 'moveThrough', v: 'all' }] },
     // R-170: in Light is wherever Darkness is not.
     'sa.light-aversion': { mods: [{ q: 'dmgDis', if: 'atk.attack && !dark(self)' }] },
-    'sa.lycanthrope': { mods: [{ q: 'resist', v: 'acid arcane blunt fire ice lightning necrotic piercing poison psychic slashing', if: "atk.attack && !atk.magical && !atk.trait('silvered')" }] },
+    'sa.lycanthrope': { mods: [{ q: 'resist', v: 'blunt piercing slashing', if: "atk.attack && !atk.magical && !atk.trait('silvered')" }] },
   },
 } satisfies EffectFile;

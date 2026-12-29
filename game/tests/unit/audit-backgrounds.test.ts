@@ -86,12 +86,15 @@ it('bg.apprentice (2507): a Hybrid class is not Martial, so it has 2 more Max NR
 
 /* ------------------------------------------------ STR */
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 it('bg.nomad (2435): a loss of 1 from terrain is none, and a fall, a Power, or a poison is not reduced and spends nothing (R-146)', () => {
-  const t = put(['A.......'], { A: hero(['bg.nomad']) });
+  const t = glad(['A.......'], { A: hero(['bg.nomad']) });
   expect([lose(t, 'A', 2, 'rule.4-4-10'), lose(t, 'A', 2, 'pow.arcane.fireball'), lose(t, 'A', 2, 'psn.t1.x'), lose(t, 'A', 1, 'rule.2-9-4'), lose(t, 'A', 1, 'rule.2-9-4')]).toEqual([2, 2, 2, 0, 1]);
 });
+// RC532 2497: "you may reduce that damage or HP loss by 1".
 it('bg.nomad (2435): a hazard of the scenario counts', () => {
-  const t = put(['Ax......'], { A: hero(['bg.nomad'], { spd: 12 }) }), u = put(['Ax......'], { A: hero([], { spd: 12 }) });
+  const t = glad(['Ax......'], { A: hero(['bg.nomad'], { spd: 12 }) }), u = glad(['Ax......'], { A: hero([], { spd: 12 }) });
   const step = (x: Table): number => { x.start('A').dice([4, 3], [6, 3], [20, 1]).free(); x.run((g) => { g.push('prog', { c: { self: 0, tgt: 0, by: -1, own: -1, ent: HAZ, names: {} }, ps: [{ p: `${HAZ}#do`, i: 0 }] }); }); return 20 - hp(x, 'A'); };
   const HAZ = 'scn.audit-backgrounds.vent';
   C.addProg(`${HAZ}#do`, HAZ, [{ op: 'area', at: 'self', shape: { aura: 1 }, hits: 'any' }, { op: 'damage', to: 'tgt', roll: '3', type: 'fire' }] as Op[]);
@@ -155,23 +158,25 @@ it('bg.scout (2475): each Move of the activation ignores 1"', () => {
   expect(t.u('A').sq).toBe(4);
 });
 const armed = { rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' as const }] } };
+// RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
 it('bg.performer (2483): an attack that misses is the next attack all the same (R-147), and a Power is none', () => {
-  const t = put(['AB......', 'CD......'], { A: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B').dice([8, 1], [8, 5], [8, 5]).act('attack:0', 'C').act('attack:0', 'C');
+  const t = glad(['AB......', 'CD......'], { A: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B').dice([8, 1], [8, 5], [8, 5]).act('attack:0', 'C').act('attack:0', 'C');
   expect(40 - hp(t, 'C')).toBe(5);
-  const p = put(['AB......', 'CD......'], { A: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B');
+  const p = glad(['AB......', 'CD......'], { A: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B');
   effect(p, 'C', [{ op: 'damage', to: 'tgt', roll: '3', type: 'fire' }], 'B');
   expect(40 - hp(p, 'C')).toBe(3);
   p.dice([8, 5]).act('attack:0', 'C');
   expect(40 - hp(p, 'C')).toBe(3 + 4);
 });
+// RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
 it('bg.performer (2483): no reduction when AV stopped the damage, two Performers take off 1 and not 2, and never below 0', () => {
-  const t = put(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(['bg.performer']), B: foe({ ap: 9, av: 20, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B');
+  const t = glad(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(['bg.performer']), B: foe({ ap: 9, av: 20, ...armed }), C: hero([], { hp: 40 }) }).start('A').dice([8, 5]).act('attack:0', 'B');
   t.end().start('B').dice([8, 5]).act('attack:0', 'C');
   expect(40 - hp(t, 'C')).toBe(5);
-  const d = put(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40, av: 4 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('E').dice([8, 5]).act('attack:0', 'B').end();
+  const d = glad(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(['bg.performer']), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40, av: 4 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('E').dice([8, 5]).act('attack:0', 'B').end();
   d.start('B').dice([8, 6]).act('attack:0', 'C');
   expect(40 - hp(d, 'C')).toBe(1);
-  const z = put(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40, av: 6 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B').dice([8, 6]).act('attack:0', 'C');
+  const z = glad(['AB......', 'EC......'], { A: hero(['bg.performer']), E: hero(), B: foe({ ap: 9, ...armed }), C: hero([], { hp: 40, av: 6 }) }).start('A').dice([8, 5]).act('attack:0', 'B').end().start('B').dice([8, 6]).act('attack:0', 'C');
   expect(hp(z, 'C')).toBe(40);
 });
 
@@ -204,8 +209,9 @@ it('bg.hermit (2531): an ally who left the battlefield or is dead does not count
   };
   expect([at((t) => { t.u('C').at = 'escaped'; }), at((t) => { t.u('C').at = 'dead'; t.u('C').hp = 0; }), at(() => {}, { hire: 'hire.guard' })]).toEqual([2, 2, 1]);
 });
+// RC532 2601: "you may restore up to 2 HP to yourself".
 it('bg.cultist (2539): an enemy who bleeds out by your doing counts, one who falls to nobody does not, and a Knocked Out Cultist restores nothing', () => {
-  const make = (x: Partial<Who> = {}): Table => put(['ACB.....'], { A: hero(['bg.cultist'], { hp: 10, ...x }), C: hero(), B: foe({ hp: 1 }) });
+  const make = (x: Partial<Who> = {}): Table => glad(['ACB.....'], { A: hero(['bg.cultist'], { hp: 10, ...x }), C: hero(), B: foe({ hp: 1 }) });
   const loss = (t: Table, by: number): number => { t.run((g) => { g.push('lose', { u: t.id('B'), n: 3, by, sid: -1, ent: 'cond.bleeding', why: 'x' }); }); return hp(t, 'A'); };
   const a = make(), b = make();
   expect([loss(a, a.id('C')), loss(b, -1)]).toEqual([12, 10]);
@@ -253,17 +259,20 @@ it('bg.noble (2563): a withdrawal or a loss pays nothing, and a Noble of the riv
   };
   expect([pay(0, 0)[0], pay(1, 0)[0], pay(-1, 0)[0], pay(0, 1)[0]]).toEqual([20, 10, 10, 10]);
 });
+// RC532 2633: "you may roll 1d6. On 4-6, remain at 1 HP instead."
 it('bg.pauper (2571): exactly 0 HP calls for the die, 1 HP does not, and Temporary HP come first', () => {
-  const blow = (k: number, x: Partial<Who>, dice: [number, number][]): [number, number] => { const t = put(['A.....'], { A: hero(['bg.pauper'], x) }).dice(...dice); effect(t, 'A', [{ op: 'damage', to: 'tgt', roll: `${k}`, type: 'fire' }]); return [hp(t, 'A'), t.left]; };
+  const blow = (k: number, x: Partial<Who>, dice: [number, number][]): [number, number] => { const t = glad(['A.....'], { A: hero(['bg.pauper'], x) }).dice(...dice); effect(t, 'A', [{ op: 'damage', to: 'tgt', roll: `${k}`, type: 'fire' }]); return [hp(t, 'A'), t.left]; };
   expect([blow(5, { hp: 5 }, [[6, 4]]), blow(4, { hp: 5 }, [[6, 4]]), blow(6, { hp: 5, thp: 3 }, [[6, 4]])]).toEqual([[1, 0], [1, 1], [2, 1]]);
 });
+// RC532 2641: "you may reroll it before resolving Critical Failure".
 it('bg.vagabond (2579): the retained die counts, so a 1 beside a 12 with Advantage is no natural 1, and with Disadvantage it is', () => {
-  const roll = (op: Record<string, unknown>, dice: [number, number][]): number => { const k = kit([{ op: 'check', who: 'self', ab: 'STR', ...op }]); return put(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...dice).act(k.go).left; };
+  const roll = (op: Record<string, unknown>, dice: [number, number][]): number => { const k = kit([{ op: 'check', who: 'self', ab: 'STR', ...op }]); return glad(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...dice).act(k.go).left; };
   expect(roll({ adv: '1' }, [[20, 1], [20, 12], [20, 15], [20, 15]])).toBe(2);
   expect(roll({ dis: '1' }, [[20, 1], [20, 12], [20, 15], [20, 15]])).toBeLessThan(2);
 });
+// RC532 2641: "you may reroll it before resolving Critical Failure".
 it('bg.vagabond (2579): the Critical Failure of the 1 never happens, and that of a second 1 does', () => {
-  const at = (...d: number[]): number => { const k = kit([{ op: 'check', who: 'self', ab: 'STR', fumble: [{ op: 'lose', to: 'self', roll: '4' }] }]); return 20 - hp(put(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...d.map((x) => [20, x] as [number, number])).act(k.go), 'A'); };
+  const at = (...d: number[]): number => { const k = kit([{ op: 'check', who: 'self', ab: 'STR', fumble: [{ op: 'lose', to: 'self', roll: '4' }] }]); return 20 - hp(glad(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...d.map((x) => [20, x] as [number, number])).act(k.go), 'A'); };
   expect([at(1, 9), at(1, 1)]).toEqual([0, 4]);
 });
 

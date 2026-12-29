@@ -1,5 +1,5 @@
 // What people at the Grand Hall say about the other party of a rival campaign: only the lines of the ledger that a campaign tells in public (`pub`), in the order in which they
-// happened, and how far the other Stronghold has come. Roster, Components, and Legendary Veterans are open, and Treasury, Storage, and pending commissions are not (D-4).
+// happened, and how far the other Stronghold has come. The campaign records of both parties are open (RC532 15568), as they stood before the Town Phase that is under way (D-4).
 import type { Side } from '../engine/types.ts';
 import { DB } from './core.ts';
 import type { Campaign, Entry } from './types.ts';
@@ -41,5 +41,7 @@ export function rumours(c: Campaign, me: Side): Rumour[] {
   const heroes = all.reduce((x, e) => x + (e.k === 'join' || e.k === 'raise' ? 1 : e.k === 'death' || e.k === 'retire' ? -1 : 0), 0), next = DB.campaignTables.componentCost.find((x) => x.done === n || (x.orMore && n >= x.done))!.cost;
   out.push({ text: `${count(heroes, 'Hero').replace(/Heros$/, 'Heroes')} on the Roster of ${foe.name}${names.length ? `: ${names.join(', ')}` : ''}.`, k: 'standing' });
   out.push({ text: n > 4 ? `The Stronghold of ${foe.name} is complete.` : `${count(n, 'Component')} of the 5 in the Stronghold of ${foe.name}. The next would cost them ${next}c.`, k: 'standing' });
+  const open = (c.phase === 'town' ? foe.x.shown : undefined) as { coins?: number; storage?: unknown[] } | undefined, kept = (open?.storage ?? foe.storage).length;
+  out.push({ text: `${foe.name} holds ${open?.coins ?? foe.coins}c in its Treasury, and ${count(kept, 'item').toLowerCase()} in Storage.`, k: 'standing' });
   return out;
 }

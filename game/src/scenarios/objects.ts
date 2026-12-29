@@ -15,7 +15,7 @@ import { flag, moved, touch } from '../engine/query.ts';
 import { G2, objCells, occ, on, treads } from '../engine/space.ts';
 import { lasting } from '../engine/setup.ts';
 import type { Lasting } from '../engine/api.ts';
-import type { Choice, Json, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { Choice, Json, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { DEF } from './registry.ts';
 import { LOOT, priceOf, type Haul } from './treasure.ts';
 import type { Coin, ObjDef } from './types.ts';
@@ -69,7 +69,7 @@ export function reveal(g: G, o: Obj, to?: Side): void {
 
 /** 11362, 11525, 11618, R-221: the face-down markers on the battlefield that this party has not looked at. */
 export const faceDown = (s: State, side: Side): Obj[] => s.objs.filter((o) => !o.gone && o.secret !== undefined && !!o.known && !o.known.includes(side));
-/** The party secretly looks at one of them, and it stays face down for everybody else. With none there, nothing happens. A handler: it leaves the stack by itself. */
+/** The party secretly looks at one of them, and it stays face down for everybody else. Where there may be none, `glimpse` asks first. A handler: it leaves the stack by itself. */
 export function peek(g: G, f: { step: number; v: Record<string, any> }, u: Unit, title: string, ent: string): void {
   const s = g.s, side = u.side as Side, l = faceDown(s, side);
   if (f.step === 0 && l.length > 1) { f.step = 1; return g.ask(side as 0 | 1, 'pick', u.id, title, l.map((o) => ({ id: `o:${o.id}`, label: o.name, ...(o.held < 0 && o.sq >= 0 ? { sq: o.sq } : {}) })), { ent }); }
@@ -77,6 +77,10 @@ export function peek(g: G, f: { step: number; v: Record<string, any> }, u: Unit,
   g.drop();
   if (o) reveal(g, o, side);
 }
+/** "That party gains Advantage on its next Initiative roll" (11462, 11625, 11718). */
+export const foresight: Op = { op: 'grant', to: 'party', until: 'adventure', rule: { name: 'Foresight', mods: [{ q: 'custom', v: 1, once: 'next', if: "e('k') == 'initAdv'" }] } };
+/** 11462, 11718: `look` at one face-down marker, or `foresight` if there is none for this party to look at. */
+export const glimpse = (look: Op): Op => ({ op: 'if', if: "fn('anyFaceDown', self)", then: [look], else: [foresight] });
 
 /* ----------------------------------------------------------------- accounts */
 
@@ -227,6 +231,10 @@ export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
   /** Does this combatant carry the object with this name? */
   bearsKey: (c, k: string) => { const u = c.s.units[c.self]; return u?.carry.some((i) => c.s.objs[i]?.key === k) ? 1 : 0; },
   coin: (c) => coin(c.s),
+  /** 11462: is there a face-down marker that this combatant's party has not looked at? */
+  anyFaceDown: (c, u: Uid) => (faceDown(c.s, c.s.units[u].side as Side).length ? 1 : 0),
+  /** One drink for each Hero who starts the adventure, up to 4, whatever becomes of them. */
+  drinks: (c) => Math.min(4, c.s.parties.reduce((n, p) => n + (p?.heroes.length ?? 0), 0)),
   /** A counter of the scenario. */
   tally: (c, k: string) => Number(c.s.scen[k] ?? 0),
   /** Has the party of `self` this role? A name of `roles` in the definition. */

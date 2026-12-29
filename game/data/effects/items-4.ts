@@ -34,7 +34,7 @@ export default {
       on: [{ at: 'attackDone', if: 'self.acting && atk.weapon && atk.melee', once: 'act', may: 'Shift 1"', do: [{ op: 'shift', who: 'self', d: 1, may: true }] }],
     },
     'itm.cinder-nail-clasp': {
-      on: [{ at: 'attackDamaged', if: "atk.weapon && e('crit') && enemy(self, tgt)", once: 'round', do: [{ op: 'cond', to: 'tgt', c: 'burning' }] }],
+      on: [{ at: 'attackDamaged', if: "atk.weapon && e('crit') && enemy(self, tgt) && tgt.hp > 0 && !tgt.burning", once: 'round', may: 'Cinder-Nail Clasp: give the enemy Burning', do: [{ op: 'cond', to: 'tgt', c: 'burning' }] }],
     },
     'itm.frost-bailiffs-signet': {
       on: [{
@@ -48,7 +48,7 @@ export default {
     'itm.hanged-mans-knucklebone': { mods: [{ q: 'luckMax', v: 1 }] },
     'itm.wode-iron-pilgrim-badge': { on: [chooseResist('Wode-Iron Pilgrim Badge', ['fire', 'ice', 'lightning'])] },
     'itm.last-tithe-cord': {
-      on: [{ at: 'zeroBefore', who: 'ally', within: 6, once: 'adventure', do: [{ op: 'survive', to: 'tgt', hp: 1 }] }],
+      on: [{ at: 'zeroBefore', who: 'ally', within: 6, once: 'adventure', may: 'Last Tithe Cord: this ally remains at 1 HP', do: [{ op: 'survive', to: 'tgt', hp: 1 }] }],
     },
     'itm.boots-of-the-infinite-gale': { mods: [{ q: 'speed', v: 4 }, { q: 'waive', v: 2 }] },
     'itm.ring-of-invincibility': {
@@ -100,7 +100,7 @@ export default {
     },
     'itm.charm-of-epic-luck': { mods: [{ q: 'luckMax', v: 2 }, { q: 'custom', v: 1, if: "e('k') == 'luckAdv'" }] },
     'itm.ring-of-perfect-will': { mods: [{ q: 'condImmune', v: 'frightened sleeping' }, { q: 'immune', v: 'psychic' }] },
-    'itm.sash-of-ultimate-mastery': { mods: [{ q: 'cast', v: 1 }, { q: 'castAdv', once: 'round' }] },
+    'itm.sash-of-ultimate-mastery': { mods: [{ q: 'cast', v: 1 }, { q: 'castAdv', once: 'round', may: 'Sash of Ultimate Mastery: Advantage on this Casting Check' }] },
     'itm.amulet-of-perfect-endurance': { mods: [{ q: 'noForced' }, { q: 'noProne' }, { q: 'condImmune', v: 'prone bleeding' }, { q: 'noWeather' }] },
     'itm.boots-of-the-limitless-leap': {
       // A Jump of up to 10" needs no Check and costs 1" for each 1" (R-126, RC531 4940); a longer one is an ordinary Jump.

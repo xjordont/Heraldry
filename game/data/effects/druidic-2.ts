@@ -61,10 +61,11 @@ const specs: Record<string, Printed> = {
   [`${P}summon-dire-wolf`]: summon('mon.summon.dire-wolf', 6),
   [`${P}summon-great-hawk`]: summon('mon.summon.great-hawk', 12),
   [`${P}summon-thornwight`]: summon('mon.summon.thornwight', 6),
-  // R-12: the nearest visible enemy of that Group within 12" of any of them. With none, nobody has a value, and the normal priorities apply.
+  // R-12: an enemy of that Group, whom one of them sees, and perhaps one of the caster's own party. Once that enemy is no legal target, the normal priorities apply.
   [`${P}monster-lure`]: {
-    target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt)", label: 'A neutral Monster Group. It goes for the nearest enemy that it sees within 12", whoever that is, before every other Target Priority' }],
-    do: [give(GROUP, { name: 'Monster Lure', mods: [{ q: 'priority', v: 12, if: "count('monsters', tgt, 12, it.group == self.group) > 0" }] })],
+    target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt)", label: 'A neutral Monster Group. It will go for an enemy of its own that you choose' },
+      { t: 'unit', who: 'any', range: 99, los: false, unseen: true, if: "tgt.hp > 0 && count('monsters', tgt, 12, it.group == fn('druidLured') && enemy(it, tgt) && sees(it, tgt)) > 0", label: 'An enemy of that Group whom it sees, within 12" of any of them, and perhaps an ally of yours: its Primary Target this round' }],
+    do: [{ op: 'each', of: 't1', do: [{ op: 'set', key: 'prey', v: 'it.id' }] }, give(GROUP, { name: 'Monster Lure', mods: [{ q: 'priority', v: 12, if: "same(tgt, v('m'))" }] }, { v: { m: "n('prey')" } })],
   },
   // R-215: only damage from now on ends it, and ends it for the whole Group, also when it kills the one who took it (so nothing is measured from them).
   [`${P}beast-pacification`]: {

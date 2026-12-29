@@ -158,7 +158,7 @@ describe('The Antlered Warden of the Tithe', () => {
   const quiet: Roll = [6, 1, 'Stamp'];
   it(`${WARDEN}.enforce-the-tithe (10372) audit: two objectives before one, though farther, and loot is no objective`, () => {
     const t = field(['WW...B.C..A', 'WW.........'], WARDEN); t.run((g) => { const s = g.s, give = (x: string, kind: string): void => { const id = s.objs.length; s.objs.push({ id, kind, name: kind, key: kind, sq: -1, held: t.id(x), x: {} } as never); s.units[t.id(x)].carry.push(id); }; give('B', 'loot'); give('B', 'loot'); give('B', 'loot'); give('C', 'objective'); give('A', 'objective'); give('A', 'objective'); });
-    t.dice(quiet, ...five, [20, 2, ''], [2, 2, 'which attack'], ...d(6, '', 1, 1), [20, 19, ''], [20, 19, ''], [2, 1, ''], ...d(8, '', 1, 1)); t.start('W');
+    t.dice(quiet, ...five, [20, 2, ''], ...d(6, '', 1, 1), [20, 19, ''], [20, 19, ''], [2, 1, ''], ...d(8, '', 1, 1)); t.start('W');
     // Pulled 4" from column 10. C, at 7, is in the way of a straight line, and the Pull may bend.
     expect([has(t, 'A', 'immobilized'), has(t, 'B', 'immobilized'), has(t, 'C', 'immobilized')]).toEqual([true, false, false]);
   });
@@ -167,8 +167,8 @@ describe('The Antlered Warden of the Tithe', () => {
     const r = t.last.find((e) => e.t === 'damage.roll') as unknown as { dice: { r: number }[] };
     expect(lost(t, 'A')).toBe(r.dice.reduce((n, x) => n + x.r, 0) + 4 - 3);
   });
-  it(`${WARDEN}.wild-staff (10376) audit: no Check if AV stops it all`, () => { const t = field(['WW.A', 'WW..'], WARDEN, { A: { av: 30 } }).dice(quiet, ...no2, [2, 2, 'which attack'], ...d(6, 'Staff', 2, 3)).start('W'); expect([lost(t, 'A'), has(t, 'A', 'slowed'), t.left]).toEqual([0, false, 0]); });
-  it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 5; }).dice(quiet, ...no2, [2, 2, 'which attack'], ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([3, 9, 0]); });
+  it(`${WARDEN}.wild-staff (10376) audit: no Check if AV stops it all`, () => { const t = field(['WW.A', 'WW..'], WARDEN, { A: { av: 30 } }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3)).start('W'); expect([lost(t, 'A'), has(t, 'A', 'slowed'), t.left]).toEqual([0, false, 0]); });
+  it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 5; }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([2, 9, 0]); });
   const t0 = (s: { units: Unit[] }): number => s.units.findIndex((u) => u.kind === 'hero');
   it(`${WARDEN}.thundering-stamp (10381) audit: through a wall, on every enemy, and on none of its own`, () => {
     const t = field(['WW#A.', 'WWS..', '..B..'], WARDEN, { S: { m: 'mon.briarling', side: 2 } }).dice([6, 6, 'Stamp'], ...d(8, 'Stamp', 2, 3), ...no2, [2, 2, ''], ...d(6, 'Staff', 2, 2), [20, 19, '']);
@@ -247,10 +247,10 @@ describe('the five wyrms', () => {
   it(`${KHORRUN}.breath (10497) audit: 16" and no farther, one roll for all, past AV`, () => breath(KHORRUN, 16));
   it(`${VOSSEGAR}.breath (10523) audit: 6" and no farther, one roll for all, past AV`, () => breath(VOSSEGAR, 6));
 
-  it(`${SIRRACH}.burrow-ambush (10445) audit: 5" is far enough and 6" is not, although it flies 12"`, () => {
-    const make = (x: number) => (seed: number): Table => { const r = '.'.repeat(12).split(''); r[x] = 'A'; return field(['WWW', 'WWW' + r.slice(3).join(''), 'WWW'], SIRRACH, {}, { seed }); };
-    const t = seek(make(8), (x) => steps(x)[0] === 'Burrow Ambush'); expect(col(t, 'W')).toBe(5);
-    for (let seed = 1; seed <= 25; seed++) expect(steps(make(9)(seed).start('W'))).not.toContain('Burrow Ambush');
+  it(`${SIRRACH}.burrow-ambush (10445) audit: the 8" that the step prints, whatever its Burrow Speed, and no farther (RC532 10537)`, () => {
+    const make = (x: number) => (seed: number): Table => { const r = '.'.repeat(15).split(''); r[x] = 'A'; return field(['WWW', 'WWW' + r.slice(3).join(''), 'WWW'], SIRRACH, {}, { seed }); };
+    const t = seek(make(11), (x) => steps(x)[0] === 'Burrow Ambush'); expect(col(t, 'W')).toBe(8);
+    for (let seed = 1; seed <= 25; seed++) expect(steps(make(12)(seed).start('W'))).not.toContain('Burrow Ambush');
   });
   it(`${SIRRACH}.burrow-ambush (10445) audit: between two with the same lowest HP, the most recent attacker before the nearer one (7687)`, () => {
     const make = (last: string) => (seed: number): Table => { const t = field(['WWW.......', 'WWW...A...', 'WWW.......', '..........', '..........', '..........', '..........', '.B........'], SIRRACH, { A: { hp: 90 }, B: { hp: 90 } }, { seed }); t.set((s) => { s.units[t.id('W')].mon!.lastHit = t.id(last); }); return t; };
@@ -322,7 +322,7 @@ describe('monsters-15 closer', () => {
     expect(t.u('A').hp).toBe(0);
   });
   it(`${SIRRACH}.burrow-ambush (10445) closer: out of reach of the one at 0 HP the step is not valid, and nobody else is ambushed instead`, () => {
-    for (let seed = 1; seed <= 20; seed++) expect(steps(field(['WWW......A', 'WWW...B...', 'WWW.......'], SIRRACH, { A: { hp: 0 } }, { seed }).start('W'))).not.toContain('Burrow Ambush');
+    for (let seed = 1; seed <= 20; seed++) expect(steps(field(['WWW.........A', 'WWW...B......', 'WWW..........'], SIRRACH, { A: { hp: 0 } }, { seed }).start('W'))).not.toContain('Burrow Ambush');
   });
   it(`${SIRRACH}.burrow-ambush (10445) closer: a Hidden enemy with less HP is not visible, and does not count`, () => {
     const t = field(['WWW...A...', 'WWW.......', 'WWW.......', '..........', '..........', '.B........'], SIRRACH, { A: { hp: 150 }, B: { hp: 10, cond: { hidden: true } } }).dice(...amb).free().start('W');

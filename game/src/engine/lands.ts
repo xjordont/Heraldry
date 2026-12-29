@@ -8,7 +8,7 @@ import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, v
 import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, flag, touch, zoneEntries, type Entry } from './query.ts';
-import { area, G2, inZone, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
+import { area, brighten, G2, inZone, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { settle as spread, unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
@@ -95,6 +95,7 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.crit && bonusOnce(r, 'critDie') ? { '+die': 1 } : {}), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : o.veil === 'sheet' ? 4 : o.veil === 'night' ? 5 : 1 } : {}) };
   if (Object.keys(v).length) z.v = v;
   s.zones.push(z);
+  if (o.veil === 'night') { touch(s); moved(s); brighten(s); }
   const t = o.terrain, add = bits(t?.tags) | (o.hazard && o.hazard !== 'trap' ? TAG.dangerous : 0), clear = bits(t?.clear), cause = causeOf(r, t?.cause);
   if (t || add) s.patches.push({ id: r.g.id(), cells: cs, name: z.name, zone: z.id, ...(t?.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(t?.h !== undefined ? { elev: t.h } : {}), ...(cause ? { cause } : {}), ...(t?.powerWall ? { wall: tierBits(t.powerWall) } : {}) });
   s.terrKey = terrKeyOf(s);

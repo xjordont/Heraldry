@@ -22,6 +22,8 @@ export default {
   fns: {
     /** Does an object that its scenario marked as wood lie on this square (4213)? */
     potionWood: (c: ECtx, q: number): boolean => c.s.objs.some((o) => !o.gone && o.held < 0 && !!o.x?.wood && (o.cells ?? [o.sq]).includes(sqOf(q))),
+    /** Is there an area of Oil on this square (RC532 4729)? */
+    potionOil: (c: ECtx, q: number): boolean => c.s.zones.some((z) => z.name === 'Oil' && z.cells.includes(sqOf(q))),
     /** Does a flammable object stand on this square? */
     potionFlammable: (c: ECtx, q: number): boolean => c.s.objs.some((o) => !o.gone && !!o.x?.flammable && o.sq === sqOf(q)),
     /** Is square `q` within `r` inches of what was lit at `at`: the flammable object there, or else any part of the flammable piece. */

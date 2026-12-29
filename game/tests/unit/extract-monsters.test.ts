@@ -51,7 +51,7 @@ describe('counts of section 7', () => {
   it('finds the 37 stat rows and the 10 one-line profiles of chapter 10', () => {
     const own = scen.filter((m) => !m.base);
     expect(own.filter((m) => m.lines[0] !== m.lines[1])).toHaveLength(37);
-    expect(own.filter((m) => m.lines[0] === m.lines[1]).map((m) => m.lines[0])).toEqual([11323, 11361, 11372, 11394, 12436, 13458, 13901, 14313, 14399, 14623]);
+    expect(own.filter((m) => m.lines[0] === m.lines[1]).map((m) => m.lines[0])).toEqual([11322, 11360, 11371, 11393, 12435, 13457, 13900, 14312, 14398, 14622]);
     expect(scen.filter((m) => m.base)).toHaveLength(1);
   });
   it('accounts for every bullet of the bestiary', () => {
@@ -98,7 +98,7 @@ describe('Monsters', () => {
   });
   it('reads movement modes from the abilities', () => {
     for (const m of all) for (const [mode, inches] of Object.entries(m.move ?? {})) expect(m.abilities.some((a) => a.sa === `sa.${mode}` && a.x === inches)).toBe(true);
-    expect(at(all, 8746)).toMatchObject({ spd: 1, move: { climb: 1 } });
+    expect(at(all, 8745)).toMatchObject({ spd: 1, move: { climb: 1 } });
   });
   it('tags everyone as living, undead, or a construct', () => {
     for (const m of both) expect(m.tags.filter((t) => t === 'living' || t === 'undead' || t === 'construct'), m.id).toHaveLength(1);
@@ -111,11 +111,11 @@ describe('Monsters', () => {
       expect(s.gate).toBe(gate ? parseInt(gate[1], 10) : undefined);
     }
     // Only one step says both that the activation ends, and that it does not.
-    expect(both.flatMap((m) => m.ai).filter((s) => !s.then).map((s) => s.line)).toEqual([8167]);
+    expect(both.flatMap((m) => m.ai).filter((s) => !s.then).map((s) => s.line)).toEqual([8166]);
   });
   it('resolves every attack of a Multi-Attack', () => {
     for (const m of both) if (m.multiAttack) for (const s of m.multiAttack.seq) expect(m.attacks.map((a) => a.id)).toContain(s.atk);
-    expect(both.filter((m) => m.multiAttack && !m.multiAttack.seq.length).map((m) => m.multiAttack!.line)).toEqual([13958]);
+    expect(both.filter((m) => m.multiAttack && !m.multiAttack.seq.length).map((m) => m.multiAttack!.line)).toEqual([13957]);
   });
 });
 
@@ -130,7 +130,7 @@ describe('universal abilities', () => {
   });
   it('takes the value from the text when the name prints none', () => {
     const inText = all.flatMap((m) => m.abilities).filter((a) => a.xInText);
-    expect(inText.filter((a) => a.line === 8253 || a.line === 10158).map((a) => a.x)).toEqual([5, 5]);
+    expect(inText.filter((a) => a.line === 8252 || a.line === 10157).map((a) => a.x)).toEqual([5, 5]);
     expect(inText.filter((a) => a.x === 6)).toHaveLength(9);
     expect(inText).toHaveLength(11);
     for (const a of inText) expect(plain(a.text)).toContain(String(a.x));
@@ -143,31 +143,31 @@ describe('universal abilities', () => {
 
 describe('traps', () => {
   it('keeps the target of the Vaultfang apart from the damage (8758)', () => {
-    expect(attackAt(8758)).toMatchObject({ kind: 'melee', range: null, dmg: [{ type: 'piercing' }], extra: plainAfter(8758) });
+    expect(attackAt(8757)).toMatchObject({ kind: 'melee', range: null, dmg: [{ type: 'piercing' }], extra: plainAfter(8757) });
   });
   it('reads a Thrown range after the damage (9541)', () => {
-    expect(attackAt(9541)).toMatchObject({ kind: 'both', thrown: true, reach: 1, range: 6, extra: '' });
+    expect(attackAt(9540)).toMatchObject({ kind: 'both', thrown: true, reach: 1, range: 6, extra: '' });
   });
   it('reads a rolled damage type, an attack without a target, and an attack of one copy', () => {
-    const vials = attackAt(13605);
+    const vials = attackAt(13604);
     expect(vials.dmg).toEqual([]);
     expect(vials.rolled!.types).toHaveLength(4);
-    expect(attackAt(13739)).toMatchObject({ copy: 2, extra: '' });
-    expect(attackAt(13739).each).toMatch(/^Each enemy /);
+    expect(attackAt(13738)).toMatchObject({ copy: 2, extra: '' });
+    expect(attackAt(13738).each).toMatch(/^Each enemy /);
   });
   it('joins the paragraph after a list to its last bullet (14232)', () => {
-    const m = at(scen, 14232);
-    expect(m.lines[1]).toBe(14232);
-    expect(m.abilities[m.abilities.length - 1].text.endsWith(lineOf(14232))).toBe(true);
+    const m = at(scen, 14231);
+    expect(m.lines[1]).toBe(14231);
+    expect(m.abilities[m.abilities.length - 1].text.endsWith(lineOf(14231))).toBe(true);
   });
   it('gives the Elite Guards the AV and Speed of either Commander (13303)', () => {
-    const m = at(scen, 13303);
+    const m = at(scen, 13302);
     expect(m).toMatchObject({ spd: null, count: 2, like: { av: -1, spd: 0 } });
-    expect(m.like!.of).toEqual([at(scen, 13265).id, at(scen, 13285).id]);
+    expect(m.like!.of).toEqual([at(scen, 13264).id, at(scen, 13284).id]);
   });
   it('makes a repeated name unique by its place', () => {
-    expect(at(scen, 14526).id).toBe(`${must(all.find((m) => m.name === at(scen, 14526).name), 'bestiary Monster').id}-mire-3`);
-    expect([at(scen, 11394).id, at(scen, 14623).id].map((x) => x.replace(/^mon\.[a-z]+-[a-z]+/, ''))).toEqual(['-sec-greenmark-17', '-mire-4']);
+    expect(at(scen, 14525).id).toBe(`${must(all.find((m) => m.name === at(scen, 14525).name), 'bestiary Monster').id}-mire-3`);
+    expect([at(scen, 11393).id, at(scen, 14622).id].map((x) => x.replace(/^mon\.[a-z]+-[a-z]+/, ''))).toEqual(['-sec-greenmark-17', '-mire-4']);
   });
 });
 function plainAfter(line: number): string { return lineOf(line).replace(/^.*? damage\. /, ''); }
@@ -223,20 +223,20 @@ describe('parts', () => {
     expect(() => parseSpeed('6" (Hover 6")', 5)).toThrow(/line 5/);
   });
   it('reads attacks', () => {
-    const read = (x: string): MonsterAttackGen => parseAttack(lore, owner(), { x, n: 9176 });
+    const read = (x: string): MonsterAttackGen => parseAttack(lore, owner(), { x, n: 9175 });
     expect(read('**Lash:** **Reach**, 1d10 + 4 ice damage. When it hits, stop.')).toMatchObject({ kind: 'melee', reach: 2, range: null, extra: 'When it hits, stop.' });
     expect(read('**Bow:** **Ranged 18"**, 1d6 + 1d4 fire damage.')).toMatchObject({ kind: 'ranged', reach: 0, range: 18, extra: '' });
     expect(read('**Bow:** 1d6 + APL/2 fire damage, **Ranged 8"**.')).toMatchObject({ kind: 'ranged', range: 8, extra: '' });
     for (const bad of ['**Lash:** 1d6 sharp damage.', '**Lash:** ice damage.', '**Bow:** **Ranged 8"**, 1d6 fire damage, **Ranged 9"**.', 'Lash']) expect(() => read(bad), bad).toThrow(ExtractError);
   });
   it('refuses a Multi-Attack with an attack that is not there', () => {
-    const one = parseAttack(lore, owner(), { x: '**Lash:** 1d6 ice damage.', n: 9176 });
-    expect(parseMulti(lore, owner(), { x: '**Multi-Attack:** Makes two **Lash** attacks during their attack step.', n: 9176 }, [one]).seq).toEqual([{ atk: one.id, n: 2 }]);
-    expect(() => parseMulti(lore, owner(), { x: '**Multi-Attack:** Makes two **Kick** attacks.', n: 9176 }, [one])).toThrow(/Kick/);
-    expect(() => parseMulti(lore, owner(), { x: '**Multi-Attack:** Attacks twice.', n: 9176 }, [one])).toThrow(ExtractError);
+    const one = parseAttack(lore, owner(), { x: '**Lash:** 1d6 ice damage.', n: 9175 });
+    expect(parseMulti(lore, owner(), { x: '**Multi-Attack:** Makes two **Lash** attacks during their attack step.', n: 9175 }, [one]).seq).toEqual([{ atk: one.id, n: 2 }]);
+    expect(() => parseMulti(lore, owner(), { x: '**Multi-Attack:** Makes two **Kick** attacks.', n: 9175 }, [one])).toThrow(/Kick/);
+    expect(() => parseMulti(lore, owner(), { x: '**Multi-Attack:** Attacks twice.', n: 9175 }, [one])).toThrow(ExtractError);
   });
   it('refuses an ability with a value that 9.6 does not take, or without one that it needs', () => {
-    const read = (x: string): unknown => parseAbility(lore, owner(), { x, n: 9176 });
+    const read = (x: string): unknown => parseAbility(lore, owner(), { x, n: 9175 });
     expect(read('**Fly (8").**')).toMatchObject({ sa: 'sa.fly', x: 8 });
     expect(read('**Odd Thing (Aura 3"):** Text.')).toMatchObject({ aura: 3, x: 3 });
     for (const bad of ['**Fly.**', '**Small (3").**', '**Darkvision (12").**', '**Odd Thing (sometimes):** Text.', 'No name']) expect(() => read(bad), bad).toThrow(ExtractError);
@@ -246,8 +246,8 @@ describe('parts', () => {
     expect(() => parseAgainst(lore, 'acid, cheese', 3)).toThrow(/cheese/);
   });
   it('refuses an AI Step that says nothing about the activation', () => {
-    expect(() => parseStep(lore, owner(), { x: '**Roar (AI Step 1):** Everyone hears it.', n: 9176 })).toThrow(ExtractError);
-    expect(parseStep(lore, owner(), { x: '**Roar [Recharge 5–6]:** Loud. Then end this activation.', n: 9176 }, 1)).toMatchObject({ n: 1, recharge: [5, 6], then: 'ends' });
+    expect(() => parseStep(lore, owner(), { x: '**Roar (AI Step 1):** Everyone hears it.', n: 9175 })).toThrow(ExtractError);
+    expect(parseStep(lore, owner(), { x: '**Roar [Recharge 5–6]:** Loud. Then end this activation.', n: 9175 }, 1)).toMatchObject({ n: 1, recharge: [5, 6], then: 'ends' });
   });
 });
 
@@ -260,7 +260,7 @@ describe('module', () => {
   });
   it('names a line for every oddity', () => {
     for (const o of [...main.oddities!, ...extra.oddities!]) { expect(lineOf(o.line)).not.toBe(''); expect(o.what && o.reading).toBeTruthy(); }
-    expect(new Set(extra.oddities!.map((o) => o.line))).toContain(14232);
+    expect(new Set(extra.oddities!.map((o) => o.line))).toContain(14231);
   });
   it('writes the same files twice', () => {
     const again = run();

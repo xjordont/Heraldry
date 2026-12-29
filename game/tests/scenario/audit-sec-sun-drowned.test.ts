@@ -534,7 +534,8 @@ describe('the second audit', () => {
     for (const m of l) t.ops('', [{ op: 'damage', to: '$x', roll: '999', type: 'psychic', ignoreAv: true }], { x: m.id });
     expect(paid(t, TOMB)).toBe(12 + 30);
   });
-  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed past it does not (R-207); and it bursts once`, () => {
+  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed to within 1" does so too; and it bursts once`, () => {
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
     const t = flat(go(GLYPH)), q = mid(t), w = t.s.map.w; shift(t, 'glyph', q); bare(t, 'A1', 'A2');
     exactly(t, 'A1', q + 1); exactly(t, 'A2', q + 2 * w);
     const hp = [t.u('A1').hp, t.u('A2').hp];
@@ -544,8 +545,7 @@ describe('the second audit', () => {
     expect(hp[0] - t.u('A1').hp).toBe(3);
     const p = flat(go(GLYPH)); shift(p, 'glyph', q); bare(p, 'A1'); exactly(p, 'A2', 0); exactly(p, 'A1', q - w - 3);
     push(p, 'A1', 1, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
-    push(p, 'A1', 2, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
-    p.glide('A1', 1, 7); expect(p.obj('glyph').x!.spent).toBe(1);
+    push(p, 'A1', 2, 3); expect(p.obj('glyph').x!.spent).toBe(1);
   });
   it(`sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neutralizes it, and a failure leaves it alive`, () => {
     const t = flat(go(GLYPH)), q = mid(t), w = t.s.map.w; shift(t, 'glyph', q); exactly(t, 'A1', q + 2).start('A1');

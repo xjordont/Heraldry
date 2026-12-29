@@ -2,7 +2,7 @@
 import { type ItemInst, TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
 import { OFFER } from './core.ts';
 import { aim, areaCells, asWall, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
-import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
+import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, touch, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { KINDS, type Near } from './who.ts';
@@ -177,9 +177,18 @@ function dimTo(s: State, a: Unit, sq: Sq, sz: SizeCode, t: Uid, src: Src | null)
   return Math.min(far(a.sq, a.sz), far(sq, sz));
 }
 const wordsOf = (a: { m: { raw?: unknown } }): string[] => (a.m.raw === undefined ? ['all'] : String(a.m.raw).split(' '));
-/** Magical Darkness that blocks LOS does so except within the range of Superior Darkvision (8859, D-686): the target is within it, or all of that Darkness is. */
+/** 8951: a Light Source ends Magical Darkness that blocks LOS wherever it removes the Darkness. */
+export function brighten(s: State): void {
+  const l = s.zones.filter((z) => z.v?.noLos === 5 && z.dark && z.on === undefined);
+  if (!l.length) return;
+  const m = darkMap(s);
+  let cut = false;
+  for (const z of l) { const cs = z.cells.filter((c) => m?.[c]); if (cs.length < z.cells.length) { z.cells = cs; cut = true; } }
+  if (cut) { s.zones = s.zones.filter((z) => !l.includes(z) || z.cells.length); touch(s); moved(s); }
+}
+/** Magical Darkness that blocks LOS does so except for a Monster with Superior Darkvision within its listed range (8951): the target is within it, or all of that Darkness is. */
 function nightEyes(s: State, u: Unit, d: Half, t: Uid): number {
-  const l = s.zones.filter((z) => z.v?.noLos === 5 && !z.off);
+  const l = u.kind === 'monster' ? s.zones.filter((z) => z.v?.noLos === 5 && !z.off) : [];
   if (!l.length) return 0;
   const far = sense(s, u, ['superDark'], t);
   return far > 0 && (d <= far || l.every((z) => zoneCells(s, z).every((c) => distTo(s, u, c) <= far))) ? EYES.noNight : 0;
@@ -556,14 +565,16 @@ Object.assign(VOC.fn, {
   inReach: { args: [2, 3], run: (c: ECtx, a: number, b: number, r?: number) => a >= 0 && b >= 0 && reaches(c.s, c.s.units[a], bodyOf(c.s, b), r ?? meleeReach(c.s, c.s.units[a])) },
   count: { args: [2, 4], lazy: 3, run: (c: ECtx, k: string, u: number, r?: Near, f?: Fn) => (u < 0 ? 0 : count(c.s, k, u, r, asker(c, u, f, r)).length) },
   nearest: { args: [2, 4], lazy: 3, run: isNearest },
+  /** Is `b` within `r` inches of `a`, with no Blocking Terrain between them: as an Aura of that size would reach (2.7.3)? */
+  auraTo: { args: 3, run: (c: ECtx, a: number, b: number, r: number) => a >= 0 && b >= 0 && auraReaches(c.s, c.s.units[a], c.s.units[b], r) },
   canHide: { args: 1, run: (c: ECtx, u: number) => u >= 0 && on(c.s.units[u]) && hideBlocked(c.s, c.s.units[u]) === null },
   grounded: { args: 2, run: two(grounded) },
   treads: { args: 2, run: (c: ECtx, u: number, at: string) => u >= 0 && treads(c, u, at) },
   dark: { args: 1, run: (c: ECtx, u: number) => u >= 0 && inDark(c.s, bodyOf(c.s, u)) },
   terrain: { args: 2, run: (c: ECtx, u: number, t: string) => u >= 0 && terrainAt(c.s, bodyOf(c.s, u), t) },
   nearTerrain: { args: [3, 4], run: (c: ECtx, u: number, t: string, r: number | 'adj', other?: any) => u >= 0 && nearTerrain(c.s, bodyOf(c.s, u), t, r, !!other) },
-  /** For `enters`: a Move or a Shift of their own, which "moves within" needs (R-207). Whether a place would be a hazard is asked as for one. */
-  strides: { args: 0, run: (c: ECtx) => !['forced', 'fall', 'teleport', 'place'].includes(String(c.e?.kind ?? '')) },
+  /** For `enters`: a Move, a Shift, or forced movement, which "moves within" needs (RC532 1505); ask `e('kind') != 'forced'` too where it wakes Monsters or claims an objective. Whether a place would be a hazard is asked as for one. */
+  strides: { args: 0, run: (c: ECtx) => !['fall', 'teleport', 'place'].includes(String(c.e?.kind ?? '')) },
   below: { args: 2, run: two((s, a, b) => { const w = s.map.w, l = footprint(w, b.sz); return on(a) && on(b) && footprint(w, a.sz).some((d) => l.some((e) => a.sq + d === b.sq + e)); }) },
   inZoneOf: { args: 2, run: (c: ECtx, u: number, k: string) => u >= 0 && c.s.zones.some((z) => (z.r === k || z.name === k || makerOf(z) === k) && inZone(c.s, c.s.units[u], z)) },
 } satisfies typeof VOC.fn);

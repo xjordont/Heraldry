@@ -106,16 +106,16 @@ defOps({
       case 22: {
         take(f);
         if (!fit(g, u)) return g.drop();
+        // "Then one Multi-Attack or listed attack" (RC532 5906, 7203), and no ability in its place.
         const m = multiOf(s, u), any = (nat?: string): boolean => open(s, u, forms(s, u, nat)).length > 0;
-        const opts: Choice[] = [...(m?.seq.some((n) => any(n)) ? [{ id: 'multi', label: m.name }] : []), ...u.nat.filter(any).map((n) => ({ id: `nat:${n}`, label: C.name(n) === n ? D.nat(n).name : C.name(n) })), ...uses(s, u).map((x) => ({ id: `use:${x.path}`, label: x.look.act!.name }))];
+        const opts: Choice[] = [...(m?.seq.some((n) => any(n)) ? [{ id: 'multi', label: m.name }] : []), ...u.nat.filter(any).map((n) => ({ id: `nat:${n}`, label: C.name(n) === n ? D.nat(n).name : C.name(n) })), ];
         if (!opts.length) return g.drop();
         f.step = 23;
         return ask(g, u, `${u.name}: which attack?`, [...opts, { id: 'no', label: 'No attack' }]);
       }
       case 23: {
-        const p = (take(f) as string[])[0], x = p.startsWith('use:') ? uses(s, u).find((y) => y.path === p.slice(4)) : undefined;
+        const p = (take(f) as string[])[0];
         f.step = 9;
-        if (x) return use(g, f, u, x);
         if (p !== 'no') g.push('strike', { u: u.id, ...(p === 'multi' ? {} : { nat: p.slice(4) }) });
         return;
       }
@@ -141,11 +141,11 @@ defOps({
         return;
       }
       case 3: take(f); f.step = 4; if (!fit(g, u)) return g.drop(); return;
-      // The attack step. An ability without a trigger is an activation option, and the Monster uses it whenever it is legal, in place of the normal attack (7653, 7787, R-06).
+      // The attack step. An ability without a trigger is an activation option: the Monster uses it only when no normal attack is legal (RC532 7878, replaces R-06).
       case 4: {
         if (!fit(g, u)) return g.drop();
         const a = v.calm ? null : swing(s, u, v.plan as Plan | null, null);
-        const normal = !!a && canStrike(s, u, a), x = uses(s, u), i = x.length > 1 ? g.rd(x.length, `${u.name}: which option`, x.map((y) => y.look.act!.name)) : 0;
+        const normal = !!a && canStrike(s, u, a), x = normal ? [] : uses(s, u), i = x.length > 1 ? g.rd(x.length, `${u.name}: which option`, x.map((y) => y.look.act!.name)) : 0;
         f.step = 9;
         if (x[i]) use(g, f, u, x[i]); else if (normal) { if (steered(s, u, 'targets')) delete a.at; g.push('strike', a); }
         return;

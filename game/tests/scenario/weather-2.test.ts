@@ -91,7 +91,7 @@ describe('the Pale City', () => {
     return hero({ side: 1, rules: ['fx.w2.shove'] });
   };
   it('wea.pale-city.biting-wind-chill (11981): Prone by a Push on ice slides 1" farther the same way, and not off ice', () => {
-    // On ice: 1" of the Push, 1" of the wind (11981), and 2" of Slippery Terrain (915).
+    // On ice: 1" of the Push, and the Slide of 2.9.5, which is 3" instead of 2" (RC532 12081).
     for (const [icy, x] of [[true, 5], [false, 2]] as const) {
       const t = sky(chill, ['BA......'], { A: hero(), B: shove() });
       if (icy) run(t, 'B', [ice]);
@@ -107,8 +107,8 @@ describe('the Pale City', () => {
     const u = sky(chill, ['A......B'], pair({ hp: 60 }));
     run(u, 'B', [ice]);
     u.set((s) => { s.units[u.id('A')].sq = u.sq(3, 3); s.units[u.id('A')].z = 8; });
-    // East for the wind's 1", and East again for the 2" of Slippery Terrain, which no combatant controls (915).
-    u.dice([8, 3], [8, 3]).run((g) => g.push('fall', { u: u.id('A'), sq: u.sq(3, 3), z: 8, by: -1 }));
+    // RC532 12081: "the Slide in 2.9.5 is 3" instead of 2"": one Slide, East, which no combatant controls.
+    u.dice([8, 3]).run((g) => g.push('fall', { u: u.id('A'), sq: u.sq(3, 3), z: 8, by: -1 }));
     expect([u.u('A').sq, u.left]).toEqual([u.sq(6, 3), 0]);
   });
   it('wea.pale-city.rime-ice-accumulation (11982): a Hero knocked Prone is Slowed too, a Monster is not', () => {

@@ -151,7 +151,7 @@ describe('the Stronghold', () => {
     const k = f([vet('comp.the-armoury')]); expect(ids(k)).toEqual(['h2:0', 'none']); expect(k.say('h2:0').state().units.map((u) => u.items[0].plus)).toEqual([1, 1]);
   });
   it('audit comp.the-apothecary, vet.physician-of-last-resort (15704, 15779): one for the party, and with the Physician one for each Hero and one more', () => {
-    const go = (v: Party['vets']): number[] => { const t = both({ comps: ['comp.the-apothecary'], vets: v }); for (const h of ['A', 'A', 'B', 'B']) t.run((g) => { wound(g, g.s.units[t.id(h)], 1); }); return [t.u('A').wounds, t.u('B').wounds]; };
+    const go = (v: Party['vets']): number[] => { const t = both({ comps: ['comp.the-apothecary'], vets: v }); for (const h of ['A', 'A', 'B', 'B']) t.say('Ignore this Wound').run((g) => { wound(g, g.s.units[t.id(h)], 1); }); return [t.u('A').wounds, t.u('B').wounds]; };
     expect([go([]), go([vet('comp.the-apothecary')])]).toEqual([[1, 2], [0, 1]]);
   });
   it('audit comp.the-outer-walls, vet.warden-of-the-threshold (15714, 15780): 2 or 4 dice, one result, and only that one counts', () => {

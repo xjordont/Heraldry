@@ -44,7 +44,7 @@ describe('Unbearable Sun and Heat (11990)', () => {
   const HEAT = 'wea.sun-drowned.unbearable-sun-and-heat';
   const sun = (a: object): Table => {
     const t = table({ rows: ['A..............B'], who: { A: { plain: [0, 0, 0, 0], ...a }, B: { plain: [0, 0, 0, 0], side: 1 } } as never } as never);
-    return t.set((s) => { for (const r of SCN.weathers.get(HEAT)!.rules ?? []) s.global.push({ r, id: 900 + s.global.length, own: -1, wx: 1 }); }).run((g) => g.fire('battleStart', { u: -1 }));
+    return t.set((s) => { for (const r of SCN.weathers.get(HEAT)!.rules ?? []) s.global.push({ r, id: 900 + s.global.length, own: -1, wx: 1 }); }).run((g) => g.fire('battleStart', { u: -1 })).say('yes', 'yes');
   };
   it('wea.sun-drowned.unbearable-sun-and-heat (11990, 2434): the Nomad is spared in one round and again in the next', () => {
     const t = sun({ rules: ['bg.nomad'] }).round(), tire = (): Table => t.start('A').move(t.u('A').sq + 3, 0).move(t.u('A').sq + 3, 0).end();

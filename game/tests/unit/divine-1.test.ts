@@ -115,12 +115,12 @@ describe('divine Tier 1', () => {
     t.dice([10, 5], [10, 5]).act('attack:0', 'B');
     expect(lost(t, 'B')).toBe(14 + 8);
   });
-  it('pow.divine.smite (5991, R-201): a Total Miss uses it up', () => {
+  it('pow.divine.smite (6068): a Total Miss does not use it up (RC532 1602)', () => {
     const t = put(['AB'], { A: { plain: [3, 0, 0, 2], ap: 9, nrg: 9, hp: 40, rules: [FULL], rec: { powers: [id('smite')], items: [{ e: 'wpn.longsword', q: 1 }] } }, B: foe() }).start('A');
     t.dice([20, 15]).act(cast('smite')).dice([10, 1], [8, 4]).act('attack:0', 'B');
     expect(lost(t, 'B')).toBe(0);
-    t.free().dice([10, 5], [10, 5]).act('attack:0', 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([8, 0]);
+    t.free().dice([10, 5], [10, 5], [8, 4]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([8 + 6, 0]);
   });
   const ward = (attacker: Who, spi: [number, number][], rows = ['AB..', '..C.']): Table => {
     const t = put(rows, { A: priest('sanctuary'), B: pal(), C: attacker }).start('A').dice([20, 15]).act(cast('sanctuary'), 'B').end().start('C');

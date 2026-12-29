@@ -193,6 +193,8 @@ export default {
         reveal(g, o);
         o.cv = (o.secret === 'Greater' ? 2 : 1) * (2 + 4 * s.apl);
         o.name = `${String(o.secret)} Tablet Cache`;
+        // Once the Greater Cache is picked up for the first time, everybody knows which one it is, and only that one still counts for Collapse.
+        if (o.secret === 'Greater') for (const y of caches(s)) if (y.id !== o.id && y.x) y.x.primary = false;
         touch(s);
       }
       return g.pop();

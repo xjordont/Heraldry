@@ -151,7 +151,7 @@ export const ACTIONS: Record<string, Action> = {
     run(k, f) {
       const side = f.v.side as Side, act = 'town.commission-rare-item', p = k.party(side);
       tables();
-      const l = stock(p.town!.apl).filter((w) => w.how === 'commission' || (w.rarity === 'very rare' && w.price !== null && !w.item.e.startsWith('trinket.')));
+      const l = stock(p.town!.apl).filter((w) => w.how === 'commission' || ((w.rarity === 'very rare' || (w.tier === 4 && !!w.no)) && w.price !== null && !w.item.e.startsWith('trinket.')));
       const a = k.one(f, 'what', { side, at: 'town.commission', title: 'Reserve which item for the next Town Phase?', ent: act, back: 1, options: l.map((w): Option => ({ id: itemId(w.item), label: itemName(DB, w.item), ent: w.item.e, note: `${w.cost ?? w.price}c`, ...(w.how ? {} : { no: w.no! }) })) });
       if (!a) return WAIT;
       const it = l.find((w) => itemId(w.item) === a)!.item, w = ware(it, p.town!.apl);
@@ -405,8 +405,8 @@ defOps({
   'town.open'(k, f) {
     const p = k.party(f.v.side), v = k.c.adv!;
     if (k.first(f, 'open')) {
-      // 15569 (RC531): the other party learns of changes to this party's open information when the Town Phase ends (viewOf).
-      p.x.shown = copyData({ heroes: p.heroes, comps: p.comps, vets: p.vets }) as never;
+      // 15568: "Each party's campaign records are open information. A party need not announce its plans or its pending commission until the Town Phase ends." (viewOf)
+      p.x.shown = copyData({ heroes: p.heroes, comps: p.comps, vets: p.vets, hirelings: p.hirelings, dead: p.dead, graves: p.graves, retired: p.retired, coins: p.coins, storage: p.storage, goods: p.goods, order: p.x.commission ?? null }) as never;
       const fix = p.mods.flatMap((m) => (m.k === 'tap' ? [m.n] : [])), more = p.mods.reduce((n, m) => n + (m.k === 'more' ? m.n : 0), 0);
       // 3240: the APL of the party that completed the adventure, for the whole phase.
       p.town = { tap: (fix.length ? Math.min(...fix) : TAP) + more + best(k, p.side, 'tap', 0), apl: v.apl[p.side], reserve: best(k, p.side, 'reserve', 0), used: {} };
@@ -449,7 +449,7 @@ defOps({
   },
   /** 15660: after both Town Phases. A solo campaign goes on to its Finale instead (15797). */
   triumph(k) {
-    // 15569 (RC531): the Town Phase ends, and both parties reveal their changes.
+    // 15568: the Town Phase ends, and both parties reveal their changes.
     for (const p of k.c.parties) delete p.x.shown;
     if (!k.rival) return;
     const won = k.c.parties.filter((p) => new Set(p.comps).size >= 5).map((p) => p.side);

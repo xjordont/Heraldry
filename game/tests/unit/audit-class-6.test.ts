@@ -120,6 +120,8 @@ describe('the classes', () => {
 
 /* ======================================================= Sorcerer */
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 describe('Sorcerer Talents', () => {
   it('tal.sorcerer.blood-surge (3141): the added damage meets AV, the loss is not reduced, and it may cost the last HP', () => {
     const t = put(['A...B...'], { A: mage([T('blood-surge')], [BURST], { hp: 5, rules: [soft()] }), B: foe({ av: 4 }) }).start('A').say('yes', '5 HP').dice(OK, [6, 3], [20, 5]);
@@ -141,8 +143,9 @@ describe('Sorcerer Talents', () => {
     // Living Conduit: 24 HP in place of 20.
     expect([lost(t, 'A') + 4, hurt(t, 'B'), t.u('A').nrg, t.evs('cast').length, offered(t, 'Warp Step'), offered(t, 'Searing Blood')]).toEqual([0, 5, 6, 1, 0, 0]);
   });
+  // RC532 3206: "you may reduce that HP loss by 2, minimum 0".
   it('tal.sorcerer.infernal-grace (3143): a success does not use it up', () => {
-    const t = put(['A...B...'], { A: mage([T('infernal-grace')], [BOLT]), B: foe() }).start('A').dice(OK, [6, 2], FAIL, [6, 2], FAIL, [6, 2]);
+    const t = glad(['A...B...'], { A: mage([T('infernal-grace')], [BOLT]), B: foe() }).start('A').dice(OK, [6, 2], FAIL, [6, 2], FAIL, [6, 2]);
     for (let i = 0; i < 2; i++) t.act(`power:${BOLT}`, 'B');
     expect(lost(t, 'A')).toBe(0);
     t.act(`power:${BOLT}`, 'B');
@@ -190,13 +193,13 @@ describe('Sorcerer Talents', () => {
     for (const p of [[3, 0], [3, 1], [1, 2], [4, 1], [4, 0]]) expect(sq).not.toContain(t.sq(p[0], p[1]));
   });
   it('tal.sorcerer.cataclysmic-pulse (3155): measured from the space of a Large enemy, once for each, and the chosen one is spared', () => {
-    const t = put(['A...W......', '........B..', '.........C.'], { A: mage([T('cataclysmic-pulse')], [BOLT]), W: { m: 'mon.ogre', hp: 40, av: 0 }, B: foe(), C: foe() }).start('A').dice(FAIL, [6, 3], [6, 5]);
+    const t = put(['A...W......', '........B..', '.........C.'], { A: mage([T('cataclysmic-pulse')], [BOLT]), W: { m: 'mon.ogre', hp: 40, av: 0 }, B: foe(), C: foe() }).start('A').say('yes', 'yes', 'yes').dice(FAIL, [6, 3], [6, 5]);
     // W stands on columns 4 and 5 and rows 0 and 1: B is 3" from it, and C is more. The failed Check does not keep a Sorcery from damaging.
     t.act(`power:${BOLT}`, 'W');
     expect([40 - t.u('W').hp, hurt(t, 'B'), hurt(t, 'C'), t.left]).toEqual([3, 5, 0, 0]);
   });
   it('3155: of two whom an area has damaged one is chosen, and the other suffers the Pulse', () => {
-    const t = put(['A...BC..'], { A: mage([T('cataclysmic-pulse')], [BURST]), B: foe(), C: foe() }).start('A').say('C').dice(OK, [6, 3], [6, 4]);
+    const t = put(['A...BC..'], { A: mage([T('cataclysmic-pulse')], [BURST]), B: foe(), C: foe() }).start('A').say('yes', 'yes', 'yes').say('C').dice(OK, [6, 3], [6, 4]);
     t.act(`power:${BURST}`, { at: [5, 0] });
     expect([hurt(t, 'B'), hurt(t, 'C'), t.left]).toEqual([3 + 4, 3, 0]);
   });

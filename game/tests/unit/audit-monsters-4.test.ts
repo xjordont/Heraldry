@@ -91,9 +91,9 @@ describe('What the data and the universal rules say', () => {
 });
 
 describe('Undead Sentinel', () => {
-  it('mon.undead-sentinel.hold-the-wall (8345): an allied Undead at 3" holds them, one at 4" does not', () => {
+  it('mon.undead-sentinel.hold-the-wall (8345): with an allied Undead at 3" they stay, and with one at 4" they advance until the attack reaches (RC532 7787)', () => {
     const go = (row: string): number => at(field([row], { S: SENT, K: SKEL }).free().start('S'), 'S')[0];
-    expect([go('A.S..K'), go('A...S...K')]).toEqual([2, 1]);
+    expect([go('A.S..K'), go('A...S...K')]).toEqual([2, 2]);
   });
   it('mon.undead-sentinel.hold-the-wall (8345): the nearest enemy in Reach, and not the one with less HP or one who is Hidden', () => {
     const t = field(['.AS.B', '..K..'], { S: SENT, K: SKEL }, { B: { hp: 9 } }).dice([10, 5]).start('S');
@@ -101,7 +101,7 @@ describe('Undead Sentinel', () => {
   });
   it('mon.undead-sentinel.hold-the-wall (8345, R-07): with nobody in Reach the step is not valid, and the normal script moves them', () => {
     const t = field(['A....S', '.....K'], { S: SENT, K: SKEL }).dice([10, 5]).start('S');
-    expect([at(t, 'S'), hits(t)]).toEqual([[1, 0], ['Tower Halberd>A']]);
+    expect([at(t, 'S'), hits(t)]).toEqual([[2, 0], ['Tower Halberd>A']]);
   });
   const av = (rows: string[], who: string, prep?: (t: Table) => void): number => {
     const t = field(rows, { S: SENT, R: SENT, K: KNIGHT, C: CHAMP }, { A: armed('wpn.club') });

@@ -4,7 +4,7 @@ import { flag, named, sum } from '../../src/engine/query.ts';
 import { moverOf } from '../../src/engine/move.ts';
 import { abilityMod, addCond } from '../../src/engine/unit.ts';
 import { D as DATA } from '../../src/engine/data.ts';
-import { C, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
+import { C, legal, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 
 const FULL = 'fx.audit-potion-3.full';
 beforeAll(async () => { await ready('potion-1', 'potion-2', 'potion-3', 'arcane-1', 'arcane-2', 'scroll-1'); C.addRule(FULL, FULL, { name: 'Full', mods: [{ q: 'nrgMax', v: 9 }] }); });
@@ -49,11 +49,13 @@ describe('Tier 5', () => {
     t.act('item:0');
     expect([t.u('C').thp, t.u('G').thp, t.u('F').hp, conds(t, 'F')]).toEqual([15, 0, 0, ['knockedOut', 'prone']]);
   });
-  it('pot.t5.potion-of-levitation (4289): over an enemy and over Impassable ground, but not through a wall, and in the air until the round ends', () => {
+  it('pot.t5.potion-of-levitation (4289): over an enemy and over Impassable ground, and through a wall, but not ending in one, and in the air until the round ends', () => {
     const t = open([P('potion-of-levitation')], {}, ['AB..#...', '.###....', '........']);
     t.act('item:0').move(2, 0);
     expect(t.u('A').sq).toBe(t.sq(2, 0));
-    expect(moverOf(t.s, t.u('A'), 'fly').phase).toBe('none');
+    // RC532 4357: "you may pass through enemy spaces and all terrain, including Blocking Terrain, but you cannot end the movement in an enemy's space, Impassable Terrain, or Blocking Terrain".
+    expect(moverOf(t.s, t.u('A'), 'fly').phase).toBe('all');
+    expect([[0, 0], [4, 0], [2, 1], [5, 0]].map(([x, y]) => !!legal.path(t.s, t.id('A'), 'fly', t.sq(x, y)))).toEqual([true, false, false, true]);
     const u = open([P('potion-of-levitation')], {}, ['A..~....', '........', '........', '....B...']).act('item:0');
     expect(sum(u.s, 'fly', u.id('A'))).toBe(14);
     u.dice().move(5, 0);
@@ -147,13 +149,13 @@ describe('Tier 5', () => {
     t.act('item:0').dice([8, 6]).act('attack:0', 'B');
     expect(dealt(t)).toBe(6 + 3 - 5);
   });
-  it('pot.t5.potion-of-supreme-healing (4299): the HP come first, so that Bleeding ends by itself and one more goes; a Cursed user regains none', () => {
+  it('pot.t5.potion-of-supreme-healing (4299): the condition ends first (RC532 1937), so a Cursed user regains the HP; whatever is chosen, the HP end Bleeding', () => {
     const t = open([], {}, ['AB'], {}, hero([P('potion-of-supreme-healing')], { hp: 1, cond: { bleeding: true, slowed: true } }));
     t.dice([6, 1], [6, 1], [6, 1], [6, 1]).act('item:0', 'A');
-    expect([t.u('A').hp, conds(t, 'A')]).toEqual([5, []]);
+    expect(t.u('A').hp).toBe(5); expect(conds(t, 'A')).not.toContain('bleeding');
     const u = open([], {}, ['AB'], {}, hero([P('potion-of-supreme-healing')], { hp: 1, cond: { cursed: true } }));
-    u.act('item:0', 'A');
-    expect([u.u('A').hp, conds(u, 'A')]).toEqual([1, []]);
+    u.dice([6, 1], [6, 1], [6, 1], [6, 1]).act('item:0', 'A');
+    expect([u.u('A').hp, conds(u, 'A')]).toEqual([5, []]);
   });
   it('pot.t5.potion-of-adamant-constitution (4300): the bow brings no Critical Hit effect either, and Resistance does not double with Longevity', () => {
     const t = open([P('potion-of-adamant-constitution'), T4('potion-of-longevity')], { B: foe([LB]) }, ['A....B..']);
@@ -197,10 +199,10 @@ describe('Tier 5', () => {
     t.dice([10, 6]).act('attack:0', 'A');
     expect(lost(t, 'A')).toBe(4);
   });
-  it('pot.t5.potion-of-vitality (4305): a Knocked Out and Cursed ally loses the Wounds and the curse, but regains no HP, as the steps go in printed order (question 29, owner)', () => {
+  it('pot.t5.potion-of-vitality (4305): a Knocked Out and Cursed ally loses the Wounds and the curse, and regains the HP, as the conditions end first (RC532 1937)', () => {
     const t = open([P('potion-of-vitality')], { C: hero([], { hp: 0, cond: { knockedOut: true, prone: true, cursed: true } }) }, ['AC..B...']);
     t.set((s) => { s.units[t.id('C')].wounds = 2; }).dice([6, 2], [6, 2], [6, 2], [6, 2]).act('item:0', 'C');
-    expect([t.u('C').hp, t.u('C').wounds, conds(t, 'C')]).toEqual([0, 0, ['knockedOut', 'prone']]);
+    expect([t.u('C').hp, t.u('C').wounds, conds(t, 'C')]).toEqual([8, 0, []]);
   });
   it('pot.t5.oil-of-supreme-sharpness (4306): beside Titanic Strength 6 more and not 12, and the other weapon has none', () => {
     const t = open([P('oil-of-supreme-sharpness'), P('potion-of-titanic-strength'), LS]);

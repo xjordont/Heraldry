@@ -115,9 +115,10 @@ describe('gear and special items', () => {
     t.act('item:0');
     expect([t.u('A').ap, t.s.objs.at(-1)!.name]).toEqual([ap, 'Lantern']);
   });
-  it('D-513 (4999): Temporary HP count toward the 8 that the Tome may take', () => {
-    const go = (thp: number): boolean => { const t = put(['A...B'], { A: { ...hero([['itm.vanes-blood-written-tome', 'off']], { hp: 6, thp, nrg: 9, nrgMax: 9 }, [0, 0, 5, 0]), rec: { items: [{ e: 'itm.vanes-blood-written-tome', q: 1, slot: 'off' }], powers: ['pow.arcane.arcane-dart'] } }, B: foe([], { hp: 60 }) }).start('A').act('power:pow.arcane.arcane-dart', 'B'); return JSON.stringify(t.asked).includes('own blood'); };
-    expect([go(2), go(3)]).toEqual([false, true]);
+  it('D-513 (4999): Temporary HP do not count toward the more than 8 HP that the Tome wants', () => {
+    const go = (thp: number, hp = 6): boolean => { const t = put(['A...B'], { A: { ...hero([['itm.vanes-blood-written-tome', 'off']], { hp, thp, nrg: 9, nrgMax: 9 }, [0, 0, 5, 0]), rec: { items: [{ e: 'itm.vanes-blood-written-tome', q: 1, slot: 'off' }], powers: ['pow.arcane.arcane-dart'] } }, B: foe([], { hp: 60 }) }).start('A').act('power:pow.arcane.arcane-dart', 'B'); return JSON.stringify(t.asked).includes('own blood'); };
+    // RC532 5071: "Use this only if you have more than 8 HP, not counting Temporary HP." It replaces D-513.
+    expect([go(2), go(3), go(0, 8), go(0, 9)]).toEqual([false, false, false, true]);
   });
   it('D-503 (4912): Imperial Command is a Push, so whoever cannot be moved by force stays', () => {
     const rock = rule('rock', { mods: [{ q: 'noForced' }] });

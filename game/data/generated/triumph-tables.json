@@ -1,15 +1,15 @@
 {
 "triumphMinions": [
-{"climate":"greenmark","sides":3,"minions":[{"roll":1,"name":"Goblin","profile":7942},{"roll":2,"name":"Beastman","profile":7959},{"roll":3,"name":"Briarling","profile":8007}],"line":15962},
-{"climate":"ashlands","sides":3,"minions":[{"roll":1,"name":"Undead Warrior","profile":8303},{"roll":2,"name":"Ghoul","profile":8337},{"roll":3,"name":"Possessed Corpse","profile":8355}],"line":15963},
-{"climate":"undermarches","sides":3,"minions":[{"roll":1,"name":"Kobold","profile":8695},{"roll":2,"name":"Cave Goblin","profile":8713},{"roll":3,"name":"Giant Bat","profile":8730}],"line":15964},
-{"climate":"pale-city","sides":4,"minions":[{"roll":1,"name":"Frozen Skeleton","profile":9083},{"roll":2,"name":"Snow Goblin","profile":9100},{"roll":3,"name":"Ratkin Scavenger","profile":9120},{"roll":4,"name":"Frost Ghoul","profile":9208}],"line":15965},
-{"climate":"sun-drowned","sides":2,"minions":[{"roll":1,"name":"Fire Beetle","profile":9463},{"roll":2,"name":"Skeleton Warrior","profile":9499}],"line":15966},
-{"climate":"mire","sides":4,"minions":[{"roll":1,"name":"Bogling","profile":9847},{"roll":2,"name":"Swamp Goblin","profile":9866},{"roll":3,"name":"Zombie","profile":9888},{"roll":4,"name":"Stirge","profile":9905}],"line":15967}
+{"climate":"greenmark","sides":3,"minions":[{"roll":1,"name":"Goblin","profile":7941},{"roll":2,"name":"Beastman","profile":7958},{"roll":3,"name":"Briarling","profile":8006}],"line":15961},
+{"climate":"ashlands","sides":3,"minions":[{"roll":1,"name":"Undead Warrior","profile":8302},{"roll":2,"name":"Ghoul","profile":8336},{"roll":3,"name":"Possessed Corpse","profile":8354}],"line":15962},
+{"climate":"undermarches","sides":3,"minions":[{"roll":1,"name":"Kobold","profile":8694},{"roll":2,"name":"Cave Goblin","profile":8712},{"roll":3,"name":"Giant Bat","profile":8729}],"line":15963},
+{"climate":"pale-city","sides":4,"minions":[{"roll":1,"name":"Frozen Skeleton","profile":9082},{"roll":2,"name":"Snow Goblin","profile":9099},{"roll":3,"name":"Ratkin Scavenger","profile":9119},{"roll":4,"name":"Frost Ghoul","profile":9207}],"line":15964},
+{"climate":"sun-drowned","sides":2,"minions":[{"roll":1,"name":"Fire Beetle","profile":9462},{"roll":2,"name":"Skeleton Warrior","profile":9498}],"line":15965},
+{"climate":"mire","sides":4,"minions":[{"roll":1,"name":"Bogling","profile":9846},{"roll":2,"name":"Swamp Goblin","profile":9865},{"roll":3,"name":"Zombie","profile":9887},{"roll":4,"name":"Stirge","profile":9904}],"line":15966}
 ],
 "bossChoice": {
 "roll": [16,20],
 "rule": "rule.11-5-4.party-choice",
-"line": 16230
+"line": 16229
 }
 }

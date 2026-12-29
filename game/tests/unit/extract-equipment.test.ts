@@ -286,7 +286,8 @@ describe('references', () => {
       if (x.slot === 'hands') expect(!!x.hands, x.id).toBe(!x.consumable);
     }
     expect(items.filter((x) => x.consumable).map((x) => x.name)).toEqual(['Vane\'s Marginal Notes', 'Old Wode\'s Tithe-Bundle', 'Vial of Iron-Vein Blood']);
-    expect(gear.filter((x) => x.consumable).map((x) => x.name)).toEqual(['Bandages', 'Waterskin']);
+    // RC532 3463: "Bandages, Bells, Caltrops, Candles, Holy Water, Oil, Snares, Iron Spikes, and Waterskins are expended when used".
+    expect(gear.filter((x) => x.consumable).map((x) => x.name)).toEqual(['Bell', 'Caltrops', 'Candles', 'Bandages', 'Holy Water', 'Snare', 'Oil', 'Spikes, Iron', 'Waterskin']);
   });
 });
 
@@ -361,7 +362,7 @@ describe('the run', () => {
       expect(o.what.length * o.reading.length).toBeGreaterThan(0);
     }
     // RC531 settles four of RC529's: 7.2 now names Bandages and spent gear (3467), the Aegis left the Tier 5 Enhanced Shield Table (4215, 4216), and both rarity rules say "Each Tier table" (4254, 4395).
-    expect(oddities.map((o) => o.line)).toEqual([4456, 4564, 4570, 4624, 4706, 4796, 4828, 5170, 5251]);
+    expect(oddities.map((o) => o.line)).toEqual([4453, 4561, 4567, 4621, 4703, 4793, 4825, 5167, 5248]);
   });
 
   it('leaves the prose of the chapter to rules, without the catalogue tables', () => {

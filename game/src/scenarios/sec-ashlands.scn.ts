@@ -5,8 +5,9 @@
 import { C } from '../engine/content.ts';
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import '../engine/hp.ts';
+import { SHOVE } from '../engine/battle.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, SWAP, type Ctx } from '../engine/flow.ts';
 import { distHalf, level } from '../engine/geom.ts';
 import { mayContest } from '../engine/object.ts';
 import { moved, sum, touch } from '../engine/query.ts';
@@ -17,7 +18,7 @@ import { lasting } from '../engine/setup.ts';
 import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { placesOf, spots } from './placing.ts';
 import type { Late } from './arrivals.ts';
-import { peek, value } from './objects.ts';
+import { glimpse, peek, value } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -152,6 +153,16 @@ const OPS: ScenarioFile['ops'] = {
 };
 
 const FNS: ScenarioFile['fns'] = {
+  /** 11442: could whoever aims at `it` choose somebody else, whom they have not chosen already? */
+  'ash.other': (c: ECtx, it: Uid) => {
+    const s = c.s, by = s.units[c.by], free = s.units.filter((x) => x.at === 'in' && x.id !== it && x.id !== c.by);
+    if (!by) return 0;
+    if (!c.src) { const d = s.stack.findLast((x) => x.op === 'do'), a = d?.v.a as never; return d && free.some((x) => !((d.v.no ?? []) as Uid[]).includes(x.id) && !SHOVE.no(s, by, a, x)) ? 1 : 0; }
+    const src = c.src, no = (src.v?.no ?? []) as Uid[], f = s.stack.find((x) => x.v.sid === src.id && SWAP[x.op]);
+    // One who is chosen already will do where each choice is made for itself, as with an Arcane Salvo.
+    const taken = (x: Uid): boolean => src.tg.includes(x) && (f!.op === 'attack' || ((f!.v.sel ?? []) as { u?: Uid[] }[]).some((z) => !!z.u?.includes(it) && z.u.includes(x)));
+    return f && free.some((x) => !no.includes(x.id) && !taken(x.id) && (by.side >= 0 || !x.still) && SWAP[f.op]({ s } as G, f.v, it, x.id)) ? 1 : 0;
+  },
   /** R-229: beside the Fallen Adventurer, or in its square. Only a Hero's own Move or Shift asks. */
   'ash.beside': (c: ECtx) => { const o = find(c.s, 'fallen'); return o && adjacent(c.s, c.s.units[c.self], o) ? 1 : 0; },
   /** The party that dealt the blow, or -1. */
@@ -269,7 +280,10 @@ const specs: Record<string, RuleSpec> = {
   },
   [FX('prophecy')]: {
     name: 'Prophecy of the Mural',
-    on: [{ at: 'aimed', who: 'allyOrSelf', within: 3, once: 'adventure', may: 'Prophecy: they must choose another target', if: "(atk.attack || atk.harmful || e('kind') == 'push' || e('kind') == 'trip') && !atk.area && enemy(self, by)", do: [{ op: 'divert', who: 'it' }] }],
+    on: [{ at: 'aimed', who: 'allyOrSelf', within: 3, once: 'adventure', may: 'Prophecy: they must choose another target', if: "(atk.attack || atk.harmful || e('kind') == 'push' || e('kind') == 'trip') && !atk.area && enemy(self, by) && (atk.damaging || fn('ash.other', it))", do: [
+      // RC532 11442: without another valid target, the attack stays and rolls its base damage dice with Disadvantage.
+      { op: 'if', if: "fn('ash.other', it)", then: [{ op: 'divert', who: 'it' }], else: [{ op: 'grant', to: 'by', until: 'source', rule: { name: 'Prophecy of the Mural', mods: [{ q: 'dmgDis' }] } }] },
+    ] }],
   },
   [URN]: {
     name: 'Rigged Offering Urn',
@@ -283,14 +297,15 @@ const specs: Record<string, RuleSpec> = {
   [GRAVE]: {
     name: 'Restless Grave Spirit',
     on: [
-      { at: 'moveStep', who: 'any', within: 3, if: "self.hero && !scen('ashSpirit')", do: SPIRITS },
+      // 1505: "moves within" counts forced movement, and no teleport.
+      { at: 'enters', who: 'any', within: 3, inside: true, if: "self.hero && strides() && !scen('ashSpirit')", do: SPIRITS },
     ],
     acts: [{ id: 'search', name: 'Search the Grave', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && scen('ashSpirit') && !fn('ash.spiritUp')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'search',
       pass: [claim(GRAVE, coins(2)), gone] }] }],
   },
   [ORACLE]: {
     name: 'Oracle Head',
-    acts: [{ id: 'ask', name: 'Ask the Oracle Head', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && tally('asked', 'party') == 0", do: [mark('ashHead'), { op: 'tally', key: 'asked' }, claim(ORACLE, coins(1)), custom('oracle')] }],
+    acts: [{ id: 'ask', name: 'Ask the Oracle Head', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && tally('asked', 'party') == 0", do: [mark('ashHead'), { op: 'tally', key: 'asked' }, claim(ORACLE, coins(1)), glimpse(custom('oracle'))] }],
   },
   [GEAR]: {
     name: 'Scattered Legionnaire\'s Gear',

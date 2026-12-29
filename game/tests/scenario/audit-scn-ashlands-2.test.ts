@@ -136,17 +136,17 @@ describe('audit: scn.ashlands-4', () => {
     u.dice().ops('A1', [{ op: 'spring', at: '$q', r: 2 }], { q: placeAt(num(cells(u, 1))[4]) });
     expect(u.s.zones.filter((z) => z.name === 'Minor hazard')).toHaveLength(0);
   });
-  it('scn.ashlands-4.dust-hazards (12731): forced movement within 1" does not spring it, and an own Shift does (R-207)', () => {
+  it('scn.ashlands-4.dust-hazards (12731): forced movement within 1" springs it, as an own Shift does', () => {
+    for (const own of [false, true]) {
     const t = bare(scene(A4, { size: 2 }).clear(true) as Scene, 'A1'), m = t.obj('dh1').sq, w = t.s.map.w;
     // From 2" away, one square toward the marker: 10.1 counts 1 North, 3 East, 5 South, and 7 West.
     const [, dir] = ([[2 * w, 1], [-2, 3], [-2 * w, 5], [2, 7]] as const).find(([d]) => { t.put('A1', m + d); return t.u('A1').sq === m + d; })!;
     const from = t.u('A1').sq;
-    // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
-    t.ops('A1', [{ op: 'slide', to: 'self', d: 1, dir: dir as never }]);
-    expect([t.u('A1').sq !== from, !!t.obj('dh1').gone]).toEqual([true, false]);
-    t.dice([20, 20]).set((s) => { s.units[t.id('A1')].sq = from; }).glide('A1', 1, dir);
-    expect(t.left).toBe(0);
-    expect(t.obj('dh1').gone).toBe(true);
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
+    t.dice([20, 20]);
+    if (own) t.glide('A1', 1, dir); else t.ops('A1', [{ op: 'slide', to: 'self', d: 1, dir: dir as never }]);
+    expect([t.u('A1').sq !== from, t.left, t.obj('dh1').gone]).toEqual([true, 0, true]);
+    }
   });
   it('scn.ashlands-4.reading-the-codex (12738): after a failure not again in the same activation, but another Hero may try, and the same one in the next', () => {
     const t = scene(A4, { size: 2 }).clear(true) as Scene;

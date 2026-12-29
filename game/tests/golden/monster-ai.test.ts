@@ -219,14 +219,15 @@ describe('9.5 C 3: a visible target (7673), and F: movement (7693 to 7701)', () 
     expect(xy(t, 'W')).toEqual([2, 0]);
     expect(attacks(t)).toEqual(['Maul>A']);
   });
-  it('Q10: with Reach they too move until they are Engaged, and attack from there', () => {
-    // 7699 as corrected: the nearest position that leaves them Engaged with A (5,0) is (4,0), for 4".
+  it('with Reach they stop where the attack reaches, and attack from there', () => {
+    // RC532 7787: "ends in the nearest legal position from which every melee attack they are about to make can reach the target": 2" from A (5,0).
+    // "They then attack, even if they are not Engaged."
     const t = go(field(['W....A'], { W: 'pikeman' }), [8, 5, 'Pike']);
-    expect(xy(t, 'W')).toEqual([4, 0]);
+    expect(xy(t, 'W')).toEqual([3, 0]);
     expect(attacks(t)).toEqual(['Pike>A']);
-    // 2 squares diagonally are within Reach (1481), and still one step short of Engaged.
+    // 2 squares diagonally are within Reach (3659), so they stay.
     const d = go(field(['W', '', '..A'], { W: 'pikeman' }), [8, 5]);
-    expect(xy(d, 'W')).toEqual([1, 1]);
+    expect(xy(d, 'W')).toEqual([0, 0]);
     expect(attacks(d)).toEqual(['Pike>A']);
   });
   it('7707: nobody can be reached: as far as Speed allows by the shortest route, and no attack', () => {
@@ -891,7 +892,8 @@ describe('9.5, second look', () => {
   it('7691 with 7669: the Primary Target is known before an area is laid, also when the Monster is Engaged', () => {
     // A (4,4) and B (6,6) are both diagonally adjacent to W (5,5), 1.5" away, with 20 HP: Random Determination names one of them the Primary Target.
     // C (5,9) is 4" away. No burst of 1" covers two of the three, so the one over the Primary Target is chosen: never the one over C.
-    mon('spitter', 0, ['gold.maul'], { rules: [rule('spit', { name: 'Spit', acts: [{ id: 'use', cost: {}, target: [{ t: 'area', shape: { burst: 1 }, range: 8, hits: 'enemy' }], do: burn(4, 'area') }] } as RuleSpec)] });
+    // RC532 7878: an activation option is used only when no normal attack is legal, so this one has none.
+    mon('spitter', 0, [], { rules: [rule('spit', { name: 'Spit', acts: [{ id: 'use', cost: {}, target: [{ t: 'area', shape: { burst: 1 }, range: 8, hits: 'enemy' }], do: burn(4, 'area') }] } as RuleSpec)] });
     let used = 0, onC = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const t = field(['', '', '', '', '....A', '.....W', '......B', '', '', '.....C'], { W: 'spitter' }, {}, { seed }).start('W');

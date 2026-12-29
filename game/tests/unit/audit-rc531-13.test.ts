@@ -4,7 +4,7 @@ import { load, scene, type Scene, type SceneOpts } from '../scenario/kit.ts';
 import { C, table, type Db, type Table } from '../kit.ts';
 import { ready } from '../kit.ts';
 import { speed } from '../../src/engine/unit.ts';
-import { G2, view } from '../../src/engine/space.ts';
+import { G2, unseen, view } from '../../src/engine/space.ts';
 import { TAG } from '../../src/engine/types.ts';
 import { groupSpots } from '../../src/scenarios/placing.ts';
 import { check } from '../../src/setup/create.ts';
@@ -51,7 +51,8 @@ describe('scn-mire-1', () => {
       expect(t.s.groups[grp.n - 1].awake, `${seed}`).toBe(true);
     }
   });
-  it('scn.mire-1.murky-water (14410): a sight line from outside the mound to a point in the Barrow\'s water reaches only 1"', () => {
+  it('scn.mire-1.murky-water (14410): a Giant Leech Swarm in the Barrow\'s water is seen from outside the mound from 1" away, and not from 2"', () => {
+    // "A Giant Leech Swarm in the Barrow's water can be seen only from within 1"." (RC532 14409)
     for (let seed = 1; seed <= 4; seed++) {
       const t = scene(M1, { size: 2, seed }).clear(true), g = G2(t.s), w = t.s.map.w;
       const inside = (q: number): boolean => !!(g.tags[q] & TAG.shallow) && !!(g.tags[q] & TAG.indoors);
@@ -61,7 +62,8 @@ describe('scn-mire-1', () => {
       expect(out, `${seed}`).toBeDefined();
       t.put('A1', out);
       const by = Array.from({ length: w * t.s.map.h }, (_, q) => q).filter(inside);
-      const seen = (q: number): boolean => { t.put('A2', q); return t.u('A2').sq === q && view(t.s, t.u('A1'), t.u('A2')).ok; };
+      const leech = t.s.units.find((u) => u.key === 'mon.giant-leech-swarm')!.id;
+      const seen = (q: number): boolean => { t.set((s) => { const u = s.units[leech]; u.at = 'in'; u.sq = q; u.z = g.elev[q]; }); return view(t.s, t.u('A1'), t.s.units[leech]).ok && unseen(t.s, t.u('A1'), t.s.units[leech]) === null; };
       expect(by.filter((q) => t.gap(out, q) === 1).some(seen), `${seed}`).toBe(true);
       expect(by.filter((q) => t.gap(out, q) >= 2).some(seen), `${seed}`).toBe(false);
     }

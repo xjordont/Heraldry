@@ -36,10 +36,11 @@ export default {
       { op: 'uncond', to: 'it', c: 'negative', n: 1 },
       give('it', 'Potion of Hope', [{ q: 'checkAdv' }]),
     ] }]),
-    // "Ignore all terrain" is its costs, Checks, and hazards. Walls stay walls: an effect that passes through them says so (4263).
+    // Through enemies and all terrain, Blocking Terrain too, but no movement ends in any of them.
     'pot.t5.potion-of-levitation': self('Potion of Levitation', [
       { q: 'fly', v: 14 },
       { q: 'moveThrough' },
+      { q: 'moveThrough', v: 'all' },
       { q: 'ignoreTerrain' },
       { q: 'ignoreHazard' },
       { q: 'noTerrainCheck' },
@@ -84,7 +85,7 @@ export default {
     'pot.t5.potion-of-hrugguk': self('Potion of Hrugguk', [{ q: 'dmg', v: 3, if: MELEE }, { q: 'resist', v: 'blunt piercing slashing' }]),
     'pot.t5.potion-of-stone-giants-strength': strength("Potion of Stone Giant's Strength", 7, 3),
     'pot.t5.potion-of-storm-giants-strength': strength("Potion of Storm Giant's Strength", 8, 4, [{ q: 'ignoreAv', v: 2, if: MELEE }]),
-    'pot.t5.potion-of-supreme-healing': use([{ op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'negative', n: 1 }], [PATIENT], { harmful: false }),
+    'pot.t5.potion-of-supreme-healing': use([{ op: 'uncond', to: 't0', c: 'negative', n: 1 }, { op: 'heal', to: 't0', roll: '4d6' }], [PATIENT], { harmful: false }),
     'pot.t5.potion-of-adamant-constitution': self('Potion of Adamant Constitution', [{ q: 'av', v: 4 }, { q: 'resist', v: 'all' }, NO_CRIT], [thp12]),
     'pot.t5.potion-of-titanic-strength': self('Potion of Titanic Strength', [
       { q: 'dmg', v: 6, if: MELEE },
@@ -110,9 +111,9 @@ export default {
       { q: 'resist', v: 'all' },
       { q: 'condImmune', v: 'bleeding burning frightened immobilized prone silenced stunned weakened' },
     ], [{ op: 'uncond', to: 'self', c: 'negative' }]),
-    // Question 29 (owner): in the printed order, so a Cursed target regains no HP, but is freed.
+    // RC532 1937: the conditions end first, so a Cursed target regains HP too.
     'pot.t5.potion-of-vitality': use(
-      [{ op: 'wound', to: 't0', n: '0 - tgt.wounds' }, { op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'negative' }],
+      [{ op: 'wound', to: 't0', n: '0 - tgt.wounds' }, { op: 'uncond', to: 't0', c: 'negative' }, { op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'prone' }],
       [PATIENT], { harmful: false },
     ),
     'pot.t5.oil-of-supreme-sharpness': coat,

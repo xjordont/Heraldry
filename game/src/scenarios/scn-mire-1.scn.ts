@@ -219,7 +219,7 @@ export default {
   },
   specs: {
     // 14306: sight to and from the flooded interior of the mound ends after 1".
-    [`${M1}.murky-water`]: { name: 'Murky Water', on: [{ at: 'battleStart', once: 'adventure', who: 'any', do: [{ op: 'zone', at: 'map', where: "terrain($sq, 'shallow') && terrain($sq, 'indoors')", dim: 1, until: 'adventure', name: 'Murky Water' }] }] },
+    [`${M1}.murky-water`]: { name: 'Murky Water', mods: [{ q: 'untargetable', if: `self.key == '${LEECH}' && terrain(self, 'shallow') && terrain(self, 'indoors') && dist(self, by) > 1` }] },
     // 14300: "They become Awake if a Hero enters that water area."
     [`${FX}.patrol`]: {
       name: 'Patrolling the Murky Water',

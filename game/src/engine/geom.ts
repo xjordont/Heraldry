@@ -562,9 +562,11 @@ function trace(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
 }
 function traced(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
   const L = g.lines; const id = lineId(L, a, b); let m = 0; let t = 0;
-  for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= lk[a + L.cells[i]];
+  // "Except to or from a combatant standing in it" (RC532 6251): the rest of the wall hides nothing from there.
+  const keep = (lk[a] | lk[b]) & SHEET ? ~SHEET : -1;
+  for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= lk[a + L.cells[i]] & keep;
   if (m & SOLID) return 1;
-  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = lk[a + L.corners[i]]; const q = lk[a + L.corners[i + 1]]; if (p & q & SOLID) return 1; t |= p | q; if (p & (SOLID | SHEET) && q & (SOLID | SHEET)) t |= SHUT; }
+  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = lk[a + L.corners[i]] & keep; const q = lk[a + L.corners[i + 1]] & keep; if (p & q & SOLID) return 1; t |= p | q; if (p & (SOLID | SHEET) && q & (SOLID | SHEET)) t |= SHUT; }
   return verdict(m | (t & GIVES) | (t & SHUT ? SHEET : 0));
 }
 /** One line that also ignores the squares of two footprints (802, "outside their own spaces"), with the senses in `eyes`. */
@@ -574,13 +576,15 @@ function traceOwn(g: Grid, lk: Uint8Array, a: Sq, b: Sq, pa: Sq, na: number, pb:
     const x = L.x[c]; const y = L.y[c];
     return (x >= L.x[pa] && x < L.x[pa] + na && y >= L.y[pa] && y < L.y[pa] + na) || (x >= L.x[pb] && x < L.x[pb] + nb && y >= L.y[pb] && y < L.y[pb] + nb);
   };
+  const inside = (sq: Sq, n: number): boolean => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (lk[sq + y * g.w + x] & SHEET) return true; return false; };
+  const keep = inside(pa, na) || inside(pb, nb) ? ~SHEET : -1;
   const at = (c: Sq): number => {
     if (own(c)) return 0;
     let k = lk[c];
     if (k & DEPTH && eyes & EYES.noArea) k &= ~GIVES;
     if (eyes & EYES.through) k &= ~DEPTH;
     if (eyes & EYES.noNight) k &= ~NIGHT;
-    return eyes & EYES.noVeil ? k & ~VEILS : k;
+    return eyes & EYES.noVeil ? k & ~VEILS : k & keep;
   };
   for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= at(a + L.cells[i]);
   for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = at(a + L.corners[i]); const q = at(a + L.corners[i + 1]); if (p & q & SOLID) return 1; m |= (p | q) & GIVES; if (p & (SOLID | SHEET) && q & (SOLID | SHEET)) m |= SHEET; }

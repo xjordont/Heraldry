@@ -85,11 +85,6 @@
 <g data-glyph="ter-open" data-state="illus">
 <rect x="82.5" y="128" width="21" height="18" fill="none" stroke="#777" stroke-width="0.9" stroke-dasharray="3 2"/>
 </g>
-<g data-glyph="dim">
-<line x1="118.5" y1="14" x2="118.5" y2="86" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-<line x1="121.1" y1="14" x2="115.9" y2="14" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-<line x1="121.1" y1="86" x2="115.9" y2="86" stroke="#000" stroke-width="0.8" stroke-linecap="butt"/>
-</g>
 <g data-glyph="ring">
 <g clip-path="url(#bclip)">
 <circle cx="118.5" cy="143" r="9" fill="none" stroke="#000" stroke-width="0.9" stroke-dasharray="3 2.5"/>
@@ -176,7 +171,6 @@
 <text x="150.59" y="100.86" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">2"</text>
 <text x="63.65" y="34.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
 <text x="63.65" y="214.8" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">6"</text>
-<text x="127.2" y="74.4" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">min 12"</text>
 <g data-glyph="leader">
 <line x1="67.8" y1="62" x2="59.3" y2="62" stroke="#555" stroke-width="0.6" stroke-linecap="butt"/>
 </g>

@@ -7,15 +7,14 @@ import { itemName } from '../setup/create.ts';
 import { rollTable, tierOf, treasureRoll, wares } from '../scenarios/treasure.ts';
 import { setTables } from '../scenarios/data.ts';
 import { DB, defOps, K, NotBuilt, part, WAIT, type Handler } from './core.ts';
-import { LEFT_BEHIND } from '../data/adapter.ts';
 import type { Frame, From, Gear, Member, Next, Out, TownMod } from './types.ts';
 
 /** The custom hook: { o: 'custom', fn: 'name', v }. A hook is a handler as in core.ts. f.v has side, ent, that, and x.v. */
 export const HOOKS: Record<string, Handler> = Object.create(null);
 
 const CONSUMABLE = /^(pot|psn|scr)\./;
-/** 3467: also gear that its use hangs, places, throws, or drives in. */
-export const isConsumable = (e: string): boolean => CONSUMABLE.test(e) || !!DB.gear.find(e)?.consumable || LEFT_BEHIND.has(e);
+/** 7.2 (RC532 3463): also the gear that a use expends, which the parsed data marks. */
+export const isConsumable = (e: string): boolean => CONSUMABLE.test(e) || !!DB.gear.find(e)?.consumable;
 /** Not magical, not a consumable, and not named treasure: weapons, armour, shields without a quality, and gear. */
 export const isMundane = (it: Gear): boolean => /^(wpn|arm|shd|gear)\./.test(it.e) && !it.qual?.length && !it.plus && !isConsumable(it.e);
 /** Bought at `pct` percent: rounded up (15151). */

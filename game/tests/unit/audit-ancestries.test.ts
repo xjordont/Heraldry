@@ -53,7 +53,7 @@ const damageRoll = (t: Table): { adv: string[]; dis: string[] } => t.evs('damage
 describe('audit: ancestry statlines (6.9)', () => {
   // The printed text itself is the source of the expected row.
   const text = readManuscript().lines;
-  const LINES: [string, number, number][] = [['human', 2282, 2296], ['halfling', 2297, 2312], ['dwarf', 2313, 2328], ['elf', 2329, 2343], ['gnome', 2344, 2360], ['goblin', 2361, 2376], ['orc', 2377, 2392], ['ratkin', 2393, 2409], ['deep-elf', 2410, 2425], ['demonborn', 2426, 2444], ['drakeblood', 2445, 2457]];
+  const LINES: [string, number, number][] = [['human', 2278, 2292], ['halfling', 2293, 2308], ['dwarf', 2309, 2324], ['elf', 2325, 2339], ['gnome', 2340, 2356], ['goblin', 2357, 2372], ['orc', 2373, 2388], ['ratkin', 2389, 2405], ['deep-elf', 2406, 2421], ['demonborn', 2422, 2440], ['drakeblood', 2441, 2453]];
   for (const [a, from, to] of LINES) it(`anc.${a} (${from}): audit: a combatant has every value that is printed`, () => {
     const l = text.slice(from - 1, to).join('\n'), num = (re: RegExp): number => Number(re.exec(l)![1]);
     const abs = ['STR', 'DEX', 'INT', 'SPI'].map((k) => num(new RegExp(`Base Ability Scores:.*${k} \\+?(-?\\d+)`)));

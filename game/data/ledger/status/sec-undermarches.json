@@ -231,7 +231,7 @@
   "id": "sec.undermarches.chasm-echoes-of-warning",
   "status": "audited",
   "tests": [
-   "sec.undermarches.chasm-echoes-of-warning (11525, 11527, R-221)",
+   "sec.undermarches.chasm-echoes-of-warning (11525, 11527): it shows no marker, pays 1 x the unit, gives the party Advantage on its next Initiative roll, and is resolved once",
    "sec.undermarches.chasm-echoes-of-warning (11525)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],

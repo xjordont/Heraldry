@@ -365,14 +365,14 @@ describe('F. Movement Priorities', () => {
     expect(attacks(t)).toEqual(['Bite>A']);
     expect(t.last.filter((e) => e.t === 'step').map((e) => e.sq)).toContain(t.sq(2, 0));
   });
-  it('7699, Q10: they stop at the nearest position that leaves them Engaged, with Reach too', () => {
+  it('RC532 7783: they stop at the nearest position from which their attack is legal, so a Reach attack is made from 2"', () => {
     const t = field(['A....W'], { W: 'pike' }).start('W');
-    expect(at(t, 'W')).toEqual([1, 0]);
+    expect(at(t, 'W')).toEqual([2, 0]);
     expect(attacks(t)).toEqual(['Pike>A']);
   });
-  it('7707, Q10: who cannot be Engaged this activation is approached and not attacked, though within Reach', () => {
+  it('RC532 7783: who cannot be Engaged this activation, but is within Reach where they end, is attacked', () => {
     const l = [4, 5, 6, 7, 8, 9].map((n) => field([`A${'.'.repeat(n)}W`], { W: 'pike' }).start('W')), t = l.find((x) => at(x, 'W')[0] === 2)!;
-    expect(attacks(t)).toEqual([]);
+    expect(attacks(t)).toEqual(['Pike>A']);
   });
   it('7699: tied positions are one Random Determination', () => {
     // Three squares of its row are in reach, but only one is nearest. With that one closed, two are left at the same cost.
@@ -456,13 +456,13 @@ describe('9.6: the start of an activation, options, and movement', () => {
     t.set((s) => { s.units[t.id('W')].mon!.spent['fx.blast'] = true; }).dice([6, 6, 'Recharge']).start('W');
     expect(t.last.map((e) => (e.t === 'cond.end' && e.c === 'prone' ? 'prone' : e.t === 'roll' ? 'recharge' : e.t === 'damage' ? `${t.u(e.u as number).name}-${e.n}` : '')).filter(Boolean)).toEqual(['prone', 'recharge', 'B-2', 'A-1', 'B-1']);
   });
-  it('7787: an ability without a trigger is an option that replaces the normal attack', () => {
+  it('7787: an ability without a trigger is an option that waits until the normal attack is not legal', () => {
     rule('fx.gout', { name: 'Gout', acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 3 }], do: [{ op: 'damage', to: 'tgt', roll: '7', type: 'fire' }] }] });
     mon('sa', { rules: ['fx.gout'] });
-    // R-06: with both legal it is always the option, and no die is rolled for it.
-    const t = field(['AW'], { W: 'sa' }).dice().start('W');
-    expect(t.u('A').hp).toBe(13);
-    expect(attacks(t)).toEqual([]);
+    // RC532 7878: "If the Monster's normal attack is also legal this activation, the Monster uses the normal attack."
+    const t = field(['AW'], { W: 'sa' }).free().start('W');
+    expect(attacks(t)).toHaveLength(1);
+    expect(t.last.some((e) => e.t === 'damage' && e.type === 'fire')).toBe(false);
   });
   it('7787: it is used alone when the normal attack is not possible', () => {
     const t = field(['A......W'], { W: 'sa' }).start('W');

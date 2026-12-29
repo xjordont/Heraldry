@@ -157,6 +157,7 @@ describe('Heroes', () => {
     t.set((s) => { s.units[t.id('A')].hp = s.units[t.id('A')].hpMax; });
     const full = kill('B');
     t.set((s) => { s.units[t.id('A')].hp = 5; });
+    t.say('yes'); // RC532 2601: "you may restore up to 2 HP to yourself. If this restores no HP, the use is not spent."
     expect([full, kill('D')]).toEqual([20, 7]);
   });
   it('D-219 (2322): the +2 of Savage Attacks has the type of the die that exploded', () => {

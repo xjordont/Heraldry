@@ -18,8 +18,9 @@ export type MoveMode = 'walk' | 'shift' | 'fly' | 'swim' | 'burrow';
  * the source holds the mover there, such as "while it is in LOS". Without it, it always does.
  * within: may not go farther than `r` from it, or from the nearest of `cells`; who is farther away already may only come closer (12882, 14289).
  * nearer, farther: every step has to lead that way (2321).
+ * end: no movement may end nearer to it than `r`, wherever it leads on the way (RC532 4573).
  */
-export interface Tether extends Spot { hold: 'away' | 'near' | 'within' | 'nearer' | 'farther'; r?: Half; cells?: Sq[]; when?: (at: Sq) => boolean }
+export interface Tether extends Spot { hold: 'away' | 'near' | 'within' | 'nearer' | 'farther' | 'end'; r?: Half; cells?: Sq[]; when?: (at: Sq) => boolean }
 
 /** Everything about the mover that the engine works out beforehand. `moverFor` fills in the ordinary values. */
 export interface Mover extends Ease {
@@ -281,11 +282,14 @@ function crowdWhy(g: Grid, o: Occ, m: Mover, sq: Sq): number {
 /** Whether a step from `a` to `b` keeps every tether (1884, 4413, 12882). Only the grid distance counts. */
 export function held(w: number, m: Pick<Mover, 'tethers' | 'sz'>, a: Sq, b: Sq): boolean {
   for (const t of m.tethers) {
+    if (t.hold === 'end') continue;
     const p = away(w, t, a, m.sz); const q = away(w, t, b, m.sz);
     if ((t.hold === 'away' ? q < p : t.hold === 'within' ? q > (t.r ?? 0) && q >= p : t.hold === 'nearer' ? q >= p : t.hold === 'farther' ? q <= p : q > p) && (!t.when || t.when(a))) return false;
   }
   return true;
 }
+/** Whether a movement may end there, for those who may not end one nearer to somebody. */
+export const farOff = (w: number, m: Pick<Mover, 'tethers' | 'sz'>, sq: Sq): boolean => m.tethers.every((t) => t.hold !== 'end' || away(w, t, sq, m.sz) >= (t.r ?? 0));
 const away = (w: number, t: Tether, sq: Sq, sz: SizeCode): Half => (t.cells ? t.cells.reduce((n, c) => Math.min(n, distHalf(w, c, 1, sq, sz)), 32767) : distHalf(w, t.sq, t.sz, sq, sz));
 
 /* ----------------------------------------------------------------- one step */
@@ -482,6 +486,7 @@ function endWhy(g: Grid, o: Occ, m: Mover, sq: Sq, z: number): number {
   place(g, m, sq);
   const c = ground(g, o, m, sq); const { no } = P;
   if (c & ~HOT) return c & MARK || c & SHUT ? crowdWhy(g, o, m, sq) : WHY.stop;
+  if (m.tethers.length && !farOff(g.w, m, sq)) return WHY.tether;
   if (m.mode === 'fly' && m.hover) return P.sky === NO_TOP || z < P.sky || P.over & 2 || (P.over && z > P.sky && z < NO_TOP - 1) ? WHY.stop : 0;
   if (P.end && (m.mode !== 'fly' || !P.pit)) return 0;
   return m.mode === 'fly' ? WHY.stop : no || WHY.stop;
@@ -711,7 +716,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
   const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const prev = new Int16Array(n); const hows = new Uint8Array(n); const order: Sq[] = [];
   const X = g.lines.x; const Y = g.lines.y; const side = SIDE[m.sz]; const v = vertical(m);
   const orth = 2; const diag = m.mode === 'shift' ? 2 : 3; const canJump = m.mode === 'walk' && !m.prone && !m.noJump; const canClimb = m.mode === 'walk' && !m.prone && !m.noClimb;
-  const special = canJump || canClimb; const teth = m.tethers.length > 0; const hotRisk = R_HAZARD << 12;
+  const special = canJump || canClimb; const teth = m.tethers.length > 0; const ends = teth && m.tethers.some((t) => t.hold === 'end'); const hotRisk = R_HAZARD << 12;
   // A leaper gains by skipping any square, a tethered mover may need to, and one who rises through terrain may save the vertical cost.
   const all = special && (m.leap > 0 || teth || v); const { careful } = m;
   const rise = m.jumpRise; const cc = m.climbCheap ? 2 : 4; const sure = m.noCheck || m.climbSure; const cap = m.speed;
@@ -733,7 +738,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
       const s = pool[i]; pending--;
       if (gc[s] !== c) continue;
       const as = aux[s]; const free = (bl[s] & ~HOT) === 0 && !!(is[s] & END);
-      if (free || s === start) { cost[s] = c; const r = s === start ? 0 : as >> 12; outRisk[s] = r > 255 ? 255 : r; order.push(s); if (stop?.(s)) max = c; }
+      if ((free && (!ends || farOff(w, m, s))) || s === start) { cost[s] = c; const r = s === start ? 0 : as >> 12; outRisk[s] = r > 255 ? 255 : r; order.push(s); if (stop?.(s)) max = c; }
       const hung = m.cling !== undefined && s === start; const nbs = hung ? 0 : nb[s]; const xs = all || hung ? 255 : xb[s]; const hop = special && (free || s === start);
       for (let d = 0; d < 8; d++) {
         let try_ = (xs >> d) & 1;
@@ -806,7 +811,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
   const caps = [z0]; for (const a of F.alts) if (a > z0) caps.push(a);
   const L = caps.length; const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const prev = L === 1 ? new Int16Array(n) : new Int32Array(n * L); const hows = new Uint8Array(n * L).fill(3);
   const last = L === 1 ? null : new Int32Array(n); const turns = L === 1 ? null : new Int32Array(n);
-  const OFF = [-w, 1 - w, 1, w + 1, w, w - 1, -1, -w - 1]; const teth = m.tethers.length > 0;
+  const OFF = [-w, 1 - w, 1, w + 1, w, w - 1, -1, -w - 1]; const teth = m.tethers.length > 0; const ends = teth && m.tethers.some((t) => t.hold === 'end');
   // What reaches into the air weighs before the turns, as on foot (R-334).
   let foul: Uint8Array | null = null;
   if (m.haze.length) { foul = new Uint8Array(n); const k = Math.max(1, m.sz); for (const c of m.haze) for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) if (c % w >= i && c >= j * w) foul[c - i - j * w] = 1; }
@@ -822,7 +827,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
       for (; i >= 0; i = next[i]) {
         const s = pool[i]; pending--;
         if (gc[s] !== c) continue;
-        if (s !== start && (m.hover ? sky[s] < NO_TOP && !(is[s] & VOID) && !(is[s] & OVER && H > sky[s]) : is[s] & END) && (bl[s] & ~HOT) === 0) {
+        if (s !== start && (m.hover ? sky[s] < NO_TOP && !(is[s] & VOID) && !(is[s] & OVER && H > sky[s]) : is[s] & END) && (bl[s] & ~HOT) === 0 && (!ends || farOff(w, m, s))) {
           const up = m.hover ? Math.max(0, sky[s] - H) : Math.abs(H - lvl[s]); const e = c + 2 * up * wind;
           if (e <= max && (cost[s] < 0 || e < cost[s] || (e === cost[s] && turns && aux[s] < turns[s]))) {
             if (cost[s] < 0) found.push(s);

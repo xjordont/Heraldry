@@ -9,6 +9,7 @@ import { pathTo, reach, shortJump, straightRuns, verifyPath, type Mover, type Re
 import { G2, engages, occ, pastNo, unseen, view } from '../engine/space.ts';
 import type { Half, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, senses, sees } from './sight.ts';
+import { multiOf } from './strike.ts';
 
 /** One way to move: as far as this activation allows. */
 export interface Go {
@@ -36,12 +37,12 @@ export interface Nav {
   fields: Map<string, Reach>;
   shut?: Sq[];
 }
-export interface NavOpts { still?: boolean; modes?: Mode[]; max?: Half; careful?: boolean; /** Whose movement it is, for mods that ask: the same facts as when it is made. */ of?: Pick<MoveOpts, 'act' | 'granted' | 'by' | 'ability'> }
+export interface NavOpts { still?: boolean; modes?: Mode[]; max?: Half; /** `max` is a distance that the rule prints, whatever their Speed. */ far?: boolean; careful?: boolean; /** Whose movement it is, for mods that ask: the same facts as when it is made. */ of?: Pick<MoveOpts, 'act' | 'granted' | 'by' | 'ability'> }
 export function nav(s: State, u: Unit, q: NavOpts = {}): Nav {
   const n: Nav = { s, u, g: G2(s), o: occ(s), modes: [], fields: new Map() };
   if (q.still) return n;
   for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode, q.of)) {
-    const max = mode === 'shift' ? q.max ?? speedOf(s, u, mode) : Math.min(q.max ?? 9999, speedOf(s, u, mode));
+    const max = mode === 'shift' || (q.far && q.max !== undefined && speedOf(s, u, mode) > 0) ? q.max ?? speedOf(s, u, mode) : Math.min(q.max ?? 9999, speedOf(s, u, mode));
     const o = { ...q.of, ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }, no = anyHas(s, 'barred');
     if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, no ? { ...o, wary: true } : o), max, ...(no ? { open: moverOf(s, u, mode, o) } : {}) });
   }
@@ -73,8 +74,16 @@ function field(n: Nav, k: Nav['modes'][0], max: Half, x: { free?: boolean; calm?
 
 /** The melee distance of the Monster's melee attacks, or of one of them (0: it has none). */
 export function meleeBands(s: State, u: Unit, nat?: string): number { let r = 0; for (const a of attacksOf(s, u)) if (a.how === 'melee' && (!nat || a.nat === nat)) r = Math.max(r, reachOf(s, u, a.p)); return r; }
-/** The melee distance at which a movement toward `x` may end: it must leave the Monster Engaged with them unless they are Knocked Out (7699, Q10), or cannot be Engaged at all. */
-export const closeIn = (s: State, u: Unit, x: Unit, bands: number): number => (bands > 1 && x.hp > 0 && !(asks(s, 'noEngage') && (flag(s, 'noEngage', x.id) || flag(s, 'noEngage', u.id))) ? 1 : bands);
+/**
+ * The melee distances at which a movement toward an enemy may end, the best first: from the first of them every melee attack that the Monster is about to
+ * make can reach, and from each later one fewer (RC532 7789). A Monster without a Multi-Attack makes one attack, so that their longest melee distance will do. They need not be Engaged there.
+ */
+export function closeIn(s: State, u: Unit, nat?: string): number[] {
+  const far = meleeBands(s, u, nat);
+  if (far <= 1 || nat) return far ? [far] : [];
+  const l = [...new Set((multiOf(s, u)?.seq ?? []).map((n) => meleeBands(s, u, n)).filter((r) => r > 0))].sort((a, b) => a - b);
+  return l.length ? l : [far];
+}
 /** The farthest range of the Monster's ranged attacks, or of one of them, in half inches (0: it has none). */
 export function shotRange(s: State, u: Unit, nat?: string, add?: Half): Half { let r = 0; for (const a of attacksOf(s, u)) if (a.how !== 'melee' && (!nat || a.nat === nat)) r = Math.max(r, add ?? rangeOf(s, u, a.p)); return r; }
 /** From here, `x` is within `r` square bands (1477). */

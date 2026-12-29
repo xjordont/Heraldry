@@ -251,9 +251,9 @@ describe('Bugbear', () => {
     expect(said.last.filter((e) => e.t === 'ai').map((e) => explain(said.s, e as never)).join(' ')).not.toMatch(/AI Step 2, Ambusher\./);
   });
   it('mon.bugbear.morningstar (7981): 1d10 + 2 piercing', () => { expect(field(['AW'], { W: BUG }).dice([10, 7, 'Morningstar']).start('W').u('A').hp).toBe(31); });
-  it('mon.bugbear.long-limbed (7984): Q10: from 2" they step up, and are Engaged when they attack', () => {
+  it('mon.bugbear.long-limbed (7984): from 2" they attack where they stand: a Reach attack needs no Engagement (RC532 7757, 7783)', () => {
     const t = field(['A.W'], { W: BUG }).dice([10, 7, 'Morningstar']).start('W');
-    expect([t.u('A').hp, at(t, 'W')]).toEqual([31, [1, 0]]);
+    expect([t.u('A').hp, at(t, 'W')]).toEqual([31, [2, 0]]);
   });
   it('mon.bugbear.keen-senses (7985): nobody within 9" is Hidden from them', () => {
     const t = field(['A....W'], { W: BUG }, { A: { hidden: true } }).free().start('W');

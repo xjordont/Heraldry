@@ -57,7 +57,8 @@ describe('Tier 5 potions', () => {
     const t = drink([P('potion-of-levitation')], { B: foe() }, ['AB......']);
     t.act('item:0');
     const m = moverOf(t.s, t.u('A'), 'fly');
-    expect([sum(t.s, 'fly', t.id('A')), m.through, m.phase, m.noDifficult, m.noDanger, m.noCheck]).toEqual([14, true, 'none', true, true, true]);
+    // RC532 4357: "you may pass through enemy spaces and all terrain, including Blocking Terrain, but you cannot end the movement in an enemy's space, Impassable Terrain, or Blocking Terrain".
+    expect([sum(t.s, 'fly', t.id('A')), m.through, m.phase, m.noDifficult, m.noDanger, m.noCheck]).toEqual([14, true, 'all', true, true, true]);
     expect(flag(t.s, 'custom', t.id('A'), { e: { k: 'hover' } })).toBe(true);
     expect(flag(t.s, 'custom', t.id('A'), { e: { k: 'noFallLoss' } })).toBe(false);
     t.end().round();

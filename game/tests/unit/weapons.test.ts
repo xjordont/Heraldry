@@ -79,14 +79,14 @@ const all = (): Row[] => [...melee(), ...ranged()];
 
 /** Each row, by entry id and line: the statistics that the adapter gives, and one attack that shows the die, the modifier, and the type. */
 const WEAPONS = [
-  'wpn.unarmed-combat (3709)', 'wpn.club (3710)', 'wpn.mace (3711)', 'wpn.morningstar (3712)', 'wpn.flail (3713)', 'wpn.war-maul (3714)', 'wpn.greathammer (3715)',
-  'wpn.dagger (3716)', 'wpn.stiletto (3717)', 'wpn.shortsword (3718)', 'wpn.rapier (3719)', 'wpn.estoc (3720)', 'wpn.baselard (3721)', 'wpn.sabre (3722)', 'wpn.scimitar (3723)',
-  'wpn.longsword (3724)', 'wpn.bastard-sword (3725)', 'wpn.langes-messer (3726)', 'wpn.great-falchion (3727)', 'wpn.flamberge (3728)', 'wpn.zweihander (3729)', 'wpn.claymore (3730)',
-  'wpn.battleaxe (3731)', 'wpn.greataxe (3732)', 'wpn.handaxe (3733)', 'wpn.throwing-cross (3734)', 'wpn.billhook (3735)', 'wpn.war-pick (3736)', 'wpn.glaive (3737)',
-  'wpn.halberd (3738)', 'wpn.poleaxe (3739)', 'wpn.pike (3740)', 'wpn.trident (3741)', 'wpn.spear (3742)', 'wpn.partisan (3743)', 'wpn.sickle (3744)', 'wpn.scythe (3745)',
-  'wpn.greatscythe (3746)', 'wpn.scourge (3747)', 'wpn.hook-and-chain (3748)', 'wpn.swordbreaker (3749)', 'wpn.quarterstaff (3750)', 'wpn.weighted-cord (3751)',
-  'wpn.throwing-knives (3761)', 'wpn.javelin (3762)', 'wpn.net (3763)', 'wpn.lasso (3764)', 'wpn.sling (3765)', 'wpn.shortbow (3766)', 'wpn.longbow (3767)', 'wpn.composite-bow (3768)',
-  'wpn.greatbow (3769)', 'wpn.hand-crossbow (3770)', 'wpn.light-crossbow (3771)', 'wpn.heavy-crossbow (3772)', 'wpn.repeating-crossbow (3773)', 'wpn.blowgun (3774)',
+  'wpn.unarmed-combat (3704)', 'wpn.club (3705)', 'wpn.mace (3706)', 'wpn.morningstar (3707)', 'wpn.flail (3708)', 'wpn.war-maul (3709)', 'wpn.greathammer (3710)',
+  'wpn.dagger (3711)', 'wpn.stiletto (3712)', 'wpn.shortsword (3713)', 'wpn.rapier (3714)', 'wpn.estoc (3715)', 'wpn.baselard (3716)', 'wpn.sabre (3717)', 'wpn.scimitar (3718)',
+  'wpn.longsword (3719)', 'wpn.bastard-sword (3720)', 'wpn.langes-messer (3721)', 'wpn.great-falchion (3722)', 'wpn.flamberge (3723)', 'wpn.zweihander (3724)', 'wpn.claymore (3725)',
+  'wpn.battleaxe (3726)', 'wpn.greataxe (3727)', 'wpn.handaxe (3728)', 'wpn.throwing-cross (3729)', 'wpn.billhook (3730)', 'wpn.war-pick (3731)', 'wpn.glaive (3732)',
+  'wpn.halberd (3733)', 'wpn.poleaxe (3734)', 'wpn.pike (3735)', 'wpn.trident (3736)', 'wpn.spear (3737)', 'wpn.partisan (3738)', 'wpn.sickle (3739)', 'wpn.scythe (3740)',
+  'wpn.greatscythe (3741)', 'wpn.scourge (3742)', 'wpn.hook-and-chain (3743)', 'wpn.swordbreaker (3744)', 'wpn.quarterstaff (3745)', 'wpn.weighted-cord (3746)',
+  'wpn.throwing-knives (3756)', 'wpn.javelin (3757)', 'wpn.net (3758)', 'wpn.lasso (3759)', 'wpn.sling (3760)', 'wpn.shortbow (3761)', 'wpn.longbow (3762)', 'wpn.composite-bow (3763)',
+  'wpn.greatbow (3764)', 'wpn.hand-crossbow (3765)', 'wpn.light-crossbow (3766)', 'wpn.heavy-crossbow (3767)', 'wpn.repeating-crossbow (3768)', 'wpn.blowgun (3769)',
 ];
 
 describe('every row of the weapon tables', () => {
@@ -730,12 +730,13 @@ describe('materials', () => {
     const wolf = strike(sword('qual.w.cold-iron', mob('mon.dire-wolf', { av: 3 })));
     expect(lost(wolf)).toBe(5 + 3 - 3);
   });
-  it('mat.cold-iron (3621): the 2 damage join a shared roll only when every target is a Fey; the AV is ignored for each Fey', () => {
+  it('mat.cold-iron (3621): the 2 damage are for each Fey alone, also on a shared roll; the AV is ignored for each Fey', () => {
     const sweep = (c: One): Table => put(['..B.....', '.A......', '..C.....'], { A: hero([{ e: 'wpn.great-falchion', qual: ['qual.w.cold-iron'] }]), B: mob('mon.dryad-grovewarden', { av: 3 }), C: c }).start('A').dice([10, 6], [10, 7]).act('attack:0', 'B', { opts: ['sweep'] });
     const fey = sweep(mob('mon.satyr-reveler', { av: 0 }));
     expect([lost(fey, 'B'), lost(fey, 'C')]).toEqual([6 + 3 + 2 - 1, 6 + 3 + 2]);
     const mixed = sweep(mob('mon.dire-wolf', { av: 3 }));
-    expect([lost(mixed, 'B'), lost(mixed, 'C')]).toEqual([6 + 3 - 1, 6 + 3 - 3]);
+    // RC532 768: "Add a flat bonus or penalty only to the damage of the targets it applies to."
+    expect([lost(mixed, 'B'), lost(mixed, 'C')]).toEqual([6 + 3 + 2 - 1, 6 + 3 - 3]);
   });
 
   it('mat.silvered (3626): against a Lycanthrope, ignore up to 2 AV and deal 2 more of the primary type', () => {

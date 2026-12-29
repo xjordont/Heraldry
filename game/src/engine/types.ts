@@ -595,7 +595,6 @@ export interface GroupState {
    * nor allies. With 'all' for both it does not activate, and other Monsters ignore it (11597). Replaced as a whole, never changed in place.
    */
   mild?: [Mild, Mild];
-  // A Monster with x.riled is hostile although its Group is at peace (5431).
   x?: Record<string, Json>;
 }
 
@@ -983,6 +982,8 @@ export interface Mod {
   may?: string;
   /** `dmg` only: the text speaks of damage, not of damage rolls, so that it adds to a fixed amount as well (op `damage` with `fixed`). */
   fixed?: true;
+  /** "Your next damage instance": a Total Miss does not use it up (RC532 1602). */
+  inst?: true;
   /** Item, enhancement, or untyped: decides stacking under 7.4. */
   stack?: 'item' | 'slot' | 'none';
   /** `barred` of type hazard only, in a rule of the whole battle, which has no place of its own: the squares, as a list. */
@@ -1448,7 +1449,7 @@ export type Op =
   | { op: 'note'; text: string }
   // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
   /** The Monster moves toward somebody, or a place: 'guard', 'edge', 'cover', 'point', or a name that holds a square. It sets the names `walked` (inches) and `passed`. */
-  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; full?: boolean; nat?: string; reach?: boolean; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
+  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; full?: boolean; nat?: string; /** They end adjacent, not merely within melee distance. */ beside?: boolean; /** `d` is a distance of its own, whatever their Speed. */ far?: boolean; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
   /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
   | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
   /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */

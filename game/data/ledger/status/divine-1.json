@@ -117,7 +117,7 @@
   "status": "audited",
   "tests": [
    "pow.divine.smite (5991): the next melee damage deals 1d8 + SPI holy more, once",
-   "pow.divine.smite (5991, R-201): a Total Miss uses it up"
+   "pow.divine.smite (6068): a Total Miss does not use it up (RC532 1602)"
   ],
   "implementedBy": "divine-1 author",
   "auditedBy": "divine-1 auditor",

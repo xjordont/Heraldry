@@ -21,7 +21,7 @@ export default {
 
     // Engaged is adjacent, whatever the Reach, and nobody who is Knocked Out is Engaged (1475).
     // The Frostbow extends the Archer's perception to its range (owner, on 9142; 7665).
-    'mon.white-court-archer.focused-volley': { mods: [{ q: 'perception', v: 18 }, { q: 'dmgAdv', if: `atk.attack && dist(self, tgt) <= 8 && count('allies', self, 99, ${COURT} && adj(it, tgt)) > 0 && tgt.hp > 0` }] },
+    'mon.white-court-archer.focused-volley': { mods: [{ q: 'dmgAdv', if: `atk.attack && dist(self, tgt) <= 8 && count('allies', self, 99, ${COURT} && adj(it, tgt)) > 0 && tgt.hp > 0` }] },
 
     'mon.blackfire-hound.unholy-flame': { mods: [{ q: 'ignoreResist', v: 'fire' }, { q: 'ignoreImmune', v: 'fire' }] },
     // R-175: one unbroken straight run of 4" within one movement, and one hazard, on the last square left.
@@ -55,7 +55,7 @@ export default {
     },
   },
   numbers: {
-    'mon.white-court-archer.focused-volley': '99: at any distance. 18: the range of the Frostbow (9142)',
+    'mon.white-court-archer.focused-volley': '99: at any distance',
     'mon.white-court-sentinel.guardian-stance': '0 and 1: a yes or no',
   },
 } satisfies EffectFile;

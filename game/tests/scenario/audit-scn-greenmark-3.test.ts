@@ -235,13 +235,13 @@ describe('audit: Ritual of the Old Growth', () => {
     ai(t);
     expect(t.evs('ai')[0]).toMatchObject({ prim: t.id('A1') });
   });
-  it('mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.siege-monster (12433): 1d10 + APL/2 beside the target, where one step brings it (Q10), without a step at 2" from a Knocked Out one, and a Hero is no object', () => {
+  it('mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.siege-monster (12433): 1d10 + APL/2 at 2" from the target, without a step (RC532 7787), Knocked Out or not, and a Hero is no object', () => {
     const t = grove({ lvl: 4, rec: { A1: { items: [] } } });
     t.set((s) => { s.scen.g6fury = 1; });
     at(t, t.id('A1'), 24, 17);
     fresh(t, treant(t).name); const was = t.u('A1').hp;
     t.dice([10, 5]).start(treant(t).name);
-    expect([was - t.u('A1').hp, t.left, t.evs('step').filter((e) => e.u === treant(t).id).length, t.gap(treant(t).name, 'A1')]).toEqual([7, 0, 1, 1]);
+    expect([was - t.u('A1').hp, t.left, t.evs('step').filter((e) => e.u === treant(t).id).length, t.gap(treant(t).name, 'A1')]).toEqual([7, 0, 0, 2]);
     const x = grove({ lvl: 4, rec: { A1: { items: [] } } });
     x.set((s) => { s.scen.g6fury = 1; Object.assign(s.units[x.id('A1')], { hp: 0, cond: [{ c: 'knockedOut' }, { c: 'prone' }] }); });
     at(x, x.id('A1'), 24, 17);

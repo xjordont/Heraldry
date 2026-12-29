@@ -137,8 +137,8 @@ export function choosing(g: G, f: Frame, id: Uid, keys: Parameters<typeof offers
     delete v.opt.q;
     if (Array.isArray(a) && a[0] === 'yes') { if (list) list.push(k); else ((c.src!.v ??= {}).may ??= [] as any, (c.src!.v.may as string[]).push(k)); } else v.opt.no.push(k);
   }
-  // To choose is to use an ability, which nobody does while Stunned, Sleeping, or Knocked Out (1938, 1972, 1986).
-  const o = id < 0 || helpless(g.s, g.s.units[id]) ? undefined : offers(g.s, keys, id, c).find((x) => !v.opt?.no.includes(x.id));
+  // Whoever may not use Special Abilities still has those that work outside their own activation (RC532 1237), but nobody chooses while Knocked Out (1938).
+  const o = id < 0 || barredNow(g.s, g.s.units[id]) ? undefined : offers(g.s, keys, id, c).find((x) => !v.opt?.no.includes(x.id));
   if (!o) { delete v.opt; return false; }
   (v.opt ??= { no: [] }).q = o.id;
   g.ask(g.s.units[id].side as Side, 'pick', id, `${title}: ${o.name}`, [{ id: 'yes', label: o.label, u: id }, { id: 'no', label: 'No' }], { ent: o.ent, ctx: { k: 'may', ...(c.src && c.src.id >= 0 ? { sid: c.src.id } : {}) } });
@@ -510,15 +510,18 @@ interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number
 /** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). So does who has been swallowed: 1134 names item effects, and 7766 takes none away. */
 const answers = (h: Hook, u: Uid, hold: Unit, round: boolean, last = false): boolean => (PARTYWIDE.has(h) ? hold.at !== 'dead' && hold.at !== 'gone' && hold.at !== 'reserve' : hold.id === u ? last || (hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h))) : (hold.at === 'in' || (round && hold.at === 'swallowed')) && (hold.hp > 0 || (round && LATE.has(h))));
 /**
- * Auras of a Knocked Out Hero go on, unasked and at no cost, and so do the modifiers of worn items (R-285). Their Special Abilities and item effects trigger nothing.
+ * Auras of a Knocked Out Hero go on, unasked and at no cost, and so do the modifiers of worn items (R-285). Their Special Abilities and item effects trigger nothing, but for the HP that a worn item restores at the end of the round (RC532 2001).
  */
 const FELL: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'battleEnd', 'treasure']);
 /** Those that speak of one combatant's fall: the holder's own, never an ally's. */
 const SELF: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died']);
-const silent = (h: Hook, u: Uid, hold: Unit, en: Entry): boolean => hold.kind === 'hero' && hold.hp <= 0 && !(FELL.has(h) && (u === hold.id || !SELF.has(h))) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
+const mends = (t: CTrig): boolean => t.at === 'roundEnd' && (t.spec.do ?? []).length > 0 && t.spec.do!.every((o) => o.op === 'heal' && o.to === 'self');
+const silent = (h: Hook, u: Uid, hold: Unit, en: Entry, t?: CTrig): boolean => !(t && mends(t) && /^(itm|qual|arm)\./.test(en.r.ent)) && hold.kind === 'hero' && hold.hp <= 0 && !(FELL.has(h) && (u === hold.id || !SELF.has(h))) && !en.inst?.until && /^(itm|qual|arm|shd|wpn|gen|tal|cls|anc|bg|sa)\./.test(en.r.ent);
 const goesOn = (u: Uid, hold: Unit, { t, aura }: HookRef): boolean => hold.kind === 'hero' && hold.hp <= 0 && hold.at === 'in' && hold.id !== u && !t.may && !t.spec.cost && !!aura;
-/** May the holder choose to use an ability now? Not while Stunned, Sleeping, or swallowed (1972, 1986, 7766), and Knocked Out only what speaks of that very moment (1938). */
-const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !helpless(s, hold));
+/** Stunned or Sleeping closes the abilities of their own activation, and no others (RC532 1237). */
+const barredNow = (s: State, u: Unit): boolean => helpless(s, u) && (u.hp <= 0 || u.acting);
+/** May the holder choose to use an ability now? Not while swallowed, nor while Stunned or Sleeping in their own activation or for a cost (7766, RC532 1237: whatever prints a cost is activated), and Knocked Out only what speaks of that very moment (1938). */
+const uses = (s: State, h: Hook, hold: Unit, t: CTrig): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !barredNow(s, hold) && !(t.spec.cost && helpless(s, hold)));
 /** What waits for an event, and the rules of a Monster that the very same harm has taken off the board: it did suffer it (7721, 8531). */
 function heard(s: State, h: Hook, c: HookCtx): HookRef[] {
   const l = hooks(s, h);
@@ -535,7 +538,8 @@ function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
   if (x.led?.o === 'party' && spentTrig(s, x.led, null, x.path)) return false;
   if (x.su !== undefined && s.units[x.su].at !== 'in') return false;
   if (x.path.startsWith('cond.')) { const u = s.units[x.hold]; return (u.at === 'in' || u.at === 'swallowed') && hasCond(u, x.path.slice(5, x.path.indexOf('#')) as CondName); }
-  if (x.hold >= 0 && C.trigs.get(x.path)?.may && !uses(s, h, s.units[x.hold])) return false;
+  const opt = x.hold >= 0 ? C.trigs.get(x.path) : undefined;
+  if (opt?.may && !uses(s, h, s.units[x.hold], opt)) return false;
   return heard(s, h, c).some((r) => (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0, !!c.e?.last) || goesOn(c.u, s.units[x.hold], r)) && r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
 }
 
@@ -617,7 +621,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // Nor does anything else of its own resolve during its own activation (R-101). Auras and what is triggered at other times go on.
     if (hold && !ref.aura && h !== 'actStart' && hold.acting && hold.kind === 'monster' && hold.hp > 0 && /^(mon|sa)\./.test(en.r.ent) && !en.inst?.until && mute(s, hold, SCAN.of(t.prog).harmful)) continue;
     // 1938: what a Knocked Out Hero wears and has learned triggers nothing, but for what speaks of that very moment (R-285).
-    if (hold && !ref.aura && silent(h, c.u, hold, en)) continue;
+    if (hold && !ref.aura && silent(h, c.u, hold, en, t)) continue;
     if (hold) {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
@@ -664,7 +668,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     if (k) kin.push(k);
     if (spent) continue;
     if (t.may && hold && t.spec.cost && !affords(hold, costOf(g, hold, t.spec.cost, cc, 'trigger', undefined, t.prog))) continue;
-    if (t.may && hold && !uses(s, h, hold)) continue;
+    if (t.may && hold && !uses(s, h, hold, t)) continue;
     const f: Fired = { path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, ...(led ? { led } : {}), z: en.z, id: en.inst?.id, ...(en.o !== undefined ? { o: en.o } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}), ...(en.inst?.wx ? { wx: 1 as const } : {}) };
     if (k) k.f = f;
     out.push(f);

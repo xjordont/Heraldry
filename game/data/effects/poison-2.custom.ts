@@ -15,7 +15,7 @@ function mundane(u: Unit): number[] {
   return u.items.map((_, i) => i).filter((i) => {
     const it = u.items[i], at = D.slotOf(it);
     return it.q > 0 && (at === 'chest' || at === 'hands' || at === 'main' || at === 'off' || at === 'both' || ['main', 'off', 'both', 'chest'].includes(it.slot ?? ''))
-      && !it.e.startsWith('itm.') && !it.plus && !(it.qual ?? []).some((q) => q.includes('enchanted'));
+      && !it.e.startsWith('itm.') && !it.plus && !it.qual?.length;
   });
 }
 

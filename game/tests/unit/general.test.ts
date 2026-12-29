@@ -321,9 +321,12 @@ it('gen.surprise-attack (2641): nothing against an enemy who saw you, and it is 
 
 /* ------------------------------------------------ INT */
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 const test = (rules: string[], op: Record<string, unknown>, dice: [number, number][], x: Partial<ActSpec> = {}, rows = 'A.......', who: Record<string, Who> = {}): Table => {
   const k = kit([{ op: 'check', who: 'self', ...op }], x);
-  return put([rows], { A: hero([...rules, k.r]), ...who }).start('A').dice(...dice).act(k.go);
+  // RC532 2713: "you may ignore the consequences of that failure". So it is asked, and answered here.
+  return put([rows], { A: hero([...rules, k.r]), ...who }).start('A').say('yes', 'yes').dice(...dice).act(k.go);
 };
 const two = (rules: string[], op: Record<string, unknown>, x: Partial<ActSpec> = {}): number => 2 - test(rules, op, [[20, 9], [20, 9]], x).left;
 it('gen.observant (2645): Spot Checks have Advantage, and nothing else does', () => {
@@ -344,23 +347,24 @@ it('gen.field-scholar (2646): Advantage on INT Checks about objectives, Monsters
 const BITE = 'nat:hire.guard.attack';
 const crew = (rules: string[], col = 2, kind: 'hireling' | 'companion' = 'hireling'): Table =>
   put(['A' + '.'.repeat(col - 1) + 'HB'], { A: hero(rules), H: { hire: 'hire.guard' }, B: foe() }).set((s) => { const h = s.units[1]; (h.x ??= {}).own = s.units[0].id; h.kind = kind; });
-it('gen.tutelage (2647): once per round, one more base die for your Hireling within 6", with the first attack, and unasked (R-159, owner)', () => {
+it('gen.tutelage (2647): once per round, one more base die for your Hireling within 6", for the attack that you choose', () => {
+  // RC532 2710: "you may have that Hireling roll one additional base damage die".
   const t = crew(['gen.tutelage']).start('H');
   const one = put(['.HB'], { H: { hire: 'hire.guard' }, B: foe() }).start('H').free().act(BITE, 'B');
   const base = rolls(one).dice.length;
-  t.free().act(BITE, 'B');
-  expect([rolls(t).dice.length, offered(t, 'Tutelage')]).toEqual([base + 1, 0]);
+  t.free().say('yes').act(BITE, 'B');
+  expect([rolls(t).dice.length, offered(t, 'Tutelage')]).toEqual([base + 1, 1]);
   // The second attack of the activation has Disadvantage: of its dice only one is kept.
   t.act(BITE, 'B');
   expect((rolls(t).dice as unknown as { kept: boolean }[]).filter((d) => d.kept).length).toBe(base);
 });
 it('gen.tutelage (2647): not beyond 6", not for a Hireling of somebody else, and a companion is one (3256)', () => {
-  // R-159 (owner): it asks nothing, so the dice tell.
+  // RC532 2710: "you may have that Hireling roll one additional base damage die". Where it does not hold, nothing asks.
   const base = rolls(put(['.HB'], { H: { hire: 'hire.guard' }, B: foe() }).start('H').free().act(BITE, 'B')).dice.length;
-  const far = crew(['gen.tutelage'], 7).start('H').free().act(BITE, 'B');
+  const far = crew(['gen.tutelage'], 7).start('H').say('yes').free().act(BITE, 'B');
   expect(rolls(far).dice.length).toBe(base);
-  expect(rolls(crew(['gen.tutelage'], 2, 'companion').start('H').free().act(BITE, 'B')).dice.length).toBe(base + 1);
-  const other = crew(['gen.tutelage']).set((s) => { s.units[1].x = {}; }).start('H').free().act(BITE, 'B');
+  expect(rolls(crew(['gen.tutelage'], 2, 'companion').start('H').say('yes').free().act(BITE, 'B')).dice.length).toBe(base + 1);
+  const other = crew(['gen.tutelage']).set((s) => { s.units[1].x = {}; }).start('H').say('yes').free().act(BITE, 'B');
   expect(rolls(other).dice.length).toBe(base);
 });
 it('gen.tactician (2648): +1 on Initiative for the party, once however many have it, and not for the others', () => {
@@ -383,12 +387,13 @@ it('gen.savvy (2650): a failed Interact Check brings nothing, unless the die was
   const s = ['gen.savvy'];
   expect([lost(trapped(s, 'trap', 2), 'A'), lost(trapped(s, 'lock', 2), 'A'), lost(trapped(s, 'trap', 1), 'A'), lost(trapped([], 'trap', 2), 'A')]).toEqual([0, 0, 3, 3]);
 });
+// RC532 2713: "you may ignore the consequences of that failure".
 it('gen.savvy (2650): once per round, never an objective or a Treasure Chest, and not outside an Interact', () => {
   const s = ['gen.savvy'];
   expect([lost(trapped(s, 'objective', 2), 'A'), lost(trapped(s, 'chest', 2), 'A')]).toEqual([3, 3]);
   expect(lost(test(s, { ab: 'DEX', tn: 20, fail: [{ op: 'lose', to: 'self', roll: '3' }] }, [[20, 2]]), 'A')).toBe(3);
   const k = kit([{ op: 'check', who: 'self', ab: 'INT', tn: 20, about: 'trap', fail: [{ op: 'lose', to: 'self', roll: '3' }] }], { interact: true });
-  const t = put(['A...'], { A: hero([...s, k.r]) }).start('A').dice([20, 2], [20, 2]).act(k.go).act(k.go);
+  const t = glad(['A...'], { A: hero([...s, k.r]) }).start('A').dice([20, 2], [20, 2]).act(k.go).act(k.go);
   expect(lost(t, 'A')).toBe(3);
 });
 it('gen.explorer (2651): allies within 6" gain +2 on Interact Checks, not yourself, not farther, not other Checks', () => {
@@ -402,7 +407,8 @@ const assess = (rows: string[], say = true): Table => {
   if (say) t.say('Combat Assessment');
   return t.dice([8, 3], [8, 3], [8, 3]).act('attack:0', 'B');
 };
-it('gen.combat-assessment (2652): once per round, 1 more damage for an ally within 6" and in LOS, with the first attack, and unasked (R-159, owner)', () => {
+it('gen.combat-assessment (2652): once per round, 1 more damage for an ally within 6" and in LOS, for the attack that you choose', () => {
+  // RC532 2715: "you may add 1 damage of that attack's primary damage type to that attack before mitigation".
   const t = assess(['ACB.....']);
   expect(lost(t, 'B')).toBe(4);
   t.act('attack:0', 'B');
@@ -455,7 +461,8 @@ it('gen.courageous (2659): Immune to Frightened', () => {
   effect(t, 'A', [{ op: 'cond', to: 'tgt', c: 'frightened' }]);
   expect(has(t, 'A', 'frightened')).toBe(false);
 });
-it('gen.courageous (2659): once per round, +1" for that activation to an ally who starts within 6", the first one, and unasked (R-159, owner)', () => {
+it('gen.courageous (2659): once per round, +1" for that activation to an ally who starts within 6", the one that you choose', () => {
+  // RC532 2722: "you may give that ally +1" Speed during that activation".
   const at = (col: number, say = true): Table => { const t = put(['A' + '.'.repeat(col - 1) + 'CD'], { A: hero(['gen.courageous']), C: hero(), D: hero() }); if (say) t.say('Courageous'); return t.start('C'); };
   const base = speed(at(7).s, at(7).u('C'));
   const t = at(3);
@@ -464,7 +471,7 @@ it('gen.courageous (2659): once per round, +1" for that activation to an ally wh
   expect(speed(t.s, t.u('C'))).toBe(base);
   t.start('D');
   expect(speed(t.s, t.u('D'))).toBe(base);
-  expect([speed(at(6).s, at(6).u('C')) - base, speed(at(3, false).s, at(3, false).u('C')) - base]).toEqual([2, 2]);
+  expect([speed(at(6).s, at(6).u('C')) - base, speed(at(3, false).s, at(3, false).u('C')) - base]).toEqual([2, 0]);
 });
 it('gen.guiding-presence (2660): allies within 6" gain +1 on SPI Checks, not yourself, not farther, not other abilities', () => {
   const total = (col: number, ab = 'SPI'): number => lastCheck(test([], { ab }, [[20, 9]], {}, 'A' + '.'.repeat(col - 1) + 'C', { C: hero(['gen.guiding-presence']) })).total;

@@ -125,8 +125,8 @@
 <text x="344" y="198.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Primary Target.</text>
 <line x1="0" y1="267.2" x2="504" y2="267.2" stroke="#8c8c8c" stroke-width="0.6" stroke-linecap="butt"/>
 <text x="0" y="282.2" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Movement Priorities (9.5 F):</tspan><tspan font-weight="400"> (1) shortest legal route; (2) among equally short routes, avoid Dangerous Terrain and other hazards if</tspan></text>
-<text x="0" y="292.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">possible; (3) end in the nearest legal position from which they can attack the target; if the target is not Knocked Out, that position must</text>
-<text x="0" y="303.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">leave the Monster Engaged with it.</text>
+<text x="0" y="292.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">possible; (3) end in the nearest legal position from which every melee attack they are about to make can reach the target, or as many</text>
+<text x="0" y="303.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">as possible. They then attack, even if not Engaged.</text>
 <text x="0" y="322" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#000">Key</text>
 <polygon points="38.36,322 35.12,327.61 28.64,327.61 25.4,322 28.64,316.39 35.12,316.39" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 <text x="48.88" y="325" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Monster</text>

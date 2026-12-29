@@ -55,14 +55,14 @@ describe('audit: the Pale City', () => {
     t.dice([2, 1]).round().free().start('W').end();
     expect(t.u('W').hp).toBe(hp - 1);
   });
-  it('audit wea.pale-city.biting-wind-chill (11981): Monsters are slower too, and Prone without a Push or a fall slides nobody for the wind', () => {
+  it('audit wea.pale-city.biting-wind-chill (11981): Monsters are slower too, and Prone without a Push or a fall slides 3" on ice as well', () => {
     const t = sky(P + 'biting-wind-chill', ['W..A....'], { W: wolf(), A: hero() });
     expect(sum(t.s, 'speed', t.id('W'))).toBe(-1);
     run(t, 'A', [{ op: 'terrain', at: 'map', add: ['natural', 'slippery'] }]);
-    // 915 slides them 2" (it is nobody's effect, so a roll), and 11981 adds nothing.
+    // RC532 12081: "When a combatant becomes Prone on Slippery Terrain of ice, snow, or frost, the Slide in 2.9.5 is 3" instead of 2"."
     const a = t.u('A').sq;
     t.dice([8, 3]).run((g) => addCond(g, t.u('A'), 'prone', {}));
-    expect([t.u('A').sq, t.left]).toEqual([a + 2, 0]);
+    expect([t.u('A').sq, t.left]).toEqual([a + 3, 0]);
   });
   it('audit wea.pale-city.rime-ice-accumulation (11982): Slowed as well when the Hero is tripped by an enemy, and once only', () => {
     const t = sky(P + 'rime-ice-accumulation', ['BA......'], pair());

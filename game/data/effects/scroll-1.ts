@@ -58,8 +58,8 @@ export default {
       target: SELF,
       do: [
         give('self', 'Expeditious Retreat', [{ q: 'speed', v: 3 }]),
-        // R-109: no step ends closer to any enemy in LOS than it began, in this activation.
-        give('self', 'Retreating', [{ q: 'shun', if: 'enemy(self, tgt) && los(self, tgt)' }], 'curActEnd'),
+        // Closer to the enemy who was nearest when the scroll was read, whoever is nearest later. Only where a movement ends counts.
+        { op: 'each', of: 'nearest(enemies(self, 99))', do: [{ op: 'grant', to: 'self', until: 'curActEnd', v: { m: 'it.id' }, rule: { name: 'Retreating', mods: [{ q: 'shun', v: 'end', if: "same(tgt, v('m'))" }] } }] },
       ],
     },
     [`${T1}arcane-step`]: { target: SELF, do: [{ op: 'teleport', who: 'self', d: 6, los: true }] },
@@ -105,6 +105,7 @@ export default {
     },
   }),
   numbers: {
+    [`${T1}expeditious-retreat`]: '99 is every enemy, at any distance',
     [`${T1}grease`]: '6 is the default placement of an area without a Range (4474)',
     [`${T1}fog-cloud`]: '6 is the default placement of an area without a Range (4474)',
     [`${T1}thunderwave`]: '6 is the default placement of an area without a Range (4474)',

@@ -54,7 +54,7 @@
   "status": "audited",
   "tests": [
    "pow.divine.divine-smite (6114): the next melee damage deals 2d6 + SPI holy more, once",
-   "pow.divine.divine-smite (6114, R-201): a Total Miss uses it up, and it ends with the round"
+   "pow.divine.divine-smite (6191): a Total Miss does not use it up (RC532 1602), and it ends with the round"
   ],
   "implementedBy": "divine-2 author",
   "auditedBy": "divine-2 auditor",

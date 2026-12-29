@@ -58,9 +58,9 @@ describe('Triggers and their order', () => {
     const go = (l: string[]): string[] => { const t = put(['A......M'], { A: pc(), M: { m: 'mon.goblin', rules: ['mon.or-2-test.growl', ...l] } as never }).start('M').free(); t.run((g) => { g.fire('roundEnd', { u: -1 }); }); return notes(t); };
     expect([go([]).includes('or2 own1'), go([mute]).includes('or2 own1'), go([mute]).includes('or2 out2')]).toEqual([true, false, true]);
   });
-  it("R-285: what a Hero's own items set off stops while they are Knocked Out, and goes on once they are up", () => {
+  it("RC532 2001: the HP that a worn item restores at the end of the round come to a Knocked Out Hero too", () => {
     const heal = (hp: number): number => { const t = put(['A......B'], { A: pc([], { hp, rec: { items: [{ e: 'itm.cloak-of-divine-life', q: 1, slot: 'back' }] } } as never), B: foe() }); if (!hp) t.run((g) => { addCond(g, g.s.units[t.id('A')], 'knockedOut', {}); }); return t.round().u('A').hp; };
-    expect([heal(0), heal(5)]).toEqual([0, 7]);
+    expect([heal(0), heal(5)]).toEqual([2, 7]);
   });
   it('R-294 (1154): weather resolves before the hazards of the ground, whichever came first', () => {
     const lay = act('lay', { op: 'zone', at: 'map', rule: { name: 'Fire', tags: ['dangerous'], on: [{ at: 'roundEnd', do: [note(2, 'or2 hazard')] }] }, until: 'adventure' }, { op: 'weather', until: 'adventure', rule: { name: 'Gale', on: [{ at: 'roundEnd', do: [note(1, 'or2 weather')] }] } });
@@ -88,7 +88,7 @@ describe('Movement', () => {
 });
 
 describe('Damage and named effects', () => {
-  it('R-201 (1548): a Total Miss uses up what answers the next damage instance', () => {
+  it('RC532 1602: a Total Miss leaves what waits for a damage instance', () => {
     const ward = act('soak', { op: 'grant', to: 'tgt', until: 'adventure', rule: { name: 'Soak', mods: [{ q: 'reduce', v: 5, once: 'next' }] } });
     const go = (first: number): number => {
       const t = use(put(['AB'], { A: pc([ward]), B: foe() }).start('A'), ward, 'A').end().free().start('B');
@@ -97,7 +97,7 @@ describe('Damage and named effects', () => {
       return was - t.u('A').hp;
     };
     const [fresh, after] = [go(0), go(1)];
-    expect(after - fresh).toBe(5);
+    expect(after - fresh).toBe(0);
   });
   it('R-270 (500): of two effects of one name, dice count by their highest possible result', () => {
     const named = (x: string, v: string | number): string => { const id = ID + x; if (!C.rules.has(id)) C.addRule(id, id, { name: 'Same Name', mods: [{ q: 'dmg', v }] } as never); return id; };

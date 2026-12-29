@@ -32,11 +32,12 @@ describe('the campaign', () => {
     s.groups = [{ n: 1, name: 'Goblins', units: [8, 9], awake: true }] as never; s.scen.$kills = { 8: 0, 9: 1 } as never; s.scen.$felled = { 1: 1 } as never;
     expect(contractFacts(c, s).map((x) => x.groups)).toEqual([0, 1]);
   });
-  it('D-1080: Charge adds its damage to the next attack alone', () => {
+  it('D-1080, as RC532 has it: Charge adds its damage to every attack after the 4" of the same activation', () => {
+    // 15735: "If the Boar moved at least 4" in a straight line before this attack during the same activation, the attack deals an additional 3 damage".
     const nat = `nat:pet.wild-boar.attack`, t = table({ rows: ['H....B..'], who: { H: { hire: 'pet.wild-boar', ap: 4 }, B: man({ side: 1, hp: 40 }) } }).start('H').move(4, 0);
     const lost = (...more: [number, number][]): number => { const was = t.u('B').hp; t.dice([8, 5, 'Tusks'], ...more).act(nat, 'B'); return was - t.u('B').hp; };
     // The second attack of an activation rolls with Disadvantage: two dice.
-    const a = lost(); expect(a - lost([8, 5])).toBe(3);
+    const a = lost(); expect([a, lost([8, 5])]).toEqual([9, 9]);
   });
   it('D-1052: "ignore the first" keeps the condition away, so that nothing begins and nothing ends', () => {
     C.addRule('fx.or-9.skip', 'fx.or-9.skip', { name: 'Quiet Stream', mods: [{ q: 'condSkip', once: 'adventure', if: "e('c') == 'burning'" }] });
@@ -57,12 +58,13 @@ describe('sections 11 and 12, and the errata', () => {
     const t: Table = table({ rows: ['A..B'], who: { A: man(), B: man({ side: 1 }) } });
     expect(bloodSays(t.u('A'), { n: 1, p: 0.3, back: 0.05, crit: 0.05 })).toContain('<b>5%</b> for a <b>Critical Cast</b>'.replaceAll(/<\/?b>/g, '**'));
   });
-  it('Frostbow (9142): the White Court Archer perceives to 18"', () => {
-    const t = table({ rows: ['M.....................A'], who: { M: { m: 'mon.white-court-archer' }, A: man() } });
-    expect(sum(t.s, 'perception', t.id('M'))).toBeGreaterThanOrEqual(18);
+  // RC532 7749: "A listed ranged attack extends the Monster's perception to that attack's range, for that attack only."
+  it('Frostbow (9142): the White Court Archer shoots at 18"', () => {
+    const t = table({ rows: ['M.................A'], who: { M: { m: 'mon.white-court-archer', spd: 0 }, A: man() } }).free().start('M');
+    expect(t.last.filter((e) => e.t === 'attack').map((e) => e.name)).toEqual(['Frostbow']);
   });
-  it('Enchanted armour (3775): only armour with an AD die', () => {
+  it('Enchanted armour (RC532 3833): only armour with an AD die', () => {
     const line = (a: { id: string }): number | undefined => { const q = db.qualities.all.find((x) => /^qual\.a\.enchanted-1/.test(x.id))!.id; return qualityNo(db, { e: a.id, qual: [q] }, q)?.line; };
-    const l = db.armours.all.filter((a) => !/shield|buckler/i.test(a.id)); expect(l.some((a) => line(a) === 3838)).toBe(true); expect(l.some((a) => line(a) === undefined)).toBe(true);
+    const l = db.armours.all.filter((a) => !/shield|buckler/i.test(a.id)); expect(l.some((a) => line(a) === 3833)).toBe(true); expect(l.some((a) => line(a) === undefined)).toBe(true);
   });
 });

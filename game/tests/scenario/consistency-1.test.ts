@@ -35,15 +35,15 @@ describe('5. Moving within a distance of a hazard (R-325, 1353 to 1355)', () => 
       throw new Error(`no way past ${name}`);
     };
     const state = (t: Scene, id: number): string => JSON.stringify([t.s.objs[id].gone ?? false, t.s.objs[id].x ?? null, t.s.units.length]);
-    it(`R-325, ${sec || `${scn}.ancient-hazards`} (${line}): a Hero whose own Shift goes past, from outside to outside, sets it off, and a Push does not (R-207)`, () => {
-      const { t, id, way, dir } = place(), was = state(t, id);
+    it(`R-325, ${sec || `${scn}.ancient-hazards`} (${line}): a Hero whose own Shift goes past, from outside to outside, sets it off, and so does a Push`, () => {
+      const { t, id, way, dir } = place(), was = state(t, id), own = place(), before = state(own.t, own.id);
       // Only fire lights the gas.
-      if (name === 'Gas Seep') t.set((s) => { s.units[t.id('A1')].cond.push({ c: 'burning', src: -1, by: -1 } as never); });
-      // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
+      if (name === 'Gas Seep') for (const x of [t, own.t]) x.set((s) => { s.units[x.id('A1')].cond.push({ c: 'burning', src: -1, by: -1 } as never); });
+      // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
       t.ops('', [{ op: 'push', to: '$x', d: way.length - 1, dir } as never], { x: t.id('A1') });
-      expect([t.u('A1').sq !== way[0], state(t, id)]).toEqual([true, was]);
-      t.put('A1', way[0]).stride('A1', way.slice(1));
-      expect(state(t, id)).not.toBe(was);
+      expect([t.u('A1').sq !== way[0], state(t, id) === was]).toEqual([true, false]);
+      own.t.put('A1', own.way[0]).stride('A1', own.way.slice(1));
+      expect(state(own.t, own.id)).not.toBe(before);
     });
   }
 });

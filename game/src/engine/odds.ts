@@ -11,7 +11,7 @@ import { avNet, avPlan, dropOf, mult, noFatal, quiets, type AvPlan } from './hp.
 import { bothHands } from './actors.ts';
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
-import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
+import { apart, pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, facts, gear, hasTrait, heldAs, profile, coatedAs, touchUsed } from './unit.ts';
 import { keepsTgt, lookCtx, resolveWho } from './target.ts';
 import { near } from './who.ts';
@@ -255,8 +255,8 @@ function copy(s: State, src: Src | null): { s: State; src: Src | null; g: G } {
 const lent = (k: CTrig, hold: Unit, u: Unit): boolean => k.at === 'attackDeclared' && k.spec.who === 'ally' && !k.spec.cost && hold.side === u.side && hold.id !== u.id;
 function due(s: State, ref: HookRef, u: Unit, src: Src | null, h: { tgt?: Uid; by?: Uid; e: Record<string, unknown> }): Ctx | null {
   const { t: k, en, aura } = ref, hold = en.u >= 0 ? s.units[en.u] : null;
-  // Monsters use whatever they may use, and nobody keeps back what costs nothing and helps an ally's attack.
-  if (!hold || (k.may && (hold.side !== 2 || k.spec.cost) && !lent(k, hold, u)) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
+  // Monsters use whatever they may use, and nobody keeps back what costs nothing and helps an ally's attack, or what may keep them on their feet for nothing.
+  if (!hold || (k.may && (hold.side !== 2 || k.spec.cost) && !lent(k, hold, u) && !(k.at === 'zeroBefore' && hold.id === u.id && !k.spec.cost && has(k, 'survive'))) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
   if (aura ? !auraHas(s, ref, u) : !relates(s, k.who, hold, u) || (ofPower(en) && quelled(s, hold))) return null;
   if (hold.id === u.id && !aura && src && OWN_ATTACK.has(k.at) && !k.spec.byAny && (en.nat || en.wi >= 0) && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) return null;
   if ((k.undying || en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', hold.id)) return null;
@@ -611,7 +611,7 @@ export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: 
 /** The roll as it counts for one target, which may ignore some dice of a Critical Hit, or the whole of it. */
 export function guarded(s: State, sp: RollSpec, src: Src | null, t: Unit): RollSpec {
   const drop = dropOf(s, t, src, sp.u, sp.tgt < 0 ? sp.tgs : undefined), all = sp.tgt < 0 && !sp.noCrit && flag(s, 'defNoCrit', t.id, { src, tgt: sp.u, by: sp.u }), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) || quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
-  const mark = sp.tgt < 0 && asks(s, 'defDmg') ? mods(s, 'defDmg', t.id, { src, tgt: sp.u, by: sp.u }) : [], type = sp.base[0]?.type ?? sp.flat[0]?.type ?? 'blunt';
+  const mark = sp.tgt < 0 ? [...(asks(s, 'defDmg') ? mods(s, 'defDmg', t.id, { src, tgt: sp.u, by: sp.u }) : []), ...(sp.tgs && !sp.bare ? apart(s, sp.u, src, sp.tgs, t.id).filter((m) => !sp.fixed || m.m.fixed) : [])] : [], type = sp.base[0]?.type ?? sp.flat[0]?.type ?? 'blunt';
   if (mark.length) sp = { ...sp, flat: [...sp.flat, ...mark.filter((m) => !m.m.dice).map((m) => ({ n: amount(m), type: (m.m.type as DmgType | undefined) ?? type }))], bonus: [...(sp.bonus ?? []), ...mark.flatMap((m) => m.m.dice?.dice.map((d) => ({ n: Number(d.n(m.c)), sides: Number(d.sides(m.c)), type: (m.m.type as DmgType | undefined) ?? type })) ?? [])] };
   return drop || all || traits !== sp.traits ? { ...sp, traits, ...(all ? { noCrit: true } : {}), ...(drop ? { drop: { n: drop.n, first: drop.first } } : {}) } : sp;
 }

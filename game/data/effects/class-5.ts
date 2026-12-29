@@ -24,7 +24,7 @@ const HURT_FOE: TargetSpec = { t: 'unit', who: 'enemy', range: 'global', los: fa
 
 /** The three Trickster Tier 0 Cantrips (5489), by the fact that names an entry. */
 const cantrip = (ent: string): string => `(${['glamour-shard', 'false-footing', 'stage-smoke'].map((c) => `${ent} == 'pow.arcane.${c}'`).join(' || ')})`;
-/** "If you then meet the conditions to become Hidden in 4.3.2, you become Hidden." */
+/** "Then, whether or not you Shifted, you become Hidden if you meet the conditions in 4.3.2." */
 const VANISH: Op = { op: 'hide', who: 'self' };
 const SLIP: Op[] = [{ op: 'shift', who: 'self', d: 2, may: true }, VANISH];
 const SMOKED = 'fx.class-5.smoke-used';
@@ -56,7 +56,7 @@ export default {
     },
     'tal.wizard.empowered-cantrip': {
       // The first one that is cast in the activation has it, whether its Casting Check succeeds or not.
-      on: [{ at: 'castDeclared', once: 'act', if: "atk.trad == 'arcane' && !atk.scroll && atk.tier == 0 && atk.damaging", do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Empowered Cantrip', mods: [{ q: 'dmg', v: 2, type: 'arcane' }] } }] }],
+      on: [{ at: 'castDeclared', once: 'act', if: "self.acting && atk.trad == 'arcane' && !atk.scroll && atk.tier == 0 && atk.damaging", do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Empowered Cantrip', mods: [{ q: 'dmg', v: 2, type: 'arcane' }] } }] }],
     },
     'tal.wizard.spell-echo': {
       acts: [{ id: 'echo', name: 'Spell Echo', cost: { ap: 1, nrg: 2 }, power: { with: "e('tier') == 1 && e('trad') == 'arcane' && e('done') > 0 && !e('again')" }, do: [] }],
@@ -105,7 +105,7 @@ export default {
     },
     'tal.psion.psychic-echo': {
       on: [{
-        at: 'resolved', once: 'act', if: `self.acting && ${PSI} && fn('psiHurt', self) > 0 && fn('psiEchoes', self) > 0`,
+        at: 'resolved', once: 'act', may: 'Psychic Echo: 1d6 + INT psychic damage to one enemy nearby', if: `self.acting && ${PSI} && fn('psiHurt', self) > 0 && fn('psiEchoes', self) > 0`,
         do: [
           { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', los: false, unseen: true, if: "fn('psiEcho', tgt)" }, as: 'x', title: 'Psychic Echo: which enemy?' },
           { op: 'damage', to: '$x', roll: '1d6 + INT', type: 'psychic' },
@@ -145,7 +145,7 @@ export default {
     'tal.psion.master-telekinetic': { mods: [{ q: 'forcedBy', v: 4, type: 'may', if: PSI }] },
     'tal.psion.mindquake': {
       on: [{
-        at: 'resolved', once: 'act', if: `self.acting && ${PSI} && fn('psiStanding', self) > 0`,
+        at: 'resolved', once: 'act', may: 'Mindquake: shake the mind of one enemy damaged', if: `self.acting && ${PSI} && fn('psiStanding', self) > 0`,
         do: [
           { op: 'pickUnits', from: HURT_FOE, as: 'x', title: 'Mindquake: which enemy?' },
           { op: 'each', of: '$x', do: [{ op: 'if', if: 'tgt.monster', then: [{ op: 'cond', to: 'tgt', c: 'stunned' }], else: [{ op: 'check', who: 'tgt', ab: 'SPI', dis: '!tgt.monster', fail: [{ op: 'ap', to: 'tgt', n: -1 }] }] }] },
@@ -169,14 +169,14 @@ export default {
     'tal.trickster.smoke-and-mirrors': {
       // One use a round for both moments, so a marker says that it is spent; declining uses nothing. A harmful spell ends Hidden when it has resolved (5.9), so what follows waits for that.
       on: [
-        { at: 'dodged', after: true, may: 'Smoke and Mirrors: Shift 2"', if: `!has(self, '${SMOKED}') && self.hp > 0`, do: [SMOKE, ...SLIP] },
-        { at: 'castDone', after: true, may: 'Smoke and Mirrors: Shift 2"', if: `!has(self, '${SMOKED}') && e('ok') && atk.of('power') && atk.trad == 'arcane'`, do: [SMOKE, ...SLIP] },
+        { at: 'dodged', after: true, may: 'Smoke and Mirrors: Shift 2" or stay, then become Hidden if you can', if: `!has(self, '${SMOKED}') && self.hp > 0`, do: [SMOKE, ...SLIP] },
+        { at: 'castDone', after: true, may: 'Smoke and Mirrors: Shift 2" or stay, then become Hidden if you can', if: `!has(self, '${SMOKED}') && e('ok') && atk.of('power') && atk.trad == 'arcane'`, do: [SMOKE, ...SLIP] },
       ],
     },
     [SMOKED]: { name: 'Smoke and Mirrors (used)' },
     'tal.trickster.spellthief': {
       on: [{
-        at: 'attackDamaged', once: 'round', if: 'atk.weapon && atk.melee && enemy(self, tgt)',
+        at: 'attackDamaged', once: 'round', may: 'Spellthief: gain 1 NRG and Shift 2"', if: 'atk.weapon && atk.melee && enemy(self, tgt)',
         do: [{ op: 'nrg', to: 'self', n: 1 }, { op: 'nrg', to: 'tgt', n: -1 }, { op: 'shift', who: 'self', d: 2 }],
       }],
     },

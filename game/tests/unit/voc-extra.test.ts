@@ -371,7 +371,7 @@ describe('which item can have which Item Quality (7.11)', () => {
   beforeAll(async () => { db = await ready(); });
   const line = (e: string, q: string): number | null => qualityNo(db, { e, qual: [q] }, q)?.line ?? null;
   it('qual.a.palesteel, qual.a.adamantine, and qual.a.elven (3774, 3780, 3772): "Metal only" asks the item, not the quality', () => {
-    for (const e of ['arm.gambeson', 'arm.fur-coat', 'shd.wooden-shield']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine'), line(e, 'qual.a.elven')], e).toEqual([3847, 3853, 3845]);
+    for (const e of ['arm.gambeson', 'arm.fur-coat', 'shd.wooden-shield']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine'), line(e, 'qual.a.elven')], e).toEqual([3842, 3848, 3840]);
     for (const e of ['arm.mail-suit', 'shd.targe', 'shd.main-gauche']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine')], e).toEqual([null, null]);
     // Silvered and Cold Iron make an item metal (3395), and do not ask for a metal one.
     expect([line('arm.gambeson', 'qual.a.silvered'), line('arm.gambeson', 'qual.a.cold-iron')]).toEqual([null, null]);
@@ -379,10 +379,10 @@ describe('which item can have which Item Quality (7.11)', () => {
     expect(line('wpn.greatbow', 'qual.w.adamantine')).toBeNull();
   });
   it('rule.7-11 (3740): Unarmed Combat has none, and a Club may', () => {
-    expect([line('wpn.unarmed-combat', 'qual.w.silvered'), line('wpn.unarmed-combat', 'qual.w.enchanted-1'), line('wpn.club', 'qual.w.silvered')]).toEqual([3813, 3813, null]);
+    expect([line('wpn.unarmed-combat', 'qual.w.silvered'), line('wpn.unarmed-combat', 'qual.w.enchanted-1'), line('wpn.club', 'qual.w.silvered')]).toEqual([3808, 3808, null]);
   });
   it('3738, 3765: a shield that is a weapon too has the qualities of a shield, and none is Enchanted', () => {
-    expect([line('shd.main-gauche', 'qual.a.masterwork'), line('shd.main-gauche', 'qual.w.masterwork'), line('shd.main-gauche', 'qual.a.enchanted-1'), line('gear.rope', 'qual.a.masterwork')]).toEqual([null, 3811, 3838, 3811]);
+    expect([line('shd.main-gauche', 'qual.a.masterwork'), line('shd.main-gauche', 'qual.w.masterwork'), line('shd.main-gauche', 'qual.a.enchanted-1'), line('gear.rope', 'qual.a.masterwork')]).toEqual([null, 3806, 3833, 3806]);
   });
   it('every finished item of the enhanced tables (3782 to 4143) has a quality that it can have', () => {
     const rows = (db.raw as unknown as { enhanced: { name: string; base: string; item?: string; qualities: string[] }[] }).enhanced.filter((x) => !x.item && x.qualities.length);
@@ -459,15 +459,16 @@ describe('backlash (8.2)', () => {
     const t = put(['A..B'], { A: caster([BOLT]), B: foe() }).start('A').dice([20, 1], [6, 6], [6, 3]).act(`power:${BOLT}`, 'B');
     expect([lost(t, 'A') > 0, lost(t, 'B')]).toEqual([true, 0]);
   });
-  it('rule.8-2.primal-backlash.wild-cry (5431): the Beast within 6" of a Group at peace becomes hostile, and the rest of the Group does not', () => {
+  it('rule.8-2.primal-backlash.wild-cry (5431): a Group at peace with a Beast within 6" wakes, and stays at peace', () => {
     const t = put(['A..W.....V', 'B.G.......'], { A: caster([THORN]), W: { m: 'mon.dire-wolf', asleep: true }, G: { m: 'mon.goblin', asleep: true }, V: { m: 'mon.dire-wolf', asleep: true }, B: foe() } as never);
     t.set((s) => { s.groups[0].mild = ['all', 'all']; }).start('A').dice([20, 1], [6, 4]).act(`power:${THORN}`, 'B');
     const hostile = (x: string): boolean => isEnemy(t.s, t.u(x), t.u('A'));
-    expect([t.s.groups[0].awake, hostile('W'), hostile('G'), hostile('V')]).toEqual([true, true, false, false]);
+    // RC532 5505: "Each Resting Monster Group that has a Beast within 6" immediately becomes Awake." It no longer makes anyone hostile.
+    expect([t.s.groups[0].awake, hostile('W'), hostile('G'), hostile('V')]).toEqual([true, false, false, false]);
   });
-  it('rule.8-2.primal-backlash.wild-cry (5431): a Group of nothing else is no longer at peace at all, and one 7" away sleeps on', () => {
+  it('rule.8-2.primal-backlash.wild-cry (5431): a Group of nothing else wakes and stays at peace too, and one 7" away sleeps on', () => {
     const cry = (n: number): Table => put([`A${'.'.repeat(n - 1)}W....`, 'B.....'], { A: caster([THORN]), W: { m: 'mon.dire-wolf', asleep: true }, B: foe() }).set((s) => { s.groups[0].mild = ['all', 'all']; }).start('A').dice([20, 1], [6, 4]).act(`power:${THORN}`, 'B');
-    expect([cry(6), cry(7)].map((t) => [t.s.groups[0].awake, !!t.s.groups[0].mild])).toEqual([[true, false], [false, true]]);
+    expect([cry(6), cry(7)].map((t) => [t.s.groups[0].awake, !!t.s.groups[0].mild])).toEqual([[true, true], [false, true]]);
   });
   it('rule.8-2.psychic-feedback.psychic-whiplash (5455, 1791): a Knocked Out ally within 3" marks a Wound, and one 4" away does not', () => {
     const go = (row: string): number => put([row], { A: caster([SPIKE]), B: foe(), C: { plain: [0, 0, 0, 0] } }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').dice([20, 1], [6, 6]).act(`power:${SPIKE}`, 'B').u('C').wounds;
@@ -1489,12 +1490,12 @@ describe('harm as a fact of noUse, and zones that nobody aims past or destroys',
   const did = (t: Table): unknown[] => (t.last.filter((e) => e.t === 'ai') as unknown as { by: string; name?: string }[]).map((e) => (e.by === 'step' ? e.name : e.by));
 
   describe('itm.the-hollow-crown (4909): "cannot make attacks, cast harmful Powers, or use harmful Special Abilities"', () => {
-    const at = (mods: RuleSpec['mods'], first = 0): Table => {
+    const at = (mods: RuleSpec['mods'], first = 0, away = false): Table => {
       const roar = own('roar', { acts: [{ id: 'step', cost: {}, do: [{ op: 'lose', to: 'enemies(self, 12)', roll: '3' }] }] }), knit = own('knit', { acts: [{ id: 'step', cost: {}, do: [{ op: 'thp', to: 'self', n: 4 }] }] });
       const lash = own('lash', { acts: [{ id: 'step', cost: {}, do: [{ op: 'strike' }] }] });
       const dread = own('dread', { on: [{ at: 'actStart', do: [{ op: 'lose', to: 'enemies(self, 12)', roll: '1' }] }] }), calm = own('calm', { on: [{ at: 'actStart', do: [{ op: 'luck', to: 'self', n: 1 }] }] });
       const use = own('use', { acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 12 }], do: [{ op: 'lose', to: 'tgt', roll: '6' }] }] });
-      return put(['AM......'], { A: hero([], [0, 0, 0, 0], { hp: 40 }), M: { ...mon('husk', { ai: steps(...[roar, lash, knit].slice(first)) }), rules: [dread, calm, use, ...(mods ? [rule('command', { mods })] : [])] } }).free().start('M');
+      return put([away ? 'A...M...' : 'AM......'], { A: hero([], [0, 0, 0, 0], { hp: 40 }), M: { ...mon('husk', { ai: steps(...[roar, lash, knit].slice(first)) }), ...(away ? { spd: 0 } : {}), rules: [dread, calm, use, ...(mods ? [rule('command', { mods })] : [])] } }).free().start('M');
     };
     /** Losses of HP by its abilities, and not by its Claw. */
     const theirs = (t: Table): unknown[] => t.evs('hploss').filter((e) => e.kind === 'loss').map((e) => e.n);
@@ -1502,11 +1503,13 @@ describe('harm as a fact of noUse, and zones that nobody aims past or destroys',
       const t = at([{ q: 'noUse', v: 'ability', if: "e('harmful')" }]);
       expect(did(t)).toEqual(['knit', 'engaged']);
       expect(t.u('M').thp).toBe(4);
-      expect(theirs(t)).toEqual([]); // neither the Roar, nor the Dread at the start, nor the ability in place of the attack
+      expect(theirs(t)).toEqual([]); // neither the Roar nor the Dread at the start
+      expect(theirs(at([{ q: 'noUse', v: 'ability', if: "e('harmful')" }], 0, true))).toEqual([]); // nor the ability where no attack is legal
     });
     it('nothing is closed without the rule, and everything with noUse alone', () => {
       expect([0, 1, 2].map((i) => did(at(undefined, i))[0])).toEqual(['roar', 'lash', 'knit']); // one step in an activation
-      expect(theirs(at(undefined))).toEqual([1, 3, 6]); // the Dread, the Roar, and the ability in place of the Claw
+      expect(theirs(at(undefined))).toEqual([1, 3]); // the Dread, the Roar, and then the Claw. RC532 9.6: "If the Monster's normal attack is also legal this activation, the Monster uses the normal attack."
+      expect(theirs(at(undefined, 0, true))).toEqual([1, 3, 6]); // "Otherwise, they use the activation option."
       const t = at([{ q: 'noUse', v: 'ability' }]);
       expect([did(t), t.u('M').thp, theirs(t)]).toEqual([['engaged'], 0, []]);
     });

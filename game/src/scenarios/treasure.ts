@@ -120,14 +120,20 @@ export interface Ware {
 export const itemTier = (it: Finished): number => T.tiers.get(itemId(it)) ?? T.tiers.get(it.e) ?? 0;
 /** 7.5: Tier 3, 4, and 5 consumables and special items, and Enchanted +3, +4, and +5. No other quality has a rarity, whichever table lists the item. */
 export const rarityOf = (it: Finished): Rarity => { const n = Math.max(T.tiers.get(it.e) ?? 0, plusOf(it)); return n > 4 ? 'legendary' : n > 3 ? 'very rare' : n > 2 ? 'rare' : 'common'; };
-/** Price, Tier, rarity, and how a party with this APL can get it (7.5, 3742, and the Grand Hall, 15482 to 15483). */
+/**
+ * Price, Tier, rarity, and how a party with this APL can get it (7.5, 3810, and the Grand Hall, 15591 to 15592). An enhanced item goes by the lowest Enhanced
+ * table that lists it: Tier 1 and 2 at the market, "every other enhanced item" by commission, and from Tier 4 on as a Tier 4 item.
+ */
 export function ware(it: Finished, apl: number): Ware {
   const price = listPrice(it), rarity = rarityOf(it), w: Ware = { price, tier: itemTier(it), rarity, how: null, cost: null };
   if (it.e.startsWith('trinket.')) return { ...w, no: 'Human Trinkets can be sold, but nobody sells them.' };
   if (price === null || it.e === 'wpn.unarmed-combat') return { ...w, no: 'The book lists no price for this item, so it cannot be bought or commissioned.' };
   if (isLegend(it.e)) return { ...w, no: 'A Legendary Artifact cannot be bought or commissioned.' };
   if (rarity === 'legendary') return { ...w, no: 'Legendary items cannot be bought or commissioned.' };
-  if (rarity === 'very rare') return apl < 7 ? { ...w, no: 'A Very Rare item can be commissioned only by a party with APL 7 or higher.' } : { ...w, how: 'commission', cost: price + Math.floor(price / 4) };
+  const enhanced = !!it.qual?.length || !!it.plus;
+  if (enhanced && w.tier > 4) return { ...w, no: 'A Tier 5 item cannot be bought or commissioned.' };
+  if (rarity === 'very rare' || (enhanced && w.tier === 4)) return apl < 7 ? { ...w, no: rarity === 'very rare' ? 'A Very Rare item can be commissioned only by a party with APL 7 or higher.' : 'An item from a Tier 4 Enhanced table can be commissioned only by a party with APL 7 or higher.' } : { ...w, how: 'commission', cost: price + Math.floor(price / 4) };
+  if (enhanced) return w.tier < 3 ? { ...w, how: 'market', cost: price } : { ...w, how: 'commission', cost: price };
   return { ...w, how: rarity === 'rare' || it.e.startsWith('itm.') ? 'commission' : 'market', cost: price };
 }
 /** Every finished item with a printed price, once each, as a shop sees it at this APL. */

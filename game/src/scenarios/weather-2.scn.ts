@@ -1,11 +1,12 @@
 // The weather of the Pale City, the Sun-Drowned, and the Mire (11976). As in weather-1: modifiers, triggers, and ground as zones.
 // `tags` on a rule say what a Waterskin, Arctic Gear, or another exemption can turn away. A trigger of a round has no combatant, so it asks `weather2.exposed`.
 import type { Ctx } from '../engine/flow.ts';
-import { footprint, grid } from '../engine/geom.ts';
+import { footprint, grid, slipSq } from '../engine/geom.ts';
+import { moverOf } from '../engine/move.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { sqOf } from '../engine/place.ts';
-import { sheltered } from '../engine/query.ts';
-import { surface } from '../engine/space.ts';
+import { ignores, sheltered } from '../engine/query.ts';
+import { feet, G2, surface } from '../engine/space.ts';
 import { gear } from '../engine/unit.ts';
 import { TAG, type Op, type RuleSpec, type Sq, type Uid } from '../engine/types.ts';
 import type { ScenarioFile } from './types.ts';
@@ -62,10 +63,11 @@ export default {
   ops: {
     /** 11981, D-851: 1" more, once the Slippery Terrain under them has had its Slide. Its direction is that of the Push or the fall, and random from straight above. */
     weather2Ice(g, f) {
-      const s = g.s, u = s.units[(f.v.c as Ctx).self], dir = (u.x?.force as { dir: number } | undefined)?.dir ?? -1;
+      const s = g.s, u = s.units[(f.v.c as Ctx).self], m = moverOf(s, u);
       g.drop();
-      const v = { u: u.id, by: -1, dir, more: 1 }, at = s.stack.findIndex((x) => x.op === 'slip' && x.v.u === u.id);
-      if (at < 0) g.then('slip', v); else s.stack.splice(at, 0, { op: 'slip', step: 0, v });
+      // The Slide waits already. Whoever Slippery Terrain does nothing to has none, and gets none.
+      const x = [...s.stack, ...g.next].findLast((y) => y.op === 'slip' && !('step' in y && y.step) && y.v.u === u.id);
+      if (x && !ignores(s, u.id, 'slippery', { how: 'forced' }) && feet(s, u).some((q) => slipSq(G2(s), q, m))) x.v.more = 3;
     },
   },
   specs: {
@@ -86,11 +88,11 @@ export default {
       name: 'Freezing Fog Bank', tags: ['cold', 'ice'],
       on: [{ at: 'roundStart', if: 'round == 2', once: 'adventure', do: [bank(6, 'Freezing Fog', { name: 'Freezing Fog', tags: ['climate', 'cold', 'ice'], on: [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] }] })] }],
     },
-    // D-851: Slippery Terrain of ice, snow, or frost, and after the Slide of 2" that it brings.
+    // RC532 12081: on Slippery Terrain of ice, snow, or frost, "the Slide in 2.9.5 is 3" instead of 2"", whatever brought them down.
     [CHILL]: {
       name: 'Biting Wind Chill', tags: ['cold'],
       mods: [{ q: 'speed', v: -1 }],
-      on: [{ at: 'condGained', who: 'any', if: "cname == 'prone' && terrain(self, 'ice') && terrain(self, 'slippery') && (e('how') == 'push' || e('how') == 'fall')", do: [
+      on: [{ at: 'condGained', who: 'any', if: "cname == 'prone' && terrain(self, 'ice') && terrain(self, 'slippery') ", do: [
         { op: 'custom', fn: 'weather2Ice' },
       ] }],
     },

@@ -282,7 +282,8 @@ const specs: Record<string, RuleSpec> = {
     acts: [open('drink', 'Drink from the Oasis', 1, { if: 'self.hero && self.contests', caps: [{ n: 4 }, { n: 1, per: 'unit' }], do: [
       { op: 'heal', to: 'self', roll: '1d4 + 1' },
       { op: 'tally', key: 'oasis' },
-      { op: 'if', if: "tally('oasis') == 4", then: [claim(OASIS, coins(3)), { op: 'object', how: 'set', name: 'Dry Oasis' }] },
+      // "One Drink for each Hero who starts the adventure, up to 4."
+      { op: 'if', if: "tally('oasis') >= fn('drinks')", then: [claim(OASIS, coins(3)), { op: 'object', how: 'set', name: 'Dry Oasis' }] },
       { op: 'tally', key: 'sundrink' },
     ] })],
   },

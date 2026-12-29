@@ -5,6 +5,7 @@ import { C } from '../kit.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
 import { Scene as SceneClass } from './kit.ts';
 import { G2 } from '../../src/engine/space.ts';
+import { mods } from '../../src/engine/query.ts';
 import { soundness } from '../../tools/invariants.ts';
 declare module './kit.ts' { interface Scene { no2(q: number): boolean } }
 SceneClass.prototype.no2 = function (this: Scene, q: number): boolean { const g = G2(this.s); return g.type[q] !== 0 || this.s.units.some((u) => u.at === 'in' && u.sq === q && u.kind !== 'thing') || this.s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).includes(q)); };
@@ -389,12 +390,14 @@ describe('13-16: the Ritual, the Platform, the Warning, and the Lodestone', () =
     boom(set(t, 'A1', at(t, x + 1, y + 1)), 'A1', 'explosion');
     expect([conds(t, 'A1').includes('prone'), obj(t, 'strongbox')!.x!.n]).toEqual([true, 1]);
   });
-  it(`sec.undermarches.chasm-echoes-of-warning (11525, 11527, R-221): it shows a face-down marker, in solo play too, pays 1 x the unit, and is resolved once`, () => {
+  it(`sec.undermarches.chasm-echoes-of-warning (11525, 11527): it shows no marker, pays 1 x the unit, gives the party Advantage on its next Initiative roll, and is resolved once`, () => {
+    // RC532: "calls into the dark and listens to what comes back. That party gains Advantage on its next Initiative roll."
     const t = scene(S, { size: 2, sec: WARNING, lvl: 1 });
     t.set((s) => { const o = s.objs.find((x) => x.key !== 'echo')!; o.secret = 'the real one'; o.known = []; });
     const o = t.s.objs.find((x) => x.secret === 'the real one')!;
     t.say(o.name).put('A1', 'echo').start('A1').act(t.way('echo', 'shout'));
-    expect([paid(t, WARNING), t.s.objs.find((x) => x.id === o.id)!.known]).toEqual([6, [0]]);
+    expect([paid(t, WARNING), t.s.objs.find((x) => x.id === o.id)!.known]).toEqual([6, []]);
+    expect(mods(t.s, 'custom', t.id('A2'), { e: { k: 'initAdv', side: 0 } }).length).toBe(1);
     t.end().put('A2', 'echo').start('A2');
     expect(t.no(t.way('echo', 'shout'))).toBeTruthy();
   });
@@ -468,13 +471,14 @@ describe('17-20: the Guardians, the Flood, the Prophecy, and the Rumbling', () =
     expect([paid(t, EMBER), a.mon!.noCv ? 0 : 1]).toEqual([5 * 14, 1]);
   });
   const flood = (t: Scene) => { const l = t.s.scen.flood as unknown as number[]; return { x: l[0] % W(t), y: (l[0] / W(t)) | 0 }; };
-  it(`sec.undermarches.flooded-section-with-hidden-current (11545): a success moves through undisplaced, and two movements with a stop inside find nothing (D-802)`, () => {
+  it(`sec.undermarches.flooded-section-with-hidden-current (11545): a success moves through undisplaced, and two movements with a stop inside find the pouch`, () => {
+    // RC532: "The crossing may take more than one Move."
     const t = go(FLOOD), { x, y } = flood(t);
     const row = y;
     set(t, 'A1', at(t, x - 1, row)).start('A1').dice([20, 18], [20, 17]).move(x + 1, row).free();
     expect(paid(t, FLOOD)).toBe(0);
     t.end().round().start('A1').move(x + 3, row).move(x + 4, row);
-    expect(paid(t, FLOOD)).toBe(0);
+    expect(paid(t, FLOOD)).toBe(18);
   });
   it(`sec.undermarches.flooded-section-with-hidden-current (11546): a failure Pulls 1d4" toward the nearest hazard or edge, and finds no pouch`, () => {
     const t = go(FLOOD, { seed: 6 }), { x, y } = flood(t);
@@ -638,14 +642,16 @@ describe('the clauses at their edges', () => {
     over(b.id);
     expect(t.left).toBe(0);
   });
-  it(`sec.undermarches.chasm-echoes-of-warning (11525): in competitive play it shows the face of a hidden marker to the asking party, and gives nothing but the Coins when nothing is hidden`, () => {
+  it(`sec.undermarches.chasm-echoes-of-warning (11525): in competitive play it shows no face of a hidden marker either: the Coins and the Advantage are for the calling party`, () => {
+    // RC532: "That party gains Advantage on its next Initiative roll." It no longer looks at a marker.
     const t = scene(S, { mode: 'pvpve', size: 2, sec: WARNING, lvl: 1 }).clear(true);
     t.run((g) => { g.s.objs.push({ id: g.s.objs.length, kind: 'marker', key: 'hid', name: 'Face-down marker', sq: 0, held: -1, secret: 'real', known: [] }); });
     t.say(`o${obj(t, 'hid')!.id}`).put('A1', 'echo').start('A1').act(t.way('echo', 'shout'));
-    expect([obj(t, 'hid')!.known, paid(t, WARNING, 0), paid(t, WARNING, 1)]).toEqual([[0], 6, 0]);
+    expect([obj(t, 'hid')!.known, paid(t, WARNING, 0), paid(t, WARNING, 1)]).toEqual([[], 6, 0]);
     const u = scene(S, { mode: 'pvpve', size: 2, sec: WARNING, lvl: 1 }).clear(true);
     u.put('B1', 'echo').start('B1').act(u.way('echo', 'shout'));
     expect([paid(u, WARNING, 1), u.s.ask?.point]).toEqual([6, 'act']);
+    expect(['A1', 'B1'].map((x) => mods(u.s, 'custom', u.id(x), { e: { k: 'initAdv' } }).length)).toEqual([0, 1]);
   });
   it(`sec.undermarches.predators-glowing-lure (11510): Interact with the Lure also brings the Lurker`, () => {
     const t = go(GLOW);

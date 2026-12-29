@@ -118,7 +118,7 @@ describe('Treasure rolls (7.6.1)', () => {
     const t = bench({ duel: true });
     rolled(t, [[100, 45], [20, 7, 'Enhanced Weapon']], (g) => g.push('treasure', { u: t.id('A'), n: 1 }));
     // 12c and a Masterwork Longsword, 18c by line 3865.
-    expect(cells(3865)).toEqual(['7', 'Masterwork Longsword', '18']);
+    expect(cells(3860)).toEqual(['7', 'Masterwork Longsword', '18']);
     expect([account(t.s, 0), account(t.s, 1)]).toEqual([30, 0]);
     expect(t.s.parties[0]!.coins.every((x) => !x.banked)).toBe(true);
   });
@@ -145,7 +145,7 @@ describe('Treasure rolls (7.6.1)', () => {
 
 describe('Treasure generation (7.6.2)', () => {
   it('rule.7-6-2 (3465 to 3470): the Tier follows the APL', () => {
-    const want = [3536, 3537, 3538, 3539, 3540].flatMap((n) => { const m = /^Tier (\d): APL (\d+)–(\d+)$/.exec(bare(MS[n].replace(/^\s*- /, '')))!; return [Number(m[2]), Number(m[3])].map((apl) => [apl, Number(m[1])]); });
+    const want = [3531, 3532, 3533, 3534, 3535].flatMap((n) => { const m = /^Tier (\d): APL (\d+)–(\d+)$/.exec(bare(MS[n].replace(/^\s*- /, '')))!; return [Number(m[2]), Number(m[3])].map((apl) => [apl, Number(m[1])]); });
     expect(want).toHaveLength(10);
     for (const [apl, tier] of want) expect([apl, tierOf(apl)]).toEqual([apl, tier]);
     for (const [apl, tier] of want) expect(marker(bench({ apl }), [[100, T.treasure.find((r) => r.tier === tier && r.gains[0].item)!.roll[0], `Tier ${tier}`]]).items).toHaveLength(1);
@@ -159,7 +159,7 @@ describe('Treasure generation (7.6.2)', () => {
     expect(one([[100, 51], [20, 1, 'Tier 1 Potions'], [6, 5, 'Tier 1 Special Armour and Shields']], { tier: 2 })).toEqual({ coins: 28, items: [{ e: 'pot.t1.acid', q: 1 }, { e: 'itm.vanguards-targe', q: 1 }] });
   });
   it('rule.7-6-2 (3478): scrolls take 1d2 for the tradition, 1 arcane and 2 divine, and then one roll on that table', () => {
-    expect(bare(MS[3549])).toContain('roll 1d2: 1 = Arcane, 2 = Divine');
+    expect(bare(MS[3544])).toContain('roll 1d2: 1 = Arcane, 2 = Divine');
     for (const [d, trad] of [[1, 'arcane'], [2, 'divine']] as const) for (const tier of [1, 2, 3]) {
       const it = rolled(bench(), [[2, d, `Tier ${tier} Scrolls`], [20, 20, `Tier ${tier} ${trad} Scrolls`]], (g) => rollTable(g, `tier-${tier}-scrolls`));
       expect(it.e.startsWith(`scr.${trad}.t${tier}.`)).toBe(true);
@@ -167,7 +167,7 @@ describe('Treasure generation (7.6.2)', () => {
   });
   it('rule.7-6-2 (3479 to 3481): each Treasure Table uses only the scrolls that are its own', () => {
     const used = (tier: number): string[] => [...new Set(T.treasure.filter((r) => r.tier === tier).flatMap((r) => [...String(r.result).matchAll(/\*\*(Tier \d Scrolls)\*\*/g)].map((m) => m[1])))].sort();
-    for (const n of [3550, 3551, 3552]) {
+    for (const n of [3545, 3546, 3547]) {
       const [a, b] = bare(MS[n]).split(/ Treasure Tables? uses? only /), scrolls = [...b.matchAll(/Tier \d Scrolls/g)].map((m) => m[0]);
       for (const m of a.matchAll(/Tier (\d)/g)) expect(used(Number(m[1])), `Tier ${m[1]}`).toEqual(scrolls);
     }
@@ -184,7 +184,7 @@ describe('Treasure generation (7.6.2)', () => {
     expect(t.s.parties[0]!.coins[0].items).toEqual([{ e: 'itm.bulwark-of-the-ancients', q: 1 }]);
   });
   it('rule.7-6-2 (3483, 14685): rewards that are banked immediately go into the account of that Hero and their party at once, and nobody carries them', () => {
-    expect(bare(MS[14790])).toContain('Their rewards and any Serpent Scale token are banked immediately by the retrieving Hero\'s party');
+    expect(bare(MS[14789])).toContain('Their rewards and any Serpent Scale token are banked immediately by the retrieving Hero\'s party');
     for (const duel of [false, true]) for (const side of duel ? [0, 1] : [0]) {
       // Two rolls of 13c and a Healing Potion each, and a Serpent Scale: 2 x (2 + (4 x APL)) = 12c at APL 1.
       const t = bench({ duel }), who = side ? 'B' : 'A';
@@ -296,7 +296,7 @@ describe('Legendary Artifacts in treasure (7.6.2)', () => {
     expect(notes(t, 'treasureAgain')).toEqual([]);
     for (let d = 16; d <= 20; d++) expect(one([[100, r], [20, d]], { t, tier: 5 }).items).toEqual([{ e: d < 18 ? 'itm.gorgon-faced-wall-shield' : 'itm.bulwark-of-the-ancients', q: 1 }]);
     // RC531 prints the table without them, 16 to 17 and 18 to 20 (4215, 4216): "| 16–17 | Gorgon-Faced Wall Shield | 76 |", "| 18–20 | Bulwark of the Ancients | 80 |". With no artifact on it, no result is ever sent elsewhere.
-    expect([MS[4215], MS[4216]]).toEqual(['| 16–17 | Gorgon-Faced Wall Shield | 76 |', '| 18–20 | Bulwark of the Ancients | 80 |']);
+    expect([MS[4210], MS[4211]]).toEqual(['| 16–17 | Gorgon-Faced Wall Shield | 76 |', '| 18–20 | Bulwark of the Ancients | 80 |']);
     expect(T.tables.get(SHIELDS)!.instead).toBeUndefined();
   });
   it('rule.7-6-2 (3475, 3476): seeded rolls of every Tier never give a second artifact, or one that the party controls', () => {
@@ -607,10 +607,10 @@ describe('Random Monster Groups (9.8)', () => {
 
   it('rule.9-8 (10543): 1d10 on the table of the Climate and the APL, in the column of the party that the Group is placed against', () => {
     // Line 10653: 1 Bandit, 1 Bugbear, 1 Goblin Shaman and 3 Beastmen, or 3 Bandits.
-    expect(cells(10653).slice(1)).toEqual(['1 Bandit', '1 Bugbear', '1 Goblin Shaman, 3 Beastman', '3 Bandit']);
+    expect(cells(10652).slice(1)).toEqual(['1 Bandit', '1 Bugbear', '1 Goblin Shaman, 3 Beastman', '3 Bandit']);
     expect([1, 2, 3, 4].map((h) => pack('greenmark', 2, h, [], 2))).toEqual([[{ mon: 'mon.bandit', n: 1 }], [{ mon: 'mon.bugbear', n: 1 }], [{ mon: 'mon.goblin-shaman', n: 1 }, { mon: 'mon.beastman', n: 3 }], [{ mon: 'mon.bandit', n: 3 }]]);
     // The same roll one band higher (10668).
-    expect(cells(10668)[1]).toBe('1 Bugbear');
+    expect(cells(10667)[1]).toBe('1 Bugbear');
     expect(pack('greenmark', 3, 1, [], 2)).toEqual([{ mon: 'mon.bugbear', n: 1 }]);
     expect(() => pack('nowhere', 1, 1, [])).toThrow('No Random Monster table');
   });
@@ -619,7 +619,7 @@ describe('Random Monster Groups (9.8)', () => {
     expect(pack('greenmark', 1, 1, made, 1, 9, 1, 4)).toEqual(at('greenmark', 1, 1, 4));
   });
   it('rule.9-8 (10547, 10645): two results that print the same Group are duplicates of each other', () => {
-    expect([cells(10737)[1], cells(10738)[1]]).toEqual(['4 Undead Warrior', '4 Undead Warrior']);
+    expect([cells(10736)[1], cells(10737)[1]]).toEqual(['4 Undead Warrior', '4 Undead Warrior']);
     expect(pack('ashlands', 1, 1, [at('ashlands', 1, 1, 9)], 10, 1)).toEqual(at('ashlands', 1, 1, 1));
   });
   it('rule.9-8 (10547): the same Monsters in another number are a distinct Group', () => {

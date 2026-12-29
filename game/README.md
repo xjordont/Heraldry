@@ -4,7 +4,7 @@ A single-player digital edition of the rulebook. The whole game is one file, `he
 
 ## Play
 
-Take `heraldry.html`, the file of version 1.1.0 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
+Take `heraldry.html`, the file of version 1.2.0 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
 
 - **Computer:** double-click the file.
 - **iPhone and iPad:** Files shows only a preview of a page and does not run it. Open the private artifact in the Claude app or in Safari instead, or put the file on a web address of your own.

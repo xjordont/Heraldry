@@ -13,7 +13,7 @@ export default {
       const s = c.s, u = s.units[c.self], seen = valid(s, u, visible(s, u), true), hp = Math.min(...seen.map((x) => Math.max(0, x.hp)));
       const low = seen.filter((x) => Math.max(0, x.hp) === hp);
       if (!low.some((x) => x.id === a)) return 0;
-      const n = nav(s, u, { modes: ['burrow'], of: { ability: 1, act: 1 } });
+      const n = nav(s, u, { modes: ['burrow'], max: 16, far: true, of: { ability: 1, act: 1 } });
       return choose(s, u, low.filter((x) => toReach(n, nearTo(n, x, 1)).length > 0), { rank: 'low' }).tied.includes(a) ? 1 : 0;
     },
     'monsters-15.objectives'(c: ECtx, a: Uid): number { return c.s.units[a].carry.filter((i) => { const o = c.s.objs.find((x) => x.id === i); return !!o && isGoal(o); }).length; },

@@ -14,7 +14,7 @@ import { surface } from '../engine/space.ts';
 import { attach } from '../engine/unit.ts';
 import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { J } from './judge.ts';
-import { addObj, peek, removeObj } from './objects.ts';
+import { addObj, glimpse, peek, removeObj } from './objects.ts';
 import { DEF } from './registry.ts';
 import { held, occupied, walkable } from './placing.ts';
 import type { Setup } from './setup.ts';
@@ -82,14 +82,11 @@ const OPS: ScenarioFile['ops'] = {
     const s = g.s, was = (s.scen.iceHp ?? []) as number[];
     g.drop();
     delete scen(s).iceHp;
-    const hurt = s.units.filter((u) => u.hp + u.thp - u.wounds * 1000 < was[u.id]), heroes = hurt.filter((u) => u.kind === 'hero');
+    const hurt = s.units.filter((u) => u.hp + u.thp - u.wounds * 1000 < was[u.id]), sides = ([0, 1] as Side[]).filter((x) => hurt.some((u) => u.kind === 'hero' && u.side === x));
     let side = -1;
-    if (s.opts.mode === 'pve') { if (!heroes.length && hurt.some((u) => u.kind === 'monster')) side = 0; }
-    else if (heroes.length) {
-      // RC531 11666: more than one Hero first hurt at once: Random Determination among those Heroes. Of one party only, the roll could change nothing.
-      const one = new Set(heroes.map((u) => u.side)).size === 1;
-      side = 1 - (one ? heroes[0] : heroes[g.rd(heroes.length, 'who sprang the icicles first', heroes.map((u) => u.name))]).side;
-    }
+    if (s.opts.mode === 'pve') { if (!sides.length && hurt.some((u) => u.kind === 'monster')) side = 0; }
+    // RC532 11665: "If Heroes from both parties are damaged at once, choose at random which party is paid."
+    else if (sides.length) side = sides.length > 1 ? g.rd(2, 'which party the icicles pay', [0, 1].map((x) => s.parties[x]!.name)) : 1 - sides[0];
     const p = side < 0 ? undefined : s.parties[side];
     if (p) run(g, p.leader >= 0 ? p.leader : p.heroes[0], `${ICICLE}#on.${ARRIVES.length + 1}.do`);
   },
@@ -344,8 +341,8 @@ const AWAKEN: Op[] = [
 ];
 /** 11564, 11563: the icicles fall. */
 const ARRIVES = ['moveStep', 'forcedEnd', 'teleported'] as const;
-/** "Moves within": a Move or a Shift of their own (R-207). */
-const STRIDES = ['moveStep'] as const;
+/** "Moves within" (1505): a Move, a Shift, or forced movement, which `pcTouches` follows along its whole way, and no teleport. */
+const STRIDES = ['moveStep', 'forcedEnd'] as const;
 const FALL: Op[] = [
   mark('iceFell'),
   custom('pcGone', { k: 'formation' }),
@@ -519,7 +516,7 @@ const specs: Record<string, RuleSpec> = {
   [SHARD]: {
     name: 'Oracle\'s Frozen Scrying Shard',
     acts: [act('gaze', 'Gaze into the shard', 2, 'self.contests', [{ op: 'check', who: 'self', ab: 'INT',
-      pass: [custom('pcOracle'), claim(SHARD, coins(2)), gone],
+      pass: [glimpse(custom('pcOracle')), claim(SHARD, coins(2)), gone],
       fail: [{ op: 'damage', to: 'self', roll: '1d4', type: 'ice' }, gone] }])],
   },
   [CAVE]: {

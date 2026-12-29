@@ -62,6 +62,8 @@ export default {
     },
   },
   fns: {
+    /** The AV that a Monster's profile prints. */
+    'poison3.av': (c: ECtx, u: Uid) => c.s.units[u]?.av ?? 0,
     /** Whether a combatant is dead, and not only Knocked Out. */
     'poison3.dead': (c: ECtx, u: Uid) => c.s.units[u]?.at === 'dead',
     /** How many Summons, and effects marked as a form, there are to end. */

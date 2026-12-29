@@ -74,7 +74,7 @@ describe('classes and packages', () => {
     expect([legalAt('cls.cleric', 4, 'divine', 2), legalAt('cls.cleric', 5, 'divine', 2), legalAt('cls.cleric', 8, 'divine', 3), legalAt('cls.cleric', 9, 'divine', 3), legalAt('cls.cleric', 9, 'arcane', 1)]).toEqual([false, true, false, true, false]);
     expect(db.classes.get('cls.cleric').powers).toMatchObject({ start: 3, learn: [3, 5, 7, 9] });
   });
-  for (const [id, line] of [['pkg.ranger.a', 2973], ['pkg.ranger.b', 2974], ['pkg.ranger.c', 2975], ['pkg.cleric.a', 3011], ['pkg.cleric.b', 3012], ['pkg.cleric.c', 3013]] as const) {
+  for (const [id, line] of [['pkg.ranger.a', 2969], ['pkg.ranger.b', 2970], ['pkg.ranger.c', 2971], ['pkg.cleric.a', 3007], ['pkg.cleric.b', 3008], ['pkg.cleric.c', 3009]] as const) {
     it(`${id} (${line}): every printed item, by the name of the entry it points to, and every Coin`, () => {
       const p = db.packages.get(id), want = printed(line), got: Record<string, number> = {};
       for (const i of p.items) got[`${i.qual === 'qual.w.elven' ? 'Elven ' : ''}${C.names.get(i.e)!}`] = i.q;

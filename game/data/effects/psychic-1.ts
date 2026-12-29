@@ -53,7 +53,7 @@ const specs: Record<string, Printed> = {
     else: [{ op: 'check', who: 't0', ab: 'INT', fail: [{ op: 'ap', to: 'tgt', n: -1 }] }],
   }),
   // The next Check, without a choice to save it (R-209).
-  [`${P}precognition`]: { do: [give('self', { name: 'Precognition', mods: [{ q: 'check', v: 1, once: 'next' }] })] },
+  [`${P}precognition`]: { do: [give('self', { name: 'Precognition', mods: [{ q: 'check', v: 1, once: 'next', may: 'Precognition: +1 to this Check' }] })] },
   // It moves with the caster and covers whoever is inside (R-210).
   [`${P}psychic-veil`]: { do: [give('self', { name: 'Psychic Veil', aura: [{ r: 4, who: 'allyOrSelf', mods: [{ q: 'cover' }] }] })] },
   [`${P}thought-snare`]: save(14, 'SPI', { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }),

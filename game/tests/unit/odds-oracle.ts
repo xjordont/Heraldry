@@ -23,6 +23,8 @@ const strike = (t: Table, by: string, at: string | string[], x: One = {}): Ask =
   return t.ask!;
 };
 
+/** What costs nothing and may keep its holder on their feet is always wanted, and the preview counts it (Pauper and Deathless Rage, RC532). */
+const KEEPS = /^Pauper|Deathless Rage/;
 const RUNS = 4000;
 interface Played { n: number; ko: number; none: number; avg: number; sd: number; pass: number; runs: number }
 /** Plays one decision again and again, with no other Reaction and no Luck, and measures what `u` suffers. A Power counts only when it takes effect. */
@@ -33,7 +35,7 @@ function played(s: State, d: Decision, u: number, from = 1, runs = RUNS): Played
   for (let i = from; i < from + runs; i++) {
     const c = cloneState(s); c.rng = makeRng(Math.imul(i, 0x9e3779b1) >>> 0);
     const ev = go(c, d);
-    for (let k = 0; k < 20 && c.ask && c.ask.point !== 'act' && c.ask.title !== 'idle'; k++) ev.push(...go(c, c.ask.options.some((o) => o.id === 'no') ? { n: c.ask.n, pick: ['no'] } : better(c)));
+    for (let k = 0; k < 20 && c.ask && c.ask.point !== 'act' && c.ask.title !== 'idle'; k++) ev.push(...go(c, c.ask.options.some((o) => o.id === 'no') ? { n: c.ask.n, pick: [KEEPS.test(c.ask.title) ? 'yes' : 'no'] } : better(c)));
     let hurt = 0, down = false, took = true, ok = true;
     for (const e of ev) {
       if (e.t === 'cast.result') { took = !!e.ok; ok = !!(e.checked ?? e.ok); }

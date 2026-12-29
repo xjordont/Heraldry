@@ -195,13 +195,14 @@ function intent(s: State, u: Unit, full: boolean): Intent {
     }
   };
   const attack = (w: number, prim: Uid, a: StrikeArgs, go: Go | null, by: Intent['by'], was: { blocked?: Uid } = {}): void => {
-    const x = from(u, go?.end ?? u.sq, go?.z ?? u.z, () => uses(s, u)), k0 = forecast(s, u, a, go?.end, go?.z), n0 = a.at;
+    const k0 = forecast(s, u, a, go?.end, go?.z), n0 = a.at;
     // Exactly when `canStrike` says so, without asking about every attack twice.
-    const ok = k0.blows.length > 0 && (!n0 || from(u, go?.end ?? u.sq, go?.z ?? u.z, () => k0.blows.some((b) => b.tied.some((t) => n0.includes(t) || (!a.only && s.units[t].hp > 0 && adj(s, u, s.units[t])))))), n = x.length || (ok ? 1 : 0);
+    const ok = k0.blows.length > 0 && (!n0 || from(u, go?.end ?? u.sq, go?.z ?? u.z, () => k0.blows.some((b) => b.tied.some((t) => n0.includes(t) || (!a.only && s.units[t].hp > 0 && adj(s, u, s.units[t]))))));
+    // An option is used only when no normal attack is legal (RC532 7878).
+    const x = ok ? [] : from(u, go?.end ?? u.sq, go?.z ?? u.z, () => uses(s, u)), n = x.length || (ok ? 1 : 0);
     if (n > 1) dice = true;
     for (const y of x) from(u, go?.end ?? u.sq, go?.z ?? u.z, () => step(y.look, y.path, 'use', w / n, prim));
-    // An option that is legal replaces the normal attack (R-06).
-    if (ok && !x.length) { const k = strikes(a, go, w, k0); ways.push({ w, by, t: k.t, prim, go, atk: k.atk, ...(k.multi ? { multi: k.multi } : {}), ...was }); }
+    if (ok) { const k = strikes(a, go, w, k0); ways.push({ w, by, t: k.t, prim, go, atk: k.atk, ...(k.multi ? { multi: k.multi } : {}), ...was }); }
     if (!n) ways.push({ w, by, t: a.at?.[0] ?? -1, prim, go, atk: [], ...was });
   };
   const prims = p.tied.length ? p.tied : [-1], st = stepsOf(s, u, !!u.mon!.boss && (u.mon!.bossActs ?? 0) > 0);

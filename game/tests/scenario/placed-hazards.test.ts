@@ -42,8 +42,8 @@ interface Row {
 const zone = (name: string) => (s: State): Sq[] => { const z = s.zones.find((x) => x.name === name && x.cells.length); if (!z) throw new Error(`${name}: ${s.zones.map((x) => x.name)}`); return [...z.cells]; };
 const kept = (key: string) => (s: State): Sq[] => [...(s.scen[key] as Sq[])];
 const G = 'sec.greenmark.', A = 'sec.ashlands.', U = 'sec.undermarches.', P = 'sec.pale-city.', S = 'sec.sun-drowned.', M = 'sec.mire.';
-/** R-207 (owner): "moves within" is one's own Move or Shift, never a Push or a teleport. */
-const OWN = 'step land over';
+/** "Moves within" is a Move, a Shift, or forced movement, and never a teleport. RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count." */
+const OWN = 'step land over push';
 const ALL = 'step land push teleport over', GROUND = 'step land push teleport';
 const ROWS: Row[] = [
   { id: `${G}entangling-bramble-patch`, line: 11232, what: 'the Dense Brambles', at: zone('Dense Brambles'), who: 'heroes', on: 'step push', ab: 'DEX', jump: true, round: false, spent: false },

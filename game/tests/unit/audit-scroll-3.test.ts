@@ -350,7 +350,7 @@ describe('Tier 3', () => {
       go(10, 7, [[20, 15], [20, 15]]);
     });
   }
-  it('scr.divine.t3.scroll-of-heal (4612): all of the HP, however many, and Invisible is no negative condition. A Cursed Hero regains nothing (1878), and is then rid of it', () => {
+  it('scr.divine.t3.scroll-of-heal (4612): all of the HP, however many, and Invisible is no negative condition. A Cursed Hero is rid of it first, and regains them too (RC532 1937)', () => {
     const t = open(['A.C.B'], { A: hero([S('heal', 3)]), C: hero([], { hp: 1 }), B: foe() });
     t.set((s) => { s.units[t.id('C')].hpMax = 46; });
     give(t, 'C', 'bleeding', 'invisible');
@@ -359,7 +359,7 @@ describe('Tier 3', () => {
     const u = open(['A.C.B'], { A: hero([S('heal', 3)]), C: hero([], { hp: 1 }), B: foe() });
     give(u, 'C', 'cursed');
     u.dice(...OK).act('item:0', 'C');
-    expect([u.u('C').hp, conds(u, 'C')]).toEqual([1, []]);
+    expect([lost(u, 'C'), conds(u, 'C')]).toEqual([0, []]);
   });
   it('scr.divine.t3.scroll-of-supreme-flame-strike (4613): one roll for all, and the centre is within 6"', () => {
     const t = open([at(16, { 0: 'A', 5: 'B', 6: 'C' }), at(16)], { A: hero([S('supreme-flame-strike', 3)]), B: foe([], { hp: 60 }), C: foe([], { hp: 60 }) });

@@ -81,7 +81,7 @@ describe('inline text', () => {
   it('leaves no asterisk of the manuscript in what a reader sees', () => {
     const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], left = c.filter((b) => blockText(b).includes('*'));
     expect(left.map((b) => `${b.n}: ${blockText(b).slice(0, 80)}`)).toEqual([]);
-    for (const n of [279, 287, 295, 303, 311, 319, 329, 331, 333, 335, 337, 15155]) expect(allItalic((c.find((b) => b.n === n) as { x: string }).x), `${n}`).toMatch(/^\*\*[^*]+\*\* /);
+    for (const n of [279, 287, 295, 303, 311, 319, 329, 331, 333, 335, 337, 15154]) expect(allItalic((c.find((b) => b.n === n) as { x: string }).x), `${n}`).toMatch(/^\*\*[^*]+\*\* /);
   });
   it('takes headings apart', () => {
     expect(headParts('5.2 The Attack Sequence')).toMatchObject({ num: '5.2', title: 'The Attack Sequence' });
@@ -266,14 +266,14 @@ describe('the book', () => {
   });
   it('leads from a bold name in a card, a preview, or the Codex to its entry', () => {
     const lines = readManuscript().lines, of = (line: number, w: string): string | undefined => { const s = lines[line - 1]; expect(s, `${line}`).toContain(w); const t = findTerm(w, s) ?? findName(w, s); return t?.ent ?? t?.anchor; };
-    for (const [n, w, to] of [[1943, 'Potion of Remove Curse', 'pot.t5.potion-of-remove-curse'], [1943, 'Purify', 'pow.divine.purify'], [2253, 'Infernal Imp', 'mon.summon.infernal-imp'], [11307, 'Healing Potion', 'pot.t1.healing-potion'], [1821, 'Counter Attack', 'gen.counter-attack'], [2456, 'Draconic Resistance', 'anc.drakeblood.draconic-resistance'], [13253, 'Pursuit', 'clock.pursuit'], [17791, 'Goblin', 'mon.basic.goblin']] as const) expect(of(n, w), `${n}: ${w}`).toBe(to);
+    for (const [n, w, to] of [[1939, 'Potion of Remove Curse', 'pot.t5.potion-of-remove-curse'], [1939, 'Purify', 'pow.divine.purify'], [2249, 'Infernal Imp', 'mon.summon.infernal-imp'], [11306, 'Healing Potion', 'pot.t1.healing-potion'], [1817, 'Counter Attack', 'gen.counter-attack'], [2452, 'Draconic Resistance', 'anc.drakeblood.draconic-resistance'], [13252, 'Pursuit', 'clock.pursuit'], [17790, 'Goblin', 'mon.basic.goblin']] as const) expect(of(n, w), `${n}: ${w}`).toBe(to);
     // The Commander's profile, and not the ancestry (13261), each at its own place on the page.
     const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], { at } = paginate(c);
-    for (const [w, line] of [['Deep Elf', 13263], ['Dwarf Commander', 13281]] as const) { const t = findTerm(w, lines[13260])!; expect(t.anchor).toBe(`profile-${line}`); expect(at.has(t.anchor!)).toBe(true); }
+    for (const [w, line] of [['Deep Elf', 13262], ['Dwarf Commander', 13280]] as const) { const t = findTerm(w, lines[13259])!; expect(t.anchor).toBe(`profile-${line}`); expect(at.has(t.anchor!)).toBe(true); }
     expect(findTerm('Deep Elf', 'A **Deep Elf** has')?.anchor).toBe('deep-elf');
     // A label, an entry about itself, and the weapon in a Monster's own hand lead nowhere.
-    expect(of(2904, 'Backstab:')).toBeUndefined(); expect(of(3277, 'Great Shape')).toBeUndefined(); expect(of(8600, 'Rapier')).toBeUndefined();
-    expect(findName('Vital Surge', lines[6598])?.ent).toBe('pow.sorcery.vital-surge'); expect(findName('Vital Surge', lines[6598], { name: 'Vital Surge' })).toBeUndefined();
+    expect(of(2900, 'Backstab:')).toBeUndefined(); expect(of(3273, 'Great Shape')).toBeUndefined(); expect(of(8599, 'Rapier')).toBeUndefined();
+    expect(findName('Vital Surge', lines[6597])?.ent).toBe('pow.sorcery.vital-surge'); expect(findName('Vital Surge', lines[6597], { name: 'Vital Surge' })).toBeUndefined();
     expect(findName('the')).toBeUndefined();
     // Every such name of the whole book has a place, and words for its slip unless it leads straight there.
     const lost: string[] = [], seen = new Set<string>();
@@ -288,14 +288,14 @@ describe('the book', () => {
     expect(list.length).toBeGreaterThan(150);
     for (const w of list) { const t = findTerm(w); if (!t) continue; const p = pages[at.get(t.anchor!)!], name = w.replace(/\s*[([].*$/, '').replace(/ X.*$/, '').toLowerCase(); if (!c.slice(p.from, p.to).some((b) => blockText(b).toLowerCase().includes(name))) away.push(`${w}: ${t.anchor}`); }
     expect(away).toEqual([]);
-    for (const [w, to] of [['Wild Shape', 'rule-3263-1'], ['Blood Surge', 'rule-3208-1'], ['Boss Scale', 'bosses'], ['Treasury', '1114-treasury-and-storage'], ['Primary Weapon', 'automatic-special-abilities'], ['Off-Hand Weapon', 'automatic-special-abilities'], ['Explosion', '21-core-terms']]) expect(findTerm(w)?.anchor, w).toBe(to);
+    for (const [w, to] of [['Wild Shape', 'rule-3259-1'], ['Blood Surge', 'rule-3204-1'], ['Boss Scale', 'bosses'], ['Treasury', '1114-treasury-and-storage'], ['Primary Weapon', 'automatic-special-abilities'], ['Off-Hand Weapon', 'automatic-special-abilities'], ['Explosion', '21-core-terms']]) expect(findTerm(w)?.anchor, w).toBe(to);
   });
   it('leads from the name of a Town action, a trinket, and an injury to its entry (1803, 1807, 15222, 15504)', () => {
     const lines = readManuscript().lines;
-    for (const [n, w, to] of [[1866, "Chirurgeon's Care", 'town.chirurgeons-care'], [1870, 'Cleanse Affliction', 'town.cleanse-affliction'], [3403, 'Buy and Sell Goods', 'town.buy-and-sell-goods'], [15330, 'Recruit Hero [1 TAP]', 'town.recruit-hero'], [15614, 'Research Power', 'town.research-power'], [15614, 'Transcribe Lore', 'town.transcribe-lore'], [17791, 'Monsters Placed After Setup', 'rule.10.monsters-placed-after-setup']] as const) { const s = lines[n - 1]; expect(s, `${n}`).toContain(w); const t = findTerm(w, s) ?? findName(w, s); expect(t?.ent, `${n}: ${w}`).toBe(to); expect(meaning(t!).length, w).toBeGreaterThan(20); }
+    for (const [n, w, to] of [[1862, "Chirurgeon's Care", 'town.chirurgeons-care'], [1866, 'Cleanse Affliction', 'town.cleanse-affliction'], [3399, 'Buy and Sell Goods', 'town.buy-and-sell-goods'], [15329, 'Recruit Hero [1 TAP]', 'town.recruit-hero'], [15613, 'Research Power', 'town.research-power'], [15613, 'Transcribe Lore', 'town.transcribe-lore'], [17790, 'Monsters Placed After Setup', 'rule.10.monsters-placed-after-setup']] as const) { const s = lines[n - 1]; expect(s, `${n}`).toContain(w); const t = findTerm(w, s) ?? findName(w, s); expect(t?.ent, `${n}: ${w}`).toBe(to); expect(meaning(t!).length, w).toBeGreaterThan(20); }
     expect(findName('Glyph of Resurrection')?.ent).toBe('trinket.1');
     // Its own line leads nowhere.
-    expect(findName('Recruit Hero [1 TAP]:', lines[15594])).toBeUndefined();
+    expect(findName('Recruit Hero [1 TAP]:', lines[15593])).toBeUndefined();
   });
   it('puts no link inside a button', () => {
     const bad: string[] = [], dir = join(root, 'src/ui');
@@ -311,13 +311,13 @@ describe('the book', () => {
   });
   it('reads a word with two meanings by where it stands', () => {
     const lines = readManuscript().lines, of = (line: number, w: string, col?: string): string | undefined => { const t = findTerm(w, lines[line - 1].replace(/^\s*- /, ''), { col }); return t?.ent ?? t?.anchor; };
-    for (const n of [792, 795, 799, 803, 2270, 6010, 7838, 12036, 12046, 12073, 18269]) expect(of(n, 'Light'), `${n}`).toBe('282-light');
-    for (const n of [1825, 3681, 16291, 16301, 16818, 17178]) expect(of(n, 'Light'), `${n}`).toBe('trait.light');
+    for (const n of [792, 795, 799, 803, 2266, 6009, 7837, 12035, 12045, 12072, 18266]) expect(of(n, 'Light'), `${n}`).toBe('282-light');
+    for (const n of [1821, 3676, 16290, 16300, 16817, 17177]) expect(of(n, 'Light'), `${n}`).toBe('trait.light');
     expect(findTerm('Light', '**Light**', { col: 'Traits' })?.ent).toBe('trait.light');
     expect(findTerm('Trip', '**Trip**', { col: 'Traits' })?.ent).toBe('trait.trip');
-    expect(of(17103, 'Trip')).toBe('trait.trip');
-    expect(of(3668, 'Trip', 'Rule')).toBe('act.trip');
-    expect([of(8217, 'Heavy:'), of(17113, 'Heavy:'), of(3660, 'Heavy', 'Trait')]).toEqual(['sa.heavy', 'trait.heavy', 'trait.heavy']);
+    expect(of(17102, 'Trip')).toBe('trait.trip');
+    expect(of(3663, 'Trip', 'Rule')).toBe('act.trip');
+    expect([of(8216, 'Heavy:'), of(17112, 'Heavy:'), of(3655, 'Heavy', 'Trait')]).toEqual(['sa.heavy', 'trait.heavy', 'trait.heavy']);
     for (const w of ['Elven', 'Masterwork', 'Sacred', 'Silvered', 'Cold Iron', 'Palesteel']) { const t = findTerm(w, `**${w}**`, { col: 'Traits' })!; expect(t.ent, w).toMatch(/^mat\./); expect(meaning(t), w).not.toMatch(/gains the \*\*/); }
     expect(findTerm('Elven', '**Elven**', { col: 'Quality', head: 'Armour and Shield Qualities' })?.ent).toBe('qual.a.elven');
   });

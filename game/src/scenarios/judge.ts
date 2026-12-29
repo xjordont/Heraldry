@@ -4,8 +4,9 @@ import { cloneState } from '../engine/clone.ts';
 import { G } from '../engine/core.ts';
 import { EXITS } from '../engine/move.ts';
 import { controls, tallied } from '../engine/object.ts';
+import { entries, flag } from '../engine/query.ts';
 import { cells, on } from '../engine/space.ts';
-import type { Json, Obj, Outcome, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { Json, Obj, Op, Outcome, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { credit, obj, objs, tallyLoot, whereIs } from './objects.ts';
 import { DEF, SCN } from './registry.ts';
 import { priceOf } from './treasure.ts';
@@ -142,6 +143,14 @@ function evacuate(g: G): void {
   }
 }
 /** The whole look at the adventure: does it end now, and how? */
+/** An act whose program gives HP to somebody else. */
+const heals = (l: unknown): boolean => Array.isArray(l) ? l.some(heals) : !!l && typeof l === 'object' && (((l as Op).op === 'heal' && (l as { to?: unknown }).to !== 'self') || Object.values(l).some(heals));
+/**
+ * 11111, 14935, 14939: in solo and cooperative play, the Heroes are not all defeated "while an ally still on the battlefield can revive one of them".
+ * The strictest reading: a combatant of the party who is up, with an act of their own that restores HP to somebody else, and a Knocked Out Hero on the battlefield.
+ */
+export const canRevive = (s: State, side: Side): boolean => s.units.some((h) => h.kind === 'hero' && h.side === side && on(h) && h.hp <= 0 && !flag(s, 'noHeal', h.id))
+  && s.units.some((u) => u.side === side && u.kind !== 'thing' && u.kind !== 'monster' && on(u) && u.hp > 0 && !u.x?.inert && entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.spec.do))));
 export function verdict(g: G, atEnd: boolean): void {
   const s = g.s, def = DEF.of(s);
   if (!def || s.scen.$over || s.phase === 'setup' || !s.parties[0]) return;
@@ -153,7 +162,7 @@ export function verdict(g: G, atEnd: boolean): void {
     const done = def.judge.done(j), out = j.out(0).length;
     if (done && out >= j.need) {
       evacuate(g); def.judge.pay?.(j); def.judge.prize?.(j, 0); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => completed(s, id, 0)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
-    if (j.left(0).length === 0) {
+    if (j.left(0).length === 0 && !canRevive(s, 0)) {
       // D-1140 (owner): in the Triumph Finale the party concedes, which is a Defeat (15868).
       if (j.escaped(0).length > 0 && def.id.startsWith('tobj.')) return finishWith(g, -1, 'catastrophe', 'No Hero remains on the battlefield, so the party concedes.');
       if (j.escaped(0).length > 0) return finishWith(g, -1, 'withdrawal', done ? 'Too few Heroes left by the scenario\'s own route.' : 'Every Hero who still stood has left the battlefield.');
@@ -196,6 +205,7 @@ export function leavingEnds(s: State, u: Uid): string | null {
   const g = new G(cloneState(s)), x = EXITS.of(g.s, g.s.units[u]);
   if (x) EXITS.go(g, g.s.units[u], x.kind);
   const j = new J(g.s, def), rest = j.left(0).filter((y) => y.id !== u), won = !!x && def.judge.done(j) && j.out(0).length >= j.need;
+  if (!rest.length && canRevive(g.s, 0)) return null;
   if (!rest.length) return won ? null : def.id.startsWith('tobj.') ? 'The party concedes, and the campaign ends in defeat.' : 'The adventure ends as a Withdrawal.';
   return won ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
 }

@@ -33,8 +33,8 @@ export default {
       { op: 'grant', to: 'area', until: 'roundEnd', rule: { name: "Alchemist's Fire", on: [{ at: 'roundEnd', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'fire' }] }] } },
     ]),
     'pot.t1.alchemists-tinder': use(
-      [{ op: 'zone', at: 'map', where: "fn('potionLit', $sq, at(t0), 4)", light: true, until: 'nextRoundEnd', name: "Alchemist's Tinder" }],
-      [{ t: 'point', range: 3, if: "terrain($sq, 'flammable') || fn('potionFlammable', $sq)", label: 'What to ignite' }],
+      [{ op: 'zone', at: 'map', where: "fn('potionLit', $sq, at(t0), 4)", light: true, until: 'nextRoundEnd', name: "Alchemist's Tinder", if: "terrain(at(t0), 'flammable') || fn('potionFlammable', at(t0))" }],
+      [{ t: 'point', range: 3, if: "terrain($sq, 'flammable') || fn('potionFlammable', $sq) || fn('potionOil', $sq)", label: 'What to ignite' }],
     ),
     'pot.t1.antitoxin': use([
       { op: 'dispel', of: 'poison', to: 'self', all: true },
@@ -55,7 +55,8 @@ export default {
       { q: 'dmgType', v: 'poison', once: 'next', if: 'atk.attack && atk.weapon' },
       { q: 'bonusDice', v: '1d6', type: 'poison', once: 'next', if: 'atk.attack && atk.weapon' },
     ]),
-    'pot.t1.potion-of-springing': self('Potion of Springing', [{ q: 'jumpFree', v: 6 }, { q: 'custom', v: 6, if: "e('k') == 'jumpRise'" }]),
+    // RC532 4270: without a Check, and for 1" of movement for each 1", as with a Standing Leap.
+    'pot.t1.potion-of-springing': self('Potion of Springing', [{ q: 'custom', v: 6, if: "e('k') == 'leap'" }, { q: 'custom', v: 6, if: "e('k') == 'jumpRise'" }]),
     'pot.t1.poison-smoke': thrown(2, [hurt('1d4', 'poison')]),
     'pot.t1.smokestick': use([{ op: 'zone', at: 'self', shape: { aura: 3 }, still: true, cover: true, until: 'roundEnd', name: 'Smokestick' }]),
     'pot.t1.tanglefoot-bag': thrown(1, [{ op: 'check', who: 'area', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }]),

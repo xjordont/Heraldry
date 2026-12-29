@@ -36,9 +36,12 @@ const offered = (t: Table, label: string): number => t.asked.filter((x) => x.opt
 
 const built = (bg: string, anc: string, cls: string, set: Record<string, string> = {}) => randomHero(db, () => 0, { id: 'h', name: 'T', roll: [], set: { anc, bg, cls, pkg: `pkg.${cls.slice(4)}.a`, ...set } });
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 const test = (rules: string[], op: Record<string, unknown>, dice: [number, number][], x: Partial<ActSpec> = {}, rows = 'A.......', who: Record<string, Who> = {}): Table => {
   const k = kit([{ op: 'check', who: 'self', ...op }], x);
-  return put([rows], { A: hero([...rules, k.r]), ...who }).start('A').dice(...dice).act(k.go);
+  // RC532 2713: "you may ignore the consequences of that failure". So it is asked, and answered here.
+  return put([rows], { A: hero([...rules, k.r]), ...who }).start('A').say('yes', 'yes').dice(...dice).act(k.go);
 };
 const two = (rules: string[], op: Record<string, unknown>, x: Partial<ActSpec> = {}): number => 2 - test(rules, op, [[20, 9], [20, 9]], x).left;
 const BITE = 'nat:hire.guard.attack';
@@ -94,9 +97,10 @@ it('gen.firm-stance (2621): of a Push and Prone from one Source, it ignores one'
   const t = put(['.BA......'], { B: foe([k.r]), A: hero(['gen.firm-stance'], { ap: 1 }) }).start('B').say('Firm Stance').act(k.go, 'A');
   expect([t.u('A').sq, has(t, 'A', 'prone'), t.u('A').ap]).toEqual([2, true, 0]);
 });
-it('gen.vicious (2622): in a Sweep the +2 is on the shared roll only when all are Prone or Stunned (R-16)', () => {
+it('gen.vicious (2622): in a Sweep the +2 is only for the targets who are Prone or Stunned', () => {
   const at = (c: Partial<Who>): number[] => { const t = put(['BAC.....'], { A: hero(['gen.vicious'], {}, ['wpn.flail']), B: foe([], { cond: { prone: true } }), C: foe([], c) }).start('A').dice([8, 4], [8, 4]).act('attack:0', 'B', { opts: ['sweep'] }); return [lost(t, 'B'), lost(t, 'C')]; };
-  expect([at({}), at({ cond: { stunned: true } })]).toEqual([[4, 4], [6, 6]]);
+  // RC532 768: "Add a flat bonus or penalty only to the damage of the targets it applies to."
+  expect([at({}), at({ cond: { stunned: true } })]).toEqual([[6, 4], [6, 6]]);
 });
 it('gen.vicious (2622): the one who is pushed loses the HP, not the one they strike, and only once', () => {
   const at = (rules: string[]): number[] => { const t = put(['.##.....', 'ABC.....', '.##.....'], { A: hero(rules, {}, ['wpn.longsword'], [9, 0, 0, 0]), B: foe(), C: foe() }).start('A').dice([20, 19], [20, 18]).act('push', 'B'); return [lost(t, 'B'), lost(t, 'C')]; };
@@ -207,7 +211,7 @@ const thing = (rules: string[], o: Record<string, unknown>, die = 2, ab = 'INT')
   const t = put(['A.......'], { A: hero(rules, { ap: 9 }) });
   effect(t, 'A', [{ op: 'object', how: 'place', at: 'self', key: 'thing', name: 'Thing', kind: 'statue', ...o, rule: { acts: [{ id: 'try', name: 'Try', cost: { ap: 1 }, do: [{ op: 'check', who: 'self', ab, tn: 20, fail: [{ op: 'lose', to: 'self', roll: '3' }] }] }] } }]);
   const x = t.s.objs.at(-1)!;
-  return t.start('A').dice([20, die], [20, die]).act(`interact:${x.id}:${x.acts!.find((y) => y.endsWith('.try')) ?? x.acts![0]}`);
+  return t.start('A').say('yes', 'yes').dice([20, die], [20, die]).act(`interact:${x.id}:${x.acts!.find((y) => y.endsWith('.try')) ?? x.acts![0]}`);
 };
 it('gen.field-scholar (2646): an object that is the objective of the scenario counts by itself, and a plain statue does not', () => {
   const s = ['gen.field-scholar'];
@@ -223,10 +227,10 @@ it('gen.savvy (2650): the AP stays spent, and a success is not a use', () => {
 });
 it('gen.tutelage (2647): it speaks for one Hireling in a round, though two attack', () => {
   const t = put(['A.HBG...'], { A: hero(['gen.tutelage']), H: { hire: 'hire.guard' }, G: { hire: 'hire.guard' }, B: foe() }).set((s) => { for (const i of [1, 2]) (s.units[i].x ??= {}).own = s.units[0].id; }).free();
-  // R-159 (owner): the first attack takes it, unasked.
-  t.start('H').act(BITE, 'B');
+  // RC532 2710: "you may have that Hireling roll one additional base damage die".
+  t.start('H').say('yes', 'yes').act(BITE, 'B');
   const n = rolls(t).dice.length; t.end().start('G').act(BITE, 'B');
-  expect([offered(t, 'Tutelage'), rolls(t).dice.length]).toEqual([0, n - 1]);
+  expect([offered(t, 'Tutelage'), rolls(t).dice.length]).toEqual([1, n - 1]);
 });
 it('gen.tactician (2648): not after the Tactician has left the battlefield', () => {
   const b = (at: string): number => { const t = put(['AC..B'], { A: hero(['gen.tactician']), C: hero(), B: foe() }).set((s) => { s.units[0].at = at as never; }); return initBonus(t.s, 0).reduce((m, p) => m + p.n, 0); };
@@ -360,7 +364,7 @@ const twins = (rules: string[], second: Record<string, unknown>): Table => {
   const t = put(['A.......'], { A: hero(rules, { ap: 9 }) }), acts = { acts: [{ id: 'try', name: 'Try', cost: { ap: 1 }, do: [{ op: 'check', who: 'self', ab: 'INT', tn: 20, fail: [{ op: 'lose', to: 'self', roll: '3' }] }] }] };
   for (const o of [{}, second]) effect(t, 'A', [{ op: 'object', how: 'place', at: 'self', key: 'twin', name: 'Twin', kind: 'statue', ...o, rule: acts }]);
   const x = t.s.objs.at(-2)!;
-  return t.start('A').dice([20, 2], [20, 2]).act(`interact:${x.id}:${x.acts!.find((y) => y.endsWith('.try')) ?? x.acts![0]}`);
+  return t.start('A').say('yes', 'yes').dice([20, 2], [20, 2]).act(`interact:${x.id}:${x.acts!.find((y) => y.endsWith('.try')) ?? x.acts![0]}`);
 };
 it('gen.field-scholar (2646) and gen.savvy (2650): a plain object is not an objective because another with its key is one', () => {
   expect([twins(['gen.field-scholar'], { x: { primary: 1 } }).left, lost(twins(['gen.savvy'], { x: { primary: 1 } }), 'A')]).toEqual([1, 0]);
@@ -375,12 +379,13 @@ it('gen.field-scholar (2646): what a Monster or a hazard asks for counts, what a
   const c = put(['A.W.....'], { A: caster(['gen.field-scholar'], [BOLT], { lvl: 9 }), W: { m: 'mon.dire-wolf' } }).start('A').dice([20, 15], [6, 3]).act(`power:${BOLT}`, 'W');
   expect(c.left).toBe(0);
 });
+// RC532 2713: "you may ignore the consequences of that failure".
 it('gen.savvy (2650): the retained die decides about the natural 1, a carried objective is one, and the next round has a new use', () => {
   const roll = (op: Record<string, unknown>, a: number, b: number): number => lost(test(['gen.savvy'], { ab: 'INT', tn: 20, about: 'trap', fail: [{ op: 'lose', to: 'self', roll: '3' }], ...op }, [[20, a], [20, b]], { interact: true }), 'A');
   expect([roll({ adv: '1' }, 1, 5), roll({ dis: '1' }, 1, 5)]).toEqual([0, 3]);
   expect(lost(thing(['gen.savvy'], { kind: 'relic', carry: true }), 'A')).toBe(3);
   const k = kit([{ op: 'check', who: 'self', ab: 'INT', tn: 20, about: 'lock', fail: [{ op: 'lose', to: 'self', roll: '3' }] }], { interact: true });
-  const t = put(['A...'], { A: hero(['gen.savvy', k.r]) }).start('A').dice([20, 2], [20, 2]).act(k.go).act(k.go);
+  const t = glad(['A...'], { A: hero(['gen.savvy', k.r]) }).start('A').dice([20, 2], [20, 2]).act(k.go).act(k.go);
   t.end().free().round().start('A').dice([20, 2]).act(k.go);
   expect(lost(t, 'A')).toBe(3);
 });
@@ -446,9 +451,10 @@ it('gen.field-scholar (2646): two reasons are still one Advantage, Disadvantage 
   const s = ['gen.field-scholar'];
   expect([two(s, { ab: 'INT', about: 'monster hazard objective' }), two(s, { ab: 'INT', about: 'monster', dis: '1' }), two(s, { ab: 'INT', about: 'lock' }), two(s, { ab: 'SPI', about: 'hazard' }), two([], { ab: 'INT', about: 'hazard' })]).toEqual([2, 1, 1, 1, 1]);
 });
+// RC532 2713: "you may ignore the consequences of that failure".
 it('gen.savvy (2650): a natural 1 brings its consequences and does not use Savvy up, so the next failure of the round is spared', () => {
   const k = kit([{ op: 'check', who: 'self', ab: 'INT', tn: 20, about: 'lock', fail: [{ op: 'lose', to: 'self', roll: '3' }] }], { interact: true });
-  const t = put(['A...'], { A: hero(['gen.savvy', k.r]) }).start('A').dice([20, 1]).act(k.go);
+  const t = glad(['A...'], { A: hero(['gen.savvy', k.r]) }).start('A').dice([20, 1]).act(k.go);
   expect(lost(t, 'A')).toBe(3);
   t.dice([20, 2]).act(k.go); expect(lost(t, 'A')).toBe(3);
   t.dice([20, 2]).act(k.go); expect([lost(t, 'A'), t.left]).toEqual([6, 0]);

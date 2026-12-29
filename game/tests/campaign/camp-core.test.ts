@@ -265,7 +265,7 @@ describe('money and Fates', () => {
     pay.forEach((n, i) => {
       const t = solo(5, [i + 1, 1], [[20, 6, 'Journey']]).win().say('1').say({ order: 'retire', hero: 'h1' });
       expect(t.p().coins).toBe(20 + n);
-      if (n) expect(t.c.log[t.c.log.length - (i === 9 ? 2 : 1)]).toMatchObject({ k: 'coins', n, line: 15299 });
+      if (n) expect(t.c.log[t.c.log.length - (i === 9 ? 2 : 1)]).toMatchObject({ k: 'coins', n, line: 15298 });
     });
   });
   it('rule.11-1-6 (15220): one recruit in each Town Phase for 1 TAP and 10c, at Level 1, with personal issue and no coins', () => {
@@ -655,9 +655,9 @@ describe('the architecture', () => {
     for (const x of [null, 7, 'x', [], {}, { v: 1 }]) expect(() => migrate(x)).toThrow('not a campaign');
     STEPS[1] = (x) => ({ ...x, extra: 1 });
     try { expect(migrate(c, 2)).toMatchObject({ v: 2, extra: 1 }); } finally { delete STEPS[1]; }
-    // The rival sees neither dice nor purse.
+    // The rival sees no dice, but the purse: "Each party's campaign records are open information." (RC532 15568)
     const v = viewOf(Camp.at('rival').c, 1);
-    expect([v.seed, v.parties[0].coins, v.parties[1].coins, v.stack, v.ask!.options]).toEqual([0, 0, 20, [], []]);
+    expect([v.seed, v.parties[0].coins, v.parties[1].coins, v.stack, v.ask!.options]).toEqual([0, 20, 20, [], []]);
   });
   it('gear: one place, one item, and no more than fits', () => {
     const t = solo(5, [1, 1], [[20, 6, 'Journey']], (c) => { const h = c.parties[0].heroes[0].hero; h.ab = [3, 3, 3, 3]; h.items = [{ e: 'wpn.dagger', q: 2 }, { e: 'wpn.quarterstaff', q: 1 }, { e: 'shd.buckler', q: 1 }]; }).win().say('1').set((c) => { for (const x of c.parties[0].heroes[0].hero.items) delete x.slot; });

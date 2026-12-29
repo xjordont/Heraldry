@@ -173,9 +173,9 @@ describe('the audit of the Druidic Rituals of Tier 2', () => {
   });
   it('pow.druidic.monster-lure (7007): 12" from any Monster of the Group will do, and the lure is over the next round', () => {
     const t = field(60, 6, mage(['monster-lure']), { W: [zombie(), 10, 0], V: [zombie(), 20, 0], R: [foe({ hp: 60 }), 32, 0], P: [pal({ hp: 60 }), 12, 2] }).start('A');
-    act(t.dice(PASS), 'monster-lure', 'W');
+    act(t.dice(PASS), 'monster-lure', 'W', 'P');
     t.end().free().start('V');
-    // Toward P, the nearest visible enemy of the Group within 12" (R-12), and not R, who is their ally.
+    // Toward P, whom the caster chose. RC532 7085: "Choose one visible enemy of that group within 12" of any Monster in that Group. When that group activates this round, that enemy is its Primary Target."
     expect(t.u('V').sq % t.s.map.w).toBe(17);
     t.end().round();
     expect(t.u('W').rules.some((r) => r.r.includes('monster-lure'))).toBe(false);

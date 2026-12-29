@@ -41,15 +41,16 @@ describe('items-5', () => {
     t.dice([8, 4]).act('attack:0', 'M');
     expect(has(t, 'M', 'frightened')).toBe(true);
   });
-  it('itm.vanes-blood-written-tome (5074): HP and Temporary HP together must exceed 8', () => {
+  it('itm.vanes-blood-written-tome (5074): more than 8 HP, not counting Temporary HP', () => {
     const dart = 'pow.arcane.arcane-dart';
     const go = (hp: number, thp: number, rolls: [number, number][]): Table => {
       const t = table({ rows: ['A...B...'], who: { A: { plain: [0, 0, 3, 0], hp, thp, nrg: 10, rec: { items: [{ e: 'itm.vanes-blood-written-tome', q: 1, slot: 'off' }], powers: [dart], nrgMax: 10 } } as Who, B: { plain: [0, 0, 0, 0], side: 1, hp: 60 } } });
       return t.say('yes').start('A').dice(...rolls).act(`power:${dart}`, 'B');
     };
     const no: [number, number][] = [[20, 12], [4, 2], [4, 2]];
-    expect(asked(go(6, 3, [[4, 2], [4, 3], [20, 1], [4, 2], [4, 2], [4, 2], [4, 2]]), 'formula in your own blood')).toBe(true);
-    expect([asked(go(5, 3, no), 'formula in your own blood'), asked(go(8, 0, no), 'formula in your own blood')]).toEqual([false, false]);
+    // RC532 5071: "Use this only if you have more than 8 HP, not counting Temporary HP."
+    expect(asked(go(9, 0, [[4, 2], [4, 3], [20, 1], [4, 2], [4, 2], [4, 2], [4, 2]]), 'formula in your own blood')).toBe(true);
+    expect([asked(go(6, 3, no), 'formula in your own blood'), asked(go(8, 0, no), 'formula in your own blood')]).toEqual([false, false]);
   });
 });
 
@@ -58,14 +59,14 @@ describe('items-5', () => {
 describe('backgrounds', () => {
   const lose = (t: Table, who: string, k: number, ent: string): number => { const before = t.u(who).hp; t.run((g) => { g.push('lose', { u: t.id(who), n: k, by: -1, sid: -1, ent, why: ent }); }); return before - t.u(who).hp; };
   it('bg.nomad (2501): a Collision, terrain from an item, and a hazard of a Special Ability are not reduced and spend nothing; the map\'s terrain then is', () => {
-    const t = table({ rows: ['A.......'], who: { A: { plain: [0, 0, 0, 0], hp: 20, rules: ['bg.nomad'] } } });
+    const t = table({ rows: ['A.......'], who: { A: { plain: [0, 0, 0, 0], hp: 20, rules: ['bg.nomad'] } } }).say('yes');
     expect([lose(t, 'A', 2, 'rule.4-4-6'), lose(t, 'A', 2, 'itm.caltrops'), lose(t, 'A', 2, 'sa.burning-aura'), lose(t, 'A', 2, 'rule.2-9-4'), lose(t, 'A', 2, 'rule.2-9-4')]).toEqual([2, 2, 2, 1, 2]);
   });
   it('bg.performer (2549): an enemy reduced to 0 HP by that damage does not use it, so the next enemy damaged that round does', () => {
     const sword = { rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' as const }] } };
     const t = table({ rows: ['AB......', 'DC......'], who: { A: { plain: [0, 0, 0, 0], ap: 9, rules: ['bg.performer'], ...sword }, B: { m: 'mon.dire-wolf', hp: 1 }, C: { plain: [0, 0, 0, 0], hp: 40 }, D: { plain: [0, 0, 0, 0], side: 1, hp: 60, ap: 9, ...sword } } });
     // 5 to the Wolf at 1 HP, who falls; the second attack has Disadvantage: two dice, the lower 5 kept.
-    t.start('A').dice([8, 5], [8, 5], [8, 6]).act('attack:0', 'B').act('attack:0', 'D');
+    t.start('A').say('yes').dice([8, 5], [8, 5], [8, 6]).act('attack:0', 'B').act('attack:0', 'D'); // RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
     expect(t.u('B').hp).toBe(0);
     expect(t.u('D').rules.some((r) => r.r.startsWith('bg.performer'))).toBe(true);
     t.end().start('D').dice([8, 5]).act('attack:0', 'C');

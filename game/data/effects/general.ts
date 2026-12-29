@@ -6,8 +6,8 @@ const HEAVY = "atk.weapon && atk.twoHanded && atk.ab == 'STR'";
 const PICK = "self.x('pick:gen.weapon-specialist')";
 /** 2628: the one category that was chosen. */
 const SPECIAL = ['slashing', 'blunt', 'piercing'].map((t) => `(${PICK} == '${t}' && atk.melee && atk.hasType('${t}'))`).concat(`(${PICK} == 'thrown' && atk.trait('thrown'))`, `(${PICK} == 'ranged' && atk.trait('ranged'))`).join(' || ');
-/** "When one ally ... makes a weapon attack": one more die or 1 more damage, for that attack alone. The text has no "may", so the first one gets it (R-159). */
-const boost = (name: string, if_: Expr, mod: Mod): Trigger => ({ at: 'attackDeclared', who: 'ally', within: 6, once: 'round', if: if_, do: [{ op: 'grant', to: 'it', until: 'source', rule: { name, mods: [mod] } }] });
+/** "When one ally ... makes a weapon attack": one more die or 1 more damage, for that attack alone. The holder may keep it for a later one in the round (R-159). */
+const boost = (name: string, may: string, if_: Expr, mod: Mod): Trigger => ({ at: 'attackDeclared', who: 'ally', within: 6, once: 'round', may: `${name}: ${may}`, if: if_, do: [{ op: 'grant', to: 'it', until: 'source', rule: { name, mods: [mod] } }] });
 /** 2663: caused by the Power that was resisted. */
 const RESISTED = "by.id == v('c') && fn('generalPower', e('ent')) == v('p')";
 const lowDie: RuleSpec['reacts'] = [{ id: 'reroll', name: 'Conviction', on: 'declare', cost: { ap: 1 }, protects: 'none', if: 'same(by, self) && atk.attack && atk.damaging', commit: 'baseOne' }];
@@ -73,12 +73,12 @@ export default {
     // R-26: every player knows where a Hidden combatant stands, so the second sentence is one Spot for 0 AP in each of their activations.
     'gen.observant': { mods: [{ q: 'checkAdv', if: "kind == 'spot'" }, { q: 'costAp', v: -1, min: 0, once: 'act', if: "self.acting && e('kind') == 'spot'" }] },
     'gen.field-scholar': { mods: [{ q: 'checkAdv', if: "ab == 'INT' && (about('objective') || fn('generalScores', e('oid'), 1) || about('monster') || about('hazard') || resists('hazard') || by.monster)" }] },
-    'gen.tutelage': { on: [boost('Tutelage', "fn('generalMine', it, self) && atk.weapon", { q: 'baseDice', v: 1 })] },
+    'gen.tutelage': { on: [boost('Tutelage', 'one more base damage die for this Hireling', "fn('generalMine', it, self) && atk.weapon", { q: 'baseDice', v: 1 })] },
     'gen.tactician': { mods: [{ q: 'custom', v: 1, if: "e('k') == 'init'" }] },
     'gen.knowledge': { mods: [{ q: 'cast', v: 2, if: 'atk.power && atk.tier <= 1' }] },
-    'gen.savvy': { on: [{ at: 'checkFailed', once: 'round', if: "kind == 'interact' && e('nat') != 1 && !about('objective') && !fn('generalScores', e('oid')) && !about('chest') && !about('wound') && !about('beast') && !about('monster')", do: [{ op: 'pardon' }] }] },
+    'gen.savvy': { on: [{ at: 'checkFailed', once: 'round', if: "kind == 'interact' && e('nat') != 1 && !about('objective') && !fn('generalScores', e('oid')) && !about('chest') && !about('wound') && !about('beast') && !about('monster')", may: 'Savvy: ignore the consequences of this failure', do: [{ op: 'pardon' }] }] },
     'gen.explorer': { aura: [{ name: 'Explorer', r: 6, who: 'ally', mods: [{ q: 'check', v: 2, if: "kind == 'interact'" }] }] },
-    'gen.combat-assessment': { on: [boost('Combat Assessment', 'atk.weapon && los(self, it)', { q: 'dmg', v: 1 })] },
+    'gen.combat-assessment': { on: [boost('Combat Assessment', '+1 damage for this attack', 'atk.weapon && los(self, it)', { q: 'dmg', v: 1 })] },
     'gen.sharp-mind': {
       acts: [{
         id: 'focus', name: 'Sharp Mind', cost: { ap: 0, nrg: 1 }, limit: 'act', if: 'self.acting', harmful: false,
@@ -91,7 +91,7 @@ export default {
     'gen.conviction': { reacts: lowDie },
     'gen.courageous': {
       mods: [{ q: 'condImmune', v: 'frightened' }],
-      on: [{ at: 'actStart', who: 'ally', within: 6, once: 'round', do: [{ op: 'grant', to: 'it', until: 'curActEnd', rule: { name: 'Courageous', mods: [{ q: 'speed', v: 1 }] } }] }],
+      on: [{ at: 'actStart', who: 'ally', within: 6, once: 'round', may: 'Courageous: +1" Speed for this ally', do: [{ op: 'grant', to: 'it', until: 'curActEnd', rule: { name: 'Courageous', mods: [{ q: 'speed', v: 1 }] } }] }],
     },
     'gen.guiding-presence': { aura: [{ name: 'Guiding Presence', r: 6, who: 'ally', mods: [{ q: 'check', v: 1, if: "ab == 'SPI'" }] }] },
     'gen.inner-light': { mods: [{ q: 'light', v: 3 }, { q: 'hpMax', v: 3 }] },

@@ -16,7 +16,7 @@ import { readManuscript } from '../../extract/lib/source.ts';
 let db: Db;
 beforeAll(async () => { db = await ready(); expect(openCampaign(db)).toEqual([]); });
 const book = readManuscript().lines;
-const FROM: Record<string, number> = { greenmark: 15416, ashlands: 15441, undermarches: 15466, 'pale-city': 15491, 'sun-drowned': 15516, mire: 15541 };
+const FROM: Record<string, number> = { greenmark: 15415, ashlands: 15440, undermarches: 15465, 'pale-city': 15490, 'sun-drowned': 15515, mire: 15540 };
 type Land = keyof typeof FROM;
 /** Two Heroes of Level 3 (APL 3, half of it 2) with 20c, home from a victory with this result. */
 const home = (land: Land, n: number, more: Roll[] = [], f?: (c: Campaign) => void): Camp => Camp.at('solo', [3, 3], f).dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [20, n, 'Journey'], ...more).go('h1', 'h2').say(land).win();
@@ -50,7 +50,7 @@ const LANDS: Record<Land, Row[]> = {
   ],
   ashlands: [
     [1, 'already lost **1d6 HP**', [H2, [6, 4]], [], ['h2 hp 4']], [2, '**Weakened** until the end of their first activation', [H2], [], ['h2 weakened']], [3, 'Gain **2c** and **Advantage** on the first **INT Check**', [], [], ['2c', 'all rule']],
-    [4, '**1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['1 scroll T1']], [5, '**3 TAP** instead of **4 TAP**', [], [], ['tap 3']], [6, 'Once during the next Town Phase, resolve one sale at the **Grand Hall** at **75%**', [], [], ['sale 75 x1']],
+    [4, '**1 random Tier 1 Scroll**', [SCROLL, [20, 1]], [], ['1 scroll T1']], [5, '**3 TAP** instead of **4 TAP**', [], [], ['tap 3']], [6, 'Once during the next Town Phase, you may sell one item at the **Grand Hall** for **75%** of its base value', [], [], ['sale 75 x1']],
     [7, '**1 Antitoxin**. Choose one Hero; they gain **Advantage** on the first Check they make to resist **Cursed** or another curse effect', [], ['h2'], [ANTI, 'h2 rule']], [8, 'Lose **1c**', [], [], ['-1c']], [9, 'roll one additional Core Scenario', [], [], ['scenario']], [10, 'No effect', [], [], []],
     [11, '**+1** on the first **INT Check**', [], ['h2'], ['h2 rule']], [12, 'must pass a **SPI Check** or begin the next adventure **Frightened**', [H2, FAIL], ['no'], ['h2 frightened']], [12, '**SPI Check**', [H2, PASS], [], []],
     [13, 'one **Ironworks** action during this Town Phase by **4c**', [], [], ['off 4 the-ironworks x1']], [14, '**1 Antitoxin** and **1c**', [], [], ['1c', ANTI]], [15, '**+1 Luck Point**', [], ['h2'], ['h2 luck 1']], [16, 'rolled twice and the players choose one', [], [], ['weather twice']],

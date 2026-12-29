@@ -56,13 +56,17 @@ describe('scn.mire-1', () => {
     const check = (against: string) => { t.ev.length = 0; t.free().ops('A2', [{ op: 'check', who: '$x', ab: 'SPI', against, fail: [] }], { x: t.id('A1') }); return t.evs('check').at(-1) as any; };
     expect([check('frightened').d.length, check('bleeding').d.length]).toEqual([2, 1]);
   });
-  it('scn.mire-1.murky-water (14306): 2" across the water of the Sanctum cannot be seen, and 1" can', async () => {
-    const { view } = await import('../../src/engine/space.ts');
+  it('scn.mire-1.murky-water (14306): across the water of the Sanctum a Leech Swarm 2" away cannot be seen, and one 1" away can, while a Hero can at either', async () => {
+    // "A Giant Leech Swarm in the Barrow's water can be seen only from within 1"." (RC532 14409)
+    const { view, unseen } = await import('../../src/engine/space.ts');
     const t = scene(M1).clear(true), a = t.cells('san').find((q) => t.cells('san').includes(q + 1) && t.cells('san').includes(q + 2))!;
     t.put('A1', a).put('A2', a + 1);
     expect(view(t.s, t.u('A1'), t.u('A2')).ok).toBe(true);
     t.put('A2', a + 2);
-    expect(view(t.s, t.u('A1'), t.u('A2')).ok).toBe(false);
+    expect(view(t.s, t.u('A1'), t.u('A2')).ok).toBe(true);
+    const x = scene(M1), h = x.id('A1'), l = x.s.units.find((u) => u.key === 'mon.giant-leech-swarm')!.id;
+    const sees = (d: number): boolean => { x.set((s) => { s.units[h].sq = a; s.units[l].sq = a + d; }); return unseen(x.s, x.s.units[h], x.s.units[l]) === null; };
+    expect([sees(1), sees(2)]).toEqual([true, false]);
   });
   it('scn.mire-1 (14300): Group 2 wakes when a Hero enters its water, and not before', () => {
     const t = scene(M1, { size: 2 });

@@ -615,15 +615,19 @@ describe('sweep 2', () => {
   });
 
   const natural = (t: Table): Table => t.set((s) => { s.map = { ...s.map, tags: s.map.tags.slice() }; s.map.tags[1] |= TAG.natural; });
-  it('sweep 2 itm.old-wodes-tithe-bundle (5068, D-519, owner): a natural piece that nobody can enter, and one that nobody can see through, will do, and one without the tag will not', () => {
-    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['standing-stone'] } } }).start('A').no('item:0', [1, 0]), k).not.toBeNull();
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068, D-519, owner): a natural piece that nobody can enter, and one that nobody can see through, will do, a standing stone too, and a wall without the tag will not', () => {
+    // RC532 5140: "place the Tithe-Bundle at a standing stone or a terrain feature with the Natural tag within 1" of you".
+    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['wall'] } } }).start('A').no('item:0', [1, 0]), k).not.toBeNull();
+    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['standing-stone'] } } }).start('A').no('item:0', [1, 0]), k).toBeNull();
     for (const k of ['i', '#']) expect(natural(put([`A${k}......`], { A: hero([TITHE]) })).start('A').no('item:0', [1, 0]), k).toBeNull();
   });
   it('sweep 2 itm.old-wodes-tithe-bundle (5068): within 1", also at a diagonal (2.6, owner), and at no door, wagon, or wall', () => {
     const go = (rows: string[], at: [number, number], sem: string[] = []): string | null => put(rows, { A: hero([TITHE]) }, { feature: { c: { sem }, n: { sem } } }).start('A').no('item:0', at);
     expect(go(['An......'], [1, 0])).toBeNull();
     expect(go(['A.......', '.n......'], [1, 1])).toBeNull();
-    for (const k of ['standing-stone', 'doorway', 'wagon', 'wall', 'gate', 'barricade']) expect(go(['Ac......'], [1, 0], [k]), k).not.toBeNull();
+    // RC532 5140: "place the Tithe-Bundle at a standing stone or a terrain feature with the Natural tag within 1" of you".
+    expect(go(['Ac......'], [1, 0], ['standing-stone'])).toBeNull();
+    for (const k of ['doorway', 'wagon', 'wall', 'gate', 'barricade']) expect(go(['Ac......'], [1, 0], [k]), k).not.toBeNull();
   });
   it('sweep 2 itm.old-wodes-tithe-bundle (5068, R-134): a Reflex Attack on a Monster ends it', () => {
     const t = put(['nA.....N', '.M......'], { A: hero([TITHE, ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }), N: mon('mon.zombie') });

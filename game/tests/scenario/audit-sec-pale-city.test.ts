@@ -112,14 +112,13 @@ describe('audit: ways onto a marker', () => {
     t.run((g) => g.fire('moveStep', { u: t.id('A1'), e: { kind: 'walk', trail: [q, q] } }));
     expect([lost(t, 'A1') > 0, paid(t, ICICLE)]).toEqual([true, 0]);
   });
-  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a push within 2" leaves the crack shut, and an own Shift opens it (R-207)`, () => {
+  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a push that ends 3" away leaves the crack shut, and one to 2" opens it`, () => {
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
     const t = go(LAIR), q = obj(t, 'crack')!.sq;
     t.put('A1', at(t, q, -4)).free();
     push(t, 'A1', 3, 1);
     expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
     push(t, 'A1', 3, 1);
-    expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
-    t.stepIn('A1', t.u('A1').sq);
     expect(monsters(t, 'mon.frozen-skeleton').length).toBeGreaterThan(0);
   });
   it(`sec.pale-city.lingering-spirit-of-the-frozen-watch (11599): a Hero who is pushed into the tower has entered it`, () => {

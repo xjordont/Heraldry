@@ -85,13 +85,16 @@ describe('1-4', () => {
     set(t, 'A1', l.find((q) => open(t, q))!).start('A1');
     expect(t.no('attack:0', o.body![0])).toBeNull();
   });
-  it('sec.undermarches.spider-ambush-ledge-and-eggs (11458): a Hero who is pushed to within 2" of the sac does not set it off, and an own Shift there does (R-207)', () => {
+  it('sec.undermarches.spider-ambush-ledge-and-eggs (11458): a Hero who is pushed to within 2" of the sac sets it off, and a teleport there does not', () => {
+    // "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it." (RC532 1505) "Teleportation does not count."
     const t = go(EGGS), q = obj(t, 'sac1')!.sq, [x, y] = xy(t, q), [dx, dy] = lane(t, q, 5);
     set(t, 'A1', at(t, x - 4 * dx, y - 4 * dy));
     push(t, 'A1', 'A2', dx, dy, 2);
-    expect([t.gap(t.u('A1').sq, q), live(t, 'mon.giant-black-widow').length]).toEqual([2, 0]);
-    t.stepIn('A1', t.u('A1').sq);
-    expect(live(t, 'mon.giant-black-widow').length).toBe(1);
+    expect([t.gap(t.u('A1').sq, q), live(t, 'mon.giant-black-widow').length]).toEqual([2, 1]);
+    const v = go(EGGS), r = obj(v, 'sac1')!.sq, [a, b] = xy(v, r), [ex, ey] = lane(v, r, 5);
+    set(v, 'A1', at(v, a - 4 * ex, b - 4 * ey));
+    v.run((g) => g.push('place', { u: v.id('A1'), sq: at(v, a - 2 * ex, b - 2 * ey), k: 'teleport', by: v.id('A1') }));
+    expect([v.gap(v.u('A1').sq, r), live(v, 'mon.giant-black-widow').length]).toEqual([2, 0]);
   });
   it('sec.undermarches.spider-ambush-ledge-and-eggs (11456, 11457): the rival still wants a sac that has been set off, and wants its bearer off the board', () => {
     const t = go(EGGS), o = obj(t, 'sac1')!;
@@ -293,10 +296,11 @@ describe('17-20', () => {
     walk(t, 'A1', [x - 1, y], [x, y], [x - 1, y]);
     expect(paid(t, FLOOD)).toBe(0);
   });
-  it('sec.undermarches.flooded-section-with-hidden-current (11545, D-802): the whole section in one movement: whoever stops inside it and walks out later has not done it', () => {
+  it('sec.undermarches.flooded-section-with-hidden-current (11545): whoever stops inside it and walks out at the other end later has done it', () => {
+    // RC532: "The first party whose Hero gets from one end of the flooded section to the other without failing a Check finds a pouch ... The crossing may take more than one Move."
     const t = duel(FLOOD), [x, y] = flood(t);
     set(t, 'B1', at(t, x - 1, y)).start('B1').dice([20, 19]).move(x + 1, y).free().end().round().start('B1').move(x + 4, y);
-    expect([paid(t, FLOOD, 0), paid(t, FLOOD, 1)]).toEqual([0, 0]);
+    expect([paid(t, FLOOD, 0), paid(t, FLOOD, 1)]).toEqual([0, 18]);
   });
   it('sec.undermarches.geode-of-minor-prophecy (11551): the Boon is no use for an Interact with anything but a Primary Objective', () => {
     const t = go(PROPHECY);

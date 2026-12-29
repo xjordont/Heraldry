@@ -18,7 +18,7 @@ const lamp = (r: number, out: string, on: string, off: string): RuleSpec => ({
   ],
 });
 
-/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. A Rope that hangs is expended (R-37). */
+/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. Neither the Rope nor the hook is expended (7.2, RC532 3463). */
 const rope = (name: string): Op[] => [
   { op: 'zone', at: 't0', name, until: 'adventure', terrain: { tags: ['climbable'] } },
   { op: 'zone', at: 't0', shape: { aura: 1 }, name, until: 'adventure', rule: { name, mods: [{ q: 'climbFree', v: 'all' }] } },
@@ -133,7 +133,7 @@ export default {
       acts: [{
         id: 'anchor', name: 'Anchor a Rope with a spike', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "item(self, 'gear.rope') > 0",
         target: [{ t: 'point', range: 3, if: 'dist(self, $sq) <= 3', label: 'Anchor the Rope along' }],
-        do: [...rope('Rope'), { op: 'item', to: 'self', e: 'gear.rope', take: true }],
+        do: rope('Rope'),
       }, {
         id: 'door', name: 'Secure the door', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
         do: [secure(THERE)],
@@ -164,8 +164,7 @@ export default {
     }),
     'gear.grappling-hook': interact({
       harmful: false, target: [{ t: 'point', range: 'self.STR + 8', if: `item(self, 'gear.rope') > 0 && ${FACE}`, label: 'Hook the Rope onto' }],
-      // R-37: the hook is thrown and the Rope hung, so both are expended.
-      do: [...rope('Hooked Rope'), { op: 'item', to: 'self', e: 'gear.rope', take: true }],
+      do: rope('Hooked Rope'),
     }),
     'gear.rope': interact({ harmful: false, target: [{ t: 'point', range: 3, if: `dist(self, $sq) <= 3 && ${FACE}`, label: 'Anchor the Rope along' }], do: rope('Rope') }),
     'gear.hammer': interact({
@@ -200,7 +199,10 @@ export default {
     },
     'gear.oil': {
       id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'area', shape: { burst: 1 }, range: 1, hits: 'any' }],
-      do: [{
+      // Whoever is Burning in the area already sets it off at once.
+      do: [{ op: 'each', of: 'area', do: [{ op: 'if', if: 'it.burning', then: [{ op: 'set', key: 'lit', v: '1' }] }] }, { op: 'if', if: "n('lit') > 0", then: [
+        { op: 'damage', to: 'area', roll: '1d4', type: 'fire' }, { op: 'cond', to: 'area', c: 'burning', until: 'roundEnd' },
+      ], else: [{
         op: 'zone', at: 'area', name: 'Oil', until: 'roundEnd',
         rule: {
           name: 'Oil',
@@ -208,9 +210,11 @@ export default {
             // R-119: a light that was there when the oil was poured does not enter it by moving about inside.
             { at: 'enters', who: 'any', if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: IGNITE },
             { at: 'damaged', who: 'any', if: "in(e('types'), 'fire')", do: IGNITE },
+            { at: 'condGained', who: 'any', if: "cname == 'burning'", do: IGNITE },
+            { at: 'resolved', who: 'any', if: "atk.ent == 'pot.t1.alchemists-tinder'", do: IGNITE },
           ],
         },
-      }],
+      }] }],
     },
     // The pole's end is put on an adjacent square. Each trap within 2" of it goes off there and then, and the hazards that the map
     // prints on its features within 2" of it do not reach the user before this activation ends.

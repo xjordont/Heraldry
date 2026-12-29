@@ -1,8 +1,9 @@
 // What a Monster perceives (9.5, part B): perception range, visible enemies, and Hidden enemies within 12".
 import { C } from '../engine/content.ts';
+import { rangeOf } from '../engine/attack.ts';
 import { flag, mods, amount, hostile } from '../engine/query.ts';
 import { dist, on, pastNo, unseen, view } from '../engine/space.ts';
-import { isEnemy } from '../engine/unit.ts';
+import { attacksOf, isEnemy } from '../engine/unit.ts';
 import type { Half, Sq, State, Uid, Unit } from '../engine/types.ts';
 
 /** 12", in half inches (7661). It is also the distance of the Search instruction (7674). */
@@ -35,8 +36,13 @@ export function sees(s: State, u: Unit, x: Unit, range?: Half): boolean {
   if (senses(s, u, x)) return !flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id }) && !pastNo(s, u, x);
   return !unseen(s, u, x) && view(s, u, x, far, true).ok;
 }
-/** Every visible enemy, in the order of their number. */
-export const visible = (s: State, u: Unit, range?: Half): Unit[] => s.units.filter((x) => sees(s, u, x, range));
+/** How far their listed ranged attacks reach, or 0. "A listed ranged attack extends the Monster's perception to that attack's range, for that attack only" (RC532 7749). */
+export function aims(s: State, u: Unit): Half { let r = 0; for (const a of attacksOf(s, u)) if (a.how !== 'melee') r = Math.max(r, rangeOf(s, u, a.p)); return r; }
+/** Every visible enemy, in the order of their number, those included whom only a listed ranged attack can aim at. */
+export function visible(s: State, u: Unit, range?: Half): Unit[] {
+  const far = range === undefined && u.kind === 'monster' ? aims(s, u) : 0;
+  return s.units.filter((x) => sees(s, u, x, range) || (far > DEFAULT && sees(s, u, x, far)));
+}
 /** Hidden enemies within 12" and LOS, for the Search instruction (7674). */
 export const lurkers = (s: State, u: Unit): Unit[] => s.units.filter((x) => foe(s, u, x) && x.hp > 0 && x.cond.some((c) => c.c === 'hidden') && !sees(s, u, x) && view(s, u, x, DEFAULT, true).ok);
 

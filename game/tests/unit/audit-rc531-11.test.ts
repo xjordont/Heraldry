@@ -157,21 +157,22 @@ describe('The Pale City scenarios and objectives (RC531 13516 to 13636, 11661 to
     expect(held).toHaveLength(1);
     expect(held[0].x?.reagent).toBe(1);
   });
-  it('sec.pale-city.precarious-icicle-formation (11666): Heroes of both parties first hurt at once: Random Determination among the Heroes, not the parties', () => {
+  it('sec.pale-city.precarious-icicle-formation (11666): Heroes of both parties first hurt at once: a random party of the two is paid', () => {
+    // RC532: "If Heroes from both parties are damaged at once, choose at random which party is paid."
     const go = (pick: number): [number, number] => {
       const t = strip(scene(S3, { size: 2, mode: 'pvpve', sec: ICE }).clear(true), 'A1', 'B1', 'B2');
       const sites = t.s.scen.sites as Record<string, number[]>;
       sites.line.forEach((q, i) => t.set((s) => { const u = s.units[t.id(['A1', 'B1', 'B2'][i])]; u.sq = q; u.at = 'in'; }));
-      // Three DEX Checks that fail, 1d10 = 6, then the Random Determination among three Heroes, a d3 (2.6.3).
-      t.dice([20, 2], [20, 2], [20, 2], [10, 6], [3, pick]).run((g) => {
+      // Three DEX Checks that fail, 1d10 = 6, then the party, 1 or 2.
+      t.dice([20, 2], [20, 2], [20, 2], [10, 6], [2, pick]).run((g) => {
         const src = openSrc(g, { k: 'ability', by: t.id('A2'), ent: 'test.blast', v: { tags: ['explosion'] } } as never);
         g.fire('resolved', { u: t.id('A2'), src: src.id, e: { cells: [sites.formation[0]] } });
       });
       expect(t.left).toBe(0);
       return [paid(t, ICE, 0), paid(t, ICE, 1)];
     };
-    // APL 1: 2 x (2 + 4) = 12 Coins to the opposing party of the Hero picked. 1 is A1, of Party 1; 2 is B1, of Party 2.
-    expect([go(1), go(2)]).toEqual([[0, 12], [12, 0]]);
+    // APL 1: 2 x (2 + 4) = 12 Coins to the party picked.
+    expect([go(1), go(2)]).toEqual([[12, 0], [0, 12]]);
   });
   it('sec.pale-city.awakening-frozen-statue (11675): the Heart ends Burning and puts out a placed Candle and a carried Torch within 2", and not a Candle at 3"', () => {
     const t = strip(scene(S3, { size: 2, sec: STATUE }).clear(true), 'A1', 'A2'), m = t.s.map, w = m.w;

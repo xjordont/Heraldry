@@ -54,11 +54,11 @@ describe('5. Moving within a distance (R-325, 1353 to 1355, 1359)', () => {
       throw new Error(`no way past ${tag}`);
     };
     const state = (t: Scene): string => JSON.stringify([S.what === 'unit:mon.majestic-stag' ? cellsOf(t) : 0, t.s.objs.map((o) => [o.gone ?? false, o.x ?? null]), t.s.units.filter((u) => u.at === 'in').length, t.s.groups.map((g) => g.awake), t.s.scen]);
-    it(`audit ${tag}: their own Shift past it, from outside to outside, counts, and a Push does not (R-207)`, () => {
-      // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
+    it(`audit ${tag}: their own Shift past it, from outside to outside, counts, and a Push ${S.what === 'unit:mon.crocodile' ? 'does not, for it wakes them' : 'does as well'}`, () => {
+      // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count. Only a combatant's own Move or Shift counts for waking Monsters and for claiming an objective."
       const { t, who, way, dir } = place(), was = state(t);
       t.ops('', [{ op: 'push', to: '$x', d: way.length - 1, dir } as never], { x: who });
-      expect([t.s.units[who].sq !== way[0], state(t)]).toEqual([true, was]);
+      expect([t.s.units[who].sq !== way[0], state(t) === was]).toEqual([true, S.what === 'unit:mon.crocodile']);
       const p = place(), then = state(p.t);
       p.t.stride(p.who, p.way.slice(1));
       expect(state(p.t)).not.toBe(then);

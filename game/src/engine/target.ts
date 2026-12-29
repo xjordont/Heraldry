@@ -76,7 +76,10 @@ export function unitNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: 
 /** 15883: only an attack or a damaging effect may target what is no combatant. */
 const hurts = (t: TargetSpec, c: Ctx): boolean => { const P = c.ent === undefined ? undefined : C.powers.get(c.ent); return P ? SCAN.of(P.prog).damaging : t.who === 'enemy' || !!t.attack; };
 function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, chosen: Sel[]): string | null {
-  if (t.who === 'corpse' ? x.at !== 'dead' && !(x.at === 'in' && x.hp <= 0) : x.at !== 'in') return 'Not on the board.';
+  // Whoever has been swallowed reaches nobody but themselves (RC532 7850).
+  const inside = u?.at === 'swallowed';
+  if (inside ? x.id !== u.id : t.who === 'corpse' ? x.at !== 'dead' && !(x.at === 'in' && x.hp <= 0) : x.at !== 'in') return 'Not on the board.';
+  if (inside) return !relation(s, u, x, t.who) ? 'Not a legal target.' : t.if && !compile(t.if)(lookCtx(s, { ...after(c, chosen), tgt: x.id, it: x.id })) ? 'It does not qualify.' : null;
   if (!u) return x.x?.inert || (t.who && !ANYONE.has(t.who)) || (t.who === 'hero' && x.kind !== 'hero') || (t.who === 'monster' && x.kind !== 'monster') || (t.if && !compile(t.if)(lookCtx(s, { ...after(c, chosen), tgt: x.id, it: x.id }))) ? 'It does not qualify.' : null;
   if (!relation(s, u, x, t.who)) return t.who === 'enemy' ? 'Not an enemy.' : t.who === 'ally' || t.who === 'allyOrSelf' ? 'Not an ally.' : 'Not a legal target.';
   if (x.x?.inert || (x.still && !hurts(t, c))) return 'It cannot be chosen.';
@@ -113,7 +116,7 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
 }
 /** Words for whom a rule without a holder may still choose. */
 const ANYONE = new Set<TargetSpec['who']>(['any', 'hero', 'monster', 'corpse']);
-export const unitChoices = (s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, chosen: Sel[] = [], own: readonly Uid[] = []): Uid[] => (t.who === 'corpse' ? s.units : s.units.filter((x) => x.at === 'in')).filter((x) => unitNo(s, u, t, c, x, chosen, own) === null).map((x) => x.id);
+export const unitChoices = (s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, chosen: Sel[] = [], own: readonly Uid[] = []): Uid[] => (t.who === 'corpse' ? s.units : s.units.filter((x) => x.at === 'in' || (x === u && x.at === 'swallowed'))).filter((x) => unitNo(s, u, t, c, x, chosen, own) === null).map((x) => x.id);
 
 /** Areas that no Power or scroll may be aimed into or across, for a Power that is being declared (8944). */
 const sealed = (s: State, c: Ctx): Sq[][] | null => (s.zones.some((z) => z.seal) && !!c.ent && /^(pow|scr)\./.test(c.ent) ? s.zones.filter((z) => z.seal).map((z) => zoneCells(s, z)) : null);

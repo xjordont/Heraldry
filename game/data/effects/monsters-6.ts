@@ -86,7 +86,8 @@ export default {
     'mon.deep-elf-priest.umbral-veil': {
       acts: [{
         id: 'step', cost: {}, target: [{ t: 'area', shape: { burst: 3 }, range: 10, hits: 'enemy' }],
-        // "Blocks LOS", without the "to, from, or" of 4215: the narrower reading (7796) blocks what passes through, as Fog Bank does, except within the range of Superior Darkvision (D-686). A Light Source does not lift it. Whoever is inside has the Cover of the Darkness.
+        // "Blocks LOS", without the "to, from, or" of 4215: the narrower reading blocks what passes through, as Fog Bank does, except for a Monster with Superior Darkvision within its range.
+        // A Light Source ends it wherever it removes the Darkness (RC532 8951). Whoever is inside has the Cover of the Darkness.
         do: [{ op: 'zone', at: 'area', dark: 'magical', veil: 'night', name: 'Umbral Veil' }],
       }],
     },

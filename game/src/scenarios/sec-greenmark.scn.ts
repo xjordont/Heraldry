@@ -6,7 +6,7 @@ import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
 import { area, cells, dist, feet, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
-import { canPlace, nearestPlaces } from '../engine/geom.ts';
+import { canPlace, distHalf, nearestPlaces } from '../engine/geom.ts';
 import { spawn } from '../engine/summon.ts';
 import { D } from '../engine/data.ts';
 import { lasting } from '../engine/setup.ts';
@@ -219,6 +219,10 @@ const OPS: ScenarioFile['ops'] = {
 };
 
 const FNS: ScenarioFile['fns'] = {
+  /** "Moves within" (1505): is this step of `b`, or any square of the whole way of a forced movement, within `d` inches of `a`? */
+  gmNear: (c: ECtx, a: Uid, b: Uid, d: number) => { const s = c.s, x = s.units[a], u = s.units[b]; return wayOf(u, c.e).some((q) => distHalf(s.map.w, x.sq, x.sz, q, 1) <= 2 * d) ? 1 : 0; },
+  /** Is this the check of 9.4 at the start of the Monster Phase, for which nobody has moved? */
+  gmPhaseCheck: (c: ECtx) => { const f = c.s.stack.at(-1); return f?.op === 'phase.monster' && f.step === 2 ? 1 : 0; },
   elsewhere: (c: ECtx) => (c.tgt >= 0 && c.tgt !== c.self ? 1 : 0),
   /** A defensive Check: a Dodge, or a Check that resists harm (11200). */
   defensive: (c: ECtx) => { const e = c.e ?? {}, r = (e.resists ?? []) as string[]; return e.kind === 'dodge' || (e.kind !== 'interact' && e.kind !== 'cast' && r.some((w) => HARM.has(w))) ? 1 : 0; },
@@ -312,7 +316,8 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'damaged', do: [{ op: 'approach', to: 'edge' }, { op: 'custom', fn: 'stagCheck' }] },
       { at: 'damaged', do: [{ op: 'custom', fn: 'harmed' }] },
-      { at: 'moveStep', who: 'any', within: 3, if: 'it.monster', do: [{ op: 'custom', fn: 'stagFlee' }] },
+      // 1505: a Monster that is pushed or pulled moves within 3" as well.
+      ...(['moveStep', 'forcedEnd'] as const).map((at) => ({ at, who: 'any' as const, if: "it.monster && it != self && fn('gmNear', self, it, 3)", do: [{ op: 'custom' as const, fn: 'stagFlee' }] })),
       { at: 'zeroAfter', do: [{ op: 'custom', fn: 'stagDown' }] },
     ],
     acts: [{ id: 'secure', name: 'Calm and secure the Stag', for: 'other', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'SPI',
@@ -353,7 +358,11 @@ const specs: Record<string, RuleSpec> = {
   [GUARD]: {
     name: 'Sleeping Forest Guardian',
     // 11241: "the Guardian becomes Awake only on a 6", but at once when damaged.
-    mods: [{ q: 'noWake', v: 6, if: `self.inGroup('${GUARD}') && e('why') != 'damaged'` }],
+    mods: [
+      { q: 'noWake', v: 6, if: `self.inGroup('${GUARD}') && e('why') != 'damaged'` },
+      // RC532 11341: "The check at the start of the Monster Phase (9.4) neither wakes the Guardian nor calls for a roll."
+      { q: 'noWake', if: `self.inGroup('${GUARD}') && fn('gmPhaseCheck')` },
+    ],
     on: [
       // D-763: whatever an enemy does that targets, moves, or damages them.
       { at: 'aimed', who: 'any', if: `it.inGroup('${GUARD}') && fn('hasBy') && enemy(it, by)`, do: [{ op: 'wake', who: 'it' }] },

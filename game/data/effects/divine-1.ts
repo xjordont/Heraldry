@@ -45,7 +45,7 @@ export default {
     'pow.divine.armour-of-faith': { target: [one(12, 'allyOrSelf')], do: [give('t0', 'Armour of Faith', { mods: [{ q: 'av', v: 2 }] })] },
     'pow.divine.smite': {
       target: [{ t: 'self' }],
-      do: [give('self', 'Smite', { mods: [{ q: 'dmg', v: "1d8 + v('s')", type: 'holy', once: 'next', if: 'atk.melee' } as Mod] }, { s: 'SPI' })],
+      do: [give('self', 'Smite', { mods: [{ q: 'dmg', v: "1d8 + v('s')", type: 'holy', once: 'next', inst: true, if: 'atk.melee' } as Mod] }, { s: 'SPI' })],
     },
     'pow.divine.sanctuary': {
       target: [one(12, 'allyOrSelf')],

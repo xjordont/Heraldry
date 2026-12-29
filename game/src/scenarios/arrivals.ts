@@ -86,7 +86,6 @@ export const beaten = (s: State, n: number): boolean => { const x = s.groups[n -
 export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?: Side): void {
   const s = g.s, own = side === 1 ? 1 : 0;
   delete gr.mild; delete gr.hostileToAll;
-  for (const i of gr.units) if (s.units[i].x?.riled) delete s.units[i].x!.riled;
   if (to === 'all') gr.hostileToAll = true;
   else if (to === 'none') gr.mild = ['all', 'all'];
   else if (to !== 'parties') gr.mild = (to === 'party') === (own === 0) ? ['', 'all'] : ['all', ''];

@@ -96,16 +96,17 @@ describe('Secondary Objectives', () => {
     t.hurt(u.id as never, 'B1', 1);
     expect(foe()).toBe(true);
   });
-  it('R-313 (11525, 7626): a shout into the chasm is loud, and wakes a Resting Group within 6" of the Hero', () => {
-    for (const [d, awake] of [[5, true], [8, false]] as const) {
+  it('R-313 (11525, 7626): a call into the chasm is no longer loud, and wakes nobody', () => {
+    // RC532 11625 has the Hero call and listen, and says nothing of a noise; 9.4 wakes a Group for "an effect that a rule describes as loud".
+    for (const [d, awake] of [[5, false], [8, false]] as const) {
       const t = go('scn.undermarches-3', 'sec.undermarches.chasm-echoes-of-warning', { lvl: 1 });
       t.put('A2', 0).put('A1', 'echo');
       const q = Array.from({ length: t.s.map.type.length }, (_, i) => i).find((i) => t.gap(i, t.u('A1').sq) === d && t.s.map.type[i] === 0 && !t.s.units.some((x) => x.sq === i))!;
       t.ops('', [{ op: 'arrive', key: 'sleeper', units: [{ m: 'mon.skeleton-warrior', n: '1' }], at: '$q', within: 3 } as never], { q: placeAt(q) });
       const g = t.s.units.find((x) => x.key === 'mon.skeleton-warrior' && x.at === 'in')!.group;
       t.set((s) => { for (const x of s.groups) x.awake = x.n !== g; s.units.find((x) => x.group === g)!.sq = q; for (const x of s.units) if (x.side === 0) x.ap = 3; });
-      t.s.units[t.id('A1')].ap = 3;
-      t.run((G) => { G.push('x:shout', { c: { self: t.id('A1'), tgt: -1, by: -1, own: -1, it: -1, src: -1, names: {} } as never }); });
+      // The approach itself is over: the Group looks elsewhere until the call.
+      t.start('A1'); t.set((s) => { s.groups[g - 1].awake = false; }).act(t.way('echo', 'shout'));
       expect([d, t.s.groups[g - 1].awake]).toEqual([d, awake]);
     }
   });

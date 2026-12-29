@@ -51,7 +51,7 @@ const specs: Record<string, Printed> = {
     react: { on: 'declare', protects: 'self', if: 'trig.attack && in(trig.tg, self)' },
     do: [give('self', { name: 'Primal Reflex', mods: [{ q: 'av', v: 2 }] }, { until: 'source' }), { op: 'later', do: [{ op: 'shift', who: 'self', d: 2 }] }],
   },
-  // A step of a Move or a Shift that ends within range; never forced movement or a teleport (R-207).
+  // A step of a Move or a Shift that ends within range, or forced movement that does; never a teleport (RC532 1505).
   [`${P}natures-grasp`]: {
     react: { on: 'step', if: 'enemy(self, by) && dist(self, by) <= 12 && los(self, by)' },
     do: [{ op: 'damage', to: 'by', roll: '1d4 + SPI', type: 'piercing' }, { op: 'halt', who: 'by', if: '!by.boss' }],

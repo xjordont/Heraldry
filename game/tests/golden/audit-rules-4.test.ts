@@ -759,14 +759,14 @@ describe('4.6 Illegal Actions (1455 to 1467)', () => {
     };
     expect([t(1, 1), t(4, 0)]).toEqual([[3, 2, 0], [0, 2, 1]]);
   });
-  it('rule.4-6 (1463): an attack upon somebody who has been felled by a Reaction, or by somebody who has been, has no effect', () => {
+  it('rule.4-6 (1463): an attack upon somebody who has been felled by a Reaction has no effect, and one by somebody who has been still finishes', () => {
     // B strikes the Skeleton down, for 4, when A attacks it. A's club is not rolled, and the AP stays spent.
     const help = X('help', { if: 'ally(self, by)', do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee' }] });
     const t = T(['AEB...'], { A: H(), E: { m: 'mon.goblin' }, B: H({ rules: [help], plain: [6, 0, 0, 0] }) }).set((s) => { s.units[1].hp = 2; }).say('help').start('A').dice([4, 3]).act('attack:0', 'E');
     expect([t.left, t.u('A').ap, t.u('E').hp <= 0, t.evs('damage.roll').length]).toEqual([0, 2, true, 1]);
-    // E attacks A, who strikes back at once: 3 of E's 3 HP. The first attack never comes.
-    const u = T(['AE....', '.....F'], { A: H({ rules: [counter()] }), E: E(), F: E() }).set((s) => { s.units[1].hp = 3; }).say('counter').start('E').dice([4, 3], [20, 8]).act('attack:0', 'A');
-    expect([u.left, u.u('E').hp, hurt(u, 'A')]).toEqual([0, 0, 0]);
+    // E attacks A, who strikes back at once: 3 of E's 3 HP. The first attack still finishes (RC532 1835: "An attack or Power already being resolved still finishes"): 2 on the Club.
+    const u = T(['AE....', '.....F'], { A: H({ rules: [counter()] }), E: E(), F: E() }).set((s) => { s.units[1].hp = 3; }).say('counter').start('E').dice([4, 3], [20, 8], [4, 2]).act('attack:0', 'A');
+    expect([u.left, u.u('E').hp, hurt(u, 'A')]).toEqual([0, 0, 2]);
   });
   it('rule.4-6 (1457): when one of two targets is gone at the resolution, the other still suffers the effect (1439)', () => {
     const away = X('flee', { protects: 'self', if: 'same(tgt, self)', do: [{ op: 'teleport', who: 'self', d: 9, los: false }] });

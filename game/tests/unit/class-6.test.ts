@@ -184,6 +184,8 @@ describe('Blood Surge (3141)', () => {
   });
 });
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 describe('Blood Price Talents (3142, 3143, 3150, 3151, 3156)', () => {
   it('tal.sorcerer.channel-vitality (3142): 1 NRG back when Blood Price takes 2 or more HP', () => {
     const t = put(['A...B...'], { A: mage(['tal.sorcerer.channel-vitality'], [BIG, BOLT]), B: foe() }).start('A').dice(FAIL, [6, 2], [6, 2]);
@@ -196,8 +198,9 @@ describe('Blood Price Talents (3142, 3143, 3150, 3151, 3156)', () => {
     cast(t, BIG, 'B');
     expect(t.u('A').nrg).toBe(6 - 3);
   });
+  // RC532 3206: "you may reduce that HP loss by 2, minimum 0".
   it('tal.sorcerer.infernal-grace (3143): 2 less Blood Price, never below 0, once per round, and only when the Check fails', () => {
-    const t = put(['A...B...'], { A: mage(['tal.sorcerer.infernal-grace'], [BIG, BOLT]), B: foe() }).set((x) => { x.units[0].nrg = 18; }).start('A').dice(FAIL, [6, 2]);
+    const t = glad(['A...B...'], { A: mage(['tal.sorcerer.infernal-grace'], [BIG, BOLT]), B: foe() }).set((x) => { x.units[0].nrg = 18; }).start('A').dice(FAIL, [6, 2]);
     cast(t, BOLT, 'B');
     expect(lost(t, 'A')).toBe(0);
     t.dice(FAIL, [6, 2], [6, 2]);
@@ -344,25 +347,25 @@ describe('Cataclysmic Pulse (3155)', () => {
   const who = (): Record<string, Who> => ({ A: mage([T], [BOLT, ARCANE]), B: foe(), C: foe(), D: foe(), E: pal() });
   const rows = ['A...BE......', '....C.......', '...........D'];
   it('tal.sorcerer.cataclysmic-pulse (3155): 1d6 fire to each other enemy within 3" of one damaged enemy, once in each activation', () => {
-    const t = put(rows, who()).start('A').dice(OK, [6, 3], [6, 4]);
+    const t = put(rows, who()).start('A').say('yes', 'yes', 'yes').dice(OK, [6, 3], [6, 4]);
     cast(t, BOLT, 'B');
     expect([60 - t.u('B').hp, 60 - t.u('C').hp, 60 - t.u('D').hp, lost(t, 'E'), t.left]).toEqual([3, 4, 0, 0, 0]);
     t.dice(OK, [6, 3]);
     cast(t, BOLT, 'B');
     expect([60 - t.u('C').hp, t.left]).toEqual([4, 0]);
-    t.end().start('A').dice(OK, [6, 3], [6, 2]);
+    t.end().start('A').say('yes', 'yes', 'yes').dice(OK, [6, 3], [6, 2]);
     cast(t, BOLT, 'B');
     expect(60 - t.u('C').hp).toBe(6);
   });
   it('3155: not for an Arcane Spell, nor when nothing is damaged, and around a target that fell', () => {
-    const t = put(rows, who()).start('A').dice(OK, [6, 3]);
+    const t = put(rows, who()).start('A').say('yes', 'yes', 'yes').dice(OK, [6, 3]);
     cast(t, ARCANE, 'B');
     expect([60 - t.u('C').hp, t.left]).toEqual([0, 0]);
     const cool = rule('cool', { mods: [{ q: 'immune', v: 'fire' }] });
-    const no = put(rows, { ...who(), B: foe({ rules: [cool] }) }).start('A').dice(OK, [6, 3]);
+    const no = put(rows, { ...who(), B: foe({ rules: [cool] }) }).start('A').say('yes', 'yes', 'yes').dice(OK, [6, 3]);
     cast(no, BOLT, 'B');
     expect([60 - no.u('C').hp, no.left]).toEqual([0, 0]);
-    const k = put(rows, { ...who(), B: { m: 'mon.goblin', hp: 2 } }).start('A').dice(OK, [6, 3], [6, 4]);
+    const k = put(rows, { ...who(), B: { m: 'mon.goblin', hp: 2 } }).start('A').say('yes', 'yes', 'yes').dice(OK, [6, 3], [6, 4]);
     cast(k, BOLT, 'B');
     expect([k.u('B').at === 'in', 60 - k.u('C').hp, k.left]).toEqual([false, 4, 0]);
   });
@@ -704,10 +707,11 @@ describe('Circle Renewal (3212)', () => {
   const who = (): Record<string, Who> => ({ A: mage([T], [LASH, SHOT, ARCANE]), C: pal(), D: pal(), B: foe({ ap: 0 }) });
   // Nobody stands between the Druid and B, so that no Cover is in the way.
   const rows = ['A........B....', '.....C.D......'];
-  it('tal.druid.circle-renewal (3212): right after a Ritual that succeeds, allies within 6" get 5 Temporary HP (R-65, R-76)', () => {
+  it('tal.druid.circle-renewal (3212): right after a Ritual that succeeds, the Druid and allies within 6" get 5 Temporary HP (R-65, R-76)', () => {
     const t = put(rows, who()).start('A').say('yes').dice(OK, [6, 2]);
     cast(t, LASH, 'B');
-    expect([t.u('C').thp, t.u('D').thp, t.u('A').thp, t.u('A').ap, t.u('A').nrg]).toEqual([5, 0, 0, 9 - 2 - 1, 9 - 2 - 3]);
+    // RC532 3275: "You and all allied combatants within 6" of you gain Temporary HP = 5".
+    expect([t.u('C').thp, t.u('D').thp, t.u('A').thp, t.u('A').ap, t.u('A').nrg]).toEqual([5, 0, 5, 9 - 2 - 1, 9 - 2 - 3]);
     t.end().round();
     expect(t.u('C').thp).toBe(0);
   });
@@ -760,17 +764,18 @@ describe('Wolf, Boar, Great Eagle, and Lynx (3230 to 3233)', () => {
     t.dice([6, 4]).act(nat('boar', 'tusks'), 'B');
     expect(t.u('B').sq).toBe(t.sq(4, 0));
   });
-  it('tal.druid.wild-shape.great-eagle (3232): Large, Fly (10"), and no Cover from terrain after Fly until the end of the round (R-86)', () => {
+  // RC532 3295: "When you Move using Fly, you ignore ground terrain and may pass over other combatants (4.4.2)." It no longer says that terrain gives no Cover.
+  it('tal.druid.wild-shape.great-eagle (3232): Large, Fly (10"), over ground terrain and over combatants, and terrain gives Cover as it always does', () => {
     const t = put(['......', '.A....', '......', '.....B'], { A: druid(), B: foe() }).start('A');
     expect(form(shape(t, 'great-eagle'))).toEqual([5, 2, 1]);
     const open = (from = 'terrain'): boolean => flag(t.s, 'noCover', t.id('A'), { by: t.id('B'), tgt: t.id('B'), e: { from } });
-    const before = open();
     t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(t.s, t.u('A').id, 'fly', t.sq(3, 0))!.path } });
-    expect([before, open(), open('unit')]).toEqual([false, true, false]);
-    t.end().round();
-    expect(open()).toBe(false);
-  });
-  it('tal.druid.wild-shape.lynx (3233): Small, Difficult and Slippery Terrain cost and ask nothing, and it hides at any distance in Cover', () => {
+    expect([open(), open('unit')]).toEqual([false, false]);
+    // Rough ground costs nothing extra, and a Medium enemy is no obstacle on the way.
+    const o = put(['..~.......', 'A.~B......', '..~.......', '..~.......'], { A: druid(), B: foe() }).start('A');
+    shape(o, 'great-eagle');
+    expect(legal.path(o.s, o.u('A').id, 'fly', o.sq(5, 1))).not.toBeNull();
+  });  it('tal.druid.wild-shape.lynx (3233): Small, Difficult and Slippery Terrain cost and ask nothing, and it hides at any distance in Cover', () => {
     const t = put(['Addd...B'], { A: druid(), B: foe() }).start('A');
     expect(form(shape(t, 'lynx'))).toEqual([7, 0, 1]);
     t.dice();

@@ -1,5 +1,5 @@
 // Weapon and natural attacks (5.2), and the damage of Powers, hazards, and everything else that rolls dice against combatants.
-import { AIMS, C, ROLLS, SOAKS } from './content.ts';
+import { AIMS, C, ROLLS } from './content.ts';
 import { PHYSICAL } from './types.ts';
 import { defOps, take, type G } from './core.ts';
 import { D, type Term } from './data.ts';
@@ -8,7 +8,7 @@ import { calmed, fixed, LEAVE, type DmgArgs, type DmgResult } from './hp.ts';
 import { mockSrc } from './odds.ts';
 import { compile, type ECtx } from './expr.ts';
 import { allied, amount, asks, best, entries, flag, hasCond, ignores, inPlay, ledger, lurking, mark, mods, span, spend, spentTrig, sum, tidy, touch, type Led } from './query.ts';
-import { buildRoll, pool, rollNumber, terms, type Rolled, type RollSpec } from './roll.ts';
+import { apart, buildRoll, pool, rollNumber, terms, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, addCond, attach, attacksOf, cut, detach, endCond, facts, firedNat, FLEW, granted, hasTrait, helpless, human, isEnemy, isFoe, isOffhand, profile, reachOf, ready, swimming, heldAs, touchUsed, until, WIELDS, type Prof } from './unit.ts';
 import { coatedAs, coatOpts, cond, pastBlind, UNARMED, uncoat } from './unit.ts';
 import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
@@ -241,7 +241,8 @@ function build(g: G, src: Src, sp: RollSpec): Rolled {
 }
 /** Limited modifiers that the latest roll used: marked as used once the roll is final. Never outlives one step chain: rebuilt from the pool when missing. */
 const SPENT = new WeakMap<Src, ReturnType<typeof buildRoll>['spend']>();
-function commitSpend(g: G, src: Src, sp: RollSpec): void { const s = g.s, m = s.units[sp.u]?.mon; if (m?.shakenRoll && (src.k === 'attack' || src.k === 'riposte')) m.shakenRoll = false; spend(g, SPENT.get(src) ?? pool(s, sp, src).spend, src); SPENT.delete(src); }
+/** RC532 1602: a Total Miss uses up what waits for the next attack or damage roll, and not what waits for a damage instance (`inst`). */
+function commitSpend(g: G, src: Src, sp: RollSpec, tm = false): void { const s = g.s, m = s.units[sp.u]?.mon; if (m?.shakenRoll && (src.k === 'attack' || src.k === 'riposte')) m.shakenRoll = false; spend(g, (SPENT.get(src) ?? pool(s, sp, src).spend).filter((x) => !tm || !x.m.inst), src); SPENT.delete(src); }
 
 defOps({
   /** Every target of this attack was rejected: its attacker must choose another legal one, or the attack is lost and its cost with it (1457, 4566, 6000). */
@@ -267,8 +268,11 @@ defOps({
     const s = g.s, a = f.v as unknown as AtkArgs & Record<string, any>;
     const u = s.units[a.u];
     const src = f.step > 0 && a.sid !== undefined ? g.srcOpt(a.sid) : null;
-    /** Felled in its own activation while the attack is under way: the activation is over, on its feet again or not (5.8 step 1). */
+    /** The activation is over, although the attack began in it. */
     const halted = (): boolean => cut(u) && !a.via && !a.late;
+    /** Whoever falls in their own activation still finishes the attack that is being resolved (RC532 1835). What else keeps them from acting, or ends their activation, stops it. */
+    const fell = (): boolean => u.acting && u.x?.cut === 1 && !a.via;
+    const stopped = (): boolean => !fell() && (helpless(s, u) || halted());
     const lost = (why: string): void => {
       g.emit('note', { k: 'fails', u: u.id, src: a.sid, why }); f.step = 10;
       // Lost before its damage dice: it does not count toward a limited number of attacks (3473). Every loss comes before them.
@@ -320,7 +324,7 @@ defOps({
         take(f);
         a.t = [...src!.tg];
         if (src!.cancelled) return lost('It is lost.');
-        if (helpless(s, u) || halted() || !inPlay(u)) return lost('The attacker cannot attack any more.');
+        if (stopped() || !inPlay(u)) return lost('The attacker cannot attack any more.');
         a.t = a.t.filter((t) => !targetNo(s, u, s.units[t], a));
         src!.tg = [...a.t]; src!.aff = [...a.t];
         if (!a.t.length) return lost('No legal target is left.');
@@ -334,7 +338,7 @@ defOps({
       case 3: {
         take(f);
         if (src!.cancelled) return lost('It is lost.');
-        if (helpless(s, u) || halted() || !inPlay(u)) return lost('The attacker cannot attack any more.');
+        if (stopped() || !inPlay(u)) return lost('The attacker cannot attack any more.');
         a.t = src!.tg.filter((t) => !targetNo(s, u, s.units[t], a));
         if (!a.t.length) return lost('No legal target is left.');
         src!.tg = [...a.t]; src!.aff = [...a.t];
@@ -380,7 +384,7 @@ defOps({
         describe(s, src!, u, profile(s, u, pick.w, a.nat, howOf(u, a, pick.w), a.two), a);
         // Of two weapons only the chosen one uses anything up.
         if (a.rolls.length > 1) SPENT.delete(src!);
-        commitSpend(g, src!, pick.sp);
+        commitSpend(g, src!, pick.sp, pick.r.tm);
         // Every thrown weapon whose own dice were all 1s is lost, chosen or not (7.7).
         if (u.kind === 'hero') a.lose = (a.rolls as (typeof pick)[]).filter((x) => x.r.tm && x.w >= 0 && howOf(u, a, x.w) === 'thrown').map((x) => x.w).sort((x, y) => y - x);
         a.w = pick.w; a.r = pick.r;
@@ -391,9 +395,6 @@ defOps({
         a.i = 0;
         if (pick.r.tm) {
           g.emit('totalmiss', { u: u.id, tg: [...a.t], src: a.sid });
-          // It uses up what would have answered the next damage instance as well (R-201, owner). Armour answers physical damage alone.
-          const met = SOAKS.filter((q) => C.limited.has(q) && (q === 'reduce' || q === 'immune' || q === 'resist' || src!.types.some((x) => PHYSICAL.has(x))));
-          for (const t of a.t) for (const q of met) spend(g, mods(s, q, t, { src, tgt: u.id, by: u.id }).filter((m) => m.m.once === 'next' && !m.m.may), src);
           f.step = 7;
           g.fire('attackMissed', { u: u.id, tgt: a.t[0], src: a.sid, e: { targets: [...a.t] } });
           return;
@@ -418,7 +419,7 @@ defOps({
         const t = a.t[a.i++];
         if (t === undefined) { a.i = 0; f.step = 10; return; }
         if (src!.cancelled) return;
-        const plus = extraFor(g, src!, t, a.r, u.id, a.t.length > 1);
+        const plus = extraFor(g, src!, t, a.r, u.id, a.t.length > 1 ? a.t : null);
         g.push('dmg', { u: t, sid: a.sid, by: u.id, r: a.r, ...(a.t.length > 1 ? { tgs: [...a.t] } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
         return;
       }
@@ -605,7 +606,7 @@ defOps({
         if (last && a.i > 0) { const t = tg[a.i - 1]; a.dealt[t] = (a.dealt[t] ?? 0) + last.n; if (last.crit && src.types[0] === 'blunt' && !last.dodged && !last.parried && !last.calm) ((src.v!.blunt ??= []) as number[]).push(t); }
         const t = tg[a.i++];
         if (t === undefined) { a.j++; f.step = 1; if (!a.rider) delete src.v!.extra; return; }
-        const plus = extraFor(g, src, t, a.r, a.u, a.sp.tgt < 0, !!a.rider);
+        const plus = extraFor(g, src, t, a.r, a.u, a.sp.tgt < 0 ? a.sp.tgs ?? [t] : null, !!a.rider, a.sp);
         g.push('dmg', { u: t, sid: a.sid, by: a.u, r: a.r, ...(a.sp.tgs ? { tgs: a.sp.tgs } : {}), ...(a.half?.includes(t) ? { half: true } : {}), ...(a.noAv ? { noAv: true } : {}), ...(a.plain ? { plain: true } : {}), ...(a.rider ? { rider: true } : {}), ...(a.chain ? { chain: a.chain } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
       }
     }
@@ -625,11 +626,11 @@ function rolled(g: G, src: Src, u: Uid, r: Rolled, tg: Uid[], fixed?: boolean): 
 const firstDie = (src: Src, r: Rolled): void => { const d = r.dice.find((x) => x.k === 'base'); if (d) (src.v ??= {}).die = { d: d.d, type: d.type }; };
 /** Set by cond.ts. */
 export const REVEAL: { check: (g: G) => void } = { check: () => {} };
-/** What is added for this target alone: by the op `extra`, and by its own `defDmg` when it shares the roll with others (5552). */
-function extraFor(g: G, src: Src, t: Uid, r: Rolled, by: Uid, shared: boolean, rider = false): DmgArgs['plus'] {
+/** What is added for this target alone: by the op `extra`, and, when it shares the roll with others, by its own `defDmg` (5552) and by the flat bonuses that hold for it and not for all (RC532 768). */
+function extraFor(g: G, src: Src, t: Uid, r: Rolled, by: Uid, shared: readonly Uid[] | null, rider = false, sp?: RollSpec): DmgArgs['plus'] {
   const own = rider ? undefined : (src.v?.extra as Record<number, DmgArgs['plus']> | undefined)?.[t];
-  if (!shared || !asks(g.s, 'defDmg')) return own;
-  const l = mods(g.s, 'defDmg', t, { src, tgt: by, by });
+  if (!shared) return own;
+  const l = [...(asks(g.s, 'defDmg') ? mods(g.s, 'defDmg', t, { src, tgt: by, by }) : []), ...(sp?.bare || r.tm ? [] : apart(g.s, by, src, shared, t).filter((m) => !sp?.fixed || m.m.fixed))];
   if (!l.length) return own;
   spend(g, l, src);
   return [...(own ?? []), ...l.map((m) => ({ type: (m.m.type as DmgType | undefined) ?? r.by[0]?.[0] ?? src.types[0], n: m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: t, ent: m.en.r.ent }) : amount(m), why: m.en.r.name }))];

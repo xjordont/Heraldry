@@ -30,18 +30,21 @@ describe('sec-undermarches', () => {
   it('sec.undermarches.unstable-rock-bridge-hazard (11548): a combatant on the section that crumbles moves to the nearest legal space, 1" away', () => {
     const t = go(BRIDGE), o = obj(t, 'bridge')!, l = [...o.cells!], q = l[1];
     stand(t, 'A1', q);
-    // 5 damage from one source: 1d6 shows 2, and the random section is the second of three.
-    t.dice([6, 2], [3, 2]).hurt(o.body![0] as never, 'A2', 5);
+    // 5 damage from one source: 1d6 shows 2, and the random section is the second of three. RC532: "A combatant on it must pass a DEX Check or suffer 1d6 blunt damage and become Prone; then move them to the nearest legal space."
+    t.dice([6, 2], [3, 2], [20, 20]).hurt(o.body![0] as never, 'A2', 5);
     const u = t.u('A1');
     expect([t.left, obj(t, 'bridge')!.cells!.length, obj(t, 'bridge')!.cells!.includes(q), u.at, u.sq === q, distHalf(t.s.map.w, q, 1, u.sq, 1)]).toEqual([0, 2, false, 'in', false, 2]);
   });
-  it('sec.undermarches.subterranean-spring-of-vigour (11563, 11564): no more drinks than Heroes in play; with one of four gone, the third drink is the last and finds the Geode', () => {
+  it('sec.undermarches.subterranean-spring-of-vigour (11563, 11564): one drink for each Hero who starts the adventure; with one of four gone, one drink is left over, and nobody finds the Geode yet', () => {
+    // RC532 11562: "The Spring holds one drink for each Hero who starts the adventure, up to 4."
     const t = scene(UM3, { mode: 'pvpve', size: 2, sec: SPRING, lvl: 1 }).clear(true), drink = (w: string): Scene => { t.put(w, 'spring').start(w).dice([6, 1]).act(t.way('spring', 'drink')); t.end(); return t; };
     drink('A1');
-    // A1 leaves play: 3 Heroes are left in play, and 1 drink is taken.
+    // A1 leaves play, and the Spring keeps its 4 drinks.
     t.set((s) => { s.units[t.id('A1')].at = 'escaped'; });
     drink('A2'); drink('B1');
-    // 3 drinks for 3 Heroes in play: B1's was the last, and B's party gains 2 x (2 + 4 x 1) = 12.
+    expect([paid(t, SPRING, 0), paid(t, SPRING, 1), !!obj(t, 'spring')]).toEqual([0, 0, true]);
+    drink('B2');
+    // The fourth drink is the last: 2 x (2 + 4 x 1) = 12.
     expect([paid(t, SPRING, 0), paid(t, SPRING, 1), obj(t, 'spring') ?? null]).toEqual([0, 12, null]);
   });
 });
@@ -107,12 +110,17 @@ describe('camp-town', () => {
     expect(t.c.phase).not.toBe('town');
     expect(viewOf(t.c, 1).parties[0].comps).toEqual([...was, 'comp.the-vault']);
   });
-  it('town.buy-and-sell-goods (15592): enhanced items below Rare from an Enhanced table at list price, and a permanent special item only by Commission Rare Item', () => {
+  it('town.buy-and-sell-goods (15592): enhanced items from the Tier 1 and Tier 2 Enhanced tables at list price, and every other one, and a permanent special item, only by Commission Rare Item', () => {
+    // RC532 15591: "items from the Tier 1 and Tier 2 Enhanced tables at list price. Every other enhanced item, and every permanent special item, requires Commission Rare Item."
     const l = stock(1), of = (f: (x: (typeof l)[number]) => boolean) => l.filter(f);
     expect(of((x) => x.item.e === 'wpn.longsword' && !x.item.qual).map((x) => x.how)).toEqual(['market']);
     const enhanced = of((x) => !!x.item.qual?.length && x.rarity !== 'rare' && x.rarity !== 'very rare' && x.rarity !== 'legendary' && !x.no);
     expect(enhanced.length).toBeGreaterThan(0);
-    expect(new Set(enhanced.map((x) => x.how))).toEqual(new Set(['market']));
+    expect(new Set(enhanced.filter((x) => x.tier < 3).map((x) => x.how))).toEqual(new Set(['market']));
+    expect(new Set(enhanced.filter((x) => x.tier > 2).map((x) => x.how))).toEqual(new Set(['commission']));
+    // Tier 4: "only if the party's current APL is 7+; that item's purchase price increases by 25%".
+    const four = (apl: number) => stock(apl).filter((x) => !!x.item.qual?.length && x.tier === 4);
+    expect([four(6).some((x) => x.how), four(7).every((x) => x.how === 'commission' && x.cost === x.price! + Math.floor(x.price! / 4))]).toEqual([false, true]);
     expect(of((x) => x.item.e === 'itm.ember-dagger').map((x) => x.how)).toEqual(['commission']);
   });
 });
@@ -145,10 +153,10 @@ describe('scrolls', () => {
     const [x, y] = xy(t, t.u('C').sq);
     expect([t.u('A').sq === t.sq(20, 0), Math.abs(x - 20) <= 1 && y <= 1, t.u('C').hp]).toEqual([true, true, 0]);
   });
-  it('scr.arcane.t1.scroll-of-expeditious-retreat (4576): only an enemy in LOS keeps them from moving closer', () => {
+  it('scr.arcane.t1.scroll-of-expeditious-retreat (4576): the enemy who was nearest counts, also one out of LOS', () => {
     const t = open(['scr.arcane.t1.scroll-of-expeditious-retreat'], { B: { plain: [0, 0, 0, 0], side: 1, hp: 20 } }, ['.....A.#B.......', '................']);
     t.dice(...OK).act('item:0');
-    // B stands behind the wall, out of A's LOS: A may step closer to B.
-    expect(legal.path(t.s, t.id('A'), 'walk', t.sq(6, 0))).not.toBeNull();
+    // RC532 4573: "you cannot willingly end a movement closer to the enemy who was nearest to you when you read this scroll". It no longer asks for LOS.
+    expect(legal.path(t.s, t.id('A'), 'walk', t.sq(6, 0))).toBeNull();
   });
 });

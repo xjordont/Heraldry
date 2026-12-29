@@ -5,12 +5,12 @@ import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
 import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, stance, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedStep, forcedWays, grid, inMelee, inPit, isFree, level, near2, nearestPlaces, overlaps, sunk, NO_TOP, resizePlaces, stepSq, terrKeyOf, unitsIn, unknown, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
-import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
+import { roughNear, farOff, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import type { CMod, CTrig } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, curbedBy, flag, hasCond, ignores, hooks, ledger, minds, mods, amount, objEntries, objOf, spend, spentTrig, sum, tidy, touch, zoneEntries, type Applied, type Entry } from './query.ts';
-import { adj, cells, dist, distTo, feet, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { adj, brighten, cells, dist, distTo, feet, G2, inMeleeAt, known, losToSq, moved, objCells, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -38,6 +38,8 @@ export interface MoveOpts {
   steps?: boolean; toward?: Uid; away?: Uid;
   /** What this movement has used up of its two allowances (`waive`): natural and weather-made terrain, and any. */
   waived?: [Half, Half];
+  /** Where the movement began, once it is under way: for whoever may not end one nearer to somebody (RC532 4573). */
+  was?: Sq;
   /** Whom this movement has found in their hiding place (1892). */
   found?: Uid[];
 }
@@ -97,7 +99,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   const f = cond(u, 'frightened');
   if (f?.of !== undefined && f.of >= 0) { const x = s.units[f.of]; if (on(x)) tethers.push({ sq: x.sq, sz: x.sz, hold: 'away', when: sees(s, u, x) }); }
   for (const x of mods(s, 'custom', u.id, { e: { k: 'tether' } })) { const t = s.units[amount(x)]; if (t && t.id !== u.id && on(t)) tethers.push({ sq: t.sq, sz: t.sz, hold: 'near' }); }
-  if (anyHas(s, 'shun')) for (const t of s.units) if (t.id !== u.id && on(t) && flag(s, 'shun', u.id, { tgt: t.id, by: t.id, e })) tethers.push({ sq: t.sq, sz: t.sz, hold: 'away' });
+  if (anyHas(s, 'shun')) for (const t of s.units) if (t.id !== u.id && on(t) ) for (const x of mods(s, 'shun', u.id, { tgt: t.id, by: t.id, e })) tethers.push({ sq: t.sq, sz: t.sz, ...(x.m.raw === 'end' ? { hold: 'end', r: distHalf(s.map.w, t.sq, t.sz, o.was ?? u.sq, u.sz) } : { hold: 'away' }) });
   if (anyHas(s, 'leash')) for (const x of mods(s, 'leash', u.id, { e })) { const t = post(s, u, x); if (t) tethers.push({ ...t, hold: 'within', r: amount(x) * 2 }); }
   if (o.steps) for (const [t, hold] of [[o.toward, 'nearer'], [o.away, 'farther']] as const) if (t !== undefined && t >= 0) { const x = bodyOf(s, t); if (x.sq >= 0) tethers.push({ sq: x.sq, sz: x.sz, hold }); }
   if (tethers.length) m.tethers = tethers;
@@ -298,6 +300,7 @@ export function arrive(g: G, u: Unit, air = false): void {
   const s = g.s;
   if (u.x?.on && perch(s, u) === null) { const { on: _, ...x } = u.x; u.x = x; }
   moved(s);
+  brighten(s);
   if (!on(u)) return;
   if (u.x?.ridden) g.then('tumble', { u: u.id });
   if (u.side !== 2) { const l = ((u.x ??= {}).been ??= []) as Sq[]; if (l.at(-1) !== u.sq) l.push(u.sq); }
@@ -364,6 +367,7 @@ export const unsupported = (s: State, u: Unit): boolean => on(u) && (u.z > surfa
  * true only there reveals nobody, so the check waits for the end of that movement (1916). From step 11 on the frame `move` is over.
  */
 REVEAL.check = (g) => {
+  brighten(g.s);
   const way = g.s.stack.filter((f) => f.op === 'move' && f.step < 11).map((f) => f.v.u as Uid);
   for (const u of g.s.units) if (u.at === 'in' && hasCond(u, 'hidden') && !way.some((x) => x !== u.id)) { const why = revealed(g.s, u); if (why) endCond(g, u, 'hidden', { why }); }
 };
@@ -383,15 +387,6 @@ export function wakeGroup(g: G, n: number, why: string, by: Uid = -1): boolean {
   g.emit('wake', { g: n, why, by, units: gr.units.filter((x) => s.units[x].at === 'in') });
   g.fire('woke', { u: gr.units.find((x) => s.units[x].at === 'in') ?? -1, by, e: { n, kind: why } });
   return true;
-}
-/** These Monsters of a Group at peace become hostile, and the others of it stay as they are (5431: "each such Beast"). When nobody else is left, the whole Group does. */
-export function rile(g: G, gr: GroupState, l: readonly Unit[]): void {
-  const s = g.s;
-  if (!gr.mild) return;
-  if (gr.units.some((i) => !l.includes(s.units[i]) && !s.units[i].x?.riled && s.units[i].at !== 'dead' && s.units[i].at !== 'gone')) for (const m of l) (m.x ??= {}).riled = 1;
-  else { delete gr.mild; for (const i of gr.units) if (s.units[i].x?.riled) delete s.units[i].x!.riled; }
-  touch(s); moved(s);
-  g.emit('note', { k: 'text', text: `${l.map((m) => m.name).join(', ')}: now hostile.` });
 }
 /**
  * What the `noWake` rules of a Monster say about a trigger of 9.4 ('near', 'seen', 'noise', or 'damaged'): 0 when it wakes them, 7 when it does not
@@ -597,7 +592,7 @@ defOps({
         if (to < 0 || a.stop) { f.step = 8; break; }
         if (u.sq !== a.trail[a.trail.length - 1] || !on(u) || helpless(s, u) || (cut(u) && !a.late) || hasCond(u, 'immobilized') || stayed(s, u, a.mode, optsOf(a))) { a.stop = 'cannot go on'; f.step = 8; break; }
         slower(s, u, a);
-        const m = moverOf(s, u, a.mode, { ...optsOf(a), speed: Math.max(a.max, a.left), waived: a.waived });
+        const m = moverOf(s, u, a.mode, { ...optsOf(a), speed: Math.max(a.max, a.left), waived: a.waived, was: a.trail[0] });
         // Before anybody reacts: the way ends here, or it does not.
         const ice = tried(g, u, [u.sq, to], (gr) => verifyPath(gr, occFor(s, u), m, [[to, how]], a.left).steps[0].ok);
         const first = verifyPath(G2(s), occFor(s, u), m, [[to, how]], a.left), inf = first.steps[0];
@@ -929,6 +924,9 @@ defOps({
       }
       case 3: {
         take(f);
+        // Forced movement "moves within" a distance too (RC532 1505), and it is over when a Reaction answers it.
+        if (a.n > 0 && !a.neared && on(u) && anyReact(s, 'step')) { const x = openSrc(g, { k: 'move', by: u.id, ent: 'act.move', name: 'Forced movement', harmful: false, damaging: false, aff: [], tg: [] }); a.neared = x.id; g.push('window', { sid: x.id, w: 'step', mover: u.id, e: { mover: u.id } }); return; }
+        if (a.neared > 0) { const x = g.srcOpt(a.neared); a.neared = -1; if (x && endSrc(g, x)) return; }
         f.step = 4;
         // What a Collision of the forced movement does is caused by it, and what the same effect does besides is not (D-494).
         if (a.collide && a.hitk && a.c && u.x?.force) (u.x.force as { crash?: 1 }).crash = 1;
@@ -1381,7 +1379,7 @@ PATHS.to = (s, u, x, max) => {
 TELE.test = (s, u, by, clear) => {
   if (rooted(s, u, by)) return null;
   const w = s.map.w, foes = clear ? s.units.filter((t) => t.id !== u.id && on(t) && t.hp > 0 && isEnemy(s, s.units[by] ?? u, t)) : [], m = by === u.id && on(u) ? moverOf(s, u) : null, shut = m?.shut.length ? new Set(m.shut) : null, was = u.sq;
-  return (q) => !(m?.tethers.length && !held(w, m, was, q)) && !(shut && cellsOf(w, q, u.sz).some((c) => shut.has(c))) && !foes.some((t) => bandsFlat(w, q, u.sz, t.sq, t.sz) <= 1);
+  return (q) => !(m?.tethers.length && (!held(w, m, was, q) || !farOff(w, m, q))) && !(shut && cellsOf(w, q, u.sz).some((c) => shut.has(c))) && !foes.some((t) => bandsFlat(w, q, u.sz, t.sq, t.sz) <= 1);
 };
 TELE.big = (s, u, max, los, clear, air, ent) => teleSquares(s, u, { d: max, los, clear, air, ent });
 export { unitsIn };

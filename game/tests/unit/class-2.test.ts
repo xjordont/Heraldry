@@ -234,14 +234,15 @@ describe('Pickpocket', () => {
     const t = board(['pot.t1.smokestick']).say('react.dodge').dice([20, 15], [20, 15]).act(go2, 'B');
     expect([unbanked(t, 1), t.u('B').items[0].q, t.u('A').items.length]).toEqual([10, 1, 1]);
   });
-  it('tal.rogue.pickpocket (2840): once per round, within 3" and LOS, and not a Monster (R-19)', () => {
+  it('tal.rogue.pickpocket (2840): once per round, within 3" and LOS, and a Monster is a legal target', () => {
     const t = board().dice([20, 2]).act(go2, 'B');
     expect(t.no(go2, 'B')).toBeTruthy();
     t.end().round().start('A');
     expect(t.no(go2, 'B')).toBeNull();
     expect(board([], {}, {}, ['A...B']).no(go2, 'B')).toBeTruthy();
     expect(board([], {}, {}, ['A#B']).no(go2, 'B')).toBeTruthy();
-    expect(put(['AB'], { A: pc([P]), B: { m: 'mon.goblin' } }).start('A').no(go2, 'B')).toBeTruthy();
+    // RC532 2903: "Choose one visible enemy within 3" and your LOS ... Monsters carry nothing to steal. ... You may then Shift 2", whatever your target."
+    expect(put(['AB'], { A: pc([P]), B: { m: 'mon.goblin' } }).start('A').no(go2, 'B')).toBeNull();
   });
 });
 
@@ -540,9 +541,11 @@ describe('Shadow Jump', () => {
     const blind = put(['A#c.......B'], { A: pc([J], { hidden: true }), B: foe() }).start('A');
     expect(blind.no(go2, { sq: [sq(2, 0)] })).toBeTruthy();
   });
-  it('tal.assassin.shadow-jump (2883): the teleport does not end Hidden, but the usual check comes when the action has resolved (R-72)', () => {
+  it('tal.assassin.shadow-jump (2883): the teleport does not end Hidden, however close an enemy is, and the usual check waits for the end of the activation', () => {
     const t = put(['A....cB'], { A: pc([J], { hidden: true }), B: foe() }).start('A').act(go2, { sq: [sq(5, 0)] });
-    expect([xy(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[5, 0], false]);
+    // RC532 2946: "You remain Hidden when you arrive, however close an enemy is. Check Hidden normally after your next action or at the end of your activation, whichever comes first."
+    expect([xy(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[5, 0], true]);
+    expect(cond(t.end(), 'A', 'hidden')).toBe(false);
     const far = put(['A....c....B'], { A: pc([J], { hidden: true }), B: foe() }).start('A').act(go2, { sq: [sq(5, 0)] });
     expect([xy(far, 'A'), cond(far, 'A', 'hidden')]).toEqual([[5, 0], true]);
   });

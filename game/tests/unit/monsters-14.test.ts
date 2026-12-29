@@ -220,9 +220,9 @@ describe('Black Dragon (10133)', () => {
     const t = run(() => dry(d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] }))), 'D', [[6, 1, 'AI Step 1']]);
     expect(attacks(t).map((x) => x.split('>')[0])).toEqual(['Bite', 'Claws', 'Claws']);
   });
-  it('mon.black-dragon.acid-spit (10155), R-06: whenever an enemy is within 8" it replaces the normal attack', () => {
+  it('mon.black-dragon.acid-spit (10155): while its normal attack is legal, it does not spit (RC532 7878)', () => {
     const t = run(() => d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] })), 'D', [[6, 1, 'AI Step 1']]);
-    expect([attacks(t), hp(t, 'A') < 90]).toEqual([[], true]);
+    expect(attacks(t)).toEqual(['Bite>A', 'Claws>A', 'Claws>A']);
   });
   it('mon.black-dragon.bite (10146): 1d12 piercing and 1d6 acid; mon.black-dragon.claws (10147): 1d10 slashing', () => {
     const t = dry(d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] }))).dice([6, 1, 'AI Step 1'], [12, 5], [6, 4], [10, 3], [10, 2]).start('D');
@@ -251,11 +251,11 @@ describe('Black Dragon (10133)', () => {
     t.end().free().start('B');
     expect(has(t, 'B', 'frightened')).toBe(false);
   });
-  it('mon.black-dragon.acid-spit (10155): 2d6 acid at 8", in place of the attacks, without a Check', () => {
+  it('mon.black-dragon.acid-spit (10155): 2d6 acid at 8" from a Dragon that cannot come near enough to attack, without a Check', () => {
     let spat = 0;
     for (let seed = 0; seed < 12 && !spat; seed++) {
       const t = field(open(5, 20, { D: huge(0, 0), A: [[9, 1]] }), { D: DRAGON }, {}, { seed }).set((s) => { s.units.find((u) => u.kind === 'monster')!.used = {}; });
-      t.free(); t.start('D');
+      t.run((g) => addCond(g, g.s.units[t.id('D')], 'immobilized', { by: -1, ent: '' })); t.free(); t.start('D');
       if (t.last.some((e) => e.t === 'damage' && e.type === 'acid') && !steps(t).length) { spat = 90 - hp(t, 'A'); expect(attacks(t)).toEqual([]); expect(spat).toBeLessThanOrEqual(12); expect(spat).toBeGreaterThanOrEqual(2); }
     }
     expect(spat).toBeGreaterThan(0);

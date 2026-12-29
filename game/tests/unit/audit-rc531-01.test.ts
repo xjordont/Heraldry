@@ -134,14 +134,14 @@ describe('10: the general rules', () => {
 });
 
 describe('Monsters', () => {
-  it('mon.deep-elf-priest.umbral-veil (8952): a Light Source in the Veil does not lift its LOS block', () => {
+  it('mon.deep-elf-priest.umbral-veil (8952): a Light Source in the Veil ends its LOS block where it removes the Darkness (RC532 8951)', () => {
     const LAMP = 'fx.rc531-01.lamp';
     if (!C.rules.has(LAMP)) C.addRule(LAMP, LAMP, { name: 'Lamp', mods: [{ q: 'light', v: 6 }] });
     // As the closer's test: the Priest lays the Veil round A, and B looks at the Priest across it. A carries a light.
     const t = table({ rows: ['', '', '', '', 'B.....A..........P'], who: { B: { plain: [0, 0, 0, 0], hp: 60 }, A: { plain: [0, 0, 0, 0], hp: 60, rules: [LAMP] }, P: { m: 'mon.deep-elf-priest' } }, seed: 2 }).start('P');
-    expect(t.s.zones.length).toBe(1);
-    expect(t.s.zones[0].cells).toContain(t.sq(6, 4));
-    expect(view(t.s, t.u('B'), t.u('P'), 999, true).ok).toBe(false);
+    // RC532 8951: "A Light Source ends this wherever it removes the Darkness", and this one reaches all of it.
+    expect([t.evs('zone').map((e) => e.name), t.s.zones.length]).toEqual([['Umbral Veil'], 0]);
+    expect(view(t.s, t.u('B'), t.u('P'), 999, true).ok).toBe(true);
   });
 });
 

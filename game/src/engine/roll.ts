@@ -63,6 +63,13 @@ export const stepDie = (d: number, n: number, cap = 20): number => { let i = LAD
 
 export interface BuildOut { r: Rolled; spend: Applied[]; usedOne: boolean; usedMaster: boolean }
 
+const twin = (a: Applied, b: Applied): boolean => a.m === b.m && a.en.own === b.en.own && a.en.wi === b.en.wi && a.en.nat === b.en.nat;
+/** Flat bonuses and penalties to a shared roll that do not hold alike for all of its targets: each joins the damage of those it applies to alone (RC532 768). */
+export function apart(s: State, u: Uid, src: Src | null, tgs: readonly Uid[], t: Uid): Applied[] {
+  if (u < 0 || tgs.length < 2 || !asks(s, 'dmg')) return [];
+  const l = tgs.map((x) => mods(s, 'dmg', u, { src, tgt: x, by: -1 }).filter((m) => m.m.v && !m.m.dice));
+  return l[tgs.indexOf(t)]?.filter((m) => !l.every((x) => x.some((y) => twin(y, m) && amount(y) === amount(m)))) ?? [];
+}
 /** Modifiers without an amount that make a roll worse. */
 const HINDERS = new Set<string>(['dmgDis', 'noCrit', 'noExplode']);
 /** Everything that modifies the pool, gathered once so that a preview can use it too. */
@@ -77,13 +84,15 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const bonus: (Term & { why?: string })[] = (sp.bonus ?? []).map((t) => ({ ...t })), minus: (Term & { why: string })[] = [];
   const adv = [...sp.adv], dis = [...sp.dis];
   const primary = (): DmgType => base[0]?.type ?? flat[0]?.type ?? src?.types[0] ?? 'blunt';
-  // A modifier that helps a shared roll holds for every target, and one that hinders it for any of them (744, R-16, Q2). Of several amounts the least favourable counts.
+  // A modifier that helps a shared roll holds for every target, and one that hinders it for any of them (RC532 768, Q2). Of several amounts the least favourable counts.
   const shared = (k: Parameters<typeof mods>[1]): Applied[] => {
-    const l = tgs!.map((x) => mods(s, k, u, { ...qc, tgt: x })), out: Applied[] = [], same = (a: Applied, b: Applied): boolean => a.m === b.m && a.en.own === b.en.own && a.en.wi === b.en.wi && a.en.nat === b.en.nat;
+    const l = tgs!.map((x) => mods(s, k, u, { ...qc, tgt: x })), out: Applied[] = [];
     const val = (m: Applied): number => (m.m.v ? amount(m) : m.m.dice ? (m.m.dice.dice.some((d) => d.sign > 0) || m.m.dice.flat.some((f) => f.sign > 0) ? 1 : -1) : HINDERS.has(k) ? -1 : 1);
     for (const m of l.flat()) {
-      if (out.some((x) => same(x, m))) continue;
-      const y = l.map((x) => x.find((o) => same(o, m))).filter((x): x is Applied => !!x), worst = y.reduce((a, b) => (val(b) < val(a) ? b : a));
+      if (out.some((x) => twin(x, m))) continue;
+      const y = l.map((x) => x.find((o) => twin(o, m))).filter((x): x is Applied => !!x), worst = y.reduce((a, b) => (val(b) < val(a) ? b : a));
+      // A flat bonus or penalty that is not the same for all of them joins the damage of each alone: `apart`.
+      if (k === 'dmg' && m.m.v && !m.m.dice && (y.length < l.length || y.some((x) => amount(x) !== amount(m)))) continue;
       if (y.length === l.length || val(worst) < 0) out.push(worst);
     }
     return out;

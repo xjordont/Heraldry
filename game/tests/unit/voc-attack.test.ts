@@ -165,11 +165,12 @@ describe('whom an attack hits', () => {
     t.say('counter', 'counter').dice([6, 3]).act('attack:0', 'B');
     expect(t.u('B').ap + t.u('C').ap).toBe(5);
   });
-  it('mat.cold-iron (3621): a Sweep carries the damage against Fey only when every target is one (R-16)', () => {
+  it('mat.cold-iron (3621): a Sweep carries the damage against Fey for the targets who are Fey', () => {
     const r = rule('coldIron', { mods: [{ q: 'dmg', v: 2, if: 'tgt.fey' }] }), fey = (t: Table, ...l: string[]): Table => t.set((s) => { for (const x of l) s.units[t.id(x)].tags = ['fey']; });
     const hit = (t: Table): number[] => { t.dice([10, 5], [10, 6]).act('attack:0', 'B', { opts: ['sweep'] }); return [lost(t, 'B'), lost(t, 'C')]; };
     expect(hit(fey(sweep({ rules: [r] }), 'B', 'C'))).toEqual([10, 10]);
-    expect(hit(fey(sweep({ rules: [r] }), 'B'))).toEqual([8, 8]);
+    // RC532 768: "Add a flat bonus or penalty only to the damage of the targets it applies to."
+    expect(hit(fey(sweep({ rules: [r] }), 'B'))).toEqual([10, 8]);
   });
   it('itm.bulwark-of-the-ancients (4719): Cleave passes over whom the shield protects', () => {
     const r = rule('bulwark', { aura: [{ who: 'allyOrSelf', r: 1, mods: [{ q: 'custom', if: "e('k') == 'noSweep'" }] }] });

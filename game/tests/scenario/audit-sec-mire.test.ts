@@ -496,7 +496,8 @@ describe('closer: the corrections', () => {
     t.free(); approach(t, 'A1', g, 1);
     expect(t.u('A1').hp).toBe(60);
   });
-  it(`sec.mire.glyph-of-a-thousand-bites (11904, 11906): 2" away is safe, a failure leaves the Glyph, a success ends it, and a Hero pushed to within 1" does not set it off (R-207)`, () => {
+  it(`sec.mire.glyph-of-a-thousand-bites (11904, 11906): 2" away is safe, a failure leaves the Glyph, a success ends it, and a Hero pushed to within 1" sets it off`, () => {
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
     const t = go(GLYPH), g = obj(t, 'glyph').sq;
     nat(t, 'A1', 2).put('A1', freeSq(t, (q) => t.gap(q, g) === 2)).start('A1').act(t.way('glyph', 'neutralize'));
     expect([obj(t, 'glyph').gone ?? false, t.u('A1').hp, paid(t, GLYPH)]).toEqual([false, 60, 0]);
@@ -504,7 +505,7 @@ describe('closer: the corrections', () => {
     expect([obj(t, 'glyph').gone, t.u('A1').hp, paid(t, GLYPH)]).toEqual([true, 60, 18]);
     const u = go(GLYPH), h = obj(u, 'glyph').sq;
     u.put('A1', freeSq(u, (q) => u.gap(q, h) === 2 && Math.abs(q - h) === 2)).ops('A2', [{ op: 'slide', to: '$x', d: 1, toward: '$g' }], { x: u.id('A1'), g: placeAt(h) });
-    expect([u.gap('A1', h), obj(u, 'glyph').gone ?? false, u.u('A1').hp < 60]).toEqual([1, false, false]);
+    expect([u.gap('A1', h), obj(u, 'glyph').gone ?? false, u.u('A1').hp < 60]).toEqual([1, true, true]);
   });
 
   it(`sec.mire.marsh-gas-seep-and-ignition (11910): the rival still wants a Seep after another objective is completed, and no more once the Fired-Amber is found`, () => {
@@ -524,10 +525,11 @@ describe('closer: the corrections', () => {
     }
   });
 
-  it(`sec.mire.marsh-gas-seep-and-ignition (11910, 1359): a Burning Hero who is pulled to within 2" does not ignite the Seep (R-207)`, () => {
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910, 1359): a Burning Hero who is pulled to within 2" ignites the Seep`, () => {
+    // RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count."
     const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
     burning(t, 'A1').put('A1', freeSq(t, (q) => t.gap(q, o.sq) === 3 && Math.abs(q - o.sq) === 3)).ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$g' }], { x: t.id('A1'), g: placeAt(o.sq) });
-    expect([t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([false, 0]);
+    expect([t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([true, 18]);
   });
   it(`sec.mire.hags-misleading-trail (11881, R-234): a Hero pulled beside the fake treasure has not moved there, and one who moves diagonally beside it has`, () => {
     const t = go(HAG), g = obj(t, 'treasure').sq;

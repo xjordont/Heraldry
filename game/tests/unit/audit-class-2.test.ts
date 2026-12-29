@@ -55,7 +55,7 @@ describe('classes and packages', () => {
     const of = (tier: string, has: string[] = []): number => k.talents.filter((x) => talentNo(db, 'cls.assassin', x, tier, has) === null).length;
     expect([of('novice'), of('adept'), of('master'), of('master', [`${S}marked-for-death`])]).toEqual([4, 4, 2, 3]);
   });
-  for (const [id, line] of [['pkg.rogue.a', 2898], ['pkg.rogue.b', 2899], ['pkg.rogue.c', 2900], ['pkg.assassin.a', 2935], ['pkg.assassin.b', 2936], ['pkg.assassin.c', 2937]] as const) {
+  for (const [id, line] of [['pkg.rogue.a', 2894], ['pkg.rogue.b', 2895], ['pkg.rogue.c', 2896], ['pkg.assassin.a', 2931], ['pkg.assassin.b', 2932], ['pkg.assassin.c', 2933]] as const) {
     it(`${id} (${line}): every printed item, by the name of the entry it points to, and every Coin`, () => {
       const p = db.packages.get(id), want = printed(line);
       const got: Record<string, number> = {};
@@ -260,9 +260,11 @@ describe('Assassin', () => {
     expect(t.u('B').hp).toBe(28 - 5 - 11);
   });
   const JUMP = `ability:${S}shadow-jump#act.jump`;
-  it("tal.assassin.shadow-jump (2883): beside an enemy who sees you it ends Hidden once it has resolved, and away from all of them it does not (R-72)", () => {
+  it("tal.assassin.shadow-jump (2883): beside an enemy who sees you Hidden lasts until the activation ends, and away from all of them longer", () => {
     const t = put(['A......c.B', '..........'], { A: pc([`${S}shadow-jump`], { hidden: true }), B: foe() }).start('A').act(JUMP, [7, 0]);
-    expect([at(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[7, 0], false]);
+    // RC532 2946: "You remain Hidden when you arrive, however close an enemy is. Check Hidden normally after your next action or at the end of your activation, whichever comes first."
+    expect([at(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[7, 0], true]);
+    expect(cond(t.end(), 'A', 'hidden')).toBe(false);
     const u = put(['A..c.......B', '............'], { A: pc([`${S}shadow-jump`], { hidden: true }), B: foe() }).start('A').act(JUMP, [3, 0]);
     expect([at(u, 'A'), cond(u, 'A', 'hidden')]).toEqual([[3, 0], true]);
   });

@@ -39,6 +39,8 @@ const boss = (t: Table, w: string): Table => t.set((s) => { const u = s.units[t.
 const WOLF: Who = { m: 'mon.dire-wolf' }, OGRE: Who = { m: 'mon.ogre' };
 
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 describe('the audit of the Psychic Abilities', () => {
   it('pow.psychic.mind-needle (7162): a failed Casting Check deals nothing, and a Critical Cast adds 1d6', () => {
     const t = put(['A...B'], { A: mage(['mind-needle']), B: foe() }).start('A');
@@ -78,8 +80,9 @@ describe('the audit of the Psychic Abilities', () => {
     t.start('W');
     expect(held()).toBe(0);
   });
+  // RC532 7285: "Gain +1 to one Check you make before the end of the round. Say that you are using it before you roll."
   it('pow.psychic.precognition (7208): the next Check may be the Casting Check of a second Precognition', () => {
-    const t = put(['A...B'], { A: mage(['precognition']), B: foe() }).start('A');
+    const t = glad(['A...B'], { A: mage(['precognition']), B: foe() }).start('A');
     act(t.dice(PASS), 'precognition');
     act(t.dice([20, 10]), 'precognition');
     expect(t.evs('check').at(-1)).toMatchObject({ total: 13 });

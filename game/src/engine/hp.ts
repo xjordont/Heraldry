@@ -479,14 +479,16 @@ defOps({
         return;
       }
     }
-    if (f.step === 1) {
-      take(f);
-      f.step = 2;
+    if (f.step === 1) { take(f); f.step = 3; }
+    if (f.step === 3) {
       const v = f.v, src = g.srcOpt(v.sid), e = { ent: v.ent, what: whatOf(v.ent, src) };
-      if (src && (src.cancelled || isSpared(src, v.u)) && (src.v?.lost as Uid[] | undefined)?.includes(v.u)) { f.v.$ = { n: 0, zero: false }; return; }
+      if (src && (src.cancelled || isSpared(src, v.u)) && (src.v?.lost as Uid[] | undefined)?.includes(v.u)) { f.step = 2; f.v.$ = { n: 0, zero: false }; return; }
       let n = v.n as number;
+      // What its holder may use against it comes before it is reduced.
+      if (!v.self && !v.sure && n > 0 && choosing(g, f, v.u, ['reduceLoss'], { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' }, may: v.may }, v.why ?? src?.name ?? 'HP loss', (v.may ??= []))) return;
+      f.step = 2;
       if (!v.self && !v.sure && n > 0 && asks(g.s, 'reduceLoss')) {
-        const used: Applied[] = [], why: Part[] = [], k = Math.min(n, sum(g.s, 'reduceLoss', v.u, { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' } }, why, used));
+        const used: Applied[] = [], why: Part[] = [], k = Math.min(n, sum(g.s, 'reduceLoss', v.u, { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' }, may: v.may }, why, used));
         if (k > 0) { n -= k; spend(g, used, src); g.emit('note', { k: 'reduced', u: v.u, src: v.sid, n: k, why: why[0].why }); }
       }
       g.push('hurt', { u: v.u, n, by: v.by ?? -1, sid: v.sid ?? -1, kind: 'loss', e, ...(v.self ? { self: 1 } : v.why ? { why: v.why } : {}), ...(v.sure ? { sure: v.sure } : {}) });

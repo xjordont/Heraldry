@@ -84,9 +84,10 @@ describe('Basic Mode', () => {
     t.start('B').say('yes').dice([10, 6], [2, 1]).act('attack:0', 'A');
     expect([t.u('A').hp, hasCond(t.u('A'), 'knockedOut'), t.u('A').luck, t.u('A').wounds, t.left]).toEqual([0, true, 2, 0, 0]);
   });
+  // RC532 2633: "you may roll 1d6. On 4-6, remain at 1 HP instead."
   it('hero.basic.sootfinger (16800): Pauper rolls once an adventure, so the second blow brings them to 0 HP without a roll', () => {
     const t = basic(['AB'], { A: H('sootfinger', { hp: 2 }), B: sword({ ap: 3 }) });
-    t.start('B').dice([10, 6], [2, 1], [6, 4]).act('attack:0', 'A');
+    t.start('B').say('yes').dice([10, 6], [2, 1], [6, 4]).act('attack:0', 'A');
     expect(t.u('A').hp).toBe(1);
     t.dice([10, 6], [10, 7], [2, 1]).act('attack:0', 'A');
     expect([t.u('A').hp, hasCond(t.u('A'), 'knockedOut'), t.left]).toEqual([0, true, 0]);
@@ -234,7 +235,7 @@ describe('Basic Mode', () => {
   });
   it('hero.basic.ashborn (17363): Dark Devotion restores 2 HP for a kill, once a round, and Burning Soul burns with the Club too', () => {
     const t = basic(['BAC', '..D'], { A: H('ashborn', { hp: 5 }), B: foe({ hp: 1 }), C: foe({ hp: 1 }), D: foe() });
-    t.start('A').dice([4, 3]).act('attack:0', 'B');
+    t.start('A').say('yes').dice([4, 3]).act('attack:0', 'B'); // RC532 2601: "you may restore up to 2 HP to yourself".
     expect([t.u('B').hp, t.u('A').hp]).toEqual([0, 7]);
     t.dice([4, 3], [4, 3]).act('attack:0', 'C');
     expect([t.u('C').hp, t.u('A').hp]).toEqual([0, 7]);
@@ -244,14 +245,14 @@ describe('Basic Mode', () => {
   });
   it('hero.basic.stormcrook (17407): Infernal Grace spares the first Blood Price of a round and not the second, and each Jolt pushes 1"', () => {
     const t = basic(['AB.....'], { A: H('stormcrook'), B: foe({ hp: 40 }) });
-    t.start('A').dice([20, 2], [6, 4]).act(pow('sorcery.crackling-jolt'), 'B');
+    t.start('A').say('yes').dice([20, 2], [6, 4]).act(pow('sorcery.crackling-jolt'), 'B'); // RC532 3206: "you may reduce that HP loss by 2".
     expect([t.u('A').hp, 40 - t.u('B').hp, t.u('B').sq]).toEqual([11, 4 + 4, t.sq(2, 0)]);
     t.dice([20, 2], [6, 4]).act(pow('sorcery.crackling-jolt'), 'B');
     expect([t.u('A').hp, t.u('A').nrg, t.u('B').sq]).toEqual([10, 9 - 4, t.sq(3, 0)]);
   });
   it("hero.basic.silkshade (17445): Performer takes 1 off the victim's next attack alone", () => {
     const t = basic(['AB'], { A: H('silkshade'), B: sword({ hp: 40 }) });
-    t.start('A').dice([4, 2]).act('attack:0', 'B').end();
+    t.start('A').say('yes').dice([4, 2]).act('attack:0', 'B').end(); // RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
     expect(40 - t.u('B').hp).toBe(2 + 2);
     t.start('B').dice([10, 2], [2, 1]).act('attack:0', 'A');
     expect(lost(t, 'A')).toBe(2 + 3 - 1 - 1);

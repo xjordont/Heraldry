@@ -246,7 +246,7 @@ export default {
       { op: 'check', who: 'others(self, 8, it.undead)', ab: 'SPI', fail: [{ op: 'push', to: 'tgt', d: 8, from: 'self' }, { op: 'cond', to: 'tgt', c: 'frightened' }] },
     ),
 
-    [`${T3}heal`]: { target: [hero(6)], do: [{ op: 'heal', to: 't0', roll: 'tgt.maxHp' }, { op: 'uncond', to: 't0', c: 'negative' }] },
+    [`${T3}heal`]: { target: [hero(6)], do: [{ op: 'uncond', to: 't0', c: 'negative' }, { op: 'heal', to: 't0', roll: 'tgt.maxHp' }, { op: 'uncond', to: 't0', c: 'prone' }] },
     [`${T3}supreme-flame-strike`]: { target: square(4, 'enemy'), do: [dmg('area', '7d6')] },
     [`${T3}resurrection`]: resurrect('tgt.died > 0', 'max(1, tgt.maxHp / 2)', 1),
     [`${T3}mass-sanctuary`]: sanctuaryAura('Mass Sanctuary Ward', VEIL6, 6),

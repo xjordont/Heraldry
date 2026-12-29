@@ -92,7 +92,8 @@ function casts(name: string, targets: Record<string, unknown[]>, x: { rows?: str
 describe('the sheets repeat their entries', () => {
   it('a rule marked as differing from its entry is one of those that were read', () => {
     // RC531 (BOOK-08 to BOOK-21): the sheets now print Agile and Versatile as 3653 and 3669 do (16820, 17153, and others), so neither differs any more.
-    const read = ['gen.bulwark', 'bg.vagabond', 'trait.sweep', 'trait.thrown', 'anc.human.versatile', 'anc.human.determined-resolve', 'bg.pauper', 'gen.inner-light', 'anc.demonborn.infernal-resistance', 'bg.noble', 'tal.wizard.arcane-reserve', 'bg.artisan', 'mat.masterwork', 'bg.farmer', 'gen.weapon-specialist', 'bg.courier', 'anc.drakeblood.draconic-resistance', 'anc.drakeblood.breath-weapon', 'tal.paladin.lay-on-hands', 'tal.druid.wild-shape', 'bg.alchemist', 'rule.8-5', 'anc.deep-elf.sunlight-sensitivity', 'anc.deep-elf.deep-elf-magic', 'bg.apprentice', 'bg.merchant'];
+    // RC532 3664 adds that a Versatile weapon in two hands "is not a two-handed weapon for other rules", which the sheets leave out (17152).
+    const read = ['trait.versatile', 'gen.bulwark', 'bg.vagabond', 'trait.sweep', 'trait.thrown', 'anc.human.versatile', 'anc.human.determined-resolve', 'bg.pauper', 'gen.inner-light', 'anc.demonborn.infernal-resistance', 'bg.noble', 'tal.wizard.arcane-reserve', 'bg.artisan', 'mat.masterwork', 'bg.farmer', 'gen.weapon-specialist', 'bg.courier', 'anc.drakeblood.draconic-resistance', 'anc.drakeblood.breath-weapon', 'tal.paladin.lay-on-hands', 'tal.druid.wild-shape', 'bg.alchemist', 'rule.8-5', 'anc.deep-elf.sunlight-sensitivity', 'anc.deep-elf.deep-elf-magic', 'bg.apprentice', 'bg.merchant'];
     const all = (db.raw as unknown as { heroes: { rules: { e: string; vs?: string }[] }[] }).heroes.flatMap((h) => h.rules);
     expect([...new Set(all.filter((r) => r.vs !== 'same' && !read.includes(r.e)).map((r) => r.e))]).toEqual([]);
   });
@@ -187,7 +188,7 @@ describe('the ready-made Heroes in a battle', () => {
   });
   it(`hero.basic.gallowtusk (16727): Vagabond rerolls a natural 1 on the INT Check of the Bandages, which remove Bleeding from an ally`, () => {
     const t = basic(['AC.......B'], { A: H('gallowtusk'), C: { ...friend, cond: { bleeding: true } }, B: foe });
-    t.start('A').dice([20, 1], [20, 15]).act('item:3', 'C');
+    t.start('A').say('yes').dice([20, 1], [20, 15]).act('item:3', 'C'); // RC532 2641: "you may reroll it before resolving Critical Failure".
     expect([hasCond(t.u('C'), 'bleeding'), t.left, t.u('A').items[3].q]).toEqual([false, 0, 0]);
   });
   it(`hero.basic.gallowtusk (16744): the Great Falchion Sweeps all in reach with one die at Disadvantage, and the Handaxe can be thrown`, () => {
@@ -224,7 +225,7 @@ describe('the ready-made Heroes in a battle', () => {
   });
   it(`hero.basic.sootfinger (16800): Pauper keeps them at 1 HP on 4 or more, once an adventure`, () => {
     const d = basic(['AB'], { A: { ...H('sootfinger'), hp: 2 }, B: { plain: [3, 0, 0, 0], side: 1, rec: { items: [{ e: 'wpn.longsword', q: 1 }] } } });
-    d.start('B').dice([10, 6], [2, 1], [6, 4]).act('attack:0', 'A');
+    d.start('B').say('yes').dice([10, 6], [2, 1], [6, 4]).act('attack:0', 'A'); // RC532 2633: "you may roll 1d6. On 4-6, remain at 1 HP instead."
     expect(d.u('A').hp).toBe(1);
   });
   it(`hero.basic.hearthbell (16825): every Power at its printed cost`, () => {

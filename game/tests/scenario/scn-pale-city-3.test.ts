@@ -93,8 +93,8 @@ describe(`scn.pale-city-5.wyrms-lair-effects`, () => {
     t.set((s) => { for (const u of s.units) u.av = 0; s.global = s.global.filter((x) => x.r.startsWith('scn.')); });
     const a = [hp(t, 'A1'), hp(t, 'A2')];
     t.dice([6, 3, 'Lair'], [3, 2, 'Icicles'], [2, 1, 'Icicles'], [4, 3], [4, 1]).fire('roundEnd');
-    // 1d4 of 3 on the Dwarf, whose Dwarven Resilience takes 1, and of 1 on the other.
-    expect([a[0] - hp(t, 'A1') + a[1] - hp(t, 'A2'), t.left]).toEqual([3, 0]);
+    // 1d4 of 3 on the Dwarf, and of 1 on the other. RC532 2320: Dwarven Resilience reduces "poison damage" alone.
+    expect([a[0] - hp(t, 'A1') + a[1] - hp(t, 'A2'), t.left]).toEqual([4, 0]);
   });
   it(`scn.pale-city-5.wyrms-lair-effects (13724): solo, on 4-6 Flash Freeze makes ground with a Hero on it Slippery until the end of the next round`, () => {
     let t!: Scene;

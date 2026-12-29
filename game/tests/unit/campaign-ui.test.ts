@@ -153,7 +153,9 @@ describe('a rival campaign', () => {
     s.deal(); await s.settled();
     expect(s.c.value.parties[1].heroes).toHaveLength(2);
     expect(s.c.value.parties[1].style).toBeUndefined();
-    expect(s.c.value.parties[1].coins).toBe(0);
+    // RC532 15568: "Each party's campaign records are open information." Its plans are not.
+    expect(s.c.value.parties[1].coins).toBeGreaterThan(0);
+    expect([s.c.value.parties[1].next, s.c.value.parties[1].mods, s.c.value.parties[1].boons]).toEqual([[], [], []]);
     for (let i = 0; i < 40 && s.place.value !== 'brief'; i++) { s.choose(); await s.settled(); }
     expect(s.place.value).toBe('brief');
     expect(s.tale.value.some((e) => e.side === 1)).toBe(false);

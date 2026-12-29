@@ -105,10 +105,13 @@ describe('5: the Prophecy against Powers and abilities', () => {
     }
     expect(seen).toBe(1);
   });
-  it('sec.ashlands.prophetic-mural-fragment (11342): with no other valid target the Power is lost', () => {
+  // RC532 11442: "If there is no other valid target, that attack rolls its base damage dice with Disadvantage instead."
+  it('sec.ashlands.prophetic-mural-fragment (11442): with no other valid target the Power stays, and its base damage dice have Disadvantage', () => {
     const t = stage(); t.set((s) => { s.units[t.id('A2')].at = 'gone'; });
-    t.say('Prophecy'); salvo(t, 'A1');
-    expect([lost(t, 'A1'), notes(t, 'redirect')]).toEqual([0, 0]);
+    // The Casting Check, and what the base damage dice show.
+    t.dice([20, 19], [12, 11], [12, 2]).say('Prophecy'); salvo(t, 'A1');
+    const r = t.evs('damage.roll')[0] as unknown as { dice: { r: number; kept: boolean }[]; dis: string[] };
+    expect([t.left, lost(t, 'A1'), notes(t, 'redirect'), notes(t, 'rejected'), r.dis, r.dice.map((x) => [x.r, x.kept])]).toEqual([0, 2, 0, 0, ['Prophecy of the Mural'], [[11, false], [2, true]]]);
   });
   it('sec.ashlands.prophetic-mural-fragment (11342): every instance of an Arcane Salvo at the Hero goes elsewhere, to an ally whom it had chosen too', () => {
     let seen = 0;
@@ -155,9 +158,9 @@ describe('forced movement is a way in', () => {
     }
     throw new Error('no line');
   };
-  it('sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3" raises nothing (R-207)', () => {
-    // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
-    expect(mons(shove('restless-grave-spirit', 'grave', 4))).toEqual([]);
+  it('sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3" raises them too', () => {
+    // "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it." (RC532 1505)
+    expect(mons(shove('restless-grave-spirit', 'grave', 4)).length).toBeGreaterThan(0);
   });
   it('sec.ashlands.the-bell-beneath (11383): "enters within 3"" by a push calls for the SPI Check', () => {
     const t = shove('the-bell-beneath', 'bell', 4, {}, [[20, 20]]);
@@ -348,13 +351,14 @@ describe('closer, 5: the Prophecy against a Push and a Trip', () => {
     t.dice([20, 20], [20, 20]).say('Prophecy').act('push', 'A1');
     expect([t.u('A1').sq !== q + 1, noted(t, 'rejected')]).toEqual([true, 1]);
   });
-  it('sec.ashlands.prophetic-mural-fragment (11342): a Trip at an ally within 3" with nobody else to choose is lost, and its AP is spent', () => {
+  it('sec.ashlands.prophetic-mural-fragment (11342): a Trip at an ally within 3" with nobody else to choose goes on: it has no damage dice for the Disadvantage of RC532 11442', () => {
     const { t } = stage();
     // The Hero is 3" away and out of reach, and the ally alone stands beside the enemy.
-    stand(t, 'A1', t.u('A2').sq + 3); t.start('B1'); const ap = t.u('B1').ap; t.dice().say('Prophecy');
+    stand(t, 'A1', t.u('A2').sq + 3); t.start('B1'); const ap = t.u('B1').ap; t.dice([20, 20], [20, 19]).say('Prophecy');
     const trip = ['trip:-1', 'trip:0'].find((k) => { try { return t.no(k, 'A2') === null; } catch { return false; } })!;
     t.act(trip, 'A2');
-    expect([conds(t, 'A2'), noted(t, 'rejected'), t.u('B1').ap < ap]).toEqual([[], 1, true]);
+    // "If there is no other valid target, that attack rolls its base damage dice with Disadvantage instead." A Trip has none, and nobody is asked.
+    expect([conds(t, 'A2').includes('prone'), noted(t, 'rejected'), t.u('B1').ap < ap]).toEqual([true, 0, true]);
   });
   it('sec.ashlands.prophetic-mural-fragment (11342): an ally who Pushes the Hero is no enemy, and nobody is asked', () => {
     const { t, q } = stage({ a2: false }); t.set((s) => { s.units[t.id('A2')].at = 'in'; }); stand(t, 'B1', q + 3 * t.s.map.w < t.s.map.w * t.s.map.h && free(t, q + t.s.map.w) ? q + t.s.map.w : q - t.s.map.w); stand(t, 'A2', q);

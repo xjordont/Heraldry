@@ -148,6 +148,8 @@ describe('control', () => {
   });
 });
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 describe('help', () => {
   it('pow.psychic.thought-barrier (7174): +2 on the next SPI or INT Check against a Power, and no other: of two, the second waits (R-271)', () => {
     const t = put(['A...B'], { A: mage(['thought-barrier', 'thought-snare']), B: mage(['thought-barrier'], { side: 1 }) }).start('B');
@@ -163,8 +165,9 @@ describe('help', () => {
     act(t.dice(PASS, [20, 10]), 'thought-snare', 'B');
     expect(t.evs('check').at(-1)).toMatchObject({ total: 10 });
   });
-  it('pow.psychic.precognition (7208): +1 on the next Check alone, and it ends with the round', () => {
-    const t = put(['A...B'], { A: mage(['precognition', 'mind-needle']), B: foe() }).start('A');
+  // RC532 7285: "Gain +1 to one Check you make before the end of the round. Say that you are using it before you roll."
+  it('pow.psychic.precognition (7208): +1 on one Check alone, and it ends with the round', () => {
+    const t = glad(['A...B'], { A: mage(['precognition', 'mind-needle']), B: foe() }).start('A');
     act(t.dice(PASS), 'precognition');
     act(t.dice([20, 10], [6, 1]), 'mind-needle', 'B');
     const casts = (): number[] => t.evs('check').map((e) => Number(e.total));

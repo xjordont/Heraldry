@@ -172,21 +172,21 @@ describe('the Enhanced tables (7.11)', () => {
     }
     expect(faces).toBe(20);
   };
-  it('rule.7-11.tier-1-enhanced-weapon-table (3784): twenty faces with their items and values', () => check('tier-1-enhanced-weapon-table', 3857));
-  it('rule.7-11.tier-1-enhanced-armour-table (3809): twenty faces with their items and values', () => check('tier-1-enhanced-armour-table', 3882));
-  it('rule.7-11.tier-1-enhanced-shield-table (3834): twenty faces with their items and values', () => check('tier-1-enhanced-shield-table', 3907));
-  it('rule.7-11.tier-2-enhanced-weapon-table (3859): twenty faces with their items and values', () => check('tier-2-enhanced-weapon-table', 3932));
-  it('rule.7-11.tier-2-enhanced-armour-table (3884): twenty faces with their items and values', () => check('tier-2-enhanced-armour-table', 3957));
-  it('rule.7-11.tier-2-enhanced-shield-table (3909): twenty faces with their items and values', () => check('tier-2-enhanced-shield-table', 3982));
-  it('rule.7-11.tier-3-enhanced-weapon-table (3934): twenty faces with their items and values', () => check('tier-3-enhanced-weapon-table', 4007));
-  it('rule.7-11.tier-3-enhanced-armour-table (3959): twenty faces with their items and values', () => check('tier-3-enhanced-armour-table', 4032));
-  it('rule.7-11.tier-3-enhanced-shield-table (3984): twenty faces with their items and values', () => check('tier-3-enhanced-shield-table', 4057));
-  it('rule.7-11.tier-4-enhanced-weapon-table (4009): twenty faces with their items and values', () => check('tier-4-enhanced-weapon-table', 4082));
-  it('rule.7-11.tier-4-enhanced-armour-table (4034): twenty faces with their items and values', () => check('tier-4-enhanced-armour-table', 4107));
-  it('rule.7-11.tier-4-enhanced-shield-table (4059): twenty faces with their items and values', () => check('tier-4-enhanced-shield-table', 4132));
-  it('rule.7-11.tier-5-enhanced-weapon-table (4078): twenty faces with their items and values', () => check('tier-5-enhanced-weapon-table', 4151));
-  it('rule.7-11.tier-5-enhanced-armour-table (4103): twenty faces with their items and values', () => check('tier-5-enhanced-armour-table', 4176));
-  it('rule.7-11.tier-5-enhanced-shield-table (4128): twenty faces with their items and values', () => check('tier-5-enhanced-shield-table', 4201));
+  it('rule.7-11.tier-1-enhanced-weapon-table (3784): twenty faces with their items and values', () => check('tier-1-enhanced-weapon-table', 3852));
+  it('rule.7-11.tier-1-enhanced-armour-table (3809): twenty faces with their items and values', () => check('tier-1-enhanced-armour-table', 3877));
+  it('rule.7-11.tier-1-enhanced-shield-table (3834): twenty faces with their items and values', () => check('tier-1-enhanced-shield-table', 3902));
+  it('rule.7-11.tier-2-enhanced-weapon-table (3859): twenty faces with their items and values', () => check('tier-2-enhanced-weapon-table', 3927));
+  it('rule.7-11.tier-2-enhanced-armour-table (3884): twenty faces with their items and values', () => check('tier-2-enhanced-armour-table', 3952));
+  it('rule.7-11.tier-2-enhanced-shield-table (3909): twenty faces with their items and values', () => check('tier-2-enhanced-shield-table', 3977));
+  it('rule.7-11.tier-3-enhanced-weapon-table (3934): twenty faces with their items and values', () => check('tier-3-enhanced-weapon-table', 4002));
+  it('rule.7-11.tier-3-enhanced-armour-table (3959): twenty faces with their items and values', () => check('tier-3-enhanced-armour-table', 4027));
+  it('rule.7-11.tier-3-enhanced-shield-table (3984): twenty faces with their items and values', () => check('tier-3-enhanced-shield-table', 4052));
+  it('rule.7-11.tier-4-enhanced-weapon-table (4009): twenty faces with their items and values', () => check('tier-4-enhanced-weapon-table', 4077));
+  it('rule.7-11.tier-4-enhanced-armour-table (4034): twenty faces with their items and values', () => check('tier-4-enhanced-armour-table', 4102));
+  it('rule.7-11.tier-4-enhanced-shield-table (4059): twenty faces with their items and values', () => check('tier-4-enhanced-shield-table', 4127));
+  it('rule.7-11.tier-5-enhanced-weapon-table (4078): twenty faces with their items and values', () => check('tier-5-enhanced-weapon-table', 4146));
+  it('rule.7-11.tier-5-enhanced-armour-table (4103): twenty faces with their items and values', () => check('tier-5-enhanced-armour-table', 4171));
+  it('rule.7-11.tier-5-enhanced-shield-table (4128): twenty faces with their items and values', () => check('tier-5-enhanced-shield-table', 4196));
 });
 
 /* ------------------------------------------------------------ 7.13 to 7.17 */

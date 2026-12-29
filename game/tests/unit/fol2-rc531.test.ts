@@ -144,12 +144,12 @@ describe('n. Searing Blood when its caster falls (1839, 3224)', () => {
     const who = { A: { plain: [0, 0, 0, 0], ap: 9, nrg: 9, lvl: 9, hp, rules: ['fx.fol2.full'], rec: { talents, powers: [BOLT, EMBER] } }, B: { plain: [0, 0, 0, 0], side: 1, hp: 60, ap: 0 } };
     return table({ rows: ['A...B...'], who } as never).set((s) => { for (const u of s.units) delete u.x?.martial; }).start('A');
   };
-  it('1839 with 3224: the Blood Price of the Sorcery cast through Searing Blood fells the caster; that Sorcery still resolves (6408), and the outer one stops where it is', () => {
+  it('1839 with 3224: the Blood Price of the Sorcery cast through Searing Blood fells the caster; that Sorcery still resolves (6408), and so does the outer one', () => {
     // Chaos Bolt fails (A 2 to 1 HP), Searing Blood casts Ember Pulse, which fails too (A 1 to 0 HP). The Injuries Roll is 18, Slashed Wrist:
-    // back to 1 HP and on their feet, and the activation still ends (1839). Ember Pulse deals 2 + 3; Chaos Bolt rolls no die.
-    const t = mage(2, ['tal.sorcerer.searing-blood']).say('Searing Blood', 'Ember Pulse').dice([20, 5], [20, 5], [20, 18], [6, 2]);
+    // back to 1 HP and on their feet, and the activation still ends. RC532 1835: "An attack or Power already being resolved still finishes". Ember Pulse deals 2 + 3, and Chaos Bolt 4.
+    const t = mage(2, ['tal.sorcerer.searing-blood']).say('Searing Blood', 'Ember Pulse').dice([20, 5], [20, 5], [20, 18], [6, 2], [6, 4]);
     t.act(`power:${BOLT}`, 'B');
-    expect([t.u('A').hp, 60 - t.u('B').hp, t.evs('damage').length, t.left, t.u('A').acting]).toEqual([1, 5, 1, 0, false]);
+    expect([t.u('A').hp, 60 - t.u('B').hp, t.evs('damage').length, t.left, t.u('A').acting]).toEqual([1, 9, 2, 0, false]);
   });
   it('6408: one Sorcery whose own Blood Price fells the caster still resolves; with HP to spare it resolves as well', () => {
     const t = mage(1, []).dice([20, 5], [20, 18], [6, 4]);

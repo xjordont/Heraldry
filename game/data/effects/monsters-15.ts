@@ -99,15 +99,15 @@ export default {
     /* ----------------------------------------------------------- Sirrach the Black */
     [`${SIRRACH}.breath`]: breath({ line: [14, 1] }, 'necrotic'),
     [`${SIRRACH}.burrow-ambush`]: step({
-      // The visible enemy with the lowest current HP, and only if a Burrow brings them beside that one. A Knocked Out enemy has 0 HP and counts (7643, 7673),
+      // RC532 10537: up to 8", whatever their Burrow Speed, to surface adjacent to the visible enemy with the lowest current HP, and only if that brings them there. A Knocked Out enemy has 0 HP and counts (7643, 7673),
       // but the mod of the Multi-Attack would strike them from a `target`: so `target` finds whoever stands (or stays with the Monster itself), and `$weak` whoever has fallen.
       if: "count('enemies', self, 99, fn('monsters-15.weakest', it)) > 0",
       target: [{ t: 'unit', who: 'any', rank: 'low', if: `${FALLEN} ? same(tgt, self) : enemy(self, tgt) && fn('monsters-15.weakest', tgt)` }],
       do: [
-        { op: 'approach', to: 't0', if: `!${FALLEN}`, mode: 'burrow', nat: `${SIRRACH}.claws` },
+        { op: 'approach', to: 't0', if: `!${FALLEN}`, mode: 'burrow', d: 8, far: true, beside: true },
         { op: 'if', if: FALLEN, then: [
           { op: 'pickUnits', from: { t: 'unit', who: 'enemy', los: false, if: "fn('monsters-15.weakest', tgt)" }, as: 'weak', title: 'Burrow Ambush', random: true },
-          { op: 'approach', to: '$weak', mode: 'burrow', nat: `${SIRRACH}.claws` },
+          { op: 'approach', to: '$weak', mode: 'burrow', d: 8, far: true, beside: true },
         ] },
         { op: 'grant', to: 'self', until: 'curActEnd', rule: 'fx.monsters-15.ambush' },
       ],

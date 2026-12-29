@@ -76,13 +76,13 @@ function named(): void {
   }
   for (const [name, l] of more) { const c = CHARTS.get(name); CHARTS.set(name, { name, die: 0, rows: [...(c?.rows ?? []), ...l.map((x) => ({ f: [0, 0] as [number, number], x }))] }); }
   // 4757 (RC531): "the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**", and Random Determination chooses among all of them.
-  expect(BOOK[4757]).toContain('and the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**');
+  expect(BOOK[4754]).toContain('and the **Tier 5 Legendary Shields** join **Tier 5 Legendary Artifact Armour and Shields**');
   const ls = CHARTS.get('Tier 5 Legendary Shields')!, la = CHARTS.get('Tier 5 Legendary Artifact Armour and Shields')!;
   CHARTS.set(la.name, { name: la.name, die: 0, rows: [...la.rows, ...ls.rows].map((r) => ({ f: [0, 0] as [number, number], x: r.x })) }); CHARTS.delete(ls.name);
 }
 interface Result { n: number; f: [number, number]; coins: number; refs: string[]; item?: string }
 const RESULTS = new Map<number, Result[]>();
-const HEADS = [3557, 3572, 3590, 3609, 3628];
+const HEADS = [3552, 3567, 3585, 3604, 3623];
 function results(): void {
   HEADS.forEach((at, i) => {
     expect(BOOK[at]).toMatch(new RegExp(`^#### Tier ${i + 1} Treasure Table \\(APL ${2 * i + 1}–${2 * i + 2}\\)$`));
@@ -97,7 +97,7 @@ const slug = (x: string): string => x.toLowerCase().replace(/[^a-z]+/g, '-');
 const BANDS: Omit<Band, 'rows'>[] = [];
 {
   let climate = '';
-  for (let n = 10646; n < 11107; n++) {
+  for (let n = 10645; n < 11106; n++) {
     const h = /^#### (.+) Random Monster Table$/.exec(BOOK[n]), b = /^\*\*APL (\d+)–(\d+) \(d10\)\*\*$/.exec(BOOK[n]);
     if (h) climate = slug(h[1].replace(/^The /, ''));
     if (b) BANDS.push({ id: `rule.9-8.${climate}-apl-${b[1]}-${b[2]}`, climate, apl: Number(b[1]), line: n, end: read(n).end });
@@ -387,7 +387,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
   });
   // The act `open` in src/scenarios/objects.ts hands x.coins and x.items of the chest to the treasure step.
   it('rule.7-6-1 (3459, 11325, 13437): a chest that holds more than its rolls gives all of it to the Hero who opens it', () => {
-    expect(BOOK[11426]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
+    expect(BOOK[11425]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
     const t = board(), dagger = { e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 };
     t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' }, x: { coins: 5, items: [dagger] } }); });
     t.start('A').dice([100, 27], [100, 40]).act(legal.actions(t.s, t.id('A')).find((a) => a.id.includes('core.chest'))!.id);
@@ -396,7 +396,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
   });
   // `drop` in src/engine/battle.ts names the owner of the object, and owns() in src/scenarios/treasure.ts looks at it.
   it('rule.7-6-2 (3475, 18151): an artifact that a Hero has only put down is still the party\'s, so that a chest does not give a second copy of it', () => {
-    expect(plain(BOOK[18265])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
+    expect(plain(BOOK[18262])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
     const t = board({ apl: 9, items: [{ e: 'itm.whisper', q: 1, slot: 'main' } as Item] }), c = CHARTS.get('Tier 5 Legendary Artifact Weapons')!, i = c.rows.findIndex((r) => r.x.item.e === 'itm.whisper') + 1, row = RESULTS.get(5)!.find((r) => r.refs[0] === c.name)!;
     expect(i).toBeGreaterThan(0);
     t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: {} }); });

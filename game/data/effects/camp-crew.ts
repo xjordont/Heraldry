@@ -17,10 +17,9 @@ const pet = (spi: number, x: RuleSpec = {}): RuleSpec => {
 };
 const packHunter: Mod = { q: 'dmgAdv', if: "atk.attack && fn('crewBeset')" };
 const savageGrip: Mod = { q: 'dmg', v: 2, if: 'atk.attack && tgt.prone' };
-/** D-1080 (owner): the next attack after a straight 4" of this activation, and only that one. */
-const RAN = "fn('crewRun') >= 4 && first('act', 'crew.charge')";
+/** RC532 15735, 15742: every attack for which they "moved at least 4" in a straight line before this attack during the same activation". */
+const RAN = "fn('crewRun') >= 4";
 const charge: Mod = { q: 'dmg', v: 3, if: `${MINE} && ${RAN}` };
-const charged: Trigger = { at: 'attackDone', if: `self.acting && ${RAN}`, do: [custom('crewCharged')] };
 const stubborn: Mod = { q: 'forcedOn', v: -1, if: "kind == 'push' && e('d') <= 1" };
 /** Any 4" of movement, whether the attack does damage or not. A Dodge avoids it with the attack. */
 const pounce: Trigger = { at: 'attackHit', if: 'self.acting && atk.moved >= 4 && adj(self, tgt)', do: falls };
@@ -72,7 +71,7 @@ export default {
     }),
     'pet.war-hound': pet(3, { mods: [packHunter], on: [{ at: 'battleStart', do: [{ op: 'move', who: 'self', d: 3 }] }] }),
     'pet.hawk': pet(4, { mods: [{ q: 'fly', v: 10 }, { q: 'checkAdv', if: "kind == 'spot' && tgt.hidden && enemy(self, tgt) && dist(self, tgt) <= 8" }] }),
-    'pet.wild-boar': pet(5, { mods: [charge, stubborn], on: [charged] }),
+    'pet.wild-boar': pet(5, { mods: [charge, stubborn] }),
     'pet.venomous-snake': pet(5, {
       mods: [{ q: 'ignoreTerrain' }, { q: 'defDis', if: 'atk.attack && atk.ranged && enemy(self, by) && dist(self, by) > 6' }],
       on: [{ at: 'attackDamaged', do: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }],
@@ -82,7 +81,7 @@ export default {
     'pet.lynx': pet(6, { on: [pounce] }),
     'pet.leopard': pet(7, { mods: [{ q: 'dmgAdv', if: "atk.attack && fn('crewUnseen')" }], on: [{ at: 'actStart', do: [custom('crewLook')] }, pounce] }),
     'pet.bear': pet(8, { mods: [savageGrip], on: [{ at: 'zeroBefore', once: 'adventure', do: [{ op: 'survive', to: 'self', hp: 1 }] }] }),
-    'pet.lion': pet(8, { mods: [charge], on: [{ at: 'attackDamaged', if: `self.acting && ${RAN}`, do: falls }, charged] }),
+    'pet.lion': pet(8, { mods: [charge], on: [{ at: 'attackDamaged', if: `self.acting && ${RAN}`, do: falls }] }),
   },
   numbers: {
     'hire.torchbearer': '3: a Light Source without another size has Aura 3" (781)',

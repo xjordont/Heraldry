@@ -69,13 +69,14 @@ describe('audit scn.mire-1', () => {
     t.put('A1', q).run((gg) => gg.fire('forcedEnd', { u: t.id('A1') }));
     expect(t.s.groups[g.n - 1].awake).toBe(true);
   });
-  it('scn.mire-1.murky-water (14306): a sight line over dry ground outside the mound is not limited', () => {
+  it('scn.mire-1.murky-water (14306): a sight line is not limited, outside the mound or across its water, but for a Giant Leech Swarm', () => {
+    // "A Giant Leech Swarm in the Barrow's water can be seen only from within 1"." (RC532 14409)
     const t = scene(M1, { size: 2 }).clear(true), san = t.cells('san');
     const out = t.s.map.zones.A;
     t.put('A1', out[0]).put('A2', out[4]);
     expect(view(t.s, t.u('A1'), t.u('A2')).ok).toBe(true);
     t.put('A1', san[0]).put('A2', san[san.length - 1]);
-    expect(view(t.s, t.u('A2'), t.u('A1')).ok).toBe(false);
+    expect(view(t.s, t.u('A2'), t.u('A1')).ok).toBe(true);
   });
   it('scn.mire-1 (14291): the Shade keeps its CV of 2 x coin, and a second attempt brings no second one after its defeat', () => {
     const t = claim(scene(M1, { size: 2 }).clear(true), 'A1', 1, 1);

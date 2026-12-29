@@ -145,12 +145,12 @@ describe('Audit of chapter 1 (405 to 443)', () => {
     expect(maps.filter((m) => m.w !== 36 || m.h !== 36).map((m) => [m.id, m.w, m.h])).toEqual([['learn-1', 24, 24], ['basic-1', 24, 24]]);
     expect(maps.length).toBeGreaterThan(30);
   });
-  it('rule.1-5 (421, 590, R-323): a party earns the coins of a Monster that its Hireling defeats, and none for what its Summon defeats', () => {
+  it('rule.1-5 (421, RC532 7638): a party earns the coins of a Monster that its Hireling or its Summon defeats', () => {
     // The Goblin is worth 1c (7855). The Bite of the Summon is 1d8 (6844): a 3 is enough for 1 HP. The Sellsword's Shortsword is 1d6 (15583).
     const s = T(['SG', 'A.'], { A: H(), S: pet('dire-wolf'), G: gob({ hp: 1 }) }).start('S').free();
     const nat = s.u('S').nat[0];
     s.dice([8, 3]).act(`nat:${nat}`, 'G');
-    expect([s.u('G').hp, coins(s, 0)]).toEqual([0, 0]);
+    expect([s.u('G').hp, coins(s, 0)]).toEqual([0, 1]);
     const h = T(['SG', 'A.'], { A: H(), S: { hire: 'hire.sellsword' }, G: gob({ hp: 1 }) }).start('S').free();
     h.dice([6, 3]).act(`nat:${h.u('S').nat[0]}`, 'G');
     expect([h.u('G').hp, coins(h, 0)]).toEqual([0, 1]);

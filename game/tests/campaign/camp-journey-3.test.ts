@@ -112,7 +112,7 @@ describe('Sun-Drowned', () => {
     expect(t.p().coins).toBe(12);
     expect(t.p().hirelings).toMatchObject([{ entry: 'pet.pack-mule', name: 'Pack Mule' }]);
     expect(t.p().town!.tap).toBe(4);
-    expect(t.c.log.filter((e) => e.k === 'hire')).toMatchObject([{ n: 1, line: 15519 }]); // RC531 15519: the Nomad Caravan line.
+    expect(t.c.log.filter((e) => e.k === 'hire')).toMatchObject([{ n: 1, line: 15518 }]); // RC532 15518: the Nomad Caravan line.
     // It goes along like any other: who commands it is asked.
     t.say('end').to('party').say(['h1', 'h2']);
     expect(t.q).toMatchObject({ at: 'hireling' });
@@ -136,7 +136,7 @@ describe('Sun-Drowned', () => {
   it('jny.sun-drowned.4 (15412): 2c', () => {
     const t = home('sun-drowned', 4);
     expect([t.p().coins, t.sum()]).toEqual([22, 2]);
-    expect(t.c.log.at(-1)).toMatchObject({ k: 'coins', n: 2, line: 15520 }); // RC531 15520: the Sunken Cache line.
+    expect(t.c.log.at(-1)).toMatchObject({ k: 'coins', n: 2, line: 15519 }); // RC532 15519: the Sunken Cache line.
   });
   it('jny.sun-drowned.5 (15413): the chosen Hero ignores the first Poisoned or Burning, and the second takes hold', () => {
     const t = home('sun-drowned', 5);

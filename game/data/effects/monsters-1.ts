@@ -36,7 +36,7 @@ export default {
     'mon.bugbear.ambusher': {
       acts: [{ id: 'step', cost: {}, if: 'self.hidden', target: [{ t: 'unit', who: 'enemy' }], do: [
         // "Into Reach" is their own rule, and need not leave them Engaged (7699, Q10).
-        { op: 'approach', to: 'tgt', nat: 'mon.bugbear.morningstar', reach: true },
+        { op: 'approach', to: 'tgt', nat: 'mon.bugbear.morningstar' },
         { op: 'strike', at: 'tgt', nat: 'mon.bugbear.morningstar', mods: [{ q: 'dmg', v: '1d8', type: 'piercing' }] },
       ] }],
     },

@@ -117,13 +117,14 @@ describe('what each background gives at creation', () => {
 
 const lose = (t: Table, who: string, k: number, ent: string): number => { const before = hp(t, who); t.run((g) => { g.push('lose', { u: t.id(who), n: k, by: -1, sid: -1, ent, why: ent }); }); return before - hp(t, who); };
 it('bg.nomad (2435): 1 less HP loss or damage from weather, once per round, and not from another cause', () => {
-  const t = put(['A.......'], { A: hero(['bg.nomad']) });
+  const t = put(['A.......'], { A: hero(['bg.nomad']) }).say('yes', 'yes');
   expect([lose(t, 'A', 3, 'cond.bleeding'), lose(t, 'A', 3, 'wea.x'), lose(t, 'A', 3, 'wea.x')]).toEqual([3, 2, 3]);
   t.round();
   expect([lose(t, 'A', 3, 'wea.x'), lose(t, 'A', 3, 'wea.x')]).toEqual([2, 3]);
 });
+// RC532 2497: "you may reduce that damage or HP loss by 1".
 it('bg.nomad (2435): damage and HP loss of the weather share the one use', () => {
-  const t = put(['A.......'], { A: hero(['bg.nomad']) });
+  const t = glad(['A.......'], { A: hero(['bg.nomad']) });
   C.addRule('wea.test-backgrounds.w', 'wea.test-backgrounds.w', { name: 'Wind', on: [{ at: 'actEnd', do: [{ op: 'damage', to: 'it', roll: '3', type: 'ice' }, { op: 'lose', to: 'it', roll: '3' }] }] });
   t.run((g) => { attach(g, g.s.units[0], 'wea.test-backgrounds.w', -1, { t: 'adventure' }); }).start('A').end();
   expect(20 - hp(t, 'A')).toBe(5);
@@ -207,7 +208,10 @@ it('bg.scout (2475): the first 1" of additional cost of each Move costs nothing,
 
 /* ------------------------------------------------ Performer */
 
-const show = (rows = ['AB......', 'CD......']): Table => put(rows, { A: hero(['bg.performer']), B: foe({ ap: 9, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } }), C: hero([], { hp: 40 }), D: foe() });
+// RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
+const show = (rows = ['AB......', 'CD......']): Table => glad(rows, { A: hero(['bg.performer']), B: foe({ ap: 9, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } }), C: hero([], { hp: 40 }), D: foe() });
 it('bg.performer (2483): the next attack of an enemy that was damaged deals 1 less, and only that one', () => {
   const t = show().start('A').dice([8, 5]).act('attack:0', 'B');
   t.end().start('B').dice([8, 5], [8, 5], [8, 5]).act('attack:0', 'C').act('attack:0', 'C');
@@ -219,16 +223,17 @@ it('bg.performer (2483): once per round, so the second enemy is not weakened, an
   t.end().round().start('B').dice([8, 5]).act('attack:0', 'C');
   expect(40 - hp(t, 'C')).toBe(5);
 });
+// RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
 it('bg.performer (2483): within 6" and not beyond, never below 0, and not for an ally', () => {
   for (const [col, less] of [[6, 1], [7, 0]]) {
     const row = 'A' + '.'.repeat(col - 1) + 'B';
-    const t = put([row, '.'.repeat(col) + 'C'], { A: hero(['bg.performer'], {}, ['wpn.shortbow']), B: foe({ ap: 9, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } }), C: hero([], { hp: 40 }) }).start('A').dice([6, 3]).act('attack:0', 'B');
+    const t = glad([row, '.'.repeat(col) + 'C'], { A: hero(['bg.performer'], {}, ['wpn.shortbow']), B: foe({ ap: 9, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } }), C: hero([], { hp: 40 }) }).start('A').dice([6, 3]).act('attack:0', 'B');
     t.end().start('B').dice([8, 3]).act('attack:0', 'C');
     expect(40 - hp(t, 'C')).toBe(3 - less);
   }
-  const t = put(['AC......'], { A: hero(['bg.performer']), C: hero() }).start('A');
+  const t = glad(['AC......'], { A: hero(['bg.performer']), C: hero() }).start('A');
   effect(t, 'C', [{ op: 'damage', to: 'tgt', roll: '2', type: 'fire' }], 'A');
-  expect(t.u('C').rules).toEqual(put(['AC'], { A: hero(), C: hero() }).u('C').rules);
+  expect(t.u('C').rules).toEqual(glad(['AC'], { A: hero(), C: hero() }).u('C').rules);
 });
 
 /* ------------------------------------------------ Scholar, Hermit, Believer */
@@ -277,14 +282,16 @@ it('bg.believer (2523): allies within 6" resist or remove Frightened with Advant
 
 const kill = (col: number, byWho: 'A' | 'C' = 'C', own = 10): Table => {
   const row = 'A' + '.'.repeat(col - 1) + 'CB';
-  const t = put([row], { A: hero(['bg.cultist'], { hp: own }), C: hero([], {}), B: foe({ hp: 1 }) });
+  // RC532 2601: "you may restore up to 2 HP to yourself".
+  const t = glad([row], { A: hero(['bg.cultist'], { hp: own }), C: hero([], {}), B: foe({ hp: 1 }) });
   return effect(t, 'B', [{ op: 'damage', to: 'tgt', roll: '5', type: 'fire' }], byWho);
 };
 it('bg.cultist (2539): an ally within 6" who reduces an enemy to 0 HP restores 2 HP to you, and 7" is too far', () => {
   expect([hp(kill(6), 'A'), hp(kill(7), 'A'), hp(kill(3), 'A'), hp(kill(3, 'A'), 'A')]).toEqual([12, 10, 12, 12]);
 });
+// RC532 2601: "you may restore up to 2 HP to yourself".
 it('bg.cultist (2539): once per round, up to the maximum, and not for an ally who falls', () => {
-  const t = put(['ACBD.E..'], { A: hero(['bg.cultist'], { hp: 10 }), C: hero([], { hp: 1 }), B: foe({ hp: 1 }), D: foe({ hp: 1 }), E: foe({ hp: 1 }) });
+  const t = glad(['ACBD.E..'], { A: hero(['bg.cultist'], { hp: 10 }), C: hero([], { hp: 1 }), B: foe({ hp: 1 }), D: foe({ hp: 1 }), E: foe({ hp: 1 }) });
   const hit = (who: string, by: string): number => { effect(t, who, [{ op: 'damage', to: 'tgt', roll: '5', type: 'fire' }], by); return hp(t, 'A'); };
   expect([hit('C', 'B'), hit('B', 'A'), hit('D', 'A')]).toEqual([10, 12, 12]);
   t.round();
@@ -348,7 +355,8 @@ it('bg.noble (2563): nothing when every Noble was Knocked Out or the party did n
 });
 
 const fall = (die: number, how: 'damage' | 'loss'): { t: Table; hp: () => number; again: () => number } => {
-  const t = put(['A.....'], { A: hero(['bg.pauper'], { hp: 3 }) }).dice([6, die], ...(die < 4 ? [[20, 10] as [number, number]] : []));
+  // RC532 2633: "you may roll 1d6. On 4-6, remain at 1 HP instead."
+  const t = glad(['A.....'], { A: hero(['bg.pauper'], { hp: 3 }) }).dice([6, die], ...(die < 4 ? [[20, 10] as [number, number]] : []));
   const hit = (): number => { if (how === 'loss') lose(t, 'A', 9, 'cond.bleeding'); else effect(t, 'A', [{ op: 'damage', to: 'tgt', roll: '9', type: 'fire' }]); return hp(t, 'A'); };
   return { t, hp: hit, again: () => { t.set((s) => { s.units[0].hp = 3; }); return hit(); } };
 };
@@ -369,7 +377,8 @@ it('bg.pauper (2571): once per adventure, and a roll of 3 spends it', () => {
 
 const test = (dice: [number, number][], op: Record<string, unknown> = {}): { left: number; t: Table; go: string } => {
   const k = kit([{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'lose', to: 'self', roll: '1' }], ...op }]);
-  const t = put(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...dice).act(k.go);
+  // RC532 2641: "you may reroll it before resolving Critical Failure".
+  const t = glad(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...dice).act(k.go);
   return { left: t.left, t, go: k.go };
 };
 it('bg.vagabond (2579): a natural 1 is rolled again, and the new result counts', () => {

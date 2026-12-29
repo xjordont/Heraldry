@@ -120,7 +120,7 @@ describe('backgrounds on the sheets', () => {
     });
   }
   it('hero.basic.cairnwrath (17135): Nomad: weather is reduced by 1, and a Power, a fall, or a Collision is not', () => {
-    const t = basic(['A.......'], { A: H('cairnwrath') });
+    const t = basic(['A.......'], { A: H('cairnwrath') }).say('yes');
     const lose = (k: number, ent: string): number => { const before = t.u('A').hp; t.run((g) => { g.push('lose', { u: t.id('A'), n: k, by: -1, sid: -1, ent, why: ent }); }); return before - t.u('A').hp; };
     expect([lose(2, 'pow.arcane.fireball'), lose(2, 'rule.4-4-10'), lose(2, 'rule.4-4-6'), lose(2, 'wea.x'), lose(2, 'wea.x')]).toEqual([2, 2, 2, 1, 2]);
   });
@@ -129,7 +129,7 @@ describe('backgrounds on the sheets', () => {
     const full = t.u('A').hp;
     effect(t, 'B', [{ op: 'damage', to: 'tgt', roll: '5', type: 'fire' }], 'C');
     expect(t.u('A').hp).toBe(full);
-    t.set((s) => { s.units[t.id('A')].hp = full - 3; });
+    t.set((s) => { s.units[t.id('A')].hp = full - 3; }).say('yes'); // RC532 2601: "you may restore up to 2 HP to yourself".
     effect(t, 'D', [{ op: 'damage', to: 'tgt', roll: '5', type: 'fire' }], 'C');
     expect(t.u('A').hp).toBe(full - 1);
   });
@@ -142,6 +142,7 @@ describe('backgrounds on the sheets', () => {
   });
   it('hero.basic.silkshade (17554): Performer: an enemy brought to 0 HP by that damage does not use it, so the next enemy damaged does', () => {
     const t = basic(['AB......', 'EDC.....'], { A: H('silkshade'), B: foe({ hp: 1 }), D: sword(), C: friend({ hp: 40 }), E: friend() });
+    t.say('yes'); // RC532 2545: "you may reduce the final damage dealt to each target by that enemy's next attack this round by 1".
     effect(t, 'B', [{ op: 'damage', to: 'tgt', roll: '5', type: 'fire' }], 'A');
     effect(t, 'D', [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }], 'A');
     t.start('D').dice([10, 5]).act('attack:0', 'C');
@@ -182,15 +183,14 @@ describe('talents on the sheets', () => {
     t.end().round().start('A');
     expect(t.no('ability:tal.druid.wild-shape#act.wolf')).toBeNull();
   });
-  it('hero.basic.mossgrave (17332): Great Eagle: after a Fly, no Cover from terrain until the end of the round', () => {
+  it('hero.basic.mossgrave (17332): Great Eagle: a Fly over ground terrain, and terrain gives Cover as it always does', () => {
     const t = basic(['......', '.A....', '......', '.....B'], { A: H('mossgrave'), B: foe() }).start('A');
     t.act('ability:tal.druid.wild-shape#act.great-eagle');
     const open = (): boolean => flag(t.s, 'noCover', t.id('A'), { by: t.id('B'), tgt: t.id('B'), e: { from: 'terrain' } });
     const before = open();
     t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(t.s, t.u('A').id, 'fly', t.sq(3, 0))!.path } } as never);
-    expect([before, open()]).toEqual([false, true]);
-    t.end().round();
-    expect(open()).toBe(false);
+    // RC532 3295: "When you Move using Fly, you ignore ground terrain and may pass over other combatants (4.4.2)." Nothing more, and nothing about Cover.
+    expect([before, open(), t.u('A').sq !== t.sq(1, 1)]).toEqual([false, false, true]);
   });
   it('hero.basic.furrowroot (17371): Thornwhip once during each of the Hero\'s activations, and again in the next', () => {
     const t = basic(['A.....B'], { A: H('furrowroot'), B: foe() });

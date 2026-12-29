@@ -62,10 +62,10 @@ describe('9.1 to 9.7', () => {
     const go = (rows: string[]): [number, number, number] => { const t = table({ rows, who: { A: plain(), W: { m: 'mon.undead-sentinel' } } }).free().start('W'); return [...xy(t, 'W'), t.evs('attack').length]; };
     // Pits close every square beside A. The Sentinel's Reach of 2" covers A from (2, 0).
     expect(go(['AoW', 'oo.'])).toEqual([2, 0, 1]);
-    // With a way to A, they become Engaged first (Q10, 7799).
-    expect(go(['A.W', 'oo.'])).toEqual([1, 0, 1]);
+    // RC532 7787: the same with a way to A, since they stop where the attack reaches.
+    expect(go(['A.W', 'oo.'])).toEqual([2, 0, 1]);
     // Out of Reach and with no way to A, nothing is attacked.
-    expect(go(['Ao.W', 'oo..'])[2]).toBe(0);
+    expect(go(['Aoo.W', 'ooo..', 'ooo..'])[2]).toBe(0);
   });
 });
 
@@ -121,10 +121,10 @@ describe('The Tomb Herald (14096)', () => {
     start.dice([20, 1, 'Terror Aura']).start('A');
     expect([has(start, 'A', 'frightened'), start.left]).toEqual([true, 0]);
   });
-  it('mon.tomb-herald.terror-aura (14096): "within 3" of this Monster" is a distance, so a wall between does not stop it, and a Monster never checks', () => {
+  it('mon.tomb-herald.terror-aura (14096): a wall between stops it (RC532 7858: "Blocking Terrain stops both, as it stops an Aura"), and a Monster never checks', () => {
     const t = herald(['G#A', '.#.', '.#.'], { A: plain(), X: { m: 'mon.dire-wolf', side: 1 } as never });
-    t.dice([20, 1, 'Terror Aura']).start('A');
-    expect([has(t, 'A', 'frightened'), t.left]).toEqual([true, 0]);
+    t.dice().start('A');
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
   });
 });
 

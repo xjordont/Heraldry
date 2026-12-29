@@ -22,8 +22,8 @@ const one = (rows: string[], e: string, more: Record<string, Who> = {}, x: Parti
 const lost = (t: Table, who = 'B', max = 20): number => max - t.u(who).hp;
 
 /** Every number of the printed row: id, line. */
-const ROWS: [string, number][] = [...['porter', 'torchbearer', 'squire', 'sellsword', 'apothecary', 'archer', 'scout', 'crossbowman', 'guard', 'longbowman', 'alchemist', 'apprentice', 'acolyte', 'mauler', 'priest'].map((x, i): [string, number] => [`hire.${x}`, 15680 + i]),
-  ...['pack-mule', 'war-hound', 'hawk', 'wild-boar', 'venomous-snake', 'dire-wolf', 'wolverine', 'lynx', 'leopard', 'bear', 'lion'].map((x, i): [string, number] => [`pet.${x}`, 15733 + i])];
+const ROWS: [string, number][] = [...['porter', 'torchbearer', 'squire', 'sellsword', 'apothecary', 'archer', 'scout', 'crossbowman', 'guard', 'longbowman', 'alchemist', 'apprentice', 'acolyte', 'mauler', 'priest'].map((x, i): [string, number] => [`hire.${x}`, 15679 + i]),
+  ...['pack-mule', 'war-hound', 'hawk', 'wild-boar', 'venomous-snake', 'dire-wolf', 'wolverine', 'lynx', 'leopard', 'bear', 'lion'].map((x, i): [string, number] => [`pet.${x}`, 15732 + i])];
 describe('the printed tables (15568, 15621)', () => {
   for (const [id, n] of ROWS) it(`audit ${id} (${n}): every number of the row, and the attack does what it says`, () => {
     const c = book[n - 1].split('|').map((x) => x.replaceAll('**', '').trim()), hired = id.startsWith('hire.') ? db.hirelings.get(id) : db.companions.get(id), x = hired as unknown as { name: string; minSpi: number; cost: number };

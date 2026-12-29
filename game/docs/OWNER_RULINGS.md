@@ -1,5 +1,7 @@
 # The owner's rulings, and what the game does with each
 
+**RC532 came from the owner's review of 29 December 2026** (`../source/Heraldry_RC532.md`), and the game follows it. It reverses or narrows some rulings below: each of those rows says so. The notes in the Codex leave out every ruling whose words RC532 has replaced (`tools/rulings.ts`).
+
 **RC531 now holds these rulings in its own text** (`../source/Heraldry_RC531.md`). Where an entry below differs from RC531, RC531 holds, and the game follows it: Q10 (7758), Rampage in X2 (9545), and R-198 for scrolls (1391, 4551) are revised below. The game also follows RC531 on these: a Boss pays the 9.7 penalty for an enemy zone or Aura that would restrict it (10258, D-718); a Hero felled in their own activation stops the cast under way, though a Sorcery felled by its own Blood Price still resolves, so the outer Sorcery of Searing Blood stops (1839, 6408); gear that its use hangs, places, throws, or drives in is a consumable in the campaign too (3467, R-37); and the A.11 board puts every Dire Wolf where RC531 16529 to 16532 places them.
 
 `docs/owner/open-rulings.md` is the owner's document of settled rulings. It outranks `RULINGS.md`, `READINGS.md`, and section 5 of the brief: where one of those says something else, this list and that document hold, except where RC531 itself now says otherwise.
@@ -8,7 +10,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 
 ## Readings worth a look by the owner
 
-- **Reach (Q10, RC531 7758).** A Monster with Reach closes until Engaged. When a standing Primary Target already stands within its melee distance and no legal route lets it become Engaged this activation, it attacks from where it stands. AI Steps with their own wording still attack from Reach.
+- **Reach (Q10, now RC532 7783).** A Monster ends its movement at the nearest legal position from which every melee attack it is about to make reaches the target, or as many as possible, and then attacks, Engaged or not.
 - **Falls (R-336).** Somebody pushed over an edge, when the square below is taken, may land back on the ledge that they left, Prone, because it is as near as the others and no higher.
 - **Rampage (X2, RC531 9545).** The Gnoll Shifts 3" toward the nearest enemy above 0 HP; a Hero it has just brought down is passed over, and with no enemy above 0 HP left there is no Shift.
 - **Scrolls and Range (R-198, RC531 1391 and 4551).** A Power or a scroll that teleports somebody else keeps the place within its printed Range of the user and in the user's LOS. Abilities are not limited so.
@@ -27,7 +29,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | Q4 | Changed | Temporary HP absorbs Blood Price; talents, preview, log, odds, and Luck advice follow. |
 | Q6 | Already so | Each enemy within a distance shares one damage roll. |
 | Q8 | Changed | With all 17, no new lingering injury, but the rest of the result resolves; log says so. |
-| Q10 | Changed | Reach Monsters close until Engaged unless the target is Knocked Out, or (RC531 7758) a standing target already within Reach cannot be Engaged by any legal route this activation; Bugbear Ambusher keeps Reach. |
+| Q10 | Changed | Reach Monsters close until Engaged unless the target is Knocked Out, or (RC531 7758) a standing target already within Reach cannot be Engaged by any legal route this activation; Bugbear Ambusher keeps Reach. **RC532: reversed (7783). A Monster stops at the nearest legal position from which its melee attacks reach, and attacks even if it is not Engaged.** |
 | Q11 | Wording only | Example only; climb 2" plus step costs 5" already. |
 | Q18 | Changed | Agile counts attacks by weapon entry, so each thrown knife shares the count; odds follow. |
 | Q19 | Changed | Critical Cast raises the bonus for every combatant that receives it. |
@@ -42,14 +44,14 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-02 | Already so | Waking at once, and again at the start of the Monster Phase. |
 | R-03 | Already so | Straight lines in 8 directions, each square nearer. |
 | R-04 | Already so | Powers are not attacks unless the entry says so. |
-| R-06 | Changed | A legal activation option always replaces the normal attack; no die. Threat forecast follows. |
+| R-06 | Changed | A legal activation option always replaces the normal attack; no die. Threat forecast follows. **RC532: reversed (7880). The normal attack comes first, and the option is used only when no normal attack is legal.** |
 | R-08 | Changed | Resting Monsters make granted free attacks and stay Resting; only Still Form wakes by attacking. |
 | R-10 | Changed | A new wall touches those beside it at once, diagonals included. Placement rule was already so. |
 | R-12 Monster Lure | Changed | The Group goes for its own nearest visible enemy within 12". |
 | R-12 Stampede | Already so | Nearest visible enemy of that Monster. |
 | R-14 | Already so | Any AP loss uses the Monster substitute; conditions on remaining AP are false. |
 | R-15 | Already so | Versatile in two hands is no two-handed weapon. |
-| R-16, R-275, Q2 | Changed | Help must hold for every target; hindrance, including Cover, applies if it holds for any. |
+| R-16, R-275, Q2 | Changed | Help must hold for every target; hindrance, including Cover, applies if it holds for any. **RC532: a flat bonus or penalty now counts only for the targets it applies to (768). Advantage and Disadvantage stay as ruled.** |
 | R-17 | Already so | Equipped AV adds up; a higher consumable bonus replaces it. Checked by reading (section 6 too). |
 | R-18 | Already so | 0 AP responses are Reactions. Checked by reading. |
 | R-19 | Already so | Pickpocket chooses only an enemy Hero or Hireling. |
@@ -68,7 +70,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-33 | Changed | Parted-ally wall and Magistrate variant follow the ruling; unit test. |
 | R-34 | Already so | Open declarations, side by side in the given order. |
 | R-36 | Changed | Savage Critical's extra die now explodes, in play and in odds. Other additional base dice already did. |
-| R-37 | Changed | Rope and Grappling Hook are expended when used; the old reuse of one Rope is gone. |
+| R-37 | Changed | Rope and Grappling Hook are expended when used; the old reuse of one Rope is gone. **RC532: Rope and the Grappling Hook are kept (7.16).** |
 | R-38 | Already so | Already played so. |
 | R-40 | Changed | Weakened gives Disadvantage to damage rolls of Powers and scrolls; preview and advice match. |
 | R-44 | Changed | Every allied Hero Defeated ends it at once; hoped-for recovery no longer delays it. |
@@ -134,7 +136,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-150 | Changed | Shepherd counts anyone that Monster could select, the Knocked Out included. |
 | R-153 | Changed | Changed to the owner's text; voc-movement test cites the ID. |
 | R-154 and R-205 | Changed | Counter Attack commits on declaration, pays only when damaged. R-205 already played so. |
-| R-159 | Changed | Automatic: Tutelage, Combat Assessment, Courageous, Elven Grace (path may still be "Stay"), Nimble Escape, Sash of Ultimate Mastery. |
+| R-159 | Changed | Automatic: Tutelage, Combat Assessment, Courageous, Elven Grace (path may still be "Stay"), Nimble Escape, Sash of Ultimate Mastery. **RC532: the printed rules now say "may", so the holder is asked.** |
 | R-168 | Changed | Wallcrawlers climb and cling to walls; Prone impossible while clinging. Monsters only. |
 | R-169 and R-202 | Already so | Moving, being moved, or being placed into an area all enter it. |
 | R-171 | Changed | Enemy relation for scenery and neutral units follows the ruling. |
@@ -153,9 +155,9 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-198 | Changed | Teleporting others is also limited to the Range of the Power, or (RC531 4551) of the scroll, from its user, and to the user's LOS. |
 | R-199 | Already so | Only Checks made while the Power resolves count. |
 | R-200 | Already so | Only the warded ally is dropped as a target. |
-| R-201 | Changed | A Total Miss now also uses up the target's "next damage instance" effects. |
+| R-201 | Changed | A Total Miss now also uses up the target's "next damage instance" effects. **RC532: a Total Miss leaves what waits for a damage instance (1602).** |
 | R-204 | Wording only | Blood Price wording only; play is the same. |
-| R-207 and R-236 | Changed | Only own Move or Shift counts: secondary objectives, Dust Hazard, Pressure Plate, and the 6" waking of Groups. |
+| R-207 and R-236 | Changed | Only own Move or Shift counts: secondary objectives, Dust Hazard, Pressure Plate, and the 6" waking of Groups. **RC532: forced movement counts too, except for waking Monsters and for claiming an objective (1505).** |
 | R-208 | Changed | Changed to the owner's text; audit-psychic-3 test cites the ID. |
 | R-209 | Already so | Applies to the next Check, with no choice to save it. |
 | R-212, R-213, and R-227 | Changed | Forced movement also ends movement: Galefront, Counterthrust, Many-Headed Snap (R-178). R-227 already did. |
@@ -193,7 +195,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-282 | Already so | Lockout of Hidden matches. |
 | R-283 | Already so | Poison damage is part of the attack roll. |
 | R-284 | Already so | Luck rerolls already include bonus dice. |
-| R-285 and R-115 | Changed | A Knocked Out Hero's items, Talents, and traits no longer trigger, also for an ally's fall to 0 HP; Auras and timed effects go on. |
+| R-285 and R-115 | Changed | A Knocked Out Hero's items, Talents, and traits no longer trigger, also for an ally's fall to 0 HP; Auras and timed effects go on. **RC532: HP that a worn item restores at the end of the round still come (2001).** |
 | R-286 | Changed | Stunned and Sleeping allow no 0 AP actions or paid uses. |
 | R-287 | Changed | Summons made outside an activation act right after the Power resolves. No dedicated test. |
 | R-290 | Already so | Falling at the end of an activation stops later triggers. |
@@ -211,7 +213,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-319 | Changed | Oathbreaker's Charge and Run Down strikes corrected. |
 | R-321 | Already so | Stays with its Hero or bearer; cannot be passed or dropped. |
 | R-322 | Changed | Arrivals use the ruled 3". |
-| R-323 | Changed | Summon kills earn no Coin Value; new scenario test, and audit-rules-1 (421) corrected. |
+| R-323 | Changed | Summon kills earn no Coin Value; new scenario test, and audit-rules-1 (421) corrected. **RC532: reversed (598, 7660). A Summon that defeats a Monster earns its Coin Value for its party.** |
 | R-325, R-327, D-979 | Already so | Done by or-8, with its own test. |
 | R-330 and R-331 | Already so | Once per movement, forced movement, fall, or teleport; the definition of a hazard matches. |
 | R-331 | Already so | Plays as written. |
@@ -371,7 +373,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | D-676 | Already so | Grave Bolt reaches 18"; an existing test covers its edge. |
 | D-678 | Already so | Removed as 'gone', not defeated; read in the code, no CV test added. |
 | D-684 | Changed | A Light Source no longer ends Transparent's Hidden. No new test of its own. |
-| D-686 | Changed | Umbral Veil does not block sight within the range of Superior Darkvision (veil 'night'). |
+| D-686 | Changed | Umbral Veil does not block sight within the range of Superior Darkvision (veil 'night'). **RC532: only a Monster with Superior Darkvision sees through it, and a Light Source ends it where it removes the Darkness (8951).** |
 | D-688 | Changed | Surface Ambush burrows only if a Burrow route makes the whole move, else walks. |
 | D-690 | Changed | Dominate skips whoever is Knocked Out or Engaged with it. |
 | D-690, D-694, D-704, D-726 | Already so | Agree; another part's work. |
@@ -473,7 +475,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | D-967 | Already so | Played so before. |
 | D-970 | Changed | Any fire in the destroying damage counts. Test reads the spec only. |
 | D-974 | Already so | Played so before. |
-| D-979 | Changed | Only a Hero's own Move or Shift triggers a Pressure Plate. |
+| D-979 | Changed | Only a Hero's own Move or Shift triggers a Pressure Plate. **RC532: forced movement counts too (1505).** |
 | D-983 | Changed | Sandwyrm emerges at the nearest legal place when none fits. No new test. |
 | D-985 | Already so | Played so before. |
 | D-989 | Changed | Cinder Wall is Impassable; a Jump or flying Move may cross it. No new test of its own. |
@@ -506,7 +508,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | D-1073 | Changed | Drag is up to 2"; the Porter chooses. Test in camp-crew.test.ts. |
 | D-1077 | Already so | Plays as written. |
 | D-1079 | Changed | Corrected with the forced movement choice. |
-| D-1080 | Changed | Charge counts for the next attack of the activation only (Boar and Lion). |
+| D-1080 | Changed | Charge counts for the next attack of the activation only (Boar and Lion). **RC532: every attack after the straight 4" of the same activation (15735, 15742).** |
 | D-1084 | Already so | Plays as written. |
 | D-1085 | Changed | The Vault Reserve pays for a recruit too. Tests in camp-town.test.ts. |
 | D-1090 | Changed | Nearest legal spaces when room is short. A passage opens only where an edge has no way out. |
@@ -553,7 +555,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | Horde variants | Already so | Measured from the removed Monster's space. |
 | Interrupted movement | Already so | Plays as written. |
 | Pit floors | Already so | Covered together with R-336. |
-| Question 29 | Changed | Vitality heals before it ends conditions: a Cursed target regains no HP. Scroll of Heal already did. |
+| Question 29 | Changed | Vitality heals before it ends conditions: a Cursed target regains no HP. Scroll of Heal already did. **RC532: reversed (1937). The conditions end first, so a Cursed target regains the HP.** |
 | Question 30 | Already so | Agrees with the book. |
 | Section 5: Blessed Weapon | Already so | No change ruled; works with Wrath of Faith. |
 | Section 5: Draining Touch | Already so | No change ruled; repeated drains do not add up. |

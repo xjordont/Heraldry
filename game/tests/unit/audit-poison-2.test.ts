@@ -214,7 +214,10 @@ describe('audit of Tier 3', () => {
     expect(t.u('B').items.map((i) => i.q)).toEqual([1, 1, 1]);
     const w = open(['t3.dragonbile'], foe([], { hp: 5, rec: { items: [{ e: 'arm.leather', q: 1, slot: 'chest', qual: ['qual.a.masterwork'] }] } }));
     w.free().act('attack:0', 'B');
-    expect(w.u('B').items.reduce((n, i) => n + i.q, 0)).toBe(0); // a quality does not make armour magical (3738)
+    expect(w.u('B').items.reduce((n, i) => n + i.q, 0)).toBe(1); // RC532 4457: "An item with an Item Quality and a special item are not mundane."
+    const p = open(['t3.dragonbile'], foe([], { hp: 5, rec: { items: [{ e: 'arm.leather', q: 1, slot: 'chest' }] } }));
+    p.free().act('attack:0', 'B');
+    expect(p.u('B').items.reduce((n, i) => n + i.q, 0)).toBe(0);
   });
   it("psn.t3.kings-bane (4389): -2 on Dodge as well, only the worst of two penalties counts (3421), and it ends with the round", () => {
     const t = open(['t1.carrion-kiss', 't3.kings-bane'], foe([], { hp: 60 }));

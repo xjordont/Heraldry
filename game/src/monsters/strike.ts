@@ -48,9 +48,9 @@ export function forms(s: State, u: Unit, nat?: string, how?: StrikeArgs['how']):
   if (nat) { const a = D.nat(nat), far: AtkHow = a.thrown ? 'thrown' : 'ranged'; l = [...(a.kind !== 'ranged' ? ['melee' as const] : []), ...(a.kind !== 'melee' ? [far] : [])].map((h) => ({ nat, w: -1, how: h, name: a.name })); } else l = attacksOf(s, u).map((a) => ({ ...(a.nat ? { nat: a.nat } : {}), w: a.w, how: a.how, name: a.p.name }));
   return how ? l.filter((x) => (how === 'melee') === (x.how === 'melee')) : l;
 }
-/** Is this attack legal against `x` from where the Monster stands? A ranged one needs a target that the Monster perceives (7641, 7665). */
+/** Is this attack legal against `x` from where the Monster stands? A ranged one needs a target that the Monster perceives, as far as this attack reaches (RC532 7749). */
 export const can = (s: State, u: Unit, f: Form, x: Unit, range?: number): boolean =>
-  !attackNo(s, u, { w: f.w, ...(f.nat ? { nat: f.nat } : {}), how: f.how, t: [x.id], ...(range !== undefined ? { range } : {}) }) && (f.how === 'melee' || sees(s, u, x, range === undefined ? undefined : range * 2));
+  !attackNo(s, u, { w: f.w, ...(f.nat ? { nat: f.nat } : {}), how: f.how, t: [x.id], ...(range !== undefined ? { range } : {}) }) && (f.how === 'melee' || sees(s, u, x) || sees(s, u, x, range === undefined ? rangeOf(s, u, profile(s, u, f.w, f.nat, f.how)) : range * 2));
 
 /** Enemies whom at least one of these ways could attack. */
 export function open(s: State, u: Unit, l: Form[], range?: number): Unit[] {

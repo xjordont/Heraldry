@@ -117,10 +117,12 @@ describe('the rival between the battles', () => {
 
 describe('the rumours at the Grand Hall', () => {
   const words = (c: Campaign, me: 0 | 1): string => rumours(c, me).map((x) => x.text).join(' ');
-  it('camp-bot: nothing in a solo campaign, and in a rival one only what is public: neither Coins, nor Storage, nor plans change a word', () => {
+  it('camp-bot: nothing in a solo campaign, and in a rival one only what is public: the Coins and Storage are told, and no plan changes a word', () => {
+    // RC532 15568: "Each party's campaign records are open information. A party need not announce its plans or its pending commission until the Town Phase ends."
     expect(rumours(town([1, 1]).c, 0)).toEqual([]);
-    const t = race([2, 2], (c) => { c.parties[1].comps = []; }), was = words(t.c, 0); expect(was).toMatch(/Nobody has heard anything new about/); expect(words(disguise(t.c, 0), 0)).toBe(was);
-    t.run((k) => { k.coins(1, 500, 'A secret', 'rule.11-2-3.step-2-resolve-the-fallen'); }); expect(words(t.c, 0)).toBe(was);
+    const t = race([2, 2], (c) => { c.parties[1].comps = []; }), was = words(t.c, 0); expect(was).toMatch(/Nobody has heard anything new about/); const x = disguise(t.c, 0), foe = t.c.parties[1]; Object.assign(x.parties[1], { coins: foe.coins, storage: foe.storage }); x.parties[1].x = { ...foe.x, ...x.parties[1].x }; expect(words(x, 0)).toBe(was);
+    const held = foe.coins; expect(was).toContain(`holds ${held}c in its Treasury`);
+    t.run((k) => { k.coins(1, 500, 'A secret', 'rule.11-2-3.step-2-resolve-the-fallen'); }); expect(words(t.c, 0)).toBe(t.c.phase === 'town' && foe.x.shown ? was : was.replace(`holds ${held}c`, `holds ${held + 500}c`));
   });
   it('camp-bot: a death, a return, and a Component are news once, for the party that hears of them at its next visit', () => {
     const t = race([2, 2]), name = t.p(1).name, id = t.p(1).heroes[0].hero.id, who = t.p(1).heroes[0].hero.name;

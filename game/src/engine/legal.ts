@@ -437,12 +437,13 @@ function castButton(s: State, u: Unit, id: string, btn: string, item?: number, b
   return { id: btn, group: item === undefined ? 'power' : 'item', label: item === undefined ? x.name : C.title(u.items[item]), ent: item === undefined ? id : u.items[item].e, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) };
 }
 
+const itemButtons = (g: G, u: Unit): ActionButton[] => u.items.flatMap((it, i) => { const a = it.q > 0 && !isScroll(it.e) ? C.uses.get(it.e) : undefined; return a ? [abilityButton(g, u, a, `item:${i}`, 'item', C.title(it), i)] : []; });
 /** Every button of a combatant, those that cannot be used included, each with its reason. */
 export function actions(s: State, id: Uid): ActionButton[] {
   const u = s.units[id], g = probe(s), out: ActionButton[] = [];
   const add = (k: string, group: ActionButton['group'], label: string, no: No, x: Partial<ActionButton> = {}, cost = apFor(s, u, k)): void => { const y = no ?? freeOnce(u, spentAs(k), cost) ?? lack(u, spentAs(k), cost); out.push({ id: k, group, label, ent: `act.${k}`, cost: { ap: cost }, need: [], ...x, ...(y ? { no: y } : {}) }); };
   const b = base(s, u);
-  if (u.at === 'swallowed') { for (const a of abilitiesOf(s, u)) if (a.spec.id === 'escape') out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name)); add('wait', 'other', 'Wait', null); return endButton(s, u, out); }
+  if (u.at === 'swallowed') { for (const a of abilitiesOf(s, u)) if (a.spec.id === 'escape') out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name)); out.push(...itemButtons(g, u).filter((x) => !x.no?.startsWith('Swallowed'))); add('wait', 'other', 'Wait', null); return endButton(s, u, out); }
   const go: Need[] = [{ k: 'path', i: 0, label: 'Choose where to go', min: 1, max: 1 }];
   if (hasCond(u, 'prone')) add('stand', 'move', 'Stand', b);
   add('move', 'move', 'Move', b ?? canGo(s, u, 'walk'), { need: go });
@@ -459,12 +460,8 @@ export function actions(s: State, id: Uid): ActionButton[] {
   for (const p of u.powers) if (!C.powers.get(p)?.spec.react) out.push(castButton(s, u, p, `power:${p}`));
   for (const a of abilitiesOf(s, u)) if (a.spec.power) out.push(...powerButtons(s, u, a)); else out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name));
   if (on(u)) for (const x of offered(s)) if (!offerNo(s, u, x)) out.push(abilityButton(g, u, x.a, `ability:${x.a.path}@${x.h}`, 'other', `${x.a.name}: ${s.units[x.h].name}`, undefined, x.h));
-  u.items.forEach((it, i) => {
-    if (it.q <= 0) return;
-    if (isScroll(it.e)) { if (!C.powers.get(it.e)?.spec.react) out.push(castButton(s, u, it.e, `item:${i}`, i)); return; }
-    const a = C.uses.get(it.e);
-    if (a) out.push(abilityButton(g, u, a, `item:${i}`, 'item', C.title(it), i));
-  });
+  u.items.forEach((it, i) => { if (it.q > 0 && isScroll(it.e) && !C.powers.get(it.e)?.spec.react) out.push(castButton(s, u, it.e, `item:${i}`, i)); });
+  out.push(...itemButtons(g, u));
   if (on(u)) for (const o of s.objs) if (!o.gone && o.held < 0 && o.sq >= 0 && o.acts?.length) for (const h of o.acts) {
     const a = C.acts.get(h);
     if (!a || !inHand(s, u, o, a, objCtx(s, u, o, a))) continue;
@@ -566,7 +563,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;
   if (a.k === 'end') return null;
-  if (u.at === 'swallowed') { if (a.k === 'wait') return lack(u, 'wait', apFor(s, u, 'wait')); if (a.k !== 'ability') return 'Not on the board.'; } else { const b = base(s, u); if (b) return b; }
+  if (u.at === 'swallowed') { if (a.k === 'wait') return lack(u, 'wait', apFor(s, u, 'wait')); if (a.k !== 'ability' && a.k !== 'item') return 'Not on the board.'; } else { const b = base(s, u); if (b) return b; }
   const pay = (kind: string, t?: Uid): No => { const n = apFor(s, u, kind, t === undefined ? {} : { tgt: t }); return freeOnce(u, kind, n) ?? lack(u, spentAs(kind), n); };
   switch (a.k) {
     case 'move': return pay('move') ?? moveNo(s, u, a.mode, { act: 1 }) ?? (a.exit ? exitNo : pathNo)(s, u, { mode: a.mode, path: a.path, max: speedOf(s, u, a.mode), act: 1 }, a.exit ?? '');

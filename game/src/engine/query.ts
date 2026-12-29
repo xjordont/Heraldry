@@ -239,7 +239,7 @@ export const scenery = (s: State, u: Unit): boolean => {
 };
 /** Is one of them a Monster that is at peace with the other? Then they are neither enemies nor allies, and an attack may still choose either (11352, 11597). */
 export const neutral = (s: State, a: Unit, b: Unit): boolean => {
-  const mild = (u: Unit): GroupState | undefined => (u.x?.riled ? undefined : s.groups[u.group - 1]);
+  const mild = (u: Unit): GroupState | undefined => s.groups[u.group - 1];
   if (a.group !== b.group && (scenery(s, a) || scenery(s, b))) return true;
   if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(mild(a)) || calm(mild(b)));
   const x = a.side === 2 ? a : b, y = x === a ? b : a;

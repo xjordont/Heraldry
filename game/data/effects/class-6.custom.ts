@@ -2,7 +2,7 @@
 // affected no longer (R-84), and one whom the Sorcery has reduced to 0 HP is on no board that a query could ask. And "once for each Power you cast"
 // (3149, 3203), when the zone of that Power rolls again and again. And a flat bonus once for each combatant (R-77), when a Sorcery rolls for the first
 // target, and then for the others (6495).
-import { human, isAlly, mods, take, type Ctx, type CustomFile, type ECtx, type G, type State, type Src, type Uid } from '../../src/engine/custom.ts';
+import { human, isAlly, maxNrg, mods, take, type Ctx, type CustomFile, type ECtx, type G, type State, type Src, type Uid } from '../../src/engine/custom.ts';
 import type { Choice, Unit } from '../../src/engine/types.ts';
 
 type Of = 'hit' | 'hurt' | 'roll';
@@ -70,6 +70,8 @@ export default {
     },
   },
   fns: {
+    /** Is there room for more NRG? */
+    nrgRoom: (c: ECtx, u: Uid) => c.s.units[u].nrg < maxNrg(c.s, c.s.units[u]),
     /** Does a Power of `own` direct the activation of this combatant (3204, R-85)? */
     directs: (c: ECtx, own: Uid, u: Uid) => mods(c.s, 'steer', u).some((x) => x.en.own === own),
     foesHit: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'hit').length,

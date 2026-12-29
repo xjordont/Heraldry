@@ -146,7 +146,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'Greenmark 6', id: 'greenmark-6', climate: 'greenmark', lines: [12385, 12470], read: (t) => {
     t.num(12410, /\((\d)–(\d)" diameter/, 'long', 'tree').say(12410, /\*\*Blocking Terrain\*\*/, 'terrain', 'tree', 'blocking').say(12410, /at the battlefield's centre/, 'dist', 'tree', '@centre', undefined, 0)
-      .num(12410, /within \*\*(\d)"\*\* of the Mother Tree is the "Sacred Grove"/, 'dist', 'grove', 'tree', 'max').say(12410, /\*\*Cover Terrain\*\*, \*\*Natural\*\*/, 'terrain', 'c*|tot|ent', 'cover+natural').say(12410, /\*\*Cover Terrain\*\*, \*\*Natural\*\*/, 'terrain', 'grove', 'cover+natural')
+      .num(12410, /within \*\*(\d)"\*\* of the Mother Tree is the "Sacred Grove"/, 'dist', 'grove', 'tree', 'max').say(12410, /\*\*Cover Terrain\*\* and \*\*Natural\*\*/, 'terrain', 'c*|tot|ent', 'cover+natural').say(12410, /\*\*Cover Terrain\*\* and \*\*Natural\*\*/, 'terrain', 'grove', 'cover+natural')
       .num(12410, /(\d)–(\d) Tree area/, 'count', 'trees*').num(12410, /(\d)–(\d) Undergrowth patches/, 'count', 'ug*').say(12410, /on the rest of the battlefield/, 'outside', 'trees*|ug*', 'grove')
       .say(12412, /adjacent to the Old Growth Treant/, 'touch', 'tot', 'ent').say(12412, /at the Mother Tree/, 'touch', 'tot', 'tree').say(12437, /at the Mother Tree/, 'touch', 'ent', 'tree')
       .num(12412, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12412, /at the outer edge of the Sacred Grove/, 'dist', 'c*', 'tree', 5.5, 6).say(12412, /evenly spaced/, 'even', 'c*', undefined, undefined, 2)
@@ -214,7 +214,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'Undermarches 5', id: 'undermarches-5', climate: 'undermarches', lines: [13233, 13304], read: (t) => {
     t.num(13258, /(\d)–(\d)" wide\)/, 'band', 'pas').say(13258, /runs from one short battlefield edge to the other/, 'span', 'pas', 'NS').say(13258, /walled on both sides by \*\*Blocking Terrain\*\*/, 'terrain', 'wl*', 'blocking').num(13258, /Place (\d) \*\*Font of Light\*\*/, 'count', 'f*', undefined, 'eq').say(13258, /in separate side alcoves/, 'split', 'f*', 'al*').say(13258, /distributed as evenly as possible along the length/, 'spread', 'f*', 'pas', undefined, 1)
-      .num(13260, /at least (\d+)" from Party A's deployment edge/, 'edge', 'hs', 'NS', 'min').num(13260, /at least (\d+)" from Party A's deployment edge/, 'dist', 'hs', 'zA', 'min').num(13260, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13260, /in side alcoves that do not contain a Font of Light/, 'inside', 'c*', 'al4|al5').num(13278, /within (\d)" of the Heart of Shadow/, 'dist', 'sh', 'hs', 'max')
+      .say(13260, /no closer to Party A's battlefield edge than to Party B's/, 'nearer', 'hs', 'zB|zA').num(13260, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13260, /in side alcoves that do not contain a Font of Light/, 'inside', 'c*', 'al4|al5').num(13278, /within (\d)" of the Heart of Shadow/, 'dist', 'sh', 'hs', 'max')
       .say(13282, /in a Deep Shadow section of the Under Passage/, 'inside', 'g1', 'pas').num(13283, /within (\d)" of one Font of Light/, 'near', 'g2', 'f*', 'max');
     edges(t, 13285, /one short battlefield edge/, 'short', /within \*\*(\d)"\*\*/);
   } },
@@ -333,7 +333,7 @@ const TEXTS: Text[] = [
 
 /** Places where the text leaves the board open, and what the boards do. Each pattern is checked against its line. */
 const ODDITIES: [number, RegExp, string, string][] = [
-  [12410, /the "Sacred Grove", which is \*\*Cover Terrain\*\*, \*\*Natural\*\*, and also \*\*Difficult Terrain\*\* for Heroes without the Druid or Ranger class/, 'The Grove is Difficult Terrain only for Heroes without the Druid or Ranger class who fail a SPI Check on entering, and a terrain tag holds for everybody.', 'Every square within 6" of the Mother Tree by Grid measurement is Cover and Natural. None is tagged Difficult. The label difficult-by-class tells the scenario to ask for the Check.'],
+  [12410, /the "Sacred Grove", which is \*\*Cover Terrain\*\* and \*\*Natural\*\*\. It is also \*\*Difficult Terrain\*\* for Heroes without the Druid or Ranger class/, 'The Grove is Difficult Terrain only for Heroes without the Druid or Ranger class who fail a SPI Check on entering, and a terrain tag holds for everybody.', 'Every square within 6" of the Mother Tree by Grid measurement is Cover and Natural. None is tagged Difficult. The label difficult-by-class tells the scenario to ask for the Check.'],
   [12494, /Mark 3 \*\*Unstable Floor\*\* sections/, 'The size of an Unstable Floor section and the walls of the Dome are not printed.', 'A section is 2 squares by 2. The Dome is an open floor of 6" by 6", as drawn, and the 4 to 6 broken wall sections around it are what is left of its walls.'],
   [12534, /counts as a \*\*Light Source\*\*/, 'Only a Hero who carries the Star Lens counts as a Light Source.', 'The pedestal itself carries no light-source label.'],
   [12636, /near the Central Ruin/, 'The figure draws the four zones 8 to 9" from the Ruin, and "near" with no distance is within 3" (R-23).', 'The ruling wins. The zones stand off the corners and sides of the Ruin, 6" or more apart, and the board says how far each lies from its place in the figure.'],
@@ -344,7 +344,6 @@ const ODDITIES: [number, RegExp, string, string][] = [
   [13016, /in alcoves/, 'The rest of the board is Open Terrain (13012), but the Chests lie in alcoves.', 'Only the alcoves have rock around them.'],
   [13044, /the "start" side of the Chasm/, 'Nobody is said to choose the short edge at the start side.', 'The Setup Roll-off winner chooses it, as line 11111 says of any choice that a scenario leaves. Drawn at the top.'],
   [13151, /Guard Towers \(2" high, \*\*Impassable Terrain\*\*\)/, 'Towers are Impassable, but Chests and Elite Guards stand on them (13153, 13205).', 'The body is Impassable, and the top is Open Terrain at 2" (2.9.8). The sides are climbable.'],
-  [13210, /normal alternating scenario placement/, 'No rule has this name.', 'The generator puts Group 2 on a legal square more than 6" from other groups and at least 8" from both zones where it can.'],
   [13295, /must escape via any battlefield edge/, 'The Hero may leave by any battlefield edge, but Blocking Terrain walls the Under Passage on both sides (13258).', 'Only the two short edges, where the Passage ends, have squares to leave by. The exit zone lists those squares.'],
   [13554, /\*\*5 Stone Sarcophagus\*\* markers/, 'A Sarcophagus has no size and no terrain type here.', 'One square of Impassable Terrain.'],
   [13785, /on the Ice Throne/, 'The Ice Throne has no terrain type.', 'Open Terrain that the Boss can stand on.'],
@@ -360,7 +359,7 @@ const ODDITIES: [number, RegExp, string, string][] = [
 ];
 /** The figures' notes cite lines of the book they were drawn for, or of an earlier one. Each cited number maps to the line of RC529 that held the words. Null: RC530 settled the note, and it is dropped. */
 const MOVED: Record<string, [number, RegExp] | null> = {
-  12997: [13044, /"start" side of the Chasm/], 13164: [13210, /normal alternating scenario placement/], 13212: null, 13214: [13260, /at least 12" from Party A's deployment edge/],
+  12997: [13044, /"start" side of the Chasm/], 13164: [13210, /parties alternate placing this Group/], 13212: null, 13214: [13260, /no closer to Party A's battlefield edge than to Party B's/],
   13239: null, 14252: null, 14258: [14306, /\*\*Murky Water:\*\*/], 13362: [13258, /winding "Under Passage" cavern/],
 };
 const refresh = (ctx: Ctx, note: string): string | null => {

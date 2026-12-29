@@ -19,7 +19,7 @@ export default {
     // As Smite: a Total Miss uses it up (R-201).
     'pow.divine.divine-smite': {
       target: [{ t: 'self' }],
-      do: [give('self', 'Divine Smite', { mods: [{ q: 'dmg', v: "2d6 + v('s')", type: 'holy', once: 'next', if: 'atk.melee' }] }, { s: 'SPI' })],
+      do: [give('self', 'Divine Smite', { mods: [{ q: 'dmg', v: "2d6 + v('s')", type: 'holy', once: 'next', inst: true, if: 'atk.melee' }] }, { s: 'SPI' })],
     },
     // A natural attack of a Monster or Summon is a weapon attack (1766), and that of a Hero in a form is not (3221).
     // AV reduces only blunt, piercing, and slashing damage (1615), so the bonus needs no word about types: a Power may deal them beside another primary type.

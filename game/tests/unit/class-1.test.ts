@@ -376,7 +376,8 @@ describe('the Berserker', () => {
   });
 
   const self = (name: string, op: unknown): string => act(name, true, op);
-  const rage = (): Table => put(['.AB.....'], { A: man([], [`${B}deathless-rage`], { rules: [self('blow', { op: 'damage', to: 'self', roll: '30', type: 'blunt' }), self('bleed', { op: 'lose', to: 'self', roll: '30' }), act('twice', true, { op: 'damage', to: 'self', roll: '30', type: 'blunt' }, { op: 'damage', to: 'self', roll: '30', type: 'blunt' })] }), B: foe() }).start('A');
+  // RC532 2870: "you may instead be reduced to 1 HP and become Stunned until the end of the round".
+  const rage = (): Table => put(['.AB.....'], { A: man([], [`${B}deathless-rage`], { rules: [self('blow', { op: 'damage', to: 'self', roll: '30', type: 'blunt' }), self('bleed', { op: 'lose', to: 'self', roll: '30' }), act('twice', true, { op: 'damage', to: 'self', roll: '30', type: 'blunt' }, { op: 'damage', to: 'self', roll: '30', type: 'blunt' })] }), B: foe() }).say('yes').start('A');
   it('tal.berserker.deathless-rage (2807): damage in your activation leaves you on 1 HP and Stunned until the end of the round, once', () => {
     const t = rage().act(go('blow'));
     expect([t.u('A').hp, cond(t, 'A', 'stunned')]).toEqual([1, true]);
@@ -384,7 +385,7 @@ describe('the Berserker', () => {
     expect(cond(t, 'A', 'stunned')).toBe(false);
   });
   it('tal.berserker.deathless-rage (2807): it works again in the next round', () => {
-    const t = rage().act(go('blow')).end().round();
+    const t = rage().act(go('blow')).say('yes').end().round();
     hurt(t, 'A', 10).start('A').act(go('blow'));
     expect(t.u('A').hp).toBe(1);
   });

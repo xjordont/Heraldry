@@ -97,7 +97,7 @@ describe('Unbearable Sun and Heat (11990)', () => {
   const tired = (x: object = {}): Table => {
     const t = table({ rows: ['A..............B'], who: { A: { plain: [0, 0, 0, 0], ...x }, B: { plain: [0, 0, 0, 0], side: 1 } } as never } as never);
     t.set((s) => { for (const r of SCN.weathers.get(HEAT)!.rules ?? []) s.global.push({ r, id: 900 + s.global.length, own: -1, wx: 1 }); }).run((g) => g.fire('battleStart', { u: -1 }));
-    return t.round().start('A').move(3, 0).move(6, 0).end();
+    return t.round().say('yes').start('A').move(3, 0).move(6, 0).end();
   };
   it('wea.sun-drowned.unbearable-sun-and-heat (11990): the log names the Weather as the cause of the lost HP', () => {
     const t = tired();

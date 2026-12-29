@@ -19,6 +19,8 @@ export default {
       const x = c.s.units[m];
       return x?.kind === 'monster' && x.side === 2 && !c.s.groups[x.group - 1]?.hostileToAll ? 1 : 0;
     },
+    /** The Group that Monster Lure was aimed at, while its second choice is made. */
+    druidLured: (c: ECtx) => c.s.units[c.sel?.[0]?.u?.[0] ?? -1]?.group ?? -1,
     /** Does the Group contain only Beasts? */
     druidBeasts: (c: ECtx, m: Uid) => {
       const x = c.s.units[m];

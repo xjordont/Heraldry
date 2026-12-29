@@ -123,10 +123,10 @@ describe('Gnoll', () => {
     expect(at(blow(field(['SW.......'], { S: doomed, W: { m: GNOLL } }).dice([6, 4, 'Spear']), 'W', 'mon.gnoll.spear', 'S'), 'W')).toEqual([1, 0]);
     expect(at(blow(field(['SWB......'], { S: doomed, W: { m: GNOLL } }).dice([6, 4, 'Spear']), 'W', 'mon.gnoll.spear', 'S'), 'W')).toEqual([1, 0]);
   });
-  it('mon.gnoll.spear (9448) and mon.gnoll.longbow (9449): rooted at 6" either may fly, at 7" and at 12" only the bow, and at 13" they perceive nobody (7661)', () => {
+  it('mon.gnoll.spear (9448) and mon.gnoll.longbow (9449): rooted at 6" either may fly, beyond only the bow, to its 18", and at 19" they perceive nobody (RC532 7749)', () => {
     const go = (gap: number, seed: number): string => { const t = field([`A${'.'.repeat(gap - 1)}W`], { W: rooted(GNOLL) }, { seed }).free().start('W'); return hits(t)[0] ?? 'none'; };
     const seen = (gap: number): string[] => [...new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => go(gap, s)))].sort();
-    expect([6, 7, 12, 13].map(seen)).toEqual([['Longbow>A', 'Spear>A'], ['Longbow>A'], ['Longbow>A'], ['none']]);
+    expect([6, 7, 13, 18, 19].map(seen)).toEqual([['Longbow>A', 'Spear>A'], ['Longbow>A'], ['Longbow>A'], ['Longbow>A'], ['none']]);
   });
 });
 
@@ -197,9 +197,9 @@ describe('Skeleton Archer', () => {
     expect(shot(t)).toBe(2);
     expect([40 - t.u('A').hp, t.left]).toEqual([12, 0]);
   });
-  it('mon.skeleton-archer.tomb-bow (9482): they shoot at 12", and at 13" they perceive nobody (7661)', () => {
+  it('mon.skeleton-archer.tomb-bow (9482): they shoot as far as the bow, and beyond it perceive nobody (RC532 7749)', () => {
     const go = (gap: number): number => hits(field([`A${'.'.repeat(gap - 1)}W`], { W: rooted(ARCHER) }).free().start('W')).length;
-    expect([go(12), go(13)]).toEqual([1, 0]);
+    expect([go(12), go(18), go(19)]).toEqual([1, 1, 0]);
   });
 });
 

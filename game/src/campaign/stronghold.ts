@@ -31,6 +31,9 @@ Object.assign(PERKS, {
   'comp.the-undercroft': { battle: rule('comp.the-undercroft', [3, 8]) },
 } satisfies Record<string, Perk>);
 
+/** 15888: is this Hero's own first Wound of the adventure still to be ignored? */
+const physician = (s: State, u: number): boolean => hasRule(s, u, 'vet.physician-of-last-resort') && !s.units[u].x?.physician;
+const spare = (s: State, u: number): boolean => s.units[u].wounds > 0 && (physician(s, u) || !s.parties[s.units[u].side as Side]?.x.apothecary);
 const HELD = ['main', 'off', 'both'];
 /** What the Armoury can work on (15694): a mundane weapon or shield in the hands, or mundane Chest armour that is worn. */
 const fit = (it: Gear): boolean => isMundane(it) && (it.slot === 'chest' ? it.e.startsWith('arm.') : HELD.includes(it.slot ?? '') && /^(wpn|shd)\./.test(it.e));
@@ -60,7 +63,7 @@ bring({
   batch: 'camp-stronghold', source: '15694 to 15785',
   rules: {
     // A Wound is taken back in the moment in which it is marked, wherever it comes from. The third is never `wounded` but death, which no such rule can prevent (1783).
-    'comp.the-apothecary': { name: 'The Apothecary', on: [{ at: 'wounded', do: [{ op: 'custom', fn: 'camp.apothecary' }] }] },
+    'comp.the-apothecary': { name: 'The Apothecary', on: [{ at: 'wounded', if: "fn('camp.apothecary', self)", may: 'Ignore this Wound', do: [{ op: 'custom', fn: 'camp.apothecary' }] }] },
     'vet.physician-of-last-resort': { name: 'Physician of Last Resort' },
     'comp.the-arcanum': { name: 'The Arcanum', on: [{ at: 'checkRolled', if: "kind == 'cast' && !e('r') && fn('camp.arcanum', self)", may: 'Use the Arcanum: roll this Casting Check again', do: [{ op: 'custom', fn: 'camp.arcanum' }, { op: 'reroll' }] }] },
     'vet.archmage-of-the-arcanum': { name: 'Archmage of the Arcanum' },
@@ -77,9 +80,9 @@ bring({
   },
 }, {
   'x:camp.apothecary'(g, f) {
-    const u = g.s.units[(f.v.c as { self: number }).self], p = g.s.parties[u.side as Side]!, own = hasRule(g.s, u.id, 'vet.physician-of-last-resort') && !u.x?.physician;
+    const u = g.s.units[(f.v.c as { self: number }).self], p = g.s.parties[u.side as Side]!, own = physician(g.s, u.id);
     g.pop();
-    if (u.wounds < 1 || (!own && p.x.apothecary)) return;
+    if (!spare(g.s, u.id)) return;
     // The first Wound of each Hero is the Physician's, and the Component's own use stays for another.
     if (own) (u.x ??= {}).physician = 1; else p.x.apothecary = 1;
     u.wounds--;
@@ -89,6 +92,8 @@ bring({
   },
   'x:camp.arcanum'(g, f) { const u = g.s.units[(f.v.c as { self: number }).self]; g.pop(); g.s.parties[u.side as Side]!.x.arcanum = g.s.round; },
 }, {
+  /** 15813, 15888: "you may ignore that Wound", once for the party, or the first of each Hero with the Physician. */
+  'camp.apothecary': (c: { s: State }, u: number) => spare(c.s, u),
   /** Is the Arcanum still to be had: once in the adventure for the whole party, or once a round with the Archmage? */
   'camp.arcanum': (c: { s: State }, u: number) => { const x = c.s.units[u], was = c.s.parties[x.side as Side]?.x.arcanum; return was === undefined || (hasRule(c.s, u, 'vet.archmage-of-the-arcanum') && Number(was) < c.s.round); },
 });

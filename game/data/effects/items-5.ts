@@ -189,8 +189,8 @@ export default {
     },
     'itm.vanes-blood-written-tome': {
       mods: [{ q: 'cast', v: 2, if: "atk.power && !atk.scroll && atk.trad == 'arcane'" }],
-      // "Cannot use this if the cost would reduce you to 0 HP": only with more HP than the dice can take.
-      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !atk.scroll && self.hp + self.thp > 8", do: [
+      // "Only if you have more than 8 HP, not counting Temporary HP".
+      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !atk.scroll && self.hp > 8", do: [
         { op: 'lose', to: 'self', roll: '2d4', sure: 'reduce' },
         { op: 'grant', to: 'self', until: 'source', rule: { name: 'Blood formula', mods: [{ q: 'critCast' }] } },
       ] }],
@@ -368,8 +368,8 @@ export default {
   uses: {
     'itm.old-wodes-tithe-bundle': {
         id: 'place', name: 'Place the Tithe-Bundle', cost: { ap: 1, item: { e: 'itm.old-wodes-tithe-bundle' } }, limit: 'adventure', harmful: false,
-        // A terrain feature with the Natural tag (D-519). Many of them are Impassable or Blocking.
-        target: [{ t: 'feature', range: 1, if: `terrain($sq, 'natural')` }],
+        // A standing stone, or a terrain feature with the Natural tag (D-519). Many of them are Impassable or Blocking.
+        target: [{ t: 'feature', range: 1, if: "terrain($sq, 'natural standing-stone')" }],
         do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: {
           name: 'Tithe-Bundle',
           // R-134: it ends once the first attack, harmful Power or Special Ability, Push, or Trip against a Monster has resolved.

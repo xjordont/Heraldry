@@ -34,6 +34,8 @@ const murk = (items: string[]): number => {
 
 beforeAll(async () => { await ready('items-4'); });
 
+/** The same board, with a "yes" ready for every question that says "may". */
+const glad: typeof put = (...x) => put(...x).say(...Array<string>(9).fill('yes'));
 describe('Tier 1 special items', () => {
   it('itm.deadhand-gauntlets (4833): a Push goes 1" farther, an ability\'s push does not, and Trip reaches one Size up', () => {
     const shove = act('shove', FOE, { op: 'push', to: 'tgt', d: 1 });
@@ -68,8 +70,9 @@ describe('Tier 1 special items', () => {
     const t = put(['AB........'], { A: hero(['itm.grave-step-anklets', SWORD]), B: foe() }).start('A').act('attack:0', 'B').act('attack:0', 'B');
     expect(asked(t, 'Shift 1')).toBe(2);
   });
+  // RC532 4908: "you may give that enemy Burning".
   it('itm.cinder-nail-clasp (4836): a weapon Critical Hit that damages gives Burning, once per round, and no plain hit', () => {
-    const t = put(['.A........', 'CB........'], { A: hero(['itm.cinder-nail-clasp', SWORD]), B: foe(), C: foe() }).start('A');
+    const t = glad(['.A........', 'CB........'], { A: hero(['itm.cinder-nail-clasp', SWORD]), B: foe(), C: foe() }).start('A');
     t.dice([10, 4]).act('attack:0', 'B');
     expect(has(t, 'B', 'burning')).toBe(false);
     t.dice([10, 10], [10, 10], [10, 1]).act('attack:0', 'B');
@@ -113,9 +116,10 @@ describe('Tier 1 special items', () => {
     expect(lost(t, 'A')).toBe(15 + 10 + 5);
     expect(asked(t, 'acid')).toBe(0);
   });
+  // RC532 4913: "you may have them remain at 1 HP instead".
   it('itm.last-tithe-cord (4841): an ally within 6" stays at 1 HP, once per adventure, not one at 7" nor the wearer', () => {
     const big = zap('kill', 'arcane', '30');
-    const world = (items: string[] = ['itm.last-tithe-cord']): Table => put(['A.....D.E.....B'], { A: hero(items, { hp: 10 }), D: hero([], { hp: 10 }), E: hero([], { hp: 10 }), B: foe({ rules: [big] }) });
+    const world = (items: string[] = ['itm.last-tithe-cord']): Table => glad(['A.....D.E.....B'], { A: hero(items, { hp: 10 }), D: hero([], { hp: 10 }), E: hero([], { hp: 10 }), B: foe({ rules: [big] }) });
     const t = world().start('B').act(go('kill'), 'D');
     expect(t.u('D').hp).toBe(1);
     t.act(go('kill'), 'D');
@@ -324,9 +328,10 @@ describe('Tier 5 special items', () => {
     expect(lost(t.act(go('burn'), 'A'), 'A')).toBe(10);
     expect([addc(t, 'A', 'frightened'), addc(t, 'A', 'sleeping'), addc(t, 'A', 'stunned')]).toEqual([false, false, true]);
   });
-  it('itm.sash-of-ultimate-mastery (4863): +1 to Casting Checks, and Advantage on the first of them in each round, unasked (R-159, owner)', () => {
+  // RC532 4935: "you may roll one Casting Check with Advantage".
+  it('itm.sash-of-ultimate-mastery (4863): +1 to Casting Checks, and Advantage on the one of them in each round that you choose', () => {
     const DART = 'pow.arcane.arcane-dart';
-    const t = put(['A...B.....'], { A: hero(['itm.sash-of-ultimate-mastery'], { nrg: 9, rec: { powers: [DART] } }), B: foe() }).start('A');
+    const t = glad(['A...B.....'], { A: hero(['itm.sash-of-ultimate-mastery'], { nrg: 9, rec: { powers: [DART] } }), B: foe() }).start('A');
     expect(sum(t.s, 'cast', t.id('A'))).toBe(1);
     t.act(`power:${DART}`, 'B');
     expect(check(t).adv.length).toBe(1);

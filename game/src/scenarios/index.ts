@@ -33,13 +33,11 @@ export function loadScenarios(raw: Raw, files: [string, unknown][]): { effects: 
     problems: register(l),
   };
 }
-/** CV of a Monster goes to the party whose Hero, Hireling, Power, item, or effect defeated it (10.6.4). Nobody collects otherwise. */
+/** CV of a Monster goes to the party whose combatant, a Summon too, Power, item, or effect defeated it (9.1, RC532 7638, 598). Nobody collects otherwise. */
 LEAVE.kill = (g, u, by) => {
   const s = g.s, side = by >= 0 ? s.units[by]?.side : 2;
   // D-1068 (owner): a party defeats a Monster Group when it defeats that Group's last Monster, so whoever felled the latest is kept, -1 for nobody.
   if (u.kind === 'monster' && u.group > 0) ((s.scen.$felled ??= {}) as Record<string, number>)[u.group] = side === 0 || side === 1 ? side : -1;
-  // R-323: a Summon contributes no Coin Value (590).
-  if (by >= 0 && s.units[by].kind === 'summon') return;
   if (u.kind !== 'monster' || side === undefined || side === 2 || !party(s, side)) return;
   ((s.scen.$kills ??= {}) as Record<string, Side>)[u.id] = side;
   if (u.mon && !u.mon.noCv && u.mon.cv > 0) credit(g, side, { n: u.mon.cv, why: u.name, kind: 'cv', ent: u.key, u: u.id });

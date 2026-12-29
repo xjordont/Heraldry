@@ -214,11 +214,12 @@ describe('rule.5-2: The Attack Sequence', () => {
     expect([u.left, hurt(u, 'B'), hurt(u, 'C')]).toEqual([0, 0, 7]);
   });
   const counter = (): string => R('counter', { reacts: [{ id: 'counter', name: 'First strike', on: 'declare', cost: { ap: 1 }, if: 'atk.attack && ally(self, tgt)', protects: 'none', do: [{ op: 'attack', who: 'self', at: 'by', how: 'melee' }] }] });
-  it('rule.5-2 (1535): an attacker who is felled before the dice makes no attack, and every AP that was paid stays spent', () => {
-    // A attacks B, who Blocks. C strikes A first with a Club: 3 of A's 3 HP. A rolls no damage. Injuries Roll 4: still Knocked Out.
+  it('rule.5-2 (1535): an attacker who is felled before the dice still finishes the attack, and every AP that was paid stays spent', () => {
+    // A attacks B, who Blocks. C strikes A first with a Club: 3 of A's 3 HP. Injuries Roll 4: still Knocked Out.
+    // RC532 1835: "An attack or Power already being resolved still finishes": the Longsword rolls 5 + 3 = 8, and the Shield stops 2.
     const t = table({ rows: ['ABD', 'C..'], who: { A: { ...SWORDSMAN, hp: 3 }, B: foe(gear(SHIELD)), C: foe({ ...gear(CLUB), rules: [counter()] }), D: foe({}) } }).start('A');
-    t.say('react.block', 'counter').dice([4, 3], [20, 4]).act('attack:0', 'B');
-    expect([t.left, t.u('A').hp, hurt(t, 'B'), t.u('A').ap, t.u('B').ap, t.u('C').ap]).toEqual([0, 0, 0, 2, 2, 2]);
+    t.say('react.block', 'counter').dice([4, 3], [20, 4], [10, 5], [4, 2]).act('attack:0', 'B');
+    expect([t.left, t.u('A').hp, hurt(t, 'B'), t.u('A').ap, t.u('B').ap, t.u('C').ap]).toEqual([0, 0, 6, 2, 2, 2]);
     // A's own activation is over (1776).
     expect(t.ask?.point === 'act' && t.ask.u === t.id('A')).toBe(false);
     fine(t);

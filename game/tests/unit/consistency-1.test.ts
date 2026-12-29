@@ -86,9 +86,9 @@ describe('4. Once during each activation (Q1, before R-326, 1753)', () => {
     const spark = rule('spark', { on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'cast', p: `'${bolt}'`, ap: 0, nrg: 0 }] }] });
     const t = put(['A...BC..', '........'], { A: caster(bolt, { rec: { powers: [bolt], talents: ['tal.sorcerer.cataclysmic-pulse'] }, rules: [spark] }), B: foe(), C: foe() }).free();
     const burnt = (): number => (t.evs('damage') as unknown as { u: number; ent?: string }[]).filter((e) => e.u === t.id('C') && e.ent === 'tal.sorcerer.cataclysmic-pulse').length;
-    t.say('B').start('A').act(`power:${bolt}`, 'B');
+    t.say('yes', 'B').start('A').act(`power:${bolt}`, 'B');
     expect(burnt()).toBe(1);
-    t.end().say('B').start('B');
+    t.end().say('yes', 'B').start('B');
     const cast = (t.evs('damage') as unknown as { u: number; ent?: string }[]).filter((e) => e.u === t.id('B')).length;
     expect([cast, burnt()]).toEqual([2, 1]);
   });
@@ -123,13 +123,14 @@ describe('7. What a Knocked Out Hero wears goes on (R-285, 1938)', () => {
     const shut = (w: string): boolean => flag(t.s, 'untargetable', t.id('A'), { by: t.id(w), tgt: t.id(w), e: { what: 'attack', kind: 'enemy' } } as never);
     expect([shut('M'), shut('N')]).toEqual([false, false]);
   });
-  it('R-285, itm.cloak-of-divine-life (4825): the end of the round gives a Knocked Out wearer nothing (owner)', () => {
+  it('R-285, itm.cloak-of-divine-life (4825): the end of the round heals a Knocked Out wearer too (RC532)', () => {
     const t = put(['A.....B'], { A: wear('itm.cloak-of-divine-life', {}, 'cloak'), B: foe() }).round();
-    expect([t.u('A').hp, t.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([0, true]);
+    expect([t.u('A').hp, t.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([2, false]);
   });
   it('R-285, itm.last-tithe-cord (4841): the cord of a Knocked Out wearer does not trigger for an ally, and that of a standing one does', () => {
     for (const [hp, wounds] of [[0, 1], [10, 0]]) {
     const t = put(['AB.C'], { A: wear('itm.last-tithe-cord', hp ? { hp, cond: {} } : {}, 'waist'), B: hero({ hp: 1 }), C: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longbow', q: 1, slot: 'both' }] } as never }) }).free();
+    t.say('yes'); // RC532 4913: "you may have them remain at 1 HP instead".
     t.start('C').dice([8, 7], ...(hp ? [] : [[20, 12] as [number, number]])).act('attack:0', 'B');
     expect(t.u('B').wounds).toBe(wounds);
     }

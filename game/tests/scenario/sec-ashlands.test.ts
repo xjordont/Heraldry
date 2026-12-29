@@ -210,7 +210,9 @@ describe('5: the Prophetic Mural', () => {
     const t = check(go(MURAL), 'A1', 'mural', 'read', 18);
     t.end().ops('A1', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.undead-warrior' }], at: 'self', within: 1.5 }]);
     const m = monsters(t, 'mon.undead-warrior')[0].id;
-    t.put('A2', m as never as string);
+    // Beside the Hero, and beside the enemy too, so that there is another valid target.
+    const w = t.s.map.w, q = t.u('A1').sq, near = [-w - 1, -w, 1 - w, -1, 1, w - 1, w, w + 1].map((d) => t.s.units[m].sq + d).find((x) => x !== q && t.s.map.type[x] === 0 && !t.s.units.some((u) => u.at === 'in' && u.sq === x))!;
+    t.set((s) => { s.units[t.id('A2')].sq = near; });
     return { t: t.free(), m };
   };
   it(`sec.ashlands.prophetic-mural-fragment (11342): once per adventure, an enemy that targets them or an ally within 3" has to choose another`, () => {

@@ -35,6 +35,14 @@ const unseen: RuleSpec = {
   ],
 };
 
+/** After Shadow Jump: Hidden however close an enemy is, until the next action of their own has finished, or the activation ends (RC532 2946). */
+const ARRIVED = 'fx.class-2.arrived';
+const arrived: RuleSpec = {
+  name: 'Shadow Jump',
+  mods: [{ q: 'stayHidden', if: "e('kind') != 'attack' && e('kind') != 'invisible'" }],
+  on: [{ at: 'actionDone', if: "e('ent') != 'tal.assassin.shadow-jump'", do: [{ op: 'revoke', to: 'self', rule: ARRIVED }, { op: 'custom', fn: 'class2.look' }] }],
+};
+
 /** The caltrop marker: the first enemy within 2" of it. */
 const CALTROPS: RuleSpec = {
   on: [{ at: 'enters', who: 'enemy', inside: true, do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'piercing' }, { op: 'cond', to: 'it', c: 'slowed' }, { op: 'endZone' }] }],
@@ -55,6 +63,7 @@ export default {
     },
     [STAB]: { name: 'Backstab' },
     [UNSEEN]: unseen,
+    [ARRIVED]: arrived,
     'tal.rogue.quick-step': {
       mods: [{ q: 'custom', v: 4, if: "e('k') == 'shiftAction'" }],
       on: [{ at: 'actionDone', if: "e('kind') == 'hide' && e('ok')", do: [{ op: 'shift', who: 'self', d: 4, may: true }] }],
@@ -65,8 +74,8 @@ export default {
       mods: [{ q: 'stayHidden', if: "e('kind') == 'attack' && atk.ent == 'tal.rogue.pickpocket'" }],
       acts: [{
         id: 'steal', name: 'Pickpocket', cost: { ap: 1 }, limit: 'round', harmful: true,
-        // R-19: not Monsters, and no Summon either, which carries no items or Coins.
-        target: [{ t: 'unit', who: 'enemy', range: 3, if: 'tgt.hero || tgt.hireling' }],
+        // Any visible enemy. Monsters and Summons carry nothing to steal (R-19), and the Shift comes whatever the target.
+        target: [{ t: 'unit', who: 'enemy', range: 3 }],
         do: [{ op: 'check', who: 'self', ab: 'DEX', adv: 'self.hidden', pass: [{ op: 'each', of: 't0', do: [{ op: 'custom', fn: 'pickpocket' }] }, { op: 'shift', who: 'self', d: 2, may: true }] }],
       }],
     },
@@ -136,8 +145,8 @@ export default {
         id: 'jump', name: 'Shadow Jump', cost: { ap: 1 }, limit: 'act', harmful: false, if: 'self.hidden',
         target: [{ t: 'square', range: 8, if: "terrain($sq, 'cover')" }],
         do: [
-          // R-72: the usual check comes when the action has resolved.
-          { op: 'grant', to: 'self', until: 'source', rule: UNSEEN },
+          // The usual check comes after the next action, or at the end of this activation.
+          { op: 'grant', to: 'self', until: 'curActEnd', rule: ARRIVED },
           { op: 'teleport', who: 'self', d: 8, to: 't0' },
         ],
       }],

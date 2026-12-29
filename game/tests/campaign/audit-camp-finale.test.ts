@@ -132,7 +132,7 @@ describe('the campaign around the Finale', () => {
 
 describe('the Triumph Boss table (16101)', () => {
   for (let n = 1; n <= 15; n++) {
-    const [, roll, name] = cells(16214 + n), id = name.toLowerCase().replaceAll(/[^a-z]+/g, '-');
+    const [, roll, name] = cells(16213 + n), id = name.toLowerCase().replaceAll(/[^a-z]+/g, '-');
     it(`audit tboss.${id} (${16104 + n}): a ${n} on the d20 is this Boss, who stands in the centre alone in Group 1, with a Boss Scale of 3`, () => {
       expect(Number(roll)).toBe(n);
       const v = battleOf(chief(n).c).opts.variants!, m = v.find((x) => x.startsWith('boss:'))!.slice(5);
@@ -146,18 +146,18 @@ describe('the Triumph Boss table (16101)', () => {
   }
   it('audit rule.11-5-4.triumph-boss-table, rule.11-5-4.party-choice (16101, 16120): 16 to 20 leave the choice among all fifteen', () => {
     for (const n of [16, 17, 18, 19, 20]) { const t = chief(n); expect([t.q.at, t.q.options.length, t.q.options.some((x) => x.no)]).toEqual(['boss', 15, false]); }
-    expect(cells(16230).slice(1, 3)).toEqual(['16–20', 'Party choice']);
+    expect(cells(16229).slice(1, 3)).toEqual(['16–20', 'Party choice']);
   });
 });
 
 describe('the ten objectives', () => {
   it('audit rule.11-5-4.triumph-objective-table (15881): the number of each thing for 1 to 4 Heroes, as printed', () => {
-    const want: [string, string, number, number[]][] = [['the-arcane-anchors', 'pillar', 16005, [1, 2, 3, 4]], ['the-artifact-extraction', 'chest', 16042, [2, 3, 4, 5]], ['collapse-the-portal', 'gate', 16095, [1, 2, 3, 4]], ['banish-the-shadows', 'beacon', 16121, [1, 2, 3, 4]], ['purge-the-altars', 'altar', 16158, [1, 2, 3, 4]]];
+    const want: [string, string, number, number[]][] = [['the-arcane-anchors', 'pillar', 16004, [1, 2, 3, 4]], ['the-artifact-extraction', 'chest', 16041, [2, 3, 4, 5]], ['collapse-the-portal', 'gate', 16094, [1, 2, 3, 4]], ['banish-the-shadows', 'beacon', 16120, [1, 2, 3, 4]], ['purge-the-altars', 'altar', 16157, [1, 2, 3, 4]]];
     for (const [slug, kind, line, l] of want) l.forEach((n, i) => { expect(book[line - 1 + i]).toMatch(new RegExp(`^- \\*\\*${i + 1} Hero(es)?:\\*\\* ${n} `)); expect(objs(fin(slug, { n: i + 1 }), kind)).toHaveLength(n); });
-    [2, 3, 4, 5].forEach((n, i) => { expect(book[16196 + i]).toMatch(new RegExp(` ${n} Civilians`)); expect(civilians(fin('defend-the-innocent', { n: i + 1 }).raw)).toHaveLength(n); });
+    [2, 3, 4, 5].forEach((n, i) => { expect(book[16195 + i]).toMatch(new RegExp(` ${n} Civilians`)); expect(civilians(fin('defend-the-innocent', { n: i + 1 }).raw)).toHaveLength(n); });
   });
   it('audit rule.11-5-4.triumph-minions (15852): the types for each Climate, in the order of the roll', () => {
-    for (let n = 15962; n <= 15967; n++) {
+    for (let n = 15961; n <= 15966; n++) {
       const [, land, die, l] = cells(n), names = l.split(';').map((x) => x.replace(/^\s*\d = /, '').trim()), key = land.toLowerCase().replace('the ', '').replace(' ', '-');
       expect(MINIONS[key].map((m) => D.profile(`mon.${m}`).name)).toEqual(names); expect(die).toBe(`1d${names.length}`);
     }

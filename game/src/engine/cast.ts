@@ -12,7 +12,7 @@ import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
 import { AUTO, effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices, unitNo } from './target.ts';
 import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, loseNrg, spendAp, spendNrg, touchUsed } from './unit.ts';
-import { rile, wakeGroup } from './move.ts';
+import { wakeGroup } from './move.ts';
 import type { ActSpec, Choice, DmgType, Json, Obj, Op, PowerPick, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
 
 export const isScroll = (id: string): boolean => id.startsWith('scr.');
@@ -255,8 +255,8 @@ defOps({
     const src = a.sid === undefined ? null : g.srcOpt(a.sid);
     const specs = specsOf(P.spec, a.emp ?? -1), sc = scan(P.prog);
     const end = (ok: boolean): void => { a.ok = ok; f.step = 20; };
-    /** Felled in their own activation while it is under way: the cast stops where it is (5.8 step 1), unless its own Blood Price did it. A Reaction Power outside it goes on. */
-    const stops = (): boolean => { if (!cut(u) || a.rx || a.fell) return false; g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: `${u.name} fell, and the Power stops where it is.` }); return true; };
+    /** Whoever falls in their own activation still finishes the Power that is being resolved (RC532 1839). A rule that ends their activation stops it. A Reaction Power outside it goes on. */
+    const stops = (): boolean => { if (!cut(u) || a.rx || u.x?.cut === 1) return false; g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'The activation has ended, and the Power stops where it is.' }); return true; };
     switch (f.step) {
       case 0: {
         a.c = settleNames(s, castCtx(a.p, u, a.emp ?? -1, a.opts));
@@ -306,7 +306,7 @@ defOps({
         f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
       case 2: {
         take(f);
-        if (!src || src.cancelled || u.at !== 'in' || ((u.hp <= 0 || cut(u)) && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
+        if (!src || src.cancelled || u.at !== 'in' || ((cut(u) ? u.x?.cut !== 1 : u.hp <= 0) && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
         // Declared State: the target must still be legal (4.6).
         const no = a.rx ? null : selNo(s, u, specs, a.sel, a.c);
         if (no) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, illegal: no }); return end(false); }
@@ -342,8 +342,6 @@ defOps({
       case 4: {
         take(f);
         f.step = 5;
-        // A Sorcery whose own Blood Price fells its caster still resolves (6408); what fells them after this stops it (1839).
-        if (cut(u)) a.fell = 1;
         // Temporary HP absorbs it (1582, Q4), and only what comes off their HP has been lost.
         a.blood = Math.max(0, a.blood - (a.thp ?? 0));
         if (a.blood > 0) {
@@ -362,7 +360,6 @@ defOps({
         return;
       }
       case 6: {
-        // 1839 (5.8 step 1): the caster fell in their own activation, the Blood Price included; the cast under way stops where it is.
         if (stops()) return end(false);
         // Critical Cast: the Power's own rider, or the first general result that fits.
         f.step = 7;
@@ -502,7 +499,7 @@ defOps({
           case 'druidic2': addCond(g, u, 'slowed', { by: -1, ent }); break;
           case 'druidic4': for (const gr of s.groups) if (!gr.awake) {
             const l = gr.units.map((y) => s.units[y]).filter((m) => m.at === 'in' && m.tags.includes('beast') && dist(s, u, m) <= 12);
-            if (l.length) { rile(g, gr, l); wakeGroup(g, gr.n, 'Wild Cry', u.id); }
+            if (l.length) wakeGroup(g, gr.n, 'Wild Cry', u.id);
           } break;
           case 'druidic5': attach(g, u, 'core.sapping-chill', u.id, { t: 'actStart', u: u.id, n: u.acts + 2 }); break;
           case 'druidic6': {
@@ -581,8 +578,8 @@ defOps({
         take(f);
         f.step = 4;
         if (!src || src.cancelled) return;
-        // A Reaction felled its user, whose activation is over (5.8 step 1).
-        if (cut(u)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'The activation has ended.' }); return; }
+        // Whoever fell in their own activation still finishes what is being resolved (RC532 1839); a rule that ended the activation stops it.
+        if (cut(u) && u.x?.cut !== 1) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'The activation has ended.' }); return; }
         if ((src.rx.length || specs.some((t) => t.t === 'area')) && !confirmed(g, u, specs, a as any, src)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'No legal target is left.' }); return; }
         g.push('prog', { c: a.c, ps: [{ p: act.prog, i: 0 }] });
         return;
@@ -661,11 +658,28 @@ function actLed(s: State, u: Unit, act: CAct, c: Ctx, of = -1): Led {
   const sp = act.spec, en = entries(s, of >= 0 ? of : u.id).find((e) => e.r.acts.includes(act)) ?? ({ inst: null, u: u.id } as Entry), x = lookCtx(s, c);
   return ledger(sp.limit!, sp.limit === 'next' ? nestOf(act.path) : act.path, sp.uses === undefined ? null : () => (typeof sp.uses === 'number' ? sp.uses : compile(sp.uses!)(x)), en, u.id, x);
 }
+/** What acts upon the board, or upon somebody else. */
+const OUTWARD = new Set(['zone', 'place', 'terrain', 'teleport', 'move', 'shift', 'wake', 'remove', 'back', 'summon', 'attack', 'reveal', 'token', 'custom']), OWN = new Set(['self', 't0', 'tgt']);
+const inward = (x: unknown): boolean => {
+  if (Array.isArray(x)) return x.every(inward);
+  if (!x || typeof x !== 'object') return true;
+  const o = x as Record<string, unknown>;
+  if ('op' in o && (OUTWARD.has(String(o.op)) || [o.to, o.who, o.op === 'each' ? o.of : undefined].some((t) => typeof t === 'string' && !OWN.has(t)))) return false;
+  return !('aura' in o) && Object.values(o).every(inward);
+};
+const pockets = new WeakMap<CAct, boolean>();
+/** An item that can affect only whoever uses it, which a swallowed combatant may still use (RC532 7850): a drink, or something for a thing of their own. */
+export function pocket(a: CAct): boolean {
+  let k = pockets.get(a);
+  if (k === undefined) pockets.set(a, (k = (a.spec.target ?? []).every((t) => t.t === 'item' || (t.t === 'unit' && t.who === 'allyOrSelf')) && inward(a.spec.do)));
+  return k;
+}
 /** Why an activated ability or item cannot be used now, whatever its target, or null. */
 export function actNo(g: G, u: Unit, act: CAct, opts?: string[], item?: number, v?: Record<string, number>, of = -1): string | null {
   const s = g.s, sp: ActSpec = act.spec, c = actCtx(s, u, act, opts, item, of);
   if (v) c.v = v;
   if (!on(u) && u.at !== 'swallowed') return 'Not on the board.';
+  if (item !== undefined && u.at === 'swallowed' && !pocket(act)) return 'Swallowed: only what affects themselves alone.';
   if (helpless(s, u)) return 'Cannot act.';
   if (item !== undefined && useless(gearOff(u), u.items[item])) return 'It does nothing for you now.';
   if (sp.limit && spentTrig(s, actLed(s, u, act, c, of), null, act.path)) return SPENT_WHY[sp.limit] ?? 'Already used.';

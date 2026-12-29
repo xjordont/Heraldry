@@ -76,9 +76,9 @@ describe('R-08: free attacks for Resting allies (7618)', () => {
 });
 
 describe('Q10: Reach Monsters closing in (7699)', () => {
-  it('a Knocked Out target is attacked from Reach, and any other only when Engaged', () => {
+  it('every target is attacked from Reach (RC532 7783)', () => {
     const go = (x: One): [number, number] => { const t = put(['A....W'], { A: hero(x), W: { m: 'mon.undead-sentinel' } as never }).free().start('W'); return [t.u('W').sq % t.s.map.w, t.evs('attack').length]; };
-    expect(go({})).toEqual([1, 1]);
+    expect(go({})).toEqual([2, 1]);
     expect(go({ hp: 0, cond: { knockedOut: true, prone: true } })).toEqual([2, 1]);
   });
 });

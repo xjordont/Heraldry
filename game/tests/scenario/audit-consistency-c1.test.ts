@@ -158,7 +158,8 @@ describe('Forced movement (1359, R-327)', () => {
       expect([who, t.s.units[id].sq - at, checks(t), t.left, t.s.units[id].x!.maze, t.s.units[id].cond.some((c) => c.c === 'immobilized')]).toEqual(who === 'A1' ? [who, 3 * w + 3, 2, 0, 1, false] : [who, 3 * w + 3, 0, 2, 1, false]);
     }
   });
-  it(`c1 ${FLOOD} (11544, 11545, D-802): pushed in and on, out of the far end, in one movement, they have navigated the tunnel; stopped inside first, or pushed back out of the near one they have not, nor when a failure went before`, () => {
+  it(`c1 ${FLOOD} (11544, 11545, D-802): pushed in and on, out of the far end, in one movement or after a stop inside, they have navigated the tunnel, also when somebody else failed before; pushed back out of the near one they have not`, () => {
+    // RC532 11645: "The first party whose Hero gets from one end of the flooded section to the other without failing a Check finds a pouch ... The crossing may take more than one Move."
     const out = (dir: 3 | 7, fail = false, stop = false): number => {
       const t = strong(go('scn.undermarches-1', FLOOD)), q = F(t).flood[0], w = t.s.map.w;
       t.set((s) => { s.units[t.id('A2')].sq = 0; });
@@ -169,7 +170,7 @@ describe('Forced movement (1359, R-327)', () => {
       expect(t.u('A1').sq - q).toSatisfy((d: number) => (dir === 3 ? d >= 4 : d < 0));
       return paid(t, FLOOD);
     };
-    expect([out(3), out(7), out(3, true), out(3, false, true)]).toEqual([18, 0, 0, 0]);
+    expect([out(3), out(7), out(3, true), out(3, false, true)]).toEqual([18, 0, 18, 18]);
   });
   it(`c1 ${FLOOD} (11546): pushed through, failing at the far end, they are Pulled back toward a hazard on the near side, and nothing is paid`, () => {
     const t = strong(go('scn.undermarches-1', FLOOD)), q = F(t).flood[0];

@@ -585,15 +585,15 @@ describe('closing', () => {
     expect([first, t.u('D').thp]).toEqual([0, 1]);
   });
   const pack = (rows: string[], who: Record<string, Who>): Table => { power(THORN, self({ op: 'thp', to: 'self', n: 1 })); return put(rows, { A: mage([THORN], { hp: 20 }), ...who }).start('A').set((s) => { for (const g of s.groups) g.mild = ['all', 'all']; }).dice(...d(20, 1), ...d(6, 4)); };
-  it('5431: in a mixed Group at peace the Beast within 6" becomes hostile, and neither the goblin nor the far Beast does', () => {
+  it('5431: a mixed Group at peace with a Beast within 6" wakes, and nobody in it becomes hostile', () => {
     const t = pack(['A.W.G...V..'], { W: { m: 'mon.dire-wolf', asleep: true }, G: { m: 'mon.goblin', asleep: true }, V: { m: 'mon.dire-wolf', asleep: true } });
     const foes = (): boolean[] => ['W', 'G', 'V'].map((n) => isEnemy(t.s, t.u('A'), t.u(n)));
     expect(foes()).toEqual([false, false, false]);
     cast(t, THORN);
-    expect([t.s.groups[0].awake, foes(), t.left]).toEqual([true, [true, false, false], 0]);
-    // It acts on it.
+    // RC532 5505: "Each Resting Monster Group that has a Beast within 6" immediately becomes Awake." It no longer makes anyone hostile.
+    expect([t.s.groups[0].awake, foes(), t.left]).toEqual([true, [false, false, false], 0]);
     t.free().end().start('W');
-    expect(t.last.filter((e) => e.t === 'attack').map((e) => (e as never as { tg: number[] }).tg)).toEqual([[t.id('A')]]);
+    expect(t.last.filter((e) => e.t === 'attack').map((e) => (e as never as { tg: number[] }).tg)).toEqual([]);
   });
   it('5431: a Group at peace that is out of reach or already Awake stays at peace', () => {
     const t = pack(['A......W...', '...........', '..V........'], { W: { m: 'mon.dire-wolf', group: 1, asleep: true }, V: { m: 'mon.dire-wolf', group: 2 } });

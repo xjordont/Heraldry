@@ -64,11 +64,11 @@ describe('divine Tier 2', () => {
     t.dice([10, 5], [10, 5]).act('attack:0', 'B');
     expect(lost(t, 'B', 60)).toBe(17 + 8);
   });
-  it('pow.divine.divine-smite (6114, R-201): a Total Miss uses it up, and it ends with the round', () => {
+  it('pow.divine.divine-smite (6191): a Total Miss does not use it up (RC532 1602), and it ends with the round', () => {
     const t = smite().dice([10, 1], [6, 4], [6, 3]).act('attack:0', 'B');
     expect(lost(t, 'B', 60)).toBe(0);
-    t.free().dice([10, 5], [10, 5]).act('attack:0', 'B');
-    expect([lost(t, 'B', 60), t.left]).toEqual([8, 0]);
+    t.free().dice([10, 5], [10, 5], [6, 4], [6, 3]).act('attack:0', 'B');
+    expect([lost(t, 'B', 60), t.left]).toEqual([8 + 9, 0]);
     const later = smite().end().round().start('A').dice([10, 5]).act('attack:0', 'B');
     expect(lost(later, 'B', 60)).toBe(8);
   });

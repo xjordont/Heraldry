@@ -320,25 +320,23 @@ describe('Monster Groups', () => {
   const orc = (x: Partial<Who> = {}): Who => ({ m: 'mon.orc', group: 1, hp: 40, ...x });
   const tree = (t: Table, w: string): number => t.u(w).sq;
   const zombie = (x: Partial<Who> = {}): Who => ({ m: 'mon.zombie', group: 1, hp: 40, ...x });
-  it('pow.druidic.monster-lure (7007): R-12: the Group goes for its own nearest visible enemy within 12", ally of the caster or not', () => {
+  it('pow.druidic.monster-lure (7007): R-12: the Group goes for the enemy of its own that the caster chose, ally of the caster or not', () => {
     const at = (cast: boolean): number => {
       const t = field(40, 6, mage(['monster-lure']), { W: [zombie(), 12, 0], P: [pal({ hp: 60 }), 14, 0], R: [foe({ hp: 60 }), 9, 0] });
       t.start('A');
-      if (cast) { act(t.dice(PASS), 'monster-lure', 'W'); expect(cost(t)).toEqual([8, 8]); }
+      if (cast) { act(t.dice(PASS), 'monster-lure', 'W', 'P'); expect(cost(t)).toEqual([8, 8]); }
       t.end().free().start('W');
       return tree(t, 'W');
     };
     // R is an ally of the Group, and no target for it.
     expect([at(true), at(false)]).toEqual([13, 13]);
   });
-  it('pow.druidic.monster-lure (7007): with no enemy of the caster within 12", the normal AI; and 12" is the Range', () => {
-    const t = field(70, 6, mage(['monster-lure']), { W: [zombie(), 12, 0], P: [pal({ hp: 60 }), 14, 0], R: [foe(), 60, 0], X: [zombie({ group: 2 }), 40, 0] }).start('A');
+  // RC532 7085: "Choose one visible enemy of that group within 12" of any Monster in that Group. When that group activates this round, that enemy is its Primary Target."
+  it('pow.druidic.monster-lure (7007): not at an enemy beyond 12" of the Group, nor at one of its allies; and 12" is the Range', () => {
+    const t = field(70, 6, mage(['monster-lure']), { W: [zombie(), 12, 0], P: [pal({ hp: 60 }), 14, 0], Q: [pal({ hp: 60 }), 30, 0], R: [foe(), 16, 0], X: [zombie({ group: 2 }), 40, 0] }).start('A');
     expect(no(t, 'monster-lure', 'X')).not.toBeNull();
-    act(t.dice(PASS), 'monster-lure', 'W');
-    t.end().free().start('W');
-    expect(tree(t, 'W')).toBe(13);
-  });
-  it('pow.druidic.monster-lure (7007): a Group hostile to all is not neutral', () => {
+    expect(['P', 'Q'].map((w) => no(t, 'monster-lure', 'W', w) === null)).toEqual([true, false]);
+  });  it('pow.druidic.monster-lure (7007): a Group hostile to all is not neutral', () => {
     const t = field(20, 3, mage(['monster-lure']), { W: [zombie(), 8, 0] }).set((s) => { s.groups[0].hostileToAll = true; }).start('A');
     expect(no(t, 'monster-lure', 'W')).not.toBeNull();
   });

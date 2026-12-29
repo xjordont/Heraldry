@@ -81,16 +81,16 @@ it('sec.mire.bloated-corpse-discovery (11866, 2257): the explosion reaches 1", s
   t.start('A1').dice([20, 2], [6, 3], [20, 3]).act(t.way('corpse', 'search')).free(); expect([conds(t, t.id('A1')), conds(t, t.id('A2')), conds(t, m), asked.map((y) => y.kind)]).toEqual([['poisoned'], [], [], ['interact', 'terrain']]);
 });
 
-/** Each thing that answers whoever comes near: a step, a landing, and, where the text measures a distance (955), a flight overhead. A Push and a teleport do not (R-207, owner). */
+/** Each thing that answers whoever comes near: a step, a landing, and, where the text measures a distance (955), a flight overhead. A Push does too, and a teleport does not. RC532 1505: "A combatant moves within a distance when a Move, Shift, or forced movement takes them into it or farther through it. Teleportation does not count." */
 // 11219 is no longer one of them (Q26).
-it('proximity (11358, 11458, 11510, 11609, 11639, 1359, R-325, R-327): a Hero sets it off by an own Move, and a Push, a teleport, or a Monster never does (R-207)', () => {
+it('proximity (11358, 11458, 11510, 11609, 11639, 1359, R-325, R-327): a Hero sets it off by an own Move or a Push, and a teleport or a Monster never does', () => {
   const out: unknown[] = [];
   for (const [scn, sec, key, r] of [['scn.ashlands-1', 'sec.ashlands.restless-grave-spirit', 'grave', 3], ['scn.undermarches-1', 'sec.undermarches.spider-ambush-ledge-and-eggs', 'sac', 2], ['scn.undermarches-1', 'sec.undermarches.predators-glowing-lure', 'glow', 1], ['scn.pale-city-1', 'sec.pale-city.frozen-skeleton-lair-entrance', 'crack', 2], ['scn.pale-city-1', 'sec.pale-city.territorial-tundra-wolf-pack', 'den', 6]] as const)
     for (const who of ['H', 'M']) for (const way of ['step', 'land', 'push', 'teleport', 'over'] as const) {
       const p0 = lay(scn, sec), k = p0.s.objs.find((o) => !o.gone && o.key?.startsWith(key))?.key; if (!k) { out.push(['NOKEY', sec, p0.s.objs.filter((o) => !o.gone).map((o) => o.key)]); break; }
       const { t, q } = only(scn, sec, k), id = who === 'H' ? t.id('A1') : beast(t), near = q - r, n = t.s.units.length; sit(t, id, near - 1); if (who === 'M') sit(t, t.id('A1'), 0);
       if (way === 'step') walk(t, id, [near]); else if (way === 'land') walk(t, id, [near], 'fly'); else if (way === 'over') { sit(t, id, near - 1 - 0); walk(t, id, [near, near - 1], 'fly'); } else if (way === 'teleport') { sit(t, id, near - 6); t.run((g) => { g.push('place', { u: id, sq: near, k: 'teleport' } as never); }); } else t.ops('', [{ op: 'push', to: '$x', d: 1, from: '$p' } as never], { x: id, p: placeAt(near - 4) });
-      if ((t.s.units.length > n) !== (who === 'H' && way !== 'push' && way !== 'teleport')) out.push([sec, who, way, t.s.units.length - n]);
+      if ((t.s.units.length > n) !== (who === 'H' && way !== 'teleport')) out.push([sec, who, way, t.s.units.length - n]);
     }
   expect(out).toEqual([]);
 });

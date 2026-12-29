@@ -156,8 +156,9 @@ describe('the Grand Hall', () => {
   });
   it('town.commission-rare-item (15483): one reserved item, bought in the next Town Phase at its price, or never', () => {
     const t = town([1, 1], (p) => { p.coins = 100; }).say('town.commission-rare-item');
-    for (const x of ['itm.ember-dagger||0', 'itm.sunblade||0', 'pot.t3.acid||0', 'wpn.flamberge||3']) expect(no(t, x)).toBeUndefined();
-    for (const x of ['pot.t4.stone-salve||0', 'itm.stormwrack-plate||0', 'wpn.battleaxe||4']) expect(no(t, x)).toMatch(/APL 7/);
+    for (const x of ['itm.ember-dagger||0', 'itm.sunblade||0', 'pot.t3.acid||0']) expect(no(t, x)).toBeUndefined();
+    // RC532 15592: "one item from a Tier 4 Enhanced table only if the party's current APL is 7+": the +3 Flamberge stands in none of a lower Tier.
+    for (const x of ['pot.t4.stone-salve||0', 'itm.stormwrack-plate||0', 'wpn.battleaxe||4', 'wpn.flamberge||3']) expect(no(t, x)).toMatch(/APL 7/);
     // Legendary things, and what is on the open market, are not on the list.
     expect(ids(t).some((x) => x.startsWith('pot.t5.') || x.includes('the-hollow-crown|') || x.endsWith('|5') || x.startsWith('pot.t1.') || x === 'wpn.longsword||0')).toBe(false);
     t.say('itm.sunblade||0');
@@ -427,7 +428,7 @@ describe('the Guild of Keys', () => {
     const sal = out(new Camp(t.c), [6, 3, 'Contract term']);
     const got = new Camp(sal.c).dice(home).win((u, s) => { u('h1').at = 'escaped'; s.objs.push({ id: 1, kind: 'loot', key: 'x', name: 'Chest', sq: -1, held: -1, gone: true, owner: 0, x: { out: 1, by: 0 } } as never); });
     expect(got.p().coins).toBe(35);
-    expect(got.c.log.find((e) => e.ent === 'town.accept-contract' && e.k === 'coins')).toMatchObject({ n: 15, line: 15633 }); // RC531 moved town.accept-contract to line 15633.
+    expect(got.c.log.find((e) => e.ent === 'town.accept-contract' && e.k === 'coins')).toMatchObject({ n: 15, line: 15632 }); // RC532 has town.accept-contract at line 15632.
     // Over in either case, and a new one may be accepted.
     expect(no(got, 'town.accept-contract')).toBeUndefined();
     const not = new Camp(sal.c).dice(home).win((u) => { u('h1').at = 'escaped'; });
@@ -592,8 +593,9 @@ describe('the Stronghold', () => {
   });
   it('comp.the-apothecary (15696): the first Wound of the party in an adventure is ignored, but not a third, and the Injuries Roll is made', () => {
     const f = (vets: Party['vets'] = []) => (p: Party): void => { p.comps = ['comp.the-apothecary']; p.vets = vets; p.heroes[2].hero.wounds = 2; };
+    // RC532 15813: "you may ignore that Wound", so that the party is asked.
     const t = arena(field([1, 1, 1], f()).c, ['ABC.....'], 'ABC');
-    const hit = (who: string): void => { t.run((g) => { wound(g, g.s.units[t.id(who)], 1); }); };
+    const hit = (who: string): void => { t.say('Ignore this Wound'); t.run((g) => { wound(g, g.s.units[t.id(who)], 1); }); };
     // A third Wound kills, and does not use it up.
     hit('C');
     expect(t.u('C').at).toBe('dead');
@@ -601,7 +603,7 @@ describe('the Stronghold', () => {
     expect(t.u('A').wounds).toBe(0);
     hit('A'); hit('B');
     expect([t.u('A').wounds, t.u('B').wounds]).toEqual([1, 1]);
-    const u = arena(field([1, 1, 1], f()).c, ['ABC.....'], 'ABC').dice([20, 16, 'Injuries Roll']);
+    const u = arena(field([1, 1, 1], f()).c, ['ABC.....'], 'ABC').dice([20, 16, 'Injuries Roll']).say('Ignore this Wound');
     u.run((g) => { g.push('lose', { u: 0, n: 99, by: -1, sid: -1, why: 'test', ent: 'comp.the-apothecary' }); });
     expect([u.left, u.u('A').wounds, u.u('A').injuries]).toEqual([0, 0, [16]]);
   });
@@ -700,7 +702,8 @@ describe('the Stronghold', () => {
       expect(t.p().heroes.map((m) => (m.hero.items as Gear[]).map((x) => x.plus ?? 0))).toEqual([[1, 0], [0, 1]]);
     });
     it('vet.physician-of-last-resort (15779): the first Wound of each Hero, besides the one of the Apothecary', () => {
-      const t = arena(field([1, 1], (p) => { p.comps = ['comp.the-apothecary']; p.vets = [vet('comp.the-apothecary')]; }).c, ['AB......'], 'AB'), hit = (who: string): number => { t.run((g) => { wound(g, g.s.units[t.id(who)], 1); }); return t.u(who).wounds; };
+      const t = arena(field([1, 1], (p) => { p.comps = ['comp.the-apothecary']; p.vets = [vet('comp.the-apothecary')]; }).c, ['AB......'], 'AB'), hit = (who: string): number => { t.say('Ignore this Wound').run((g) => { wound(g, g.s.units[t.id(who)], 1); }); return t.u(who).wounds; };
+      // RC532 15888: "Each Hero in your Active Party may ignore the first Wound they would gain during each adventure."
       expect([hit('A'), hit('B'), hit('A'), hit('B'), hit('A')]).toEqual([0, 0, 0, 1, 1]);
     });
     it('vet.warden-of-the-threshold (15780): 4 rolls instead of 2', () => {

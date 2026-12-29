@@ -973,8 +973,9 @@ describe('Primal Backlash (5426)', () => {
     plain();
   });
   // Peace is `groups[].mild`.
-  it('5431: a neutral Beast that the cry wakes becomes hostile', () => {
-    expect(cry(3, 'mon.dire-wolf', true).s.groups[0].mild ?? null).not.toEqual(['all', 'all']);
+  // RC532 5505: "Each Resting Monster Group that has a Beast within 6" immediately becomes Awake", and no more than that.
+  it('5431: a neutral Beast that the cry wakes stays neutral', () => {
+    expect(cry(3, 'mon.dire-wolf', true).s.groups[0].mild).toEqual(['all', 'all']);
   });
   it('rule.8-2.primal-backlash.sapping-chill (5432): 1 AP less at the start of the next activation only', () => {
     const t = back(5);

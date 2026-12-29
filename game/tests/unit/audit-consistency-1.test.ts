@@ -74,14 +74,14 @@ describe('4. Once during each activation (Q1, before R-326)', () => {
     const burnt = (): { u: number; raw: number }[] => (t.evs('damage') as unknown as { u: number; raw: number; ent?: string }[]).filter((e) => e.ent === 'tal.sorcerer.cataclysmic-pulse');
     // E stands 5" away (four diagonal and straight steps), C 3", and D 1".
     let tries = 0;
-    t.say('B').start('A');
-    while (!burnt().length && tries++ < 3) t.say('B').act(`power:${bolt}`, 'B');
+    t.say('yes', 'B').start('A');
+    while (!burnt().length && tries++ < 3) t.say('yes', 'B').act(`power:${bolt}`, 'B');
     const first = burnt();
     expect([first.map((e) => e.u).sort(), new Set(first.map((e) => e.raw)).size]).toEqual([[t.id('C'), t.id('D')].sort(), 1]);
-    t.set((s) => { s.units[t.id('A')].ap = 9; s.units[t.id('A')].nrg = 30; }).say('B').act(`power:${bolt}`, 'B');
+    t.set((s) => { s.units[t.id('A')].ap = 9; s.units[t.id('A')].nrg = 30; }).say('yes', 'B').act(`power:${bolt}`, 'B');
     expect(burnt()).toHaveLength(2);
     t.end().round().set((s) => { s.units[t.id('A')].nrg = 30; }).start('A').set((s) => { s.units[t.id('A')].ap = 9; });
-    for (tries = 0; burnt().length < 4 && tries < 3; tries++) t.say('B').act(`power:${bolt}`, 'B');
+    for (tries = 0; burnt().length < 4 && tries < 3; tries++) t.say('yes', 'B').act(`power:${bolt}`, 'B');
     expect(burnt()).toHaveLength(4);
   });
   it('audit tal.wizard.quick-cast (3035): Q1: not offered for a Reaction, and there in their own activation', () => {
@@ -115,11 +115,11 @@ describe('7. The items of a Knocked Out Hero (R-285, R-115)', () => {
       expect([go(false), go(true)]).toEqual([true, false]);
     });
   for (const [e, line, n] of [['itm.mantle-of-the-phoenix', 4821, 1], ['itm.cloak-of-divine-life', 4825, 2], ['itm.cloak-of-eternity', 4826, 1]] as const)
-    it(`audit ${e} (${line}): at the end of each round ${n} HP, standing, never above the maximum, and not to somebody Knocked Out (R-285, owner) or dead`, () => {
+    it(`audit ${e} (${line}): at the end of each round ${n} HP, standing or Knocked Out (RC532 2001), never above the maximum, and not to somebody dead`, () => {
       const up = put(['A.....B'], { A: hero({ hp: 5, rec: { items: [{ e, q: 1, slot: 'back' }] } as never }), B: foe() }).round();
       expect(up.u('A').hp).toBe(5 + n);
       const ko = put(['A.....B'], { A: fallen(e, 'back'), B: foe() }).round();
-      expect([ko.u('A').hp, ko.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([0, true]);
+      expect([ko.u('A').hp, ko.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([n, false]);
       const dead = put(['A.....BC'], { A: fallen(e, 'back'), B: foe(), C: hero() }).set((s) => { s.units[0].at = 'dead'; }).round();
       expect([dead.u('A').at, dead.u('A').hp]).toEqual(['dead', 0]);
     });

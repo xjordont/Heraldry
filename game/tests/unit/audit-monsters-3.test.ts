@@ -131,9 +131,12 @@ describe('audit: Green Dragon', () => {
     const t = field(['A...iiWWW', '....iiWWW', '....iiWWW'], { W: DRAKE }).dice(...bites).start('W');
     expect([at(t, 'W'), t.left]).toEqual([[1, 0], 0]);
   });
-  it('audit mon.green-dragon.frightful-presence (8204): no LOS is needed, no Monster checks, and one Immune stays calm', () => {
-    const wall = field(['A..#..WWW', '...#..WWW', '...#..WWW'], { W: DRAKE }).dice([20, 2, 'Frightful']).start('A');
-    expect(has(wall, 'A', 'frightened')).toBe(true);
+  it('audit mon.green-dragon.frightful-presence (8204): a wall stops it, no Monster checks, and one Immune stays calm', () => {
+    const wall = field(['A..#..WWW', '...#..WWW', '...#..WWW'], { W: DRAKE }).start('A');
+    // RC532 9.6 (Terror Aura): "Blocking Terrain stops both, as it stops an Aura (2.7.3)." No die is rolled.
+    expect([has(wall, 'A', 'frightened'), wall.evs('check').length]).toEqual([false, 0]);
+    const clear = field(['A.....WWW', '......WWW', '......WWW'], { W: DRAKE }).dice([20, 2, 'Frightful']).start('A');
+    expect(has(clear, 'A', 'frightened')).toBe(true);
     const m = field(big('A...WWW'), { W: DRAKE, A: { m: GOB, side: 0 } }).start('A');
     expect(has(m, 'A', 'frightened')).toBe(false);
     const im = field(big('A...WWW'), { W: DRAKE }, { A: { rules: ['sa.undead'] } }).start('A');

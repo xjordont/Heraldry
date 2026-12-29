@@ -46,7 +46,11 @@ const rules: Record<string, RuleSpec> = {
     do: [pickFoe('Blood Surge: which enemy takes it?', 'roll'), { op: 'choose', title: 'Blood Surge: how much HP do you lose?', opts: [1, 2, 3, 4, 5].map((n) => ({ label: `${n} HP`, if: `self.lvl >= ${n}`, do: surge(n) })) }],
   }] },
   'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount - e('thp') >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
-  'tal.sorcerer.infernal-grace': { mods: [{ q: 'costBlood', v: -2, once: 'round', if: "!e('ok')" }] },
+  // Asked once the Casting Check has failed for good, and before its Blood Price is counted.
+  'tal.sorcerer.infernal-grace': { on: [{
+    at: 'checkFailed', once: 'round', may: 'Infernal Grace: lose 2 HP less from this Blood Price', if: "kind == 'cast' && e('trad') == 'sorcery' && !atk.scroll",
+    do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Infernal Grace', mods: [{ q: 'costBlood', v: -2 }] } }],
+  }] },
   'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', if: `(atk.weapon || atk.trad == 'sorcery') && ${FLAT_DUE}` }], on: flatGiven },
   'tal.sorcerer.infernal-familiar': { acts: [{
     id: 'call', name: 'Infernal Familiar', cost: { ap: 2, nrg: 2 },
@@ -61,15 +65,16 @@ const rules: Record<string, RuleSpec> = {
   'tal.sorcerer.blood-vortex': { on: [{ at: 'lostHp', if: BLOOD, do: [{ op: 'lose', to: 'enemies(self, 3)', roll: '1', sure: 'reduce' }] }] },
   'tal.sorcerer.warp-step': { on: [{ at: 'lostHp', once: 'round', may: 'Warp Step', if: `${BLOOD} && self.hp > 0`, do: [{ op: 'teleport', who: 'self', d: 2, los: true }] }] },
   'tal.sorcerer.cataclysmic-pulse': { on: [{
-    at: 'resolved', once: 'act', if: "self.acting && atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
+    at: 'resolved', once: 'act', may: 'Cataclysmic Pulse: 1d6 fire damage round one enemy damaged', if: "self.acting && atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
     do: [
       pickFoe('Cataclysmic Pulse: around which enemy?', 'hurt'),
       { op: 'damage', to: 'enemies(sq:$foe, 3, !in($foe, it))', roll: '1d6', type: 'fire', sep: false },
     ],
   }] },
+  // The NRG is taken at once, because nothing is gained by waiting, but not while there is no room for it: then the use is kept.
   'tal.sorcerer.living-conduit': {
     mods: [{ q: 'hpMax', v: 4 }, { q: 'nrgMax', v: 4 }],
-    on: [{ at: 'lostHp', once: 'round', if: `(${BLOOD}) || e('ent') == 'tal.sorcerer.blood-surge'`, do: [{ op: 'nrg', to: 'self', n: 1 }] }],
+    on: [{ at: 'lostHp', once: 'round', if: `((${BLOOD}) || e('ent') == 'tal.sorcerer.blood-surge') && fn('nrgRoom', self)`, do: [{ op: 'nrg', to: 'self', n: 1 }] }],
   },
   'tal.sorcerer.searing-blood': { reacts: [{
     id: 'cast', name: 'Searing Blood', on: 'blood', cost: { ap: 1 }, protects: 'none', if: "!atk.tag('searing') && (knows(self, 'sorcery', 0) || knows(self, 'sorcery', 1))",
@@ -129,14 +134,13 @@ const rules: Record<string, RuleSpec> = {
   ], on: flatGiven },
   'tal.druid.circle-renewal': { on: [{
     at: 'castDone', may: 'Circle Renewal', cost: { ap: 1, nrg: 3 }, if: "e('ok') && e('trad') == 'druidic' && self.acting",
-    do: [{ op: 'thp', to: 'allies(self, 6)', n: 5 }],
+    do: [{ op: 'thp', to: 'alliesOrSelf(self, 6)', n: 5 }],
   }] },
 
   /* ---------------------------------------------------- Wild Shape Forms */
   'tal.druid.wild-shape.wolf': { mods: [{ q: 'dmg', v: 2, type: 'piercing', if: "atk.attack && !atk.weapon && count('any', tgt, adj, ally(self, it) && it != self && it.hp > 0) > 0" }] },
   'tal.druid.wild-shape.boar': { on: [pushed(1, `!atk.weapon && ${charged(3)}`)] },
-  // R-86: from the use of Fly until the end of the round.
-  'tal.druid.wild-shape.great-eagle': { on: [{ at: 'moveStart', if: "kind == 'fly'", do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Great Eagle', mods: [{ q: 'noCover', if: "e('from') == 'terrain'" }] } }] }] },
+  // The Great Eagle has no rule of its own: to ignore ground terrain and pass over others is what any flying Move does (4.4.2).
   'tal.druid.wild-shape.lynx': { mods: [{ q: 'hideDist', v: 0, if: 'cover(self, by)' }, { q: 'ignoreTerrain' }, { q: 'ignoreTerrain', v: 'slippery' }] },
   'tal.druid.wild-shape.bear': {
     mods: [{ q: 'noForced' }],
@@ -144,7 +148,7 @@ const rules: Record<string, RuleSpec> = {
   },
   'tal.druid.wild-shape.stag': { mods: [{ q: 'baseDice', v: 1, if: `atk.attack && !atk.weapon && ${charged(4)}` }], on: [pushed(2, `!atk.weapon && ${charged(4)}`)] },
   'tal.druid.wild-shape.lion': {
-    mods: [{ q: 'dmgAdv', once: 'act', if: 'atk.attack && !atk.weapon' }],
+    mods: [{ q: 'dmgAdv', once: 'act', if: 'self.acting && atk.attack && !atk.weapon' }],
     // After the attack, so that whoever has fallen is out of the way.
     on: [{ at: 'attackDone', if: "!atk.weapon && e('zero')", do: [{ op: 'shift', who: 'self', d: 2, may: true }] }],
   },

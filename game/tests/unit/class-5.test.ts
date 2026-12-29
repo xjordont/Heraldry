@@ -511,7 +511,7 @@ describe('the Psion talents', () => {
   });
   it('tal.psion.psychic-echo (3071): 1d6 + INT to one enemy not damaged, within 6" of a damaged one', () => {
     const t = board2(['PA.....B......C...'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other(), B: other(), C: other() });
-    t.start('P').dice([20, 15], [6, 2], [6, 5]).act(`power:${TWIN}`, 'A');
+    t.start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [6, 5]).act(`power:${TWIN}`, 'A');
     // B is 6" from A, C is farther, and A has been damaged by the Ability itself.
     expect([t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([18, 12, 20, 0]);
     // Once during each activation.
@@ -520,20 +520,20 @@ describe('the Psion talents', () => {
   });
   it('tal.psion.psychic-echo (3071): the player chooses, and never one whom that Ability damaged', () => {
     const t = board2(['P.A.....', '..B.....', '....C...'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other(), B: other(), C: other() });
-    t.start('P').dice([20, 15], [6, 2], [6, 1]).act(`power:${TWIN}`, ['A', 'B']);
+    t.start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [6, 1]).act(`power:${TWIN}`, ['A', 'B']);
     expect([t.u('A').hp, t.u('B').hp, t.u('C').hp]).toEqual([18, 18, 16]);
     const u = board2(['P.A.....', '..B.....', '....C...'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other(), B: other(), C: other({ name: 'Cedar' }) });
-    u.start('P').say('Cedar').dice([20, 15], [6, 2], [6, 1]).act(`power:${TWIN}`, 'A');
+    u.start('P').say('yes', 'yes', 'yes').say('Cedar').dice([20, 15], [6, 2], [6, 1]).act(`power:${TWIN}`, 'A');
     expect([u.u('B').hp, u.u('C').hp]).toEqual([20, 16]);
   });
   it('tal.psion.psychic-echo (3071): the damaged one may have fallen, and a use is not spent on nobody', () => {
     const t = board2(['P.A.B...'], { P: psion(['psychic-echo'], {}, [TWIN]), A: { m: 'mon.goblin', hp: 1 }, B: other() });
-    t.start('P').dice([20, 15], [6, 2], [6, 5]).act(`power:${TWIN}`, 'A');
+    t.start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [6, 5]).act(`power:${TWIN}`, 'A');
     expect([t.u('A').at, t.u('B').hp]).not.toEqual(['in', 20]);
     expect(t.u('B').hp).toBe(12);
     // Nobody is near A, so the use is kept for the next cast in the same activation.
     const u = board2(['P.A.............', '', '', '', '............B.C.'], { P: psion(['psychic-echo'], {}, [TWIN, SPIKE]), A: other(), B: other(), C: other() });
-    u.start('P').dice([20, 15], [6, 2]).act(`power:${TWIN}`, 'A');
+    u.start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2]).act(`power:${TWIN}`, 'A');
     u.dice([20, 15], [10, 1], [6, 3]).act(`power:${SPIKE}`, 'B');
     expect([u.u('A').hp, u.u('B').hp, u.u('C').hp, u.left]).toEqual([18, 16, 14, 0]);
   });
@@ -664,22 +664,22 @@ describe('the Psion talents', () => {
     expect([where(k, 'E')[0], k.asked.flatMap((q) => q.options).some((o) => o.label.includes('4"'))]).toEqual([6, false]);
   });
   it('tal.psion.mindquake (3080): a Monster becomes Stunned, once during each activation', () => {
-    const t = board2(['P.A.....', '', '', '....B...'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P');
+    const t = board2(['P.A.....', '', '', '....B...'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2]).act(`power:${TWIN}`, 'A');
     expect([cnd(t, 'A', 'stunned'), t.left]).toEqual([true, 0]);
     t.dice([20, 15], [6, 2]).act(`power:${TWIN}`, 'B');
     expect(cnd(t, 'B', 'stunned')).toBe(false);
   });
   it('tal.psion.mindquake (3080): anybody else passes SPI with Disadvantage or loses 1 AP', () => {
-    const t = board2(['P.A.....'], { P: psion(['mindquake'], {}, [TWIN]), A: other() }).start('P');
+    const t = board2(['P.A.....'], { P: psion(['mindquake'], {}, [TWIN]), A: other() }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2], [20, 19], [20, 2]).act(`power:${TWIN}`, 'A');
     expect([t.u('A').ap, cnd(t, 'A', 'stunned'), t.left]).toEqual([2, false, 0]);
-    const u = board2(['P.A.....'], { P: psion(['mindquake'], {}, [TWIN]), A: other({ ap: 0 }) }).start('P');
+    const u = board2(['P.A.....'], { P: psion(['mindquake'], {}, [TWIN]), A: other({ ap: 0 }) }).start('P').say('yes', 'yes', 'yes');
     u.dice([20, 15], [6, 2], [20, 3], [20, 2]).act(`power:${TWIN}`, 'A');
     expect([u.u('A').ap, u.left]).toEqual([0, 0]);
   });
   it('tal.psion.mindquake (3080): the player chooses one of those damaged', () => {
-    const t = board2(['P.A.....', '..B.....'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P');
+    const t = board2(['P.A.....', '..B.....'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes');
     t.say('B').dice([20, 15], [6, 2]).act(`power:${TWIN}`, ['A', 'B']);
     expect([cnd(t, 'A', 'stunned'), cnd(t, 'B', 'stunned')]).toEqual([false, true]);
   });
@@ -857,7 +857,7 @@ describe('the Trickster talents', () => {
     const t = thief({ nrg: 3 });
     const max = maxNrg(t.s, t.u('P'));
     expect(max).toBeGreaterThan(2);
-    t.dice([4, 2]).act('attack:0', 'E');
+    t.dice([4, 2]).act('attack:0', 'E').answer('yes'); // RC532 3169: "you may gain 1 NRG and Shift 2"".
     expect([t.u('P').nrg, t.u('E').nrg, t.ask?.ctx.mode]).toEqual([3, 2, 'shift']);
     t.answer('no');
     t.dice([4, 2]).act('attack:0', 'E');
@@ -865,7 +865,7 @@ describe('the Trickster talents', () => {
   });
   it('tal.trickster.spellthief (3106): an enemy without NRG stays at 0, and no damage or a ranged attack gives nothing', () => {
     const t = thief({ nrg: 0 });
-    t.dice([4, 2]).act('attack:0', 'E');
+    t.dice([4, 2]).act('attack:0', 'E').answer('yes'); // RC532 3169: "you may gain 1 NRG and Shift 2"".
     expect([t.u('P').nrg, t.u('E').nrg]).toEqual([3, 0]);
     const armoured = thief({ av: 30, nrg: 3 });
     armoured.dice([4, 2]).act('attack:0', 'E');
@@ -1098,13 +1098,13 @@ describe('Psion and Trickster: the edges of each clause', () => {
   });
   it('tal.psion.psychic-echo (3071): a Technique is a Psychic Ability, only an enemy is chosen, and no other bonus joins the damage', () => {
     // Under Caster Supremacy Mind Needle rolls two dice.
-    const t = board2(['P.A.....', '..F.....', '....B...'], { P: psion(['psychic-echo', 'mind-spear'], {}, [NEEDLE]), A: other({ ap: 0 }), F: { plain: [0, 0, 0, 0], side: 0 }, B: other({ ap: 0 }) }).start('P');
+    const t = board2(['P.A.....', '..F.....', '....B...'], { P: psion(['psychic-echo', 'mind-spear'], {}, [NEEDLE]), A: other({ ap: 0 }), F: { plain: [0, 0, 0, 0], side: 0 }, B: other({ ap: 0 }) }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2], [6, 1], [6, 2]).act(`power:${NEEDLE}`, 'A');
     // A: 3 and Mind Spear 3. B: 2 and INT 3, without Mind Spear.
     expect([t.u('A').hp, t.u('F').hp, t.u('B').hp, t.left]).toEqual([14, 20, 15, 0]);
   });
   it('tal.psion.psychic-echo (3071): a Hidden enemy may be chosen, because no LOS is needed (owner, D-305)', () => {
-    const t = board2(['P.A.....', '..B.....'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other({ ap: 0 }), B: other({ ap: 0, hidden: true }) }).start('P');
+    const t = board2(['P.A.....', '..B.....'], { P: psion(['psychic-echo'], {}, [TWIN]), A: other({ ap: 0 }), B: other({ ap: 0, hidden: true }) }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2], [6, 2]).act(`power:${TWIN}`, 'A');
     expect([t.u('B').hp < 20, t.left]).toEqual([true, 0]);
   });

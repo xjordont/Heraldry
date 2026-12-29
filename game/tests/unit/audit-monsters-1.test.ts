@@ -299,11 +299,11 @@ describe('Bugbear', () => {
     const far = go('A........W').dice().start('W');
     expect([hits(far), at(far, 'W')]).toEqual([[], [3, 0]]);
   });
-  it('mon.bugbear.long-limbed (7984): from 2 squares away they still step up until they are Engaged (Q10)', () => {
+  it('mon.bugbear.long-limbed (7984): from 2 squares away they attack where they stand, and from farther they stop 2" away (RC532 7783)', () => {
     const t = field(['A..', '...', '..W'], { W: BUG }).dice([10, 3, 'Morningstar']).start('W');
-    expect([t.u('A').hp, at(t, 'W'), t.left]).toEqual([35, [1, 1], 0]);
+    expect([t.u('A').hp, at(t, 'W'), t.left]).toEqual([35, [2, 2], 0]);
     const s = field(['A..W'], { W: BUG }).dice([10, 3, 'Morningstar']).start('W');
-    expect([s.u('A').hp, at(s, 'W')]).toEqual([35, [1, 0]]);
+    expect([s.u('A').hp, at(s, 'W')]).toEqual([35, [2, 0]]);
   });
   it('mon.bugbear.long-limbed (7984): Reach does not change Engagement (1173)', () => {
     const t = field(['A.W'], { W: BUG }).free(); t.start('A');

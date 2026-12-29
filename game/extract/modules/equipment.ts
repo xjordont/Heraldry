@@ -91,6 +91,8 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2 };
 export const wordNumber = (word: string, line: number): number => must(NUMBERS[word], line, `unknown number: ${word}`);
 /** 'Cloaks' to 'cloak', the form of the keys of `slotOf`. */
 export const single = (x: string): string => x.toLowerCase().replace(/(ch|sh|x)es$/, '$1').replace(/s$/, '');
+/** The rule says Iron Spikes, and the table Spikes, Iron. */
+const spoken = (name: string): string => name.replace(/^([^,(]+), ([A-Z][a-z]+)(?= \(|$)/, '$2 $1');
 
 function readRules(ctx: Ctx, traits: Trait[]): ItemRules {
   const s = ctx.sec('7.2');
@@ -120,8 +122,7 @@ function readRules(ctx: Ctx, traits: Trait[]): ItemRules {
   const qualities = labelled(bullet(kinds, 'Qualities', metal.n).x)!.text;
   const [, yes, no] = must(/^(.+) are metal qualities and make an item metal\. (.+) are not metal by themselves\.$/.exec(qualities), metal.n, 'no list of metal qualities');
 
-  // RC530 adds a general clause for gear that use leaves behind; the engine reads it in src/data/adapter.ts (R-37).
-  const expended = boldNames(findRule(s, /^\*\*Consumables:\*\* (Potions, poisons, scrolls, .+?) are expended when used\. Adventuring equipment that its use hangs, places, throws, or drives in is also expended; an item sold as a set, such as \*\*Candles \(5\)\*\*, holds that many uses\./).m[1]);
+  const expended = boldNames(findRule(s, /^\*\*Consumables:\*\* (Potions, poisons, scrolls, .+?) are expended when used\. An item sold as a set, such as \*\*Candles \(5\)\*\*, holds that many uses\. Other adventuring equipment is not expended unless its entry says so\./).m[1]);
   const thrown = must(traits.find((t) => t.id === 'trait.thrown'), s.n, 'no Thrown trait');
   const reach = must(/ranged attack out to \*\*(\d+)"\*\*/.exec(thrown.text), thrown.lines[0], 'the Thrown trait prints no range');
 
@@ -273,11 +274,11 @@ function readGear(ctx: Ctx, rules: ItemRules, ids: IdSet): { gear: Gear[]; weapo
     const slot = rules.slotOf.get(single(name));
     return entry(ctx, id, name, { n }, {
       ...(paren && !/^\d+$/.test(paren) ? { aka: paren } : {}), cost: num(cell['Cost (c)'], n), ...(use ? { ap: parseInt(use[3], 10) } : {}), ...(use?.[2] ? { interact: true } : {}),
-      ...(paren && /^\d+$/.test(paren) ? { qty: parseInt(paren, 10) } : {}), ...(use?.[1] || rules.expended.some((x) => single(x) === single(name)) ? { consumable: true } : {}),
+      ...(paren && /^\d+$/.test(paren) ? { qty: parseInt(paren, 10) } : {}), ...(use?.[1] || rules.expended.some((x) => single(x) === single(spoken(name))) ? { consumable: true } : {}),
       ...(slot ? { slot } : {}), ...placed(effect), ...(blow ? { weapon: weapons[weapons.length - 1].id } : {}), effect,
     });
   });
-  for (const x of rules.expended) if (!gear.some((g) => single(g.name) === single(x))) fail(t.n, `${x} is expended when used, but is not in the table`);
+  for (const x of rules.expended) if (!gear.some((g) => single(spoken(g.name)) === single(x))) fail(t.n, `${x} is expended when used, but is not in the table`);
   return { gear, weapons };
 }
 

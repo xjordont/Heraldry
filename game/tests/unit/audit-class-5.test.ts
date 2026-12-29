@@ -393,7 +393,7 @@ describe('the Psion talents', () => {
   });
   it('tal.psion.psychic-echo (3071): 6" from any damaged one, a damaged ally too, when an enemy was damaged as well', () => {
     // F is 6" from B, and A is 9" from B.
-    const t = on(['P.A..F.....B....'], { P: psi(['psychic-echo']), A: enemy(), F: { plain: [0, 0, 0, 0] }, B: enemy() }).start('P').dice([20, 15], [6, 2], [6, 1]).act(pw(A1), ['A', 'F']);
+    const t = on(['P.A..F.....B....'], { P: psi(['psychic-echo']), A: enemy(), F: { plain: [0, 0, 0, 0] }, B: enemy() }).start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [6, 1]).act(pw(A1), ['A', 'F']);
     expect([t.u('F').hp, t.u('B').hp, t.left]).toEqual([18, 20 - 4, 0]);
   });
   it('tal.psion.ego-lash (3072): a Monster fails without a roll, and the Psion chooses the direction', () => {
@@ -435,7 +435,7 @@ describe('the Psion talents', () => {
     expect([at(go(5), 'F'), at(go(6), 'F')[0] < 9]).toEqual([[8, 0], true]);
   });
   it('tal.psion.mindquake (3080): a use is not spent on nobody, when the only enemy damaged has fallen', () => {
-    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake'], { ap: 9 }), A: { m: 'mon.goblin', hp: 1 }, B: { m: 'mon.orc' } }).start('P');
+    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake'], { ap: 9 }), A: { m: 'mon.goblin', hp: 1 }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2]).act(pw(A1), 'A').dice([20, 15], [6, 2]).act(pw(A1), 'B');
     expect([has(t, 'B', 'stunned'), t.left]).toEqual([true, 0]);
   });
@@ -503,7 +503,7 @@ describe('the Trickster talents', () => {
     expect([t.u('E').hp < maxHp(t.s, t.u('E')), t.u('P').nrg, t.u('E').nrg]).toEqual([true, 1, 3]);
     const u = on(['PE......'], { P: trick(['spellthief']), E: psi([], { side: 1, nrg: 3, ap: 0 }) }).start('P');
     u.set((s) => { s.units[u.id('P')].nrg = maxNrg(s, s.units[u.id('P')]); });
-    u.dice([4, 2]).act('attack:0', 'E');
+    u.say('yes').dice([4, 2]).act('attack:0', 'E'); // RC532 3169: "you may gain 1 NRG and Shift 2"".
     expect([u.u('P').nrg, u.u('E').nrg]).toEqual([maxNrg(u.s, u.u('P')), 2]);
   });
   it('tal.trickster.blink-step (3110): with 0 AP, but not without 1 NRG, and in sight only', () => {
@@ -642,16 +642,16 @@ describe('the closer: the Psion and the Trickster', () => {
     expect([named(t, 'Iron Mind'), t.left, u.evs('check').at(-1)!.ok, u.left]).toEqual([false, 0, true, 0]);
   });
   it('tal.psion.mindquake (3080): one who has fallen cannot be chosen beside one who stands, and the one who stands is Stunned', () => {
-    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake']), A: { m: 'mon.goblin', hp: 1 }, B: { m: 'mon.orc' } }).start('P').dice([20, 15], [6, 2]).act(pw(A1), ['A', 'B']);
+    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake']), A: { m: 'mon.goblin', hp: 1 }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2]).act(pw(A1), ['A', 'B']);
     expect([t.u('A').at === 'in', has(t, 'B', 'stunned'), t.left]).toEqual([false, true, 0]);
   });
   it('tal.psion.mindquake (3080): one whom Psychic Echo has damaged was not damaged by the Psychic Ability', () => {
-    const t = on(['P.A.....', '..B.....'], { P: psi(['psychic-echo', 'mindquake']), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P').say('B').dice([20, 15], [6, 2], [6, 1]).act(pw(A1), 'A');
+    const t = on(['P.A.....', '..B.....'], { P: psi(['psychic-echo', 'mindquake']), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes').say('B').dice([20, 15], [6, 2], [6, 1]).act(pw(A1), 'A');
     expect([has(t, 'A', 'stunned'), has(t, 'B', 'stunned'), t.evs('damage').length, t.left]).toEqual([true, false, 2, 0]);
   });
   it('tal.psion.mindquake (3080): not after an Arcane Spell, nor when nothing was dealt, and either leaves the use', () => {
     C.addRule('fx.test.calm', 'fx.test.calm', { name: 'Calm', mods: [{ q: 'immune', v: 'psychic' }] });
-    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake'], { ap: 9 }), A: { m: 'mon.orc', rules: ['fx.test.calm'] }, B: { m: 'mon.orc' } }).start('P');
+    const t = on(['P.A.....', '..B.....'], { P: psi(['mindquake'], { ap: 9 }), A: { m: 'mon.orc', rules: ['fx.test.calm'] }, B: { m: 'mon.orc' } }).start('P').say('yes', 'yes', 'yes');
     t.dice([20, 15], [6, 2]).act(pw(BOLT), 'B');
     expect(has(t, 'B', 'stunned')).toBe(false);
     t.dice([20, 15], [6, 2]).act(pw(A1), 'A');
@@ -660,10 +660,10 @@ describe('the closer: the Psion and the Trickster', () => {
     expect([has(t, 'B', 'stunned'), t.left]).toEqual([true, 0]);
   });
   it('tal.psion.mindquake (3080): the next activation has its own use', () => {
-    const t = on(['P.A.....'], { P: psi(['mindquake']), A: enemy({ ap: 3 }) }).start('P').dice([20, 15], [6, 2], [20, 2], [20, 2]).act(pw(A1), 'A');
+    const t = on(['P.A.....'], { P: psi(['mindquake']), A: enemy({ ap: 3 }) }).start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [20, 2], [20, 2]).act(pw(A1), 'A');
     t.dice([20, 15], [6, 2]).act(pw(A1), 'A');
     expect([t.u('A').ap, t.left]).toEqual([2, 0]);
-    t.end().round().start('P').dice([20, 15], [6, 2], [20, 2], [20, 2]).act(pw(A1), 'A');
+    t.end().round().start('P').say('yes', 'yes', 'yes').dice([20, 15], [6, 2], [20, 2], [20, 2]).act(pw(A1), 'A');
     expect([t.u('A').ap, t.left]).toEqual([2, 0]);
   });
   const offers = (t: Table, what: string): boolean => (t.ask?.options ?? []).some((o) => (o.id + o.label).includes(what));

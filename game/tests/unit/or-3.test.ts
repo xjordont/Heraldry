@@ -63,9 +63,10 @@ describe('Equipment', () => {
       expect([t.u('A').hp, find()]).toEqual([14, [`1 ${POT}`, `1 ${SWORD}`]]);
     }
   });
-  it('R-37 (3400): a Grappling Hook is thrown and its Rope hung, so both are expended, and a Lantern is not used up', () => {
+  it('R-37 (3400): a Grappling Hook and its Rope are kept, and Candles and Spikes are expended', () => {
     const uses = (e: string): number => D.usesOf(e);
-    expect(['gear.rope', 'gear.grappling-hook', 'gear.candles', 'gear.spikes-iron', 'gear.crowbar'].map(uses)).toEqual([1, 1, 5, 10, 0]);
+    // RC532 3463: "Other adventuring equipment is not expended unless its entry says so."
+    expect(['gear.rope', 'gear.grappling-hook', 'gear.candles', 'gear.spikes-iron', 'gear.crowbar'].map(uses)).toEqual([0, 0, 5, 10, 0]);
   });
   it('R-98 (4255): with a Potion of Spider Climb a Hero ends a movement on a wall, and falls when the potion ends', () => {
     const t = put(['.A33', '..33', '..33', '...B'], { A: pc([], {}, ['wpn.longsword', 'pot.t3.potion-of-spider-climb']), B: foe() });

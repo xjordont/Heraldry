@@ -742,7 +742,8 @@ describe('won and lost in each mode', () => {
     const won = run(18);
     if (id === OASIS) {
       for (const x of mode === 'pve' ? [] : ['A1', 'A2']) { use(won, x, 'oasis', 'drink', [4, 1]); won.end(); }
-      expect(done(won)).toBe(mode === 'pvpve');
+      // RC532: "The Oasis holds one Drink for each Hero who starts the adventure, up to 4." Two Heroes in solo play drink it dry.
+      expect(done(won)).toBe(true);
       return;
     }
     expect(done(won), 'earned').toBe(true);

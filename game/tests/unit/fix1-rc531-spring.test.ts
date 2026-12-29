@@ -15,26 +15,27 @@ const drink = (t: Scene, w: string): Scene => { t.put(w, 'spring').start(w).dice
 const fall = (t: Scene, w: string): Scene => t.run((g) => die(g, g.s.units[t.id(w)], 'test'));
 
 describe('SPR-01: the Geode of the Spring (11564)', () => {
-  it('sec.undermarches.subterranean-spring-of-vigour (11564): when a Hero leaving the battlefield ends the drinks, the party that took the latest drink finds the Geode, not the party of whoever left', () => {
+  it('sec.undermarches.subterranean-spring-of-vigour (11564): Heroes who leave the battlefield change nothing: the Spring keeps one drink for each Hero who starts the adventure', () => {
+    // RC532 11562: "The Spring holds one drink for each Hero who starts the adventure, up to 4."
     const t = setup();
     drink(t, 'A1'); drink(t, 'B1');
-    // 2 drinks, 3 Heroes left: more can be taken, and nobody has found it yet.
+    // 2 of 4 drinks: more are left, and nobody has found the Geode.
     fall(t, 'B2');
     expect([paid(t, 0), paid(t, 1), spring(t) !== null]).toEqual([0, 0, true]);
-    // 2 drinks, 2 Heroes left: no more can be taken. B1's was the latest: B's party gains 2 x (2 + 4 x 1) = 12.
     fall(t, 'A2');
-    expect([paid(t, 0), paid(t, 1), spring(t)]).toEqual([0, 12, null]);
+    expect([paid(t, 0), paid(t, 1), spring(t) !== null]).toEqual([0, 0, true]);
   });
-  it('sec.undermarches.subterranean-spring-of-vigour (11564): the latest drinker\'s party finds it though the drinker has left, and with no drink taken nobody does', () => {
+  it('sec.undermarches.subterranean-spring-of-vigour (11564): the fourth drink of four finds it, though the first drinker has left', () => {
     const t = setup();
     drink(t, 'A1');
     fall(t, 'A1');
     expect([paid(t, 0), spring(t) !== null]).toEqual([0, true]);
-    fall(t, 'B1');
-    // 1 drink, 2 Heroes left (A2, B2): one more can be taken.
+    t.set((s) => { const u = s.units[t.id('A1')]; u.at = 'escaped'; });
+    drink(t, 'A2'); drink(t, 'B1');
     expect([paid(t, 0), paid(t, 1), spring(t) !== null]).toEqual([0, 0, true]);
-    fall(t, 'B2');
-    expect([paid(t, 0), paid(t, 1), spring(t)]).toEqual([12, 0, null]);
+    // The party that takes the last drink gains 2 x (2 + 4 x 1) = 12.
+    drink(t, 'B2');
+    expect([paid(t, 0), paid(t, 1), spring(t)]).toEqual([0, 12, null]);
     const u = setup();
     fall(u, 'A2'); fall(u, 'B2');
     expect([paid(u, 0), paid(u, 1), spring(u) !== null]).toEqual([0, 0, true]);

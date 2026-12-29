@@ -100,7 +100,7 @@ export default {
     'tal.berserker.reckless-charge': { mods: [blow('2', CHARGED)], on: [each('2', CHARGED)] },
     'tal.berserker.rage': { mods: [{ q: 'dmg', v: 2, if: `${BLOW} && ${HALF}` }] },
     'tal.berserker.deathless-rage': {
-      on: [{ at: 'zeroBefore', once: 'round', if: "self.acting && e('kind') == 'damage'", do: [{ op: 'survive', to: 'self', hp: 1, then: [{ op: 'cond', to: 'self', c: 'stunned', until: 'roundEnd' }] }] }],
+      on: [{ at: 'zeroBefore', once: 'round', if: "self.acting && e('kind') == 'damage'", may: 'Deathless Rage: stay at 1 HP, and become Stunned', do: [{ op: 'survive', to: 'self', hp: 1, then: [{ op: 'cond', to: 'self', c: 'stunned', until: 'roundEnd' }] }] }],
     },
     'tal.berserker.bonebreaker': {
       on: [{ at: 'attackRolled', if: "atk.crit && atk.weapon && atk.type == 'blunt'", do: [{ op: 'extra', to: 'targets', roll: '4', type: 'blunt' }] }],
