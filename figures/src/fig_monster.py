@@ -102,7 +102,7 @@ def fig11():
         ("Engaged", "Is the Monster Engaged?",
          "Attack the enemy it is Engaged with; if more than one, the one with the lowest current HP (ties: Most Recent Attacker, then Random Determination). Use Multi-Attack if listed; otherwise a legal melee attack, or a legal ranged attack if none is legal. Choose randomly among legal attacks of the required type."),
         ("Visible Target", "Not Engaged, but is an enemy visible?",
-         "Move toward the Primary Target and attack if Engaged. For a Knocked Out target, or a standing one already within melee distance that no legal route lets it Engage, stop within melee distance and attack despite no Engagement. If ranged fire is possible without Engagement, move to the nearest legal firing position and attack; use legal ranged Multi-Attack, otherwise choose randomly among legal ranged attacks."),
+         "Move toward the Primary Target. Attack if Engaged on the way, or if the move ends where its melee attacks can reach the target, even without Engagement. If ranged fire is possible without Engagement, move to the nearest legal firing position and attack; use legal ranged Multi-Attack, otherwise choose randomly among legal ranged attacks."),
         ("Search", "No enemy visible, but is a Hidden enemy within 12\" and LOS?",
          "That enemy's controller makes a DEX Check; on a failure that enemy loses Hidden. If several, choose the nearest, using 9.5 E for ties. The activation then ends."),
         ("No Visible Target", "None of the above applies.",
@@ -224,7 +224,7 @@ def fig12():
     yc = yy
     y = max(ya, yb, yc) + 6
     s.line(0, y, FULL_W, y, MID, 0.6)
-    yy = s.para(0, y + 15, "**Movement Priorities (9.5 F):** (1) shortest legal route; (2) among equally short routes, avoid Dangerous Terrain and other hazards if possible; (3) end in the nearest legal position from which they can attack the target; if the target is not Knocked Out, that position must leave the Monster Engaged with it.", FULL_W, 9, lead=10.6)
+    yy = s.para(0, y + 15, "**Movement Priorities (9.5 F):** (1) shortest legal route; (2) among equally short routes, avoid Dangerous Terrain and other hazards if possible; (3) end in the nearest legal position from which every melee attack they are about to make can reach the target, or as many as possible. They then attack, even if not Engaged.", FULL_W, 9, lead=10.6)
     y = yy
     y = legend(s, [("M", "Monster"), ("A", "Party A"), ("B", "Party B"), ("impassable", "Impassable Terrain"), ("los", "sight line"), ("move", "movement"), ("step", "step")], 0, y, FULL_W)
     return s, y + 2

@@ -9,7 +9,7 @@
     #aside-head(seed: 9)[Town Phase]
     #steps[Confirm Storage, Treasury, Roster, and lingering injuries.][Resolve start-of-Town effects, then gain *4 TAP* (or a Journey's amount).][Spend TAP on legal actions, in any order.][Pay each action's Coin cost as it resolves.][Update sheets, Powers, gear, commissions, Storage, and Stronghold.][Confirm a legal Roster and Active Party.]
     #v(6pt)
-    #text(size: 9.5pt)[Locations may be visited repeatedly. Unspent TAP are lost. Open information: Roster, Stronghold Components, and Legendary Veterans, not Treasury, Storage, or pending commissions; reveal changes when the Town Phase ends.]
+    #text(size: 9.5pt)[Locations may be visited repeatedly. Unspent TAP are lost. Campaign records are open information; plans and a pending commission need not be announced until the Town Phase ends.]
     #gap-v
     #place-head([The Chapel], [Healing, afflictions, miracles], seed: 3)
     #act([Chirurgeon's Care], [1 TAP])[Remove 1 Wound from one Hero. 6c × Level.]
@@ -19,8 +19,8 @@
   ],
   [
     #place-head([The Grand Hall], [Trade, brokerage, commissions, fencing], seed: 1)
-    #act([Buy and Sell Goods], [0 TAP])[Buy mundane gear, Tier 1–2 consumables, and enhanced items below Rare from any Enhanced table at list price. Permanent special items: Commission Rare Item. Sell at 50%. With a *Merchant* on the Roster, once: one sale at 75% or one purchase at 90% (rounded up). Not with other modifiers.]
-    #act([Commission Rare Item], [1 TAP])[Reserve a Tier 1–3 permanent special item, a Tier 3 consumable, or an Enchanted +3 item to buy next Town Phase at normal price. APL 7+: Tier 4 or Enchanted +4 instead, at +25%. One pending commission; one commissioned purchase per Town Phase. Never Tier 5, Legendary Artifacts, or +5. Expires if not bought.]
+    #act([Buy and Sell Goods], [0 TAP])[Buy mundane gear, Tier 1–2 consumables, and enhanced items from the Tier 1 and 2 Enhanced tables at list price. Every other enhanced item and all permanent special items: Commission Rare Item. Sell at 50%. With a *Merchant* on the Roster, once: one sale at 75% or one purchase at 90% (rounded up). Not with other modifiers.]
+    #act([Commission Rare Item], [1 TAP])[Reserve a Tier 1–3 permanent special item, a Tier 3 consumable, or an item from a Tier 3 Enhanced table to buy next Town Phase at normal price. APL 7+: Tier 4, or a Tier 4 Enhanced table, instead, at +25%. One pending commission; one commissioned purchase per Town Phase. Never Tier 5, Legendary Artifacts, or +5. Expires if not bought.]
     #act([Appraise and Fence], [1 TAP])[Sell up to 2 items at 70%.]
     #act([Recruit Hero], [1 TAP])[Fewer than 8 Heroes and no recruit yet this Town Phase: pay 10c, add one recruit. Its starting items stay with it until it completes an adventure in the Active Party.]
     #gap-v

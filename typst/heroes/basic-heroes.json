@@ -1,5 +1,5 @@
 {
- "b4_sha256": "f4b09594ea08b5019786c318a838173004e5d9e0a252d20cb56dd2cccbbfd91c",
+ "b4_sha256": "ce9d55a354172f4720e931e2d852a6fe55574d98ebe02d3158ca40d2e1dc016f",
  "reminders": {
   "Darkvision": {
    "head": "Darkvision (12\") Reminder",
@@ -318,7 +318,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -408,7 +408,7 @@
         ["Casting Check", true],
         [" that is not part of any ", false],
         ["Reaction", true],
-        [", reroll it before resolving ", false],
+        [", you may reroll it before resolving ", false],
         ["Critical Failure", true],
         [". You must use the new result.", false]
        ],
@@ -814,7 +814,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -889,13 +889,9 @@
       {
        "runs": [
         ["Nimble Escape:", true],
-        [" Once per round, after a melee or ranged attack that damaged you resolves, you may ", false],
+        [" Once per round, after an attack that damaged you resolves, you may ", false],
         ["Shift 1\"", true],
-        [" directly away from the attacker, using the ", false],
-        ["Push", true],
-        [" direction in ", false],
-        ["4.4.6", true],
-        [".", false]
+        [" directly away from the attacker.", false]
        ],
        "sub": []
       },
@@ -924,7 +920,7 @@
         ["1", true],
         [". Already included in this profile's Luck. Once per adventure, when damage or HP loss would reduce you to ", false],
         ["0 HP", true],
-        [", roll ", false],
+        [", you may roll ", false],
         ["1d6", true],
         [". On ", false],
         ["4–6", true],
@@ -1060,7 +1056,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -1741,7 +1737,7 @@
         ["Interact", true],
         [" with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with ", false],
         ["Advantage", true],
-        [". An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.", false]
+        [". Treat an object, inscription, clue, or hazard as non-magical unless its rule calls it magical, enchanted, or arcane.", false]
        ],
        "sub": []
       }
@@ -1971,9 +1967,9 @@
       {
        "runs": [
         ["Elven Grace:", true],
-        [" Once per round, after a ", false],
+        [" Once per round, after you complete a ", false],
         ["Move", true],
-        [" ends at its declared final position, ", false],
+        [" that was not cut short, you may ", false],
         ["Shift 1\"", true],
         [".", false]
        ],
@@ -2173,7 +2169,7 @@
       {
        "runs": [
         ["Masterwork:", true],
-        [" Once per round, reroll one retained natural ", false],
+        [" Once per round, you may reroll one retained natural ", false],
         ["1", true],
         [" rolled by this item's base damage dice. Resolve this reroll before determining ", false],
         ["Total Miss", true],
@@ -2459,7 +2455,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -2541,13 +2537,13 @@
       {
        "runs": [
         ["Nomad:", true],
-        [" Once per round, when terrain, weather, or a scenario hazard would cause this Hero to suffer damage or HP loss, reduce that damage or HP loss by ", false],
+        [" Once per round, when terrain, weather, or a scenario hazard would cause this Hero to suffer damage or HP loss, you may reduce that damage or HP loss by ", false],
         ["1", true],
-        [". Terrain or hazards created by a Power, attack, item, or Special Ability do not count, nor does damage from ", false],
+        [". ", false],
         ["Falling", true],
-        [" or a ", false],
-        ["Collision", true],
-        [".", false]
+        [" and ", false],
+        ["Collisions", true],
+        [" do not count, nor do terrain or hazards created by a Power, attack, item, or Special Ability.", false]
        ],
        "sub": []
       }
@@ -2685,9 +2681,7 @@
         ["Versatile:", true],
         [" If your other hand is empty, you may use this weapon two-handed for an attack or ", false],
         ["Parry", true],
-        ["; it then uses the higher listed damage die. A ", false],
-        ["Versatile", true],
-        [" weapon used two-handed is not a two-handed weapon for other rules.", false]
+        [". It then uses the higher listed damage die.", false]
        ],
        "sub": []
       },
@@ -2722,7 +2716,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -3043,9 +3037,9 @@
       {
        "runs": [
         ["Elven Grace:", true],
-        [" Once per round, after a ", false],
+        [" Once per round, after you complete a ", false],
         ["Move", true],
-        [" ends at its declared final position, ", false],
+        [" that was not cut short, you may ", false],
         ["Shift 1\"", true],
         [".", false]
        ],
@@ -3241,7 +3235,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -4005,11 +3999,13 @@
          ["AV 1", true],
          [", ", false],
          ["Talons:", true],
-         [" 1d4 slashing damage. After you use ", false],
+         [" 1d4 slashing damage. When you ", false],
+         ["Move", true],
+         [" using ", false],
          ["Fly", true],
-         [", you do not gain ", false],
-         ["Cover", true],
-         [" from a terrain feature until the end of the round.", false]
+         [", you ignore ground terrain and may pass over other combatants (", false],
+         ["4.4.2", true],
+         [").", false]
         ],
         [
          ["Lynx:", true],
@@ -4417,7 +4413,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -4519,7 +4515,7 @@
         ["Interact", true],
         [" with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with ", false],
         ["Advantage", true],
-        [". An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.", false]
+        [". Treat an object, inscription, clue, or hazard as non-magical unless its rule calls it magical, enchanted, or arcane.", false]
        ],
        "sub": []
       }
@@ -4851,7 +4847,7 @@
         ["6\"", true],
         [" of you and within your ", false],
         ["LOS", true],
-        [" declares a weapon attack, add ", false],
+        [" declares a weapon attack, you may add ", false],
         ["1 damage of that attack's primary damage type", true],
         [" to that attack before mitigation.", false]
        ],
@@ -4987,7 +4983,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5063,7 +5059,7 @@
         ["6\"", true],
         [" reduces an enemy to ", false],
         ["0 HP", true],
-        [", restore up to ", false],
+        [", you may restore up to ", false],
         ["2 HP", true],
         [" to yourself. If this restores no HP, the use is not spent.", false]
        ],
@@ -5174,7 +5170,7 @@
         ["Blood", true],
         [" value. On a natural ", false],
         ["1", true],
-        [", the Sorcery still resolves, you pay ", false],
+        [", the Sorcery still resolves, you suffer ", false],
         ["Blood Price", true],
         [", and you roll on ", false],
         ["Sorcerous Backlash", true],
@@ -5319,7 +5315,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5398,19 +5394,15 @@
         ["Monster", true],
         [" selects a ", false],
         ["Primary Target", true],
-        [" or chooses whom to attack, they ignore you if another non-", false],
+        [" or chooses whom to attack, they ignore you if they could choose another non-", false],
         ["Monster", true],
-        [" combatant within ", false],
+        [" combatant who is within ", false],
         ["8\"", true],
-        [" of you, whom that ", false],
-        ["Monster", true],
-        [" could select, is no farther from that ", false],
-        ["Monster", true],
-        [" than you are. This rule does not apply to a ", false],
+        [" of you and no farther from them than you are. Other combatants with this rule do not count. This rule does not apply to a ", false],
         ["Monster", true],
         [" you damaged this round or that is ", false],
         ["Engaged", true],
-        [" with you. Another combatant with this rule does not count as that combatant.", false]
+        [" with you.", false]
        ],
        "sub": []
       }
@@ -5496,7 +5488,7 @@
         ["Sorcery Casting Check", true],
         [" would make you lose HP from ", false],
         ["Blood Price", true],
-        [", reduce that HP loss by ", false],
+        [", you may reduce that HP loss by ", false],
         ["2", true],
         [", minimum ", false],
         ["0", true],
@@ -5517,7 +5509,7 @@
         ["Blood", true],
         [" value. On a natural ", false],
         ["1", true],
-        [", the Sorcery still resolves, you pay ", false],
+        [", the Sorcery still resolves, you suffer ", false],
         ["Blood Price", true],
         [", and you roll on ", false],
         ["Sorcerous Backlash", true],
@@ -5651,7 +5643,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5749,13 +5741,13 @@
         ["Performer:", true],
         [" Once per round, after you damage one enemy within ", false],
         ["6\"", true],
-        [", reduce the final damage dealt to each target by that enemy's next attack this round by ", false],
+        [", you may reduce the final damage dealt to each target by that enemy's next attack this round by ", false],
         ["1", true],
         [", to a minimum of ", false],
         ["0", true],
-        [". An enemy reduced to ", false],
+        [". Damage that reduces the enemy to ", false],
         ["0 HP", true],
-        [" by that damage does not use this rule.", false]
+        [" does not count as this rule's use for the round.", false]
        ],
        "sub": []
       }
@@ -5881,7 +5873,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -5966,7 +5958,7 @@
       {
        "runs": [
         ["Deep Elf Magic (Lull):", true],
-        [" Once per round, spend ", false],
+        [" Once per round, you may spend ", false],
         ["1 Luck Point", true],
         [" to cast ", false],
         ["Lull", true],
@@ -6154,7 +6146,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],
@@ -6377,7 +6369,7 @@
         ["Check", true],
         [" during ", false],
         ["Interact", true],
-        [" with a non-scoring trap, lock, hazard, or object, ignore the consequences of that failure unless the die was a natural ", false],
+        [" with a non-scoring trap, lock, hazard, or object, you may ignore the consequences of that failure unless the die was a natural ", false],
         ["1", true],
         [". ", false],
         ["Savvy", true],
@@ -6394,16 +6386,10 @@
         ["Arcane Spell", true],
         [", you may ", false],
         ["Shift 2\"", true],
-        [". If you then meet the conditions to become ", false],
+        [". Then, whether or not you Shifted, you become ", false],
         ["Hidden", true],
-        [" in ", false],
+        [" if you meet the conditions in ", false],
         ["4.3.2", true],
-        [", you become ", false],
-        ["Hidden", true],
-        [". You may become ", false],
-        ["Hidden", true],
-        [" in this way whether or not you take the ", false],
-        ["Shift", true],
         [".", false]
        ],
        "sub": []
@@ -6748,7 +6734,7 @@
       {
        "runs": [
         ["Agile:", true],
-        [" The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer ", false],
+        [" The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer ", false],
         ["Disadvantage", true],
         [" from ", false],
         ["Multiple Attacks", true],

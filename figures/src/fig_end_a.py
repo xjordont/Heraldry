@@ -641,7 +641,7 @@ def fig63():
             "**Hidden** and **Invisible** are separate conditions; a combatant may have either or both. Neither blocks **LOS** (**5.9**).",
             "With both, **Invisible** governs targeting and the combatant does not gain the **Hidden** benefit in **5.9** until **Invisible** ends. They remain **Hidden** for every other rule.",
             "**Spot** removes only **Hidden** unless a rule says otherwise.",
-            "A rule that names **Hidden** or **Invisible** and ends it, such as **Spot** or **Search**, bars regaining it until the end of the round unless a more specific rule says otherwise. The other end conditions in **5.9** do not.",
+            "If **Spot**, **Search**, or a rule that names **Hidden** or **Invisible** removes it, it cannot be regained until the end of the round. Losing it in another way, such as by attacking or leaving **Cover**, does not prevent that.",
             "To close on a concealed enemy, move within their **Hide distance**, use **Spot**, or break their **Cover** by changing the angle of approach. **Areas of Effect** are the exception at every step.",
         ])
         return yy
@@ -743,9 +743,9 @@ _SRC_CHECKS = {
     "FIG-63": ((774, 849), ["Exposed", "Hidden", "cannot be targeted by anything that requires LOS", "Aura 3\"", "removing Darkness there but not any other source of Cover",
                             "Darkness provides Cover", "non-adjacent enemies", "cannot be Hidden unless a rule says otherwise", "Visibility State",
                             "the battlefield starts in Light", "Hide distance", "use Spot", "Invisible governs targeting", "Spot removes only Hidden",
-                            "cannot regain the removed condition until the end of the round", "falls to step 1 and loses Hidden with it",
+                            "they cannot regain it until the end of the round", "falls to step 1 and loses Hidden with it",
                             "outside every enemy's LOS entirely"]),
-    "FIG-64": ((987, 1010), ["after seeing the result", "before applying consequences", "Reroll the entire Check or damage roll", "same Advantage or Disadvantage",
+    "FIG-64": ((987, 1012), ["after seeing the result", "before applying consequences", "Reroll the entire Check or damage roll", "same Advantage or Disadvantage",
                             "Total Misses, Critical Hits, exploding dice, and total damage", "every combatant affected by that roll",
                             "the side that won Initiative decides first", "Party Leader's controller chooses the decision order",
                             "no other Hero can spend Luck on that roll", "only once", "even if it is worse", "refresh to their maximum at the start of each new adventure"]),

@@ -517,10 +517,7 @@ def fig77():
                    "Damage dice and damage modifiers stack under **5.4**.", fill=WHITE)
     y += h + 5
     h = _step_tile(s, 0, y, cw, 4,
-                   "**AV bonuses** from different equipped locations stack. Two effects from the **same named item** never stack.")
-    y += h + 5
-    h = _step_tile(s, 0, y, cw, 5,
-                   "**AV** bonuses from equipped locations add together into one item bonus. A consumable's **AV** bonus replaces that total if it is higher.")
+                   "**AV bonuses** from different equipped locations add together. A consumable's **AV** bonus does not add to that total; use whichever is higher. A shield's **AV** from **Block** is added after this. Two effects from the **same named item** never stack.")
     y += h + 8
     panel_title(s, 0, y, "B", "Damage type and damage order")
     y += 19
@@ -533,21 +530,21 @@ def fig77():
     # ---------------- right column ----------------
     panel_title(s, rx, 0, "C", "Cross-reference and overrides")
     y = 19
-    h = _step_tile(s, rx, y, cw, 6, "If a combatant is both **Hidden** and **Invisible**, follow **2.8.5**.")
+    h = _step_tile(s, rx, y, cw, 5, "If a combatant is both **Hidden** and **Invisible**, follow **2.8.5**.")
     y += h + 5
-    h = _step_tile(s, rx, y, cw, 7,
+    h = _step_tile(s, rx, y, cw, 6,
                    "If a rule says a combatant **cannot be chosen as the target** of attacks, Powers, or Special Abilities, that "
                    "restriction overrides **Hidden**, **Invisible**, **LOS**, adjacency, and rules that ignore targeting restrictions "
                    "unless another rule explicitly says they can affect untargetable targets.")
     y += h + 8
     panel_title(s, rx, y, "D", "Placement and Reactions")
     y += 19
-    h = _step_tile(s, rx, y, cw, 8,
+    h = _step_tile(s, rx, y, cw, 7,
                    "If an effect places a combatant in an illegal space, or makes the space they occupy illegal, place that combatant "
                    "in the nearest legal space instead. When several legal spaces are equally near, the combatant's controller chooses "
                    "among them; for a **Monster**, use **Random Determination**. Forced movement follows **4.4.6**.")
     y += h + 5
-    h = _step_tile(s, rx, y, cw, 9,
+    h = _step_tile(s, rx, y, cw, 8,
                    "If an item duplicates a **Reaction** such as **Block** or **Parry**, follow the item text exactly. If an item does not change the normal **Reaction** timing or cost, use the core rule.")
     y += h
     yb = y
@@ -564,78 +561,77 @@ MAX_H = {"72": 310, "73": 245, "74": 330, "75": 305, "76": 285, "77": 285}
 # (phrase, first source line, last source line): each phrase must occur verbatim (bold markup and case ignored)
 # in that source range and in the figure's own text.
 QUOTES = {
-    "72": [(re.sub(r"\*\*", "", st), 2101, 2110) for st in STEPS_72] + [
-        (FORMULA_ABILITY, 2112, 2114), (FORMULA_HP, 2116, 2118),
-        ("After calculating each base value, apply every applicable ancestry, background, class, Talent, item, and random-generation modifier.", 2120, 2120),
-        ("Use 6.4 Hero Attributes for Initiative Bonus and Max NRG.", 2120, 2120),
+    "72": [(re.sub(r"\*\*", "", st), 2097, 2106) for st in STEPS_72] + [
+        (FORMULA_ABILITY, 2108, 2110), (FORMULA_HP, 2112, 2114),
+        ("After calculating each base value, apply every applicable ancestry, background, class, Talent, item, and random-generation modifier.", 2116, 2116),
+        ("Use 6.4 Hero Attributes for Initiative Bonus and Max NRG.", 2116, 2116),
     ],
-    "73": [(re.sub(r"\*\*", "", r), 2138, 2154) for r in RECORDS_73] + [
-        ("Initiative Bonus = INT + SPI", 2158, 2158),
-        ("Base Max NRG = Level + (2 × Primary Casting Score), minimum 0 for non-Martial classes that cast Powers.", 2159, 2159),
-        ("Then apply any background, ancestry, talent, item, or class feature that modifies Max NRG.", 2159, 2159),
-        ("Recalculate Max NRG whenever the Hero's Level, Primary Casting Score, or a permanent Max NRG modifier changes.", 2159, 2159),
-        ("Martial classes always have Max NRG 0 and cannot gain Max NRG unless a rule explicitly grants a replacement benefit.", 2159, 2159),
-        ("Unless a rule explicitly says otherwise", 2165, 2165),
-        ("current HP, NRG, and Luck cannot exceed the", 2165, 2165),
-        ("Unless a rule says otherwise:", 2156, 2156),
-        ("excess gained or restored is lost", 2165, 2165), ("Temporary HP is separate.", 2165, 2165),
-        ("Max HP cannot fall below 1.", 2163, 2163),
-        ("Carried Coins records only coins currently carried on the battlefield.", 2167, 2167),
-        ("In campaign play, secured coins belong to the party's shared Treasury, not to an individual Hero.", 2167, 2167),
-        ("Record current HP, NRG, and Luck separately from their maximum values.", 2167, 2167),
+    "73": [(re.sub(r"\*\*", "", r), 2134, 2150) for r in RECORDS_73] + [
+        ("Initiative Bonus = INT + SPI", 2154, 2154),
+        ("Base Max NRG = Level + (2 × Primary Casting Score), minimum 0 for non-Martial classes that cast Powers.", 2155, 2155),
+        ("Then apply any background, ancestry, talent, item, or class feature that modifies Max NRG.", 2155, 2155),
+        ("Recalculate Max NRG whenever the Hero's Level, Primary Casting Score, or a permanent Max NRG modifier changes.", 2155, 2155),
+        ("Martial classes always have Max NRG 0 and cannot gain Max NRG unless a rule explicitly grants a replacement benefit.", 2155, 2155),
+        ("Unless a rule explicitly says otherwise", 2161, 2161),
+        ("current HP, NRG, and Luck cannot exceed the", 2161, 2161),
+        ("Unless a rule says otherwise:", 2152, 2152),
+        ("excess gained or restored is lost", 2161, 2161), ("Temporary HP is separate.", 2161, 2161),
+        ("Max HP cannot fall below 1.", 2159, 2159),
+        ("Carried Coins records only coins currently carried on the battlefield.", 2163, 2163),
+        ("In campaign play, secured coins belong to the party's shared Treasury, not to an individual Hero.", 2163, 2163),
+        ("Record current HP, NRG, and Luck separately from their maximum values.", 2163, 2163),
     ],
     "74": [
-        ("Add together the Levels of all Heroes in the Active Party.", 3311, 3311),
-        ("Divide by the number of Heroes in the Active Party.", 3312, 3312),
-        ("Round down.", 3313, 3313),
-        ("Heroes in the Active Party selected for that adventure", 3307, 3307),
-        ("Hirelings, Summons, and Heroes on the Bench", 3315, 3315),
+        ("Add together the Levels of all Heroes in the Active Party.", 3307, 3307),
+        ("Divide by the number of Heroes in the Active Party.", 3308, 3308),
+        ("Round down.", 3309, 3309),
+        ("Heroes in the Active Party selected for that adventure", 3303, 3303),
+        ("Hirelings, Summons, and Heroes on the Bench", 3311, 3311),
         ("Before the first adventure of a campaign: use the starting Active Party.", 0, 0),
-        ("calculate APL using only the Heroes in the Active Party selected for that adventure", 3307, 3307),
-        ("continue using the APL of the Active Party that completed that adventure", 3307, 3307),
-        ("do not recalculate it after swapping Heroes", 3307, 3307),
+        ("calculate APL using only the Heroes in the Active Party selected for that adventure", 3303, 3303),
+        ("continue using the APL of the Active Party that completed that adventure", 3303, 3303),
+        ("do not recalculate it after swapping Heroes", 3303, 3303),
     ],
-    "75": [(re.sub(r"\*\*", "", t_), 3400, 3409) for t_ in (LEFT_75[0], RIGHT_75[0], RIGHT_75[1], RIGHT_75[2])] + [
-        ("choose a Hero Level from 1–10. Every Hero begins at that Level unless the scenario says otherwise.", 3401, 3401),
-        ("first complete Hero creation at Level 1. Then resolve Gaining a Level once for each additional Level without paying Training Costs.", 3402, 3402),
+    "75": [(re.sub(r"\*\*", "", t_), 3396, 3405) for t_ in (LEFT_75[0], RIGHT_75[0], RIGHT_75[1], RIGHT_75[2])] + [
+        ("choose a Hero Level from 1–10. Every Hero begins at that Level unless the scenario says otherwise.", 3397, 3397),
+        ("first complete Hero creation at Level 1. Then resolve Gaining a Level once for each additional Level without paying Training Costs.", 3398, 3398),
         ("pool all starting coins. Each party may spend those coins at list price on items or equipment normally available through Buy and Sell Goods in 11.2.4. "
-         "Assign purchased items to Hero inventories and equip them legally. Discard all unspent coins when the adventure begins.", 3403, 3403),
-        ("After completing all creation, advancement, purchases, and equipment choices", 3404, 3404),
-        ("set each Hero's current HP, NRG, and Luck equal to their final maximum values.", 3404, 3404),
-        ("Apply the rare ancestry limit in 6.9 Ancestries", 3408, 3408),
-        ("each party may field no more than 1 Hero with a rare ancestry", 2278, 2278),
-        ("If using random creation, apply the matched-play restrictions in 6.5", 3409, 3409),
+         "Assign purchased items to Hero inventories and equip them legally. Discard all unspent coins when the adventure begins.", 3399, 3399),
+        ("After completing all creation, advancement, purchases, and equipment choices", 3400, 3400),
+        ("set each Hero's current HP, NRG, and Luck equal to their final maximum values.", 3400, 3400),
+        ("Apply the rare ancestry limit in 6.9 Ancestries", 3404, 3404),
+        ("each party may field no more than 1 Hero with a rare ancestry", 2274, 2274),
+        ("If using random creation, apply the matched-play restrictions in 6.5", 3405, 3405),
         ("matched competitive play ignores all Random Ancestry, Random Background, Random Class, and Random Starting Package Bonuses.", 0, 0),
     ],
     "76": [
-        ("Interact [2 AP]:", 4735, 4735),
-        ("Choose an origin within 1\" and LOS.", 4735, 4735),
-        ("Remove Difficult Terrain from the Aura 1\" area around that origin", 4735, 4735),
-        ("for the remainder of the adventure.", 4735, 4735),
-        ("This does not remove magical, hazardous, or scenario-locked terrain effects.", 4735, 4735),
-        ("The weapon attack deals an additional 1d4 poison damage; target's Speed is reduced by 2\"", 4406, 4406),
-        ("until the end of the round.", 4406, 4406),
-        ("action or cost", 3485, 3485), ("range or target", 3485, 3485), ("procedure", 3485, 3485),
-        ("duration", 3485, 3485), ("restrictions or exceptions", 3485, 3485),
-        ("Item entries use the core terminology and procedures in Sections 2, 4, 5, and 7.2", 3483, 3483),
-        ("apply those rules unless an entry gives a specific exception", 3483, 3483),
-        ("include enough operational information to resolve ordinary use without unnecessary reference chains", 3485, 3485),
-        ("In-Game Effect", 4712, 4712), ("Effect", 4401, 4401), ("Spidermilk Venom", 4406, 4406),
-        ("Armour", 3790, 3790), ("Max Speed", 3790, 3790),
+        ("Interact [2 AP]:", 4732, 4732),
+        ("Choose an origin within 1\" and LOS.", 4732, 4732),
+        ("Remove Difficult Terrain from the Aura 1\" area around that origin", 4732, 4732),
+        ("for the remainder of the adventure.", 4732, 4732),
+        ("This does not remove magical, hazardous, or scenario-locked terrain effects.", 4732, 4732),
+        ("The weapon attack deals an additional 1d4 poison damage; target's Speed is reduced by 2\"", 4403, 4403),
+        ("until the end of the round.", 4403, 4403),
+        ("action or cost", 3481, 3481), ("range or target", 3481, 3481), ("procedure", 3481, 3481),
+        ("duration", 3481, 3481), ("restrictions or exceptions", 3481, 3481),
+        ("Item entries use the core terminology and procedures in Sections 2, 4, 5, and 7.2", 3479, 3479),
+        ("apply those rules unless an entry gives a specific exception", 3479, 3479),
+        ("include enough operational information to resolve ordinary use without unnecessary reference chains", 3481, 3481),
+        ("In-Game Effect", 4709, 4709), ("Effect", 4398, 4398), ("Spidermilk Venom", 4403, 4403),
+        ("Armour", 3785, 3785), ("Max Speed", 3785, 3785),
     ],
     "77": [
-        ("If 2 item effects would modify the same statistic, Reaction, Check, or non-damage roll, apply only the single highest bonus and the single worst penalty unless a rule explicitly says the effects stack. Damage dice and damage modifiers stack under 5.4.", 3489, 3489),
-        ("If two effects would change a weapon's damage type, the most recent effect applies.", 3490, 3490),
-        ("If a rule would both replace and modify damage, resolve the replacement first, then apply modifiers.", 3491, 3491),
-        ("AV bonuses from different equipped locations stack. Two effects from the same named item never stack.", 3492, 3492),
-        ("AV bonuses from equipped locations add together into one item bonus. A consumable's AV bonus replaces that total if it is higher.", 3493, 3493),
-        ("If a combatant is both Hidden and Invisible, follow 2.8.5.", 3494, 3494),
-        ("If a rule says a combatant cannot be chosen as the target of attacks, Powers, or Special Abilities", 3495, 3495),
-        ("Hidden", 3495, 3495), ("Invisible", 3495, 3495), ("LOS", 3495, 3495), ("adjacency", 3495, 3495),
-        ("rules that ignore targeting restrictions", 3495, 3495),
-        ("unless another rule explicitly says they can affect untargetable targets", 3495, 3495),
-        ("If an effect places a combatant in an illegal space, or makes the space they occupy illegal, place that combatant in the nearest legal space instead. When several legal spaces are equally near, the combatant's controller chooses among them; for a Monster, use Random Determination. Forced movement follows 4.4.6.", 3496, 3496),
-        ("If an item duplicates a Reaction such as Block or Parry, follow the item text exactly. If an item does not change the normal Reaction timing or cost, use the core rule.", 3497, 3497),
+        ("If 2 item effects would modify the same statistic, Reaction, Check, or non-damage roll, apply only the single highest bonus and the single worst penalty unless a rule explicitly says the effects stack. Damage dice and damage modifiers stack under 5.4.", 3485, 3485),
+        ("If two effects would change a weapon's damage type, the most recent effect applies.", 3486, 3486),
+        ("If a rule would both replace and modify damage, resolve the replacement first, then apply modifiers.", 3487, 3487),
+        ("AV bonuses from different equipped locations add together. A consumable's AV bonus does not add to that total; use whichever is higher. A shield's AV from Block is added after this. Two effects from the same named item never stack.", 3488, 3488),
+        ("If a combatant is both Hidden and Invisible, follow 2.8.5.", 3489, 3489),
+        ("If a rule says a combatant cannot be chosen as the target of attacks, Powers, or Special Abilities", 3490, 3490),
+        ("Hidden", 3490, 3490), ("Invisible", 3490, 3490), ("LOS", 3490, 3490), ("adjacency", 3490, 3490),
+        ("rules that ignore targeting restrictions", 3490, 3490),
+        ("unless another rule explicitly says they can affect untargetable targets", 3490, 3490),
+        ("If an effect places a combatant in an illegal space, or makes the space they occupy illegal, place that combatant in the nearest legal space instead. When several legal spaces are equally near, the combatant's controller chooses among them; for a Monster, use Random Determination. Forced movement follows 4.4.6.", 3491, 3491),
+        ("If an item duplicates a Reaction such as Block or Parry, follow the item text exactly. If an item does not change the normal Reaction timing or cost, use the core rule.", 3492, 3492),
     ],
 }
 
@@ -666,7 +662,7 @@ def selfcheck_end_c():
     assert len(STEPS_72) == 10 and len(RECORDS_73) == 15
     assert len(LEFT_75) + len(RIGHT_75) == 10                      # the ten bullets of 6.17
     assert ORDER_76 == ["action or cost", "range or target", "procedure", "effect", "duration", "restrictions or exceptions"]
-    assert ", ".join(ORDER_76[:-1]) + ", then " + ORDER_76[-1] in src_range(3485, 3485)
+    assert ", ".join(ORDER_76[:-1]) + ", then " + ORDER_76[-1] in src_range(3481, 3481)
     assert set(SHOVEL) <= set(range(6)) and set(SPIDERMILK) <= set(range(6))
     assert 3 in SHOVEL and 3 in SPIDERMILK and 2 not in SHOVEL and 2 not in SPIDERMILK
     # FIG-73 example: a maximum that falls below current HP drags current HP down; a later increase restores nothing
@@ -697,10 +693,10 @@ def selfcheck_end_c():
             if lo:
                 assert ph in src_range(lo, hi), "FIG-%s: phrase not in source lines %d-%d: %r" % (n, lo, hi, phrase)
     # the two figure-only merged phrases: both halves are in the source
-    assert "before the first adventure of a campaign, use the starting active party." in src_range(3307, 3307)
-    assert "matched competitive play may use the random creation tables, but ignores all random ancestry" in src_range(2209, 2209)
-    assert "| item | cost (c) | in-game effect |" in src_range(4712, 4712)
-    assert "| d20 | item | cost (c) | effect |" in src_range(4401, 4401) and "| 4 | spidermilk venom | 2 |" in src_range(4406, 4406)
+    assert "before the first adventure of a campaign, use the starting active party." in src_range(3303, 3303)
+    assert "matched competitive play may use the random creation tables, but ignores all random ancestry" in src_range(2205, 2205)
+    assert "| item | cost (c) | in-game effect |" in src_range(4709, 4709)
+    assert "| d20 | item | cost (c) | effect |" in src_range(4398, 4398) and "| 4 | spidermilk venom | 2 |" in src_range(4403, 4403)
     return True
 
 

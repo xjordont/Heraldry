@@ -767,31 +767,31 @@ def selfcheck_end_b():
             assert p in block, "source lines %d-%d lack %r" % (lo, hi, p)
 
     # ---- every drawn rule appears in its cited lines of the active snapshot
-    has(1049, 1049, "refreshes AP to their normal maximum")
-    has(1051, 1051, "1d20", "Party Leader's INT and SPI", "higher total wins Initiative", "10.5.4 PvE Initiative")
-    has(1053, 1053, "chooses one allied Hero on the battlefield", "rolls 1d20 with no ability modifiers")
-    has(1055, 1059, "Highest DEX among the Heroes used for the Initiative roll, if each side used a Hero",
+    has(1051, 1051, "refreshes AP to their normal maximum")
+    has(1053, 1053, "1d20", "Party Leader's INT and SPI", "higher total wins Initiative", "10.5.4 PvE Initiative")
+    has(1055, 1055, "chooses one allied Hero on the battlefield", "rolls 1d20 with no ability modifiers")
+    has(1057, 1061, "Highest DEX among the Heroes used for the Initiative roll, if each side used a Hero",
         "Starting in Round 2, the side that won Initiative in the previous round", "Both sides roll Initiative again")
-    has(1061, 1063, "chooses which side takes the first Party Phase activation", "start of the round", "3.6 Timing Rules")
-    has(1065, 1065, "17", "14", "act second", "until the start of Round 3 ends after Initiative is determined")
-    has(14858, 14863, "Do not add a Party Leader's INT or SPI", "Total 12 or higher", "Party Phase, then the Monster Phase",
+    has(1063, 1065, "chooses which side takes the first Party Phase activation", "start of the round", "3.6 Timing Rules")
+    has(1067, 1067, "17", "14", "act second", "until the start of Round 3 ends after Initiative is determined")
+    has(14857, 14862, "Do not add a Party Leader's INT or SPI", "Total 12 or higher", "Party Phase, then the Monster Phase",
         "Total 11 or lower", "Monster Phase, then the Party Phase", "replaces competitive side-based Initiative")
-    has(1154, 1161, "begins after both the Party Phase and Monster Phase have resolved", "more specific rule says otherwise",
+    has(1156, 1163, "begins after both the Party Phase and Monster Phase have resolved", "more specific rule says otherwise",
         "ongoing damage, conditions, terrain, weather, Power effects, item effects, Monster effects, and scenario effects",
         "until the end of the round", "remove any remaining Temporary HP", "Remove any unspent AP",
         "scenario scoring, extraction, round limits, and victory conditions")
-    has(1043, 1045, "unless the scenario ends first", "Monster Phase before the Party Phase")
-    has(1148, 1150, "If a specific rule placed the Monster Phase before the Party Phase")
-    has(1106, 1110, "Unspent AP may be spent later in the same round on Reactions", "never carries into the following round")
-    has(1118, 1118, "retained until the end of the round and may still be spent on Reactions")
-    has(1642, 1646, "subtract the damage or HP loss from their Temporary HP first", "always expires during step 2",
+    has(1045, 1047, "unless the scenario ends first", "Monster Phase before the Party Phase")
+    has(1150, 1152, "If a specific rule placed the Monster Phase before the Party Phase")
+    has(1108, 1112, "Unspent AP may be spent later in the same round on Reactions", "never carries into the following round")
+    has(1120, 1120, "retained until the end of the round and may still be spent on Reactions")
+    has(1640, 1644, "subtract the damage or HP loss from their Temporary HP first", "always expires during step 2",
         "reduced to 0 HP, become Knocked Out, or leave the battlefield")
-    has(1167, 1171, "After AP is refreshed and Initiative is determined, but before the first activation of the round",
+    has(1169, 1173, "After AP is refreshed and Initiative is determined, but before the first activation of the round",
         "After a combatant is chosen to activate and before they perform actions", "This timing occurs each time a combatant activates",
         "While that combatant is spending AP and resolving actions during that activation",
         "After that combatant finishes acting during that activation",
         "During the distinct End of Round phase, after both the Party Phase and Monster Phase are complete")
-    has(1173, 1188, "the more specific rule takes priority", "Initiative winner's side effects", "Non-Initiative side effects",
+    has(1175, 1190, "the more specific rule takes priority", "Initiative winner's side effects", "Non-Initiative side effects",
         "Monster Group effects in ascending Monster Group number", "Terrain effects, then weather, then hazards, then scenario effects. Effects from one rule resolve in the order that rule lists them.",
         "An effect belongs to the side or Monster Group of the combatant it is on.", "Before each effect resolves, check that it still applies.",
         "replaces steps 1 and 2", "allied-side effects resolve before Monster Group effects",
@@ -804,30 +804,30 @@ def selfcheck_end_b():
         "AP and NRG remain unspent and are still subject to forced loss", "release the commitments without spending them")
     has(1485, 1485, "Block, Dodge, Parry, and ranged-triggered Reflex Attack", "pay their costs immediately", "deals no damage, or is cancelled")
     has(1487, 1487, "never opens a new declaration window for that source")
-    has(1493, 1493, "Conviction", "1 AP", "retained base die shows 1", "release the AP commitment")
-    has(1495, 1495, "Each allied Summon may spend unspent AP on Reactions only if a rule explicitly grants",
+    has(1491, 1491, "Conviction", "1 AP", "retained base die shows 1", "release the AP commitment")
+    has(1493, 1493, "Each allied Summon may spend unspent AP on Reactions only if a rule explicitly grants",
         "Monsters do not take Reactions unless a rule explicitly allows it")
-    has(1497, 1497, "only one Reaction in response to the same action or effect", "Reactions that grant a separate action")
+    has(1495, 1495, "only one Reaction in response to the same action or effect", "Reactions that grant a separate action")
     has(1481, 1481, "immediately uses the normal one-Reaction limits for that source")
-    has(1499, 1499, "An Ogre attacks a Cleric", "1 AP to Dodge", "only 1 Reaction may modify a single action or effect against each affected combatant",
+    has(1497, 1497, "An Ogre attacks a Cleric", "1 AP to Dodge", "only 1 Reaction may modify a single action or effect against each affected combatant",
         "different attack later in the round")
-    has(1501, 1501, "the affected combatant's controller chooses which one is declared", "do not spend the costs of the others",
+    has(1499, 1499, "the affected combatant's controller chooses which one is declared", "do not spend the costs of the others",
         "source's controller to modify the source's own roll does not count")
-    has(1511, 1517, "legal when the action is declared and when it resolves", "rejected target remains ineligible",
+    has(1509, 1515, "legal when the action is declared and when it resolves", "rejected target remains ineligible",
         "matches the rule's target description and count", "within the required distance or range", "required LOS or visibility",
         "does not add an LOS or visibility requirement", "cannot attempt it", "it fails and has no effect unless a rule says otherwise",
         "AP remains spent unless the action was abandoned during Declared State verification")
-    has(1519, 1521, "interrupted by a Reaction, resolve that interruption under 2.6.1", "stops at the last legal position",
+    has(1517, 1519, "interrupted by a Reaction, resolve that interruption under 2.6.1", "stops at the last legal position",
         "resolved in Section 5", "resolved in Section 8")
     has(652, 658, "An abandoned declaration costs no AP", "Do not refund any AP spent on that movement")
-    has(1780, 1788, "Neither action is an Attack action or weapon attack", "neither rolls damage dice", "multi-attack Disadvantage chain",
+    has(1778, 1786, "Neither action is an Attack action or weapon attack", "neither rolls damage dice", "multi-attack Disadvantage chain",
         "only during their own activation", "do not trigger Block, Dodge, Parry", "hostile action", "lose Hidden after the action resolves",
         "Push target must be adjacent", "Range or melee distance", "profile, AI rule, scenario rule, or Special Ability")
-    has(1792, 1796, "STR Check with Disadvantage", "2\" directly away", "nothing happens", "over an edge or into hazardous terrain",
+    has(1790, 1794, "STR Check with Disadvantage", "2\" directly away", "nothing happens", "over an edge or into hazardous terrain",
         "Falling after the forced movement ends", "never triggers Reflex Attack")
-    has(1800, 1806, "Trip trait", "Sz or smaller", "STR or DEX Check with Disadvantage", "becomes Prone", "fixed, anchored, or otherwise immune to Trip",
+    has(1798, 1804, "Trip trait", "Sz or smaller", "STR or DEX Check with Disadvantage", "becomes Prone", "fixed, anchored, or otherwise immune to Trip",
         "already Prone or cannot be made Prone, a successful Trip has no effect")
-    has(1810, 1829, "costs 1 AP unless a rule says otherwise", "Hero or Hireling may make more than one weapon attack",
+    has(1808, 1825, "costs 1 AP unless a rule says otherwise", "Hero or Hireling may make more than one weapon attack",
         "second and each later weapon attack", "rolls its base damage dice with Disadvantage", "resets at the start of each of that combatant's activations",
         "Push and Trip", "Reflex Attack, Counter Attack, No Escape, and Duelist's Riposte", "a Riposte, which is not an attack (5.5.3)",
         "two Light weapons counts as a single attack", "Sweep attack (7.7)",
@@ -835,8 +835,8 @@ def selfcheck_end_b():
         "War Master exempts all of that Hero's melee weapon attacks", "Later attacks resolve normally unless another rule applies",
         "Monsters do not use AP", "Summons and Monsters do not use this rule", "Multi-Attack makes the attacks listed by that ability, as described in 9.6")
     has(578, 578, "Heroes begin each round with 3 AP")
-    has(1246, 1247, "Push", "1 AP", "Trip", "1 AP")
-    has(1245, 1245, "Attack", "1 AP")
+    has(1248, 1249, "Push", "1 AP", "Trip", "1 AP")
+    has(1247, 1247, "Attack", "1 AP")
     has(624, 631, "Small (S), Medium (M), Large (L), or Huge (H)")
 
     # ---- FIG-65

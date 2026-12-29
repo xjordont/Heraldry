@@ -21,7 +21,7 @@
     ([Bleeding], [At the end of their activation, lose 2 HP. AV, AD, Resistance, and Immune cannot reduce it.], [They regain HP, receive successful Bandages, or a rule removes it.]),
     ([Blinded], [No LOS beyond 2". Attack damage rolls and sight-based Checks with Disadvantage.], next),
     ([Burning], [1 fire damage at the end of each round. Cannot be gained in Shallow or Deep Water.], [Spend 1 AP in their activation, enter water, or a rule removes it.]),
-    ([Cursed], [Cannot regain HP, even from an effect that also ends conditions, except an Injuries Table result that sets HP (which does not end Bleeding).], [End of the adventure, or Purify, a Potion of Remove Curse, or similar.]),
+    ([Cursed], [Cannot regain HP, except an Injuries Table result that sets HP (which does not end Bleeding).], [End of the adventure, or Purify, a Potion of Remove Curse, or similar.]),
     ([Frightened], [Cannot willingly move closer to the source while it is in LOS. Attack damage rolls and Checks against the source with Disadvantage.], next),
     ([Hidden], [Cannot be targeted by anything that needs LOS; does not block LOS. Areas still affect them. First attack, harmful Power, or harmful Special Ability: base dice with Advantage, else their Check with Advantage, else each target's Check with Disadvantage. Enemies may move through, not stop on, their space; doing so ends Hidden.], [After that first harmful act (even a failed Casting Check); or they take damage, become Engaged, an enemy within Hide distance (2") has LOS, an enemy with LOS has them out of Cover, an enemy Spots them, they Push or Trip, or a rule removes it.]),
     ([Immobilized], [Speed 0". Cannot Move, Shift, Climb, or Jump.], next),
@@ -31,7 +31,7 @@
 
 #side(..head, face: "back", art: "ART-MON-NIGHT-HAG", art-w: 96pt)[
   #aid-table(W, A, H, (
-    ([Knocked Out], [At 0 HP. Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged; makes no one Engaged (Player Aid 4). Ongoing effects continue; Special Abilities and item effects do not trigger.], [HP restored above 0.]),
+    ([Knocked Out], [At 0 HP. Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged; makes no one Engaged (Player Aid 4). Conditions, Auras, and passive benefits of worn items continue; other triggered abilities and item effects do not work, except one triggered by the fall to 0 HP.], [HP restored above 0.]),
     ([Poisoned \[dX\]], [At the end of their next activation, suffer the listed poison damage.], [After that damage, or Antitoxin, or a rule removing Poisoned or poison.]),
     ([Prone], [Melee attacks against them: base dice with Advantage. Ranged weapon attacks from over 2": Disadvantage. Cannot Block or Parry.], [Stand (1 AP); a Monster starts its activation; or a rule removes it.]),
     ([Silenced], [Cannot cast Powers or use a Special Ability that needs speech, chanting, or invocation.], next),

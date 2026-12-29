@@ -11,9 +11,9 @@
       "check": "source_integrity",
       "status": "PASS",
       "detail": {
-        "sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
-        "bytes": 1573644,
-        "version": "RC531"
+        "sha256": "a26a20bf4790ef3a3118b2e283e7f9f22ce9bdcd9e8fad986ee8da96ca6f5a8e",
+        "bytes": 1573060,
+        "version": "RC532"
       }
     },
     {

@@ -1,0 +1,2248 @@
+{
+ "base": "source/Heraldry_RC531.md",
+ "base_sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
+ "status": "approved",
+ "note": "RC532: the owner compared RC529 with RC531 change by change and approved wording for 179 changes, 11 older mismatches, one more return to RC529, and \"may\" on every optional limited-use benefit. Patch ids name the change: U = numbered change in the review, M = mismatch, MAY = the \"may\" pass. The write-up is editorial/proposals/rc532-change-review.md.",
+ "patches": [
+  {
+   "id": "U1",
+   "status": "approved",
+   "where": "1.6 Rules Hierarchy and Precedence: Limited uses without \"may\"",
+   "find": "A limited-use benefit written without **may** is not optional: it applies at its first qualifying occasion.",
+   "replace": "A limited-use benefit from your own feature or item is optional, even if its text does not say **may**. Once you use it, that use is spent.",
+   "expected_count": 1
+  },
+  {
+   "id": "U4",
+   "status": "approved",
+   "where": "2.1.2 Same-Named Effects: Comparing same-named effects",
+   "find": "Apply the instance with the strongest numerical effect, comparing dice by their highest possible result and limits by how far they restrict.",
+   "replace": "Apply the instance with the strongest numerical effect. For dice, compare the highest possible result. For a limit, such as a maximum **LOS**, the tighter limit is stronger.",
+   "expected_count": 1
+  },
+  {
+   "id": "U14",
+   "status": "approved",
+   "where": "2.7.3 Areas of Effect: Touching a conjured wall",
+   "find": "**Walls:** A **Power** that creates a wall places it only in spaces that no combatant occupies. A combatant touches a wall when the wall is created in a space adjacent to theirs, or when they enter a space adjacent to it. In **Grid Mode**, adjacent includes diagonal squares.",
+   "replace": "**Walls:** A **Power** that creates a wall places it only in spaces that no combatant occupies. In **Tabletop Mode**, a combatant touches a wall when their footprint is against it as it is created, or when they move or are moved against it. In **Grid Mode**, a combatant touches a wall when it is created in a square next to theirs, diagonals included, or when they enter such a square.",
+   "expected_count": 1
+  },
+  {
+   "id": "U21",
+   "status": "approved",
+   "where": "2.7.3 Areas of Effect: Modifiers on a shared roll",
+   "find": "A modifier that helps the shared roll applies only if it holds for every target. A modifier that hinders it, including **Cover**, applies if it holds for any target.",
+   "replace": "**Advantage** and extra dice apply to the shared roll only if they apply against every target. **Disadvantage**, including from **Cover**, applies if it applies against any target. Add a flat bonus or penalty only to the damage of the targets it applies to.",
+   "expected_count": 1
+  },
+  {
+   "id": "U22",
+   "status": "approved",
+   "where": "2.7.3 Areas of Effect: Effects on each enemy within X\"",
+   "find": "An effect that affects each enemy or combatant within a distance of its source is an **Aura** and rolls its damage once.",
+   "replace": "An effect on each enemy or combatant within a distance of its source is an **Area of Effect**. Find who is affected as for an **Aura** of that size when the effect resolves, and roll its damage once. It does not move with its source.",
+   "expected_count": 1
+  },
+  {
+   "id": "U25",
+   "status": "approved",
+   "where": "2.8.5 Hidden and Invisible: When Hidden is locked out",
+   "find": "If a rule explicitly removes **Hidden** or **Invisible** from a combatant, that combatant cannot regain the removed condition until the end of the round unless a more specific rule says otherwise. **Spot**, **Search**, and any other rule that names **Hidden** or **Invisible** and ends it trigger this restriction; the other end conditions in **5.9** do not.",
+   "replace": "If **Spot**, **Search**, or a rule that names **Hidden** or **Invisible** removes that condition from a combatant, they cannot regain it until the end of the round. Losing it in another way, such as by attacking or leaving **Cover**, does not prevent them from regaining it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U27",
+   "status": "approved",
+   "where": "2.9.4 Dangerous Terrain: What counts as a hazard",
+   "find": "Unless the terrain rule says otherwise, a combatant resolves a given **Dangerous Terrain** feature no more than once per movement, forced movement, fall, or teleport. A **hazard** is **Dangerous Terrain** or any area or marker whose rule harms, tests, or attacks a combatant who enters it, ends movement in it, or nears it, **Slippery Terrain** included. If forced movement interrupts a movement or follows it at once, the combatant ends movement only where they come to rest, and a hazard there resolves once.",
+   "replace": "Unless the terrain rule says otherwise, a combatant resolves a given **Dangerous Terrain** feature no more than once per movement, forced movement, fall, or teleport. If forced movement interrupts or directly follows a movement, treat both as one movement for this limit.\n\n**Hazards:** A **hazard** is **Dangerous Terrain**, **Slippery Terrain**, or any area or marker that harms, tests, or attacks a combatant who enters it, ends movement in it, or comes near it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U28",
+   "status": "approved",
+   "where": "2.9.5 Slippery Terrain: Falling Prone in the middle of a move on ice",
+   "find": "For a combatant who becomes **Prone** partway through a movement, the direction of travel is that of the last square they entered.",
+   "replace": "If they were partway through a movement, use the direction of their last step.",
+   "expected_count": 1
+  },
+  {
+   "id": "U35",
+   "status": "approved",
+   "where": "3.6 Timing Rules: Effects that end before they resolve",
+   "find": "Before each effect resolves, check that it still applies. An effect that has ended, or whose holder has left play, does not resolve.",
+   "replace": "Before each effect resolves, check that it still applies. An effect that has ended does not resolve. An effect on a combatant who has left play does not resolve, unless it triggers when that combatant is defeated or reduced to **0 HP**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U36",
+   "status": "approved",
+   "where": "4.1 Action Basics: Bans on Special Abilities",
+   "find": "A rule that stops a combatant from using **Special Abilities** stops their activated Special Abilities, their **AI Step** abilities, and any Special Ability that would resolve during their own activation. Passive Special Abilities, **Auras**, and abilities that trigger outside that activation still apply.",
+   "replace": "A combatant who cannot use **Special Abilities** cannot use activated Special Abilities, **AI Step** abilities, or abilities that trigger during their own activation. Constant bonuses, **Auras**, and abilities that trigger at other times still work.",
+   "expected_count": 1
+  },
+  {
+   "id": "U37",
+   "status": "approved",
+   "where": "4.3.2 Hide [1 AP]: Hiding near an enemy",
+   "find": "- or you have **Cover** from every enemy that has **LOS** to you, and no enemy is within your **Hide distance** and has **LOS** to you.",
+   "replace": "- or you have **Cover** from every enemy that has **LOS** to you, and no enemy with **LOS** to you is within your **Hide distance**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U39",
+   "status": "approved",
+   "where": "4.4.1 Movement Type Reference: Cannot move and teleportation",
+   "find": "A rule that says a combatant **cannot move** or **cannot willingly move** also bars teleportation they choose, but not forced movement or teleportation by another combatant.",
+   "replace": "A combatant who **cannot move** or **cannot willingly move** also cannot choose to teleport. Forced movement and teleportation by another combatant still work. **Immobilized** does not prevent teleportation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U41",
+   "status": "approved",
+   "where": "4.4.3 Grid Mode Movement: Straight lines on the grid",
+   "find": "In **Grid Mode**, movement in a straight line is a run of squares in one of the **8** directions. Movement toward a point must reduce the grid distance to that point with every square.",
+   "replace": "In **Grid Mode**, movement in a straight line is a run of squares in one of the **8** directions. If that movement must be toward a target, each square must bring the combatant closer to it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U44",
+   "status": "approved",
+   "where": "4.4.6 Forced Movement: Pushing away from a line",
+   "find": "A **Push** directly away from a line moves the target at right angles to it. If the target's centre lies on the line, the controller of the effect chooses the side.\n\n",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U44-2",
+   "status": "approved",
+   "where": "Tier 3 Arcane Spells (d20): Pushing away from a line",
+   "find": "Each enemy damaged by the Power is also **Pushed 2\"** directly away from the line's centreline.",
+   "replace": "Each enemy damaged by the Power is also **Pushed 2\"** away from the line, at right angles to it. If an enemy's centre lies on the line, you choose the side.",
+   "expected_count": 1
+  },
+  {
+   "id": "U45",
+   "status": "approved",
+   "where": "4.4.6 Forced Movement: Push distance and Collision",
+   "find": "The controller of the effect chooses the distance, up to the listed maximum, and each square. If **Impassable Terrain**, **Blocking Terrain**, or another combatant stops the target before that distance is spent, the target suffers a **Collision**.",
+   "replace": "The controller of the effect chooses the distance, up to the listed maximum, and in **Grid Mode** each square. If **Impassable Terrain**, **Blocking Terrain**, or another combatant stops the target before that distance is spent, the target stops at the last legal position and suffers a **Collision**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U52",
+   "status": "approved",
+   "where": "4.4.10 Falling: Large combatants partly over an edge",
+   "find": "A combatant whose footprint is still partly over a supporting surface does not fall, but their next movement must end with their whole footprint supported.",
+   "replace": "A combatant whose footprint is still partly over a supporting surface does not fall.",
+   "expected_count": 1
+  },
+  {
+   "id": "U54",
+   "status": "approved",
+   "where": "4.5 Reactions: [0 AP] responses are Reactions",
+   "find": "A **[0 AP]** effect used in response to a trigger is a **Reaction**, even if its entry does not say so.",
+   "replace": "A **[0 AP]** effect that you use in response to another combatant's action is a **Reaction**. A **[0 AP]** effect that follows your own attack or Power is not, unless its entry calls it a **Reaction**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U56",
+   "status": "approved",
+   "where": "4.5 Reactions: Reactions that need damage",
+   "find": "A Reaction whose effect applies only if the source damaged you treats that as its pending trigger: commit its costs on declaration, and pay them only if the source damages you.",
+   "replace": "If a Reaction does something only when the source damages you, commit its costs when you declare it, and pay them only if you are damaged.",
+   "expected_count": 1
+  },
+  {
+   "id": "U58",
+   "status": "approved",
+   "where": "4.5 Reactions: Dodge and Parry answer one instance",
+   "find": "A damage roll, **Total Miss**, **Critical Hit**, damage application, or **Luck** reroll never opens a new declaration window for that source. A **Luck** reroll does not restore a Reaction that has already resolved. A separate action or effect, including an attack granted by a Reaction, has its own declaration window. Reactions to non-damaging sources otherwise use their stated triggers.\n\nIf one Power or item use creates several separate damage effects, declare all Reactions to that use and its effects before rolling any of their damage dice. A defensive Reaction to the whole use resolves once and uses each protected combatant's defensive Reaction limit for every effect it modifies against them. Its damage reduction against each protected combatant is one pool, spent across those effects in order. Count the combatant's other **AV** first; each effect spends only the damage the pool actually prevents. A Reaction to just one effect applies only to it. Do not add a new Reaction after seeing an earlier effect's roll. Resolve each effect in its declared order; skip a target that is no longer legal.\n\n**Dodge** and **Parry** each answer one damage instance.\n\n",
+   "replace": "A damage roll, **Total Miss**, **Critical Hit**, damage application, or **Luck** reroll never opens a new declaration window for that source. A **Luck** reroll does not restore a Reaction that has already resolved. A separate action or effect, including an attack granted by a Reaction, has its own declaration window. Reactions to non-damaging sources otherwise use their stated triggers.\n\nIf one Power or item use creates several separate damage effects, declare all Reactions to that use and its effects before rolling any of their damage dice. A defensive Reaction to the whole use resolves once and uses each protected combatant's defensive Reaction limit for every effect it modifies against them. Its damage reduction against each protected combatant is one pool, spent across those effects in order. Count the combatant's other **AV** first; each effect spends only the damage the pool actually prevents. A Reaction to just one effect applies only to it. Do not add a new Reaction after seeing an earlier effect's roll. Resolve each effect in its declared order; skip a target that is no longer legal.\n\n",
+   "expected_count": 1
+  },
+  {
+   "id": "U58-2",
+   "status": "approved",
+   "where": "C.5 Reactions Summary: Dodge and Parry answer one instance",
+   "find": "**Dodge** and **Parry** each answer one damage instance.\n\n",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U59",
+   "status": "approved",
+   "where": "4.5 Reactions: What \"moves within\" means",
+   "find": "A combatant **moves within** a distance when their own **Move** or **Shift** enters or continues within it. Moving adjacent to something works the same way. Forced movement and **Teleportation** do not count.",
+   "replace": "A combatant **moves within** a distance when a **Move**, **Shift**, or forced movement takes them into it or farther through it. **Teleportation** does not count. Only a combatant's own **Move** or **Shift** counts for waking Monsters and for claiming an objective.",
+   "expected_count": 1
+  },
+  {
+   "id": "U60",
+   "status": "approved",
+   "where": "5.1 Combat Basics: Flat damage bonuses",
+   "find": "A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes. A bonus to damage also adds to fixed damage, such as damage equal to an amount reduced; a bonus to damage rolls does not.",
+   "replace": "A flat damage bonus to an attack or **Power** applies once to each combatant it affects, however many damage rolls that source makes. It also applies if the source deals a fixed amount of damage.",
+   "expected_count": 1
+  },
+  {
+   "id": "U62",
+   "status": "approved",
+   "where": "5.3 Critical Hits and Exploding Damage Dice: Total Miss uses up \"next\" effects",
+   "find": "A **Total Miss** still uses up an effect that applies to the next attack, damage roll, or damage instance.",
+   "replace": "A **Total Miss** still uses up an effect on your next attack or damage roll. It does not use up an effect that waits for a **damage instance**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U63",
+   "status": "approved",
+   "where": "5.4.1 HP Loss and Untyped Harm: Damage after the attack resolves",
+   "find": "Damage resolved **after the attack or effect resolves** is a separate source with its own **Reaction** window. It is not a delayed effect; a delayed effect resolves at a later timing, such as the end of the round.",
+   "replace": "Damage resolved **after the attack or effect resolves** is a separate source. It has its own **Reaction** window and can be **Dodged**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U64",
+   "status": "approved",
+   "where": "5.4.1 HP Loss and Untyped Harm: Damage from riders",
+   "find": "Damage that another rule deals because of an attack or **Power** is not that source's damage roll: it gains none of that source's bonuses, **Critical Hit** effects, or coatings.",
+   "replace": "Separate damage that a rule deals because of an attack or **Power** gains none of that source's bonuses, **Critical Hit** effects, or coatings.",
+   "expected_count": 1
+  },
+  {
+   "id": "U65",
+   "status": "approved",
+   "where": "5.4.2 Temporary HP: Temporary HP and Blood Price",
+   "find": "An **HP** cost that a combatant chooses to pay, or **HP** that they choose to lose, comes from current **HP** and cannot be absorbed by **Temporary HP**. **Blood Price** is not such a cost. A combatant cannot pay such a cost unless they have enough current HP to pay it and satisfy any restriction in the effect.",
+   "replace": "An **HP** cost that a combatant chooses to pay, or **HP** that they choose to lose, comes from current **HP** and cannot be absorbed by **Temporary HP**. They cannot pay such a cost unless they have enough current **HP** and satisfy any restriction in the effect. **Blood Price** is not a chosen cost, so **Temporary HP** absorbs it. Rules that trigger when you lose **HP** from **Blood Price** count only **HP** lost after that.",
+   "expected_count": 1
+  },
+  {
+   "id": "U66",
+   "status": "approved",
+   "where": "5.4.4 Immune, Resistant, and Vulnerable: Becoming Immune to a condition",
+   "find": "- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it. A rule that says only that a combatant cannot become a condition does not end it.",
+   "replace": "- **Immune** to a condition means the combatant cannot gain it. A combatant who becomes **Immune** to a condition they have loses it. A rule that says only that you cannot become **Prone**, **Bleeding**, or the like does not end a condition you already have.",
+   "expected_count": 1
+  },
+  {
+   "id": "U67",
+   "status": "approved",
+   "where": "5.5.1 Block [1 AP]: Block against several damage effects",
+   "find": "Roll the shield once. For each effect in order, apply your other **AV** first; the shield's **AV** reduces what remains, and any unused amount carries to the next effect.",
+   "replace": "If one source deals several separate damage effects, roll the shield only once. Apply your other **AV** to each effect first, then spend the shield's **AV** across them in order until it is used up.",
+   "expected_count": 1
+  },
+  {
+   "id": "U70",
+   "status": "approved",
+   "where": "5.7 Multiple Attacks: When once-per-activation limits reset",
+   "find": "A limit of once during each activation, or of the first of something each activation, resets only at the start of each of that combatant's own activations.\n\n",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U70-2",
+   "status": "approved",
+   "where": "Master Berserker Talents: When once-per-activation limits reset",
+   "find": "- **Pain Fuelled:** While you are at half your **Max HP** or less, the first melee weapon attack you make during each activation rolls one additional base damage die.",
+   "replace": "- **Pain Fuelled:** While you are at half your **Max HP** or less, the first melee weapon attack you make during each of your activations rolls one additional base damage die.",
+   "expected_count": 1
+  },
+  {
+   "id": "U70-3",
+   "status": "approved",
+   "where": "Adept Wizard Talents: When once-per-activation limits reset",
+   "find": "- **Empowered Cantrip:** The first damaging **Tier 0 Arcane Spell** you cast during each activation deals **+2 arcane damage**.",
+   "replace": "- **Empowered Cantrip:** The first damaging **Tier 0 Arcane Spell** you cast during each of your activations deals **+2 arcane damage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U70-4",
+   "status": "approved",
+   "where": "Wild Shape Forms: When once-per-activation limits reset",
+   "find": "make each activation",
+   "replace": "make during each of your activations",
+   "expected_count": 1
+  },
+  {
+   "id": "U71",
+   "status": "approved",
+   "where": "Reduced to 0 HP: Falling to 0 HP mid-action",
+   "find": "1. The Hero becomes **Knocked Out** and **Prone**, and loses all remaining **Temporary HP** (**5.4.2**). If this occurs during the Hero's own activation, that activation ends immediately: stop the action under way where it is, skip the Hero's remaining actions and step 4 of **3.3.1**, then mark them as having activated this round. This holds even if the **Injuries Roll** returns them to their feet. Effects that would trigger at the end of that activation, such as **Bleeding** HP loss or **Poisoned [dX]** damage, do not trigger; this also applies when an end-of-activation effect reduces the Hero to **0 HP**; a **Poisoned [dX]** condition skipped this way remains. Effects that last until the end of that activation still end. Any unspent **AP** is retained for **Reactions** as normal.",
+   "replace": "1. The Hero becomes **Knocked Out** and **Prone**, and loses all remaining **Temporary HP** (**5.4.2**). If this occurs during the Hero's own activation, that activation ends, even if the **Injuries Roll** returns them to their feet. Stop any movement where the Hero fell. An attack or **Power** already being resolved still finishes, including a **Sorcery** whose **Blood Price** felled its caster. Then skip the Hero's remaining actions and step 4 of **3.3.1**, and mark them as having activated this round. No further end-of-activation effects trigger, such as **Bleeding** HP loss or **Poisoned [dX]** damage; a **Poisoned [dX]** condition skipped this way remains. Effects that last until the end of that activation still end. Any unspent **AP** is retained for **Reactions** as normal.",
+   "expected_count": 1
+  },
+  {
+   "id": "U78",
+   "status": "approved",
+   "where": "Cursed: Healing a Cursed target",
+   "find": "An effect that restores **HP** and ends conditions restores the **HP** first, so a **Cursed** target regains none.",
+   "replace": "An effect that restores **HP** and ends conditions ends the conditions first, so an effect that ends **Cursed** also heals its target.",
+   "expected_count": 1
+  },
+  {
+   "id": "U83",
+   "status": "approved",
+   "where": "Knocked Out: What keeps working while Knocked Out",
+   "find": "Your conditions, worn items, **Auras**, and other ongoing effects continue, but your Special Abilities and item effects do not trigger.",
+   "replace": "Your conditions, your **Auras**, and the passive benefits of your worn items continue, including HP restored at the end of the round. Your other triggered Special Abilities and item effects do not work, except one triggered by your being reduced to **0 HP**, such as **Determined Resolve**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U90",
+   "status": "approved",
+   "where": "Elf: Elven Grace timing",
+   "find": "- **Fey Ancestry**\n- **Elven Grace:** Once per round, after a **Move** ends at its declared final position, **Shift 1\"**.",
+   "replace": "- **Fey Ancestry**\n- **Elven Grace:** Once per round, after you complete a **Move** that was not cut short, you may **Shift 1\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U90-2",
+   "status": "approved",
+   "where": "Starcinder: Elven Grace timing",
+   "find": "**STR:** -2 | **DEX:** +0 | **INT:** +5 | **SPI:** +0\n\n**Ancestry Traits**\n\n- **Fey Ancestry:** This Hero is **Immune** to **Sleeping**. Their **Checks** made to resist **Frightened** are rolled with **Advantage**.\n- **Elven Grace:** Once per round, after a **Move** ends at its declared final position, **Shift 1\"**.",
+   "replace": "**STR:** -2 | **DEX:** +0 | **INT:** +5 | **SPI:** +0\n\n**Ancestry Traits**\n\n- **Fey Ancestry:** This Hero is **Immune** to **Sleeping**. Their **Checks** made to resist **Frightened** are rolled with **Advantage**.\n- **Elven Grace:** Once per round, after you complete a **Move** that was not cut short, you may **Shift 1\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U90-3",
+   "status": "approved",
+   "where": "Galefletch: Elven Grace timing",
+   "find": "- **Elven Grace:** Once per round, after a **Move** ends at its declared final position, **Shift 1\"**.",
+   "replace": "- **Elven Grace:** Once per round, after you complete a **Move** that was not cut short, you may **Shift 1\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U91",
+   "status": "approved",
+   "where": "Goblin: Nimble Escape",
+   "find": "**Traits**\n\n- **Small**\n- **Nimble Escape:** Once per round, after a melee or ranged attack that damaged you resolves, you may **Shift 1\"** directly away from the attacker, using the **Push** direction in **4.4.6**.",
+   "replace": "**Traits**\n\n- **Small**\n- **Nimble Escape:** Once per round, after an attack that damaged you resolves, you may **Shift 1\"** directly away from the attacker.",
+   "expected_count": 1
+  },
+  {
+   "id": "U91-2",
+   "status": "approved",
+   "where": "Sootfinger: Nimble Escape",
+   "find": "- **Nimble Escape:** Once per round, after a melee or ranged attack that damaged you resolves, you may **Shift 1\"** directly away from the attacker, using the **Push** direction in **4.4.6**.",
+   "replace": "- **Nimble Escape:** Once per round, after an attack that damaged you resolves, you may **Shift 1\"** directly away from the attacker.",
+   "expected_count": 1
+  },
+  {
+   "id": "U94",
+   "status": "approved",
+   "where": "Deep Elf: Deep Elf Magic and other costs",
+   "find": "Empower options and other cost modifiers apply to these costs normally.",
+   "replace": "You may **Empower** this casting by paying the added **NRG**, and effects that change a Power's cost apply normally.",
+   "expected_count": 1
+  },
+  {
+   "id": "U95",
+   "status": "approved",
+   "where": "Nomad: Nomad's hazard protection",
+   "find": "**Special Rule:** Once per round, when terrain, weather, or a scenario hazard would cause this Hero to suffer damage or HP loss, reduce that damage or HP loss by **1**. Terrain or hazards created by a Power, attack, item, or Special Ability do not count, nor does damage from **Falling** or a **Collision**.",
+   "replace": "**Special Rule:** Once per round, when terrain, weather, or a scenario hazard would cause this Hero to suffer damage or HP loss, reduce that damage or HP loss by **1**. **Falling** and **Collisions** do not count, nor do terrain or hazards created by a Power, attack, item, or Special Ability.",
+   "expected_count": 1
+  },
+  {
+   "id": "U95-2",
+   "status": "approved",
+   "where": "Cairnwrath: Nomad's hazard protection",
+   "find": "Terrain or hazards created by a Power, attack, item, or Special Ability do not count, nor does damage from **Falling** or a **Collision**.",
+   "replace": "**Falling** and **Collisions** do not count, nor do terrain or hazards created by a Power, attack, item, or Special Ability.",
+   "expected_count": 1
+  },
+  {
+   "id": "U96",
+   "status": "approved",
+   "where": "Performer: Performer and defeated enemies",
+   "find": "**Special Rule:** Once per round, after you damage one enemy within **6\"**, reduce the final damage dealt to each target by that enemy's next attack this round by **1**, to a minimum of **0**. An enemy reduced to **0 HP** by that damage does not use this rule.",
+   "replace": "**Special Rule:** Once per round, after you damage one enemy within **6\"**, reduce the final damage dealt to each target by that enemy's next attack this round by **1**, to a minimum of **0**. Damage that reduces the enemy to **0 HP** does not count as this rule's use for the round.",
+   "expected_count": 1
+  },
+  {
+   "id": "U96-2",
+   "status": "approved",
+   "where": "Silkshade: Performer and defeated enemies",
+   "find": "An enemy reduced to **0 HP** by that damage does not use this rule.",
+   "replace": "Damage that reduces the enemy to **0 HP** does not count as this rule's use for the round.",
+   "expected_count": 1
+  },
+  {
+   "id": "U97",
+   "status": "approved",
+   "where": "Scholar: Scholar and non-magical objects",
+   "find": "**Special Rule:** Your **INT Checks** made to **Interact** with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with **Advantage**. An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.",
+   "replace": "**Special Rule:** Your **INT Checks** made to **Interact** with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with **Advantage**. Treat an object, inscription, clue, or hazard as non-magical unless its rule calls it magical, enchanted, or arcane.",
+   "expected_count": 1
+  },
+  {
+   "id": "U97-2",
+   "status": "approved",
+   "where": "Graveglass: Scholar and non-magical objects",
+   "find": "- **Artificer's Touch:** **INT Checks** made to **Interact** with, understand, or examine mechanical hazards and devices are rolled with **Advantage**.\n\n**Background Rule**\n\n- **Scholar:** Your **INT Checks** made to **Interact** with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with **Advantage**. An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.",
+   "replace": "- **Artificer's Touch:** **INT Checks** made to **Interact** with, understand, or examine mechanical hazards and devices are rolled with **Advantage**.\n\n**Background Rule**\n\n- **Scholar:** Your **INT Checks** made to **Interact** with, decipher, or investigate non-magical objects, inscriptions, clues, and hazards are rolled with **Advantage**. Treat an object, inscription, clue, or hazard as non-magical unless its rule calls it magical, enchanted, or arcane.",
+   "expected_count": 1
+  },
+  {
+   "id": "U97-3",
+   "status": "approved",
+   "where": "Thoughtwake: Scholar and non-magical objects",
+   "find": "An object, inscription, clue, or hazard is non-magical unless its rule calls it magical, enchanted, or arcane, or it creates a Power.",
+   "replace": "Treat an object, inscription, clue, or hazard as non-magical unless its rule calls it magical, enchanted, or arcane.",
+   "expected_count": 1
+  },
+  {
+   "id": "U99",
+   "status": "approved",
+   "where": "Shepherd: Shepherd draws less attention",
+   "find": "**Special Rule:** When a **Monster** selects a **Primary Target** or chooses whom to attack, they ignore you if another non-**Monster** combatant within **8\"** of you, whom that **Monster** could select, is no farther from that **Monster** than you are. This rule does not apply to a **Monster** you damaged this round or that is **Engaged** with you. Another combatant with this rule does not count as that combatant.",
+   "replace": "**Special Rule:** When a **Monster** selects a **Primary Target** or chooses whom to attack, they ignore you if they could choose another non-**Monster** combatant who is within **8\"** of you and no farther from them than you are. Other combatants with this rule do not count. This rule does not apply to a **Monster** you damaged this round or that is **Engaged** with you.",
+   "expected_count": 1
+  },
+  {
+   "id": "U99-2",
+   "status": "approved",
+   "where": "Stormcrook: Shepherd draws less attention",
+   "find": "When a **Monster** selects a **Primary Target** or chooses whom to attack, they ignore you if another non-**Monster** combatant within **8\"** of you, whom that **Monster** could select, is no farther from that **Monster** than you are. This rule does not apply to a **Monster** you damaged this round or that is **Engaged** with you. Another combatant with this rule does not count as that combatant.",
+   "replace": "When a **Monster** selects a **Primary Target** or chooses whom to attack, they ignore you if they could choose another non-**Monster** combatant who is within **8\"** of you and no farther from them than you are. Other combatants with this rule do not count. This rule does not apply to a **Monster** you damaged this round or that is **Engaged** with you.",
+   "expected_count": 1
+  },
+  {
+   "id": "U101",
+   "status": "approved",
+   "where": "STR General Talents: Counter Attack cost",
+   "find": "Commit its costs on declaration, and pay them only if the triggering attack damages you. After the triggering attack resolves, if it damaged you, make one melee weapon attack against that enemy.",
+   "replace": "After the triggering attack resolves, if it damaged you, pay the **1 AP** and make one melee weapon attack against that enemy. If it did not damage you, you pay nothing.",
+   "expected_count": 1
+  },
+  {
+   "id": "U106",
+   "status": "approved",
+   "where": "Master Fighter Talents: Killing Pursuit trigger",
+   "find": "During their activation, an enemy within your melee distance willingly leaves that distance by any means. Forced movement does not trigger this.",
+   "replace": "During their activation, an enemy willingly leaves your melee distance by any means, even a **Shift** or **Teleportation**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U108",
+   "status": "approved",
+   "where": "Novice Rogue Talents: Pickpocket targets",
+   "find": "Choose one visible enemy Hero or Hireling within **3\"** and your **LOS**, then make a **DEX Check**, with **Advantage** if you are **Hidden**. On a success, steal one consumable item from that enemy, or **2c × APL** in unbanked coins carried by that enemy's side. **Pickpocket** cannot steal from a side's **Treasury** and cannot steal more coins than that side carries. You may then **Shift 2\"**. **Pickpocket** does not break **Hidden**.",
+   "replace": "Choose one visible enemy within **3\"** and your **LOS**, then make a **DEX Check**, with **Advantage** if you are **Hidden**. On a success against a Hero or Hireling, steal one consumable item from that enemy, or **2c × APL** in unbanked coins carried by that enemy's side. **Monsters** carry nothing to steal. **Pickpocket** cannot steal from a side's **Treasury** and cannot steal more coins than that side carries. You may then **Shift 2\"**, whatever your target. **Pickpocket** does not break **Hidden**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U110",
+   "status": "approved",
+   "where": "Adept Assassin Talents: Shadow Jump and staying Hidden",
+   "find": "The teleport does not end **Hidden**; check it normally when this action finishes resolving.",
+   "replace": "You remain **Hidden** when you arrive, however close an enemy is. Check **Hidden** normally after your next action or at the end of your activation, whichever comes first.",
+   "expected_count": 1
+  },
+  {
+   "id": "U115",
+   "status": "approved",
+   "where": "Novice Trickster Talents: Smoke and Mirrors without the Shift",
+   "find": "- **Sleight of Spell:** The first **Trickster Tier 0 Cantrip** you use during each of your activations costs **0 AP**.\n- **Smoke and Mirrors:** Once per round. After you succeed on **Dodge** or successfully cast an **Arcane Spell**, you may **Shift 2\"**. If you then meet the conditions to become **Hidden** in **4.3.2**, you become **Hidden**. You may become **Hidden** in this way whether or not you take the **Shift**.",
+   "replace": "- **Sleight of Spell:** The first **Trickster Tier 0 Cantrip** you use during each of your activations costs **0 AP**.\n- **Smoke and Mirrors:** Once per round. After you succeed on **Dodge** or successfully cast an **Arcane Spell**, you may **Shift 2\"**. Then, whether or not you Shifted, you become **Hidden** if you meet the conditions in **4.3.2**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U115-2",
+   "status": "approved",
+   "where": "Crowwick: Smoke and Mirrors without the Shift",
+   "find": "- **Smoke and Mirrors:** Once per round. After you succeed on **Dodge** or successfully cast an **Arcane Spell**, you may **Shift 2\"**. If you then meet the conditions to become **Hidden** in **4.3.2**, you become **Hidden**. You may become **Hidden** in this way whether or not you take the **Shift**.",
+   "replace": "- **Smoke and Mirrors:** Once per round. After you succeed on **Dodge** or successfully cast an **Arcane Spell**, you may **Shift 2\"**. Then, whether or not you Shifted, you become **Hidden** if you meet the conditions in **4.3.2**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U119",
+   "status": "approved",
+   "where": "Wild Shape Forms: Great Eagle loses Cover",
+   "find": "| **Great Eagle** | Novice | 5\", Fly (10\") | L | 1 | **Talons:** 1d4 slashing damage | After you use **Fly**, you do not gain **Cover** from a terrain feature until the end of the round. |",
+   "replace": "| **Great Eagle** | Novice | 5\", Fly (10\") | L | 1 | **Talons:** 1d4 slashing damage | When you **Move** using **Fly**, you ignore ground terrain and may pass over other combatants (**4.4.2**). |",
+   "expected_count": 1
+  },
+  {
+   "id": "U119-2",
+   "status": "approved",
+   "where": "Mossgrave: Great Eagle loses Cover",
+   "find": "After you use **Fly**, you do not gain **Cover** from a terrain feature until the end of the round.",
+   "replace": "When you **Move** using **Fly**, you ignore ground terrain and may pass over other combatants (**4.4.2**).",
+   "expected_count": 1
+  },
+  {
+   "id": "U121",
+   "status": "approved",
+   "where": "7.2 Universal Item Rules: What is used up",
+   "find": "- **Consumables:** Potions, poisons, scrolls, **Bandages**, and **Waterskins** are expended when used. Adventuring equipment that its use hangs, places, throws, or drives in is also expended; an item sold as a set, such as **Candles (5)**, holds that many uses. A specific item rule may say that item is not expended.",
+   "replace": "- **Consumables:** Potions, poisons, scrolls, **Bandages**, **Bells**, **Caltrops**, **Candles**, **Holy Water**, **Oil**, **Snares**, **Iron Spikes**, and **Waterskins** are expended when used. An item sold as a set, such as **Candles (5)**, holds that many uses. Other adventuring equipment is not expended unless its entry says so.",
+   "expected_count": 1
+  },
+  {
+   "id": "U122",
+   "status": "approved",
+   "where": "7.2 Universal Item Rules: Non-magical weapon damage",
+   "find": "**Non-magical weapon damage** is all damage dealt by an attack not made with a magical weapon, natural and Monster attacks included.",
+   "replace": "**Non-magical weapon damage** is the **blunt**, **piercing**, or **slashing** damage of an attack not made with a magical weapon, natural and Monster attacks included. Damage of any other type is not non-magical weapon damage.",
+   "expected_count": 1
+  },
+  {
+   "id": "U124",
+   "status": "approved",
+   "where": "7.2 Universal Item Rules: Attacks that are lost",
+   "find": "- **Lost attacks:** An attack lost before its damage dice are rolled does not use up an effect that lasts a set number of attacks.",
+   "replace": "- **Lost attacks:** If a rule such as **Sanctuary** makes you lose an attack before you roll its damage, that attack does not use up a poison, oil, or other effect that lasts for a set number of attacks.",
+   "expected_count": 1
+  },
+  {
+   "id": "U126",
+   "status": "approved",
+   "where": "7.2 Universal Item Rules: Ending ongoing effects",
+   "find": "This can end a **Summon**, a condition, or **Temporary HP** that a Power or special item created, but not a potion effect or a scroll effect. A rule that ends an effect **on** or **affecting** a combatant chooses among effects applied to that combatant or their held or equipped items, never an area they stand in.",
+   "replace": "This can end a **Summon**, a condition, or **Temporary HP** created by a Power or special item, but not the effect of a potion or scroll. If the rule ends an effect on a combatant, choose one applied to them or to an item they hold or wear, not an area they stand in.",
+   "expected_count": 1
+  },
+  {
+   "id": "U127",
+   "status": "approved",
+   "where": "7.4 Stacking and Precedence: Potion AV with item AV",
+   "find": "- **AV bonuses** from different equipped locations stack. Two effects from the **same named item** never stack.\n- **AV** bonuses from equipped locations add together into one item bonus. A consumable's **AV** bonus replaces that total if it is higher.",
+   "replace": "- **AV bonuses** from different equipped locations add together. A consumable's **AV** bonus does not add to that total; use whichever is higher. A shield's **AV** from **Block** is added after this. Two effects from the **same named item** never stack.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132",
+   "status": "approved",
+   "where": "Mechanical Traits: Agile with matching weapons",
+   "find": "| **Agile** | The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**. |",
+   "replace": "| **Agile** | The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-2",
+   "status": "approved",
+   "where": "Ironscar: Agile with matching weapons",
+   "find": "- **Parrying:** You may use the **Parry** Reaction with this weapon.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Parrying:** You may use the **Parry** Reaction with this weapon.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-3",
+   "status": "approved",
+   "where": "Blackknife: Agile with matching weapons",
+   "find": "- **Backstab:** The first melee weapon attack during each of your activations against an enemy that is **Prone**, **Weakened**, **Engaged** by one of your allies, or without **LOS** to you deals additional damage equal to your **DEX**, using that attack's primary damage type, before mitigation.\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Backstab:** The first melee weapon attack during each of your activations against an enemy that is **Prone**, **Weakened**, **Engaged** by one of your allies, or without **LOS** to you deals additional damage equal to your **DEX**, using that attack's primary damage type, before mitigation.\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-4",
+   "status": "approved",
+   "where": "Sootfinger: Agile with matching weapons",
+   "find": "- **Quick Step:** When you take the universal **Shift** action, you may **Shift 4\"** instead of **1\"**. After you **Hide**, you may immediately **Shift 4\"**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Quick Step:** When you take the universal **Shift** action, you may **Shift 4\"** instead of **1\"**. After you **Hide**, you may immediately **Shift 4\"**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-5",
+   "status": "approved",
+   "where": "Redhand: Agile with matching weapons",
+   "find": "- **Fatal:** On a **Critical Hit**, each exploding bonus die triggered by this weapon's retained base damage dice is one size larger than the weapon's base damage die. For example, a **d12** base weapon rolls a **d20** for each such exploding die.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Fatal:** On a **Critical Hit**, each exploding bonus die triggered by this weapon's retained base damage dice is one size larger than the weapon's base damage die. For example, a **d12** base weapon rolls a **d20** for each such exploding die.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-6",
+   "status": "approved",
+   "where": "Cairnwrath: Agile with matching weapons",
+   "find": "- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**; it then uses the higher listed damage die. A **Versatile** weapon used two-handed is not a two-handed weapon for other rules.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**; it then uses the higher listed damage die. A **Versatile** weapon used two-handed is not a two-handed weapon for other rules.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-7",
+   "status": "approved",
+   "where": "Galefletch: Agile with matching weapons",
+   "find": "- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-8",
+   "status": "approved",
+   "where": "Furrowroot: Agile with matching weapons",
+   "find": "- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Trip:** You may use this weapon to take the **Trip** action.\n- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Trip:** You may use this weapon to take the **Trip** action.\n- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-9",
+   "status": "approved",
+   "where": "Gnawthought: Agile with matching weapons",
+   "find": "- **Thought Snare [1 AP, 1 NRG]:** **Range:** 14\". **Target:** 1 combatant. **Effect:** The target must pass a **SPI Check** or become **Immobilized** until the end of the round.\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Thought Snare [1 AP, 1 NRG]:** **Range:** 14\". **Target:** 1 combatant. **Effect:** The target must pass a **SPI Check** or become **Immobilized** until the end of the round.\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-10",
+   "status": "approved",
+   "where": "Ashborn: Agile with matching weapons",
+   "find": "- **Bloodspark [1 AP, 2 NRG, Blood: 1]:** **Range:** 18\". **Target:** 1 combatant. **Effect:** Deal **1d10 + SPI lightning damage**. If you fail the **Casting Check**, your **Blood Price** HP loss increases by **+1** (total **2**).\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Bloodspark [1 AP, 2 NRG, Blood: 1]:** **Range:** 18\". **Target:** 1 combatant. **Effect:** Deal **1d10 + SPI lightning damage**. If you fail the **Casting Check**, your **Blood Price** HP loss increases by **+1** (total **2**).\n\n**Weapon Trait Rules**\n\n- **Light:** This weapon may be dual-wielded. To attack with two **Light** weapons, declare both weapons, their damage types, and one target; both weapons must be legal for that attack. Both weapons make the same kind of attack, melee or ranged. Declare Reactions before rolling either weapon. A Reaction may be declared if legal against either weapon, but fails without refund if illegal against the weapon finally chosen. Roll each weapon separately, choose one total, and discard the other. Only the chosen weapon's damage type, traits, qualities, poison, and other attack effects apply. **Luck** rerolls both weapon rolls before choosing again. This is one attack for Reaction limits and **Multiple Attacks**, and it is not an **Off-Hand Weapon** attack (**6.13**).\n- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-11",
+   "status": "approved",
+   "where": "Stormcrook: Agile with matching weapons",
+   "find": "- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Ranged:** This weapon uses ranged attack rules. It cannot be used to make melee attacks unless a rule or profile says otherwise. You add your **DEX** modifier to the damage total of attacks made with this weapon.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-12",
+   "status": "approved",
+   "where": "Silkshade: Agile with matching weapons",
+   "find": "- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Finesse:** Attacks use your **DEX** modifier instead of your **STR** modifier for damage calculations.\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-13",
+   "status": "approved",
+   "where": "Nightloom: Agile with matching weapons",
+   "find": "- **Poison Hand:** Poisons you apply deal **+3 poison damage**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon from the same entry, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "replace": "- **Poison Hand:** Poisons you apply deal **+3 poison damage**.\n\n**Weapon Trait Rules**\n\n- **Agile:** The second weapon attack you make during an activation with this weapon, or with another weapon of the same kind, does not suffer **Disadvantage** from **Multiple Attacks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U132-14",
+   "status": "approved",
+   "where": "Gildmirror: Agile with matching weapons",
+   "find": "another weapon from the same entry",
+   "replace": "another weapon of the same kind",
+   "expected_count": 1
+  },
+  {
+   "id": "U144",
+   "status": "approved",
+   "where": "7.13.1 Potion Use Rules: Potion bonuses that overlap",
+   "find": "- If two potion effects would grant a bonus to the same value (damage, **AV**, Speed, one ability score, or Checks), apply only the highest. A lower limited bonus is still used up.",
+   "replace": "- If two potions raise the same value (damage, **AV**, Speed, one ability score, or Checks), apply only the higher bonus. A potion that works on your next attack is still used up by that attack, even if its bonus was the lower one.",
+   "expected_count": 1
+  },
+  {
+   "id": "U147",
+   "status": "approved",
+   "where": "Tier 2 Potions: Gunpowder and mundane wood",
+   "find": "**Thrown** 6\" (Aura 1\"): All affected combatants suffer **1d6 fire damage**; destroys mundane wood in the area. Mundane wood is any non-magical object or terrain piece plainly made of wood, such as a cart, table, stake, shelf, or wooden door.",
+   "replace": "**Thrown** 6\" (Aura 1\"): All affected combatants suffer **1d6 fire damage**. Destroy each non-magical wooden object or terrain piece in the area, such as a cart, table, or door.",
+   "expected_count": 1
+  },
+  {
+   "id": "U152",
+   "status": "approved",
+   "where": "Tier 4 Potions: Superior Blindsight and Advantage",
+   "find": "| 16 | Potion of Superior Blindsight | 24 | Until the end of the round, within **18\"** you ignore **Blinded**, may draw **LOS** through **Cover Terrain**, ignore **Cover** caused by visibility effects, and may target **Hidden** and **Invisible** combatants as though they were visible. Physical terrain and intervening combatants provide **Cover** normally, and **Blocking Terrain** still blocks **LOS**. Your attack damage rolls against a target that, without this potion, would be **Hidden** or **Invisible** or have **Cover** that this potion ignores gain **Advantage**. |",
+   "replace": "| 16 | Potion of Superior Blindsight | 24 | Until the end of the round, within **18\"** you ignore **Blinded**, may draw **LOS** through **Cover Terrain**, ignore **Cover** caused by visibility effects, and may target **Hidden** and **Invisible** combatants as though they were visible. Physical terrain and intervening combatants provide **Cover** normally, and **Blocking Terrain** still blocks **LOS**. Your attack damage rolls gain **Advantage** against a target if this potion lets you ignore their **Hidden**, **Invisible**, or **Cover**. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U153",
+   "status": "approved",
+   "where": "Tier 5 Potions: Potion of Levitation and walls",
+   "find": "You may pass through enemy spaces during this movement and ignore terrain costs, Checks, and hazards. **Blocking Terrain** still blocks this movement.",
+   "replace": "During this movement, you may pass through enemy spaces and all terrain, including **Blocking Terrain**, but you cannot end the movement in an enemy's space, **Impassable Terrain**, or **Blocking Terrain**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U156",
+   "status": "approved",
+   "where": "Tier 5 Potions: Truesight and Advantage",
+   "find": "Your attack damage rolls against a target that, without this potion, would be **Hidden** or **Invisible** or have **Cover** that this potion ignores gain **Advantage**.",
+   "replace": "Your attack damage rolls gain **Advantage** against a target if this potion lets you ignore their **Hidden**, **Invisible**, or **Cover**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U158",
+   "status": "approved",
+   "where": "7.14.1 Poison Use Rules: Luck and poison damage",
+   "find": "The poison's damage is part of the attack's damage roll; **Luck** cannot reroll it separately.",
+   "replace": "**Luck** cannot reroll the poison's additional damage.",
+   "expected_count": 1
+  },
+  {
+   "id": "U161",
+   "status": "approved",
+   "where": "Tier 3 Poisons: What Dragonbile destroys",
+   "find": "The attacker chooses. An **Enchanted** or special item is not mundane.",
+   "replace": "The attacker chooses the item. An item with an **Item Quality** and a special item are not mundane.",
+   "expected_count": 1
+  },
+  {
+   "id": "U162",
+   "status": "approved",
+   "where": "7.14.1 Poison Use Rules: Effects that grant a bonus",
+   "find": "- A combatant that is **Immune** to **poison** ignores poison damage and any non-damage effects delivered by that poison. Damage of other types resolves normally.",
+   "replace": "- A combatant that is **Immune** to **poison** ignores poison damage and any non-damage effects delivered by that poison. Damage of other types resolves normally.\n- An effect **grants a bonus** if it helps the target and was not created by the target's enemies.\n- **Allied abilities** are Powers, scrolls, items, Talents, and Special Abilities used by the target's allies.",
+   "expected_count": 1
+  },
+  {
+   "id": "U162-2",
+   "status": "approved",
+   "where": "Tier 3 Poisons: Effects that grant a bonus",
+   "find": "| 14 | Hexblood Distillate | 12 | The weapon attack deals an additional **2d6 poison damage**; end one ongoing Power, potion, scroll, or Special Ability effect currently granting the target a bonus. Do not end conditions, passive equipped-item benefits, Summons, or permanent changes. An effect grants a bonus if it helps the target. Effects created by the target's enemies never do. |",
+   "replace": "| 14 | Hexblood Distillate | 12 | The weapon attack deals an additional **2d6 poison damage**; end one ongoing Power, potion, scroll, or Special Ability effect currently granting the target a bonus. Do not end conditions, passive equipped-item benefits, Summons, or permanent changes. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U162-3",
+   "status": "approved",
+   "where": "Tier 4 Poisons: Effects that grant a bonus",
+   "find": " An effect grants a bonus if it helps the target. Effects created by the target's enemies never do.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U163",
+   "status": "approved",
+   "where": "Tier 4 Poisons: Allied abilities, defined",
+   "find": "| 5 | Nightmare Extract | 22 | The weapon attack deals an additional **3d6 poison damage**; target cannot gain **Advantage** or bonuses granted by allied abilities until the end of the round. **Allied abilities** are Powers, scrolls, items, Talents, and Special Abilities used by an ally. |",
+   "replace": "| 5 | Nightmare Extract | 22 | The weapon attack deals an additional **3d6 poison damage**; target cannot gain **Advantage** or bonuses granted by allied abilities until the end of the round. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U163-2",
+   "status": "approved",
+   "where": "Tier 5 Poisons: Allied abilities, defined",
+   "find": " **Allied abilities** are Powers, scrolls, items, Talents, and Special Abilities used by an ally.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U166",
+   "status": "approved",
+   "where": "Tier 5 Poisons: Void Widow Venom and Monsters",
+   "find": "A Monster's printed **AV**, **Temporary HP**, and condition **Immunity** still apply.",
+   "replace": "This includes a Monster's printed **AV**. **Temporary HP** and condition **Immunity** still apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U168",
+   "status": "approved",
+   "where": "Scroll Rules: Scrolls are not cast Powers",
+   "find": "- Reading a scroll is not casting a Power, and a rule that changes Powers you cast does not apply to it. A rule about the damage or effect of a Power does apply to a scroll's effect. A rule that changes your Powers never applies to backlash or to damage a Power deals to you.",
+   "replace": "- Reading a scroll is not casting a Power. Rules that improve or change your own Powers do not apply to it. Rules that protect a combatant against Powers do apply to a scroll's effect.",
+   "expected_count": 1
+  },
+  {
+   "id": "U171",
+   "status": "approved",
+   "where": "Tier 1 Arcane Scrolls: Scroll of Expeditious Retreat",
+   "find": "Self only. Gain **+3\" Speed** until the end of the round; you cannot willingly move closer to any enemy in your **LOS** this activation.",
+   "replace": "Self only. Gain **+3\" Speed** until the end of the round. During this activation, you cannot willingly end a movement closer to the enemy who was nearest to you when you read this scroll.",
+   "expected_count": 1
+  },
+  {
+   "id": "U174",
+   "status": "approved",
+   "where": "Tier 1 Divine Scrolls: Create Water and fire",
+   "find": "Create up to a **6\"** line of ordinary water on a surface. Choose 1 non-magical fire or 1 vessel touched by the line: extinguish that fire or fill that vessel. A **fire** is a fire marker, open flames or burning ground, or a lit flame **Light Source**. The line must cross its space. The water is not terrain and has no other mechanical effect.",
+   "replace": "Create up to a **6\"** line of ordinary water on a surface. Extinguish 1 non-magical fire, such as open flames, burning ground, or a lit Torch, or fill 1 vessel. The line must touch it. The water is not terrain and has no other mechanical effect.",
+   "expected_count": 1
+  },
+  {
+   "id": "U175",
+   "status": "approved",
+   "where": "Tier 2 Divine Scrolls: Dispel Evil and Good, Frightened",
+   "find": "You may also end **Frightened** on any combatants within range whose source is an **Undead**, **Fiend**, or **Cursed** enemy.",
+   "replace": "You may also end **Frightened** on each combatant within range if an **Undead**, **Fiend**, or **Cursed** enemy caused it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U177",
+   "status": "approved",
+   "where": "Tier 2 Divine Scrolls: Sanctuary Aura includes the reader",
+   "find": "Until the end of the round, you and all allies within **4\"** gain **+3 AV**. Until an ally attacks, casts a Power, uses a Special Ability, or the round ends, enemies farther than **4\"** away cannot choose that ally as the target of attacks, Powers, or Special Abilities that require **LOS**.",
+   "replace": "Until the end of the round, you and all allies within **4\"** gain **+3 AV**. Until one of you attacks, casts a Power, uses a Special Ability, or the round ends, enemies farther than **4\"** away cannot choose that combatant as the target of attacks, Powers, or Special Abilities that require **LOS**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U178",
+   "status": "approved",
+   "where": "Tier 3 Divine Scrolls: Mass Sanctuary includes the reader",
+   "find": "Until the end of the round, you and all allies within **6\"** gain **+3 AV**. Until an affected ally attacks, casts a Power, uses a Special Ability, or the round ends, enemies farther than **6\"** away cannot choose that ally as the target of attacks, Powers, or Special Abilities that require **LOS**.",
+   "replace": "Until the end of the round, you and all allies within **6\"** gain **+3 AV**. Until one of you attacks, casts a Power, uses a Special Ability, or the round ends, enemies farther than **6\"** away cannot choose that combatant as the target of attacks, Powers, or Special Abilities that require **LOS**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U180",
+   "status": "approved",
+   "where": "7.16 Adventuring Equipment: The Hammer is gear",
+   "find": "It is gear, not a weapon, and cannot gain an Item Quality.",
+   "replace": "It cannot gain an Item Quality.",
+   "expected_count": 1
+  },
+  {
+   "id": "U183",
+   "status": "approved",
+   "where": "7.16 Adventuring Equipment: What ignites an oil flask",
+   "find": "If fire damage is dealt in the area, or a **Burning** combatant, a lit **Torch**, or a lit **Lantern** moves into it, before the end of the round, each combatant in the area suffers **1d4 fire damage** and gains **Burning** until the end of the round, then remove the area.",
+   "replace": "If, before the end of the round, fire damage is dealt in the area, **Alchemist's Tinder** ignites it, a **Burning** combatant is in it, or a lit **Torch** or **Lantern** moves into it, each combatant in the area suffers **1d4 fire damage** and gains **Burning** until the end of the round, then remove the area.",
+   "expected_count": 1
+  },
+  {
+   "id": "U185",
+   "status": "approved",
+   "where": "7.16 Adventuring Equipment: Arctic Gear and cold weather",
+   "find": "Worn. The wearer is **Immune** to ambient cold-weather damage of **1 ice damage or less** each time a climate effect deals it (such as Whiteout Blizzard, Freezing Fog Bank, or a scenario's **Intense Cold** rule). Does not protect against attacks.",
+   "replace": "Worn. The wearer ignores ice damage from any climate effect that deals **1 damage** or less at a time (such as Whiteout Blizzard, Freezing Fog Bank, or a scenario's **Intense Cold** rule). Does not protect against attacks.",
+   "expected_count": 1
+  },
+  {
+   "id": "U188",
+   "status": "approved",
+   "where": "7.17.2 Permanent Special Item Rules: Special weapon rules and other attacks",
+   "find": "A rule that does not say **with this weapon** applies to any means while the weapon is equipped.",
+   "replace": "A rule that rewards you for reducing a combatant to **0 HP** applies to any means while the weapon is equipped, unless it says **with this weapon**. Every other rule that improves your attacks or refers to a **Critical Hit** applies only to attacks with this weapon.",
+   "expected_count": 1
+  },
+  {
+   "id": "U189",
+   "status": "approved",
+   "where": "Tier 3 Special Weapons (APL 5–6): Assassin's Hand Crossbow dice",
+   "find": "If you attack a target while **Hidden**, the base damage die is automatically treated as its maximum natural value for calculating damage. This does not score a **Critical Hit** or explode; only a die that shows its maximum value does.",
+   "replace": "If you attack a target while **Hidden**, still roll the base damage die, but count it as its maximum value for damage. It scores a **Critical Hit** and explodes only if it really shows that value.",
+   "expected_count": 1
+  },
+  {
+   "id": "U191",
+   "status": "approved",
+   "where": "Tier 5 Legendary Artifacts (d20): Anklet of True Freedom",
+   "find": "A condition the same effect applies alongside forced movement is not caused by it. Movement costs do not reduce **Speed**.",
+   "replace": "An effect that moves you and also makes you **Prone** or **Immobilized** still does so. You still pay other movement costs, such as those for **Climb** and **Jump**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U194",
+   "status": "approved",
+   "where": "7.17.3 Named Special Items and Artifacts: Hollow Crown's Sigil and Bosses",
+   "find": "Otherwise, that Monster does not activate this round. A non-Boss Monster cannot target you with attacks or Special Abilities until the end of the round.",
+   "replace": "Otherwise, that Monster does not activate this round and cannot target you with attacks or Special Abilities until the end of the round.",
+   "expected_count": 1
+  },
+  {
+   "id": "U195",
+   "status": "approved",
+   "where": "7.17.3 Named Special Items and Artifacts: Hollow Crown's Writ and Bosses",
+   "find": "A non-Boss Monster cannot target you with attacks until the start of your next activation.",
+   "replace": "If that Monster is not a **Boss**, they also cannot target you with attacks until the start of your next activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U199",
+   "status": "approved",
+   "where": "7.17.3 Named Special Items and Artifacts: The Burning Bridge and Monster routes",
+   "find": "The threshold does not change the Monster's route under **9.5 F**.",
+   "replace": "Monsters do not avoid the threshold.",
+   "expected_count": 1
+  },
+  {
+   "id": "U200",
+   "status": "approved",
+   "where": "7.17.3 Named Special Items and Artifacts: Vane's Blood-Written Tome limit",
+   "find": "Use this only if your HP and **Temporary HP** together exceed **8**.",
+   "replace": "Use this only if you have more than **8 HP**, not counting **Temporary HP**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U201",
+   "status": "approved",
+   "where": "7.17.3 Named Special Items and Artifacts: Old Wode's Tithe-Bundle",
+   "find": "Once per adventure, spend **[1 AP]** to place the Tithe-Bundle at a terrain feature with the **Natural** tag within **1\"** of you.",
+   "replace": "Once per adventure, spend **[1 AP]** to place the Tithe-Bundle at a standing stone or a terrain feature with the **Natural** tag within **1\"** of you.",
+   "expected_count": 1
+  },
+  {
+   "id": "U207",
+   "status": "approved",
+   "where": "Universal Casting Sequence: Later Checks and Casting Checks",
+   "find": "If the Power would require a **Monster** to make a Check to resist, avoid, or end its effect, and that **Monster's LVL** is higher than your Level, make this **Casting Check** with **Disadvantage**, as stated in **2.3 Ability Checks**.",
+   "replace": "If the Power, as it resolves, would require a **Monster** to make a Check, and that **Monster's LVL** is higher than your Level, make this **Casting Check** with **Disadvantage**, as stated in **2.3 Ability Checks**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U207-2",
+   "status": "approved",
+   "where": "Universal Casting Sequence: Later Checks and Casting Checks",
+   "find": "Count only Checks the Power requires as it resolves, not Checks a zone or lasting effect requires later.",
+   "replace": "Ignore Checks that a zone or lasting effect requires later.",
+   "expected_count": 1
+  },
+  {
+   "id": "U208",
+   "status": "approved",
+   "where": "Universal Casting Sequence: Several NRG cost changes",
+   "find": "Apply all increases and reductions to a cost together. The result cannot fall below the lowest minimum among the reductions that apply.",
+   "replace": "Add up all increases and reductions first, then apply the minimum. If the reductions have different minimums, use the lowest.",
+   "expected_count": 1
+  },
+  {
+   "id": "U212",
+   "status": "approved",
+   "where": "Powers and Critical Hits: Powers are not attacks",
+   "find": " A **Power** is not an attack unless its entry says so. A rule that refers only to attacks does not apply to **Powers**.",
+   "replace": "\n\n**Powers and attacks:** A **Power** is not an attack unless its entry says so. A rule that refers only to attacks does not apply to **Powers**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U213",
+   "status": "approved",
+   "where": "Arcane Mishaps (Arcane Spells and Arcane Scroll Use): Arcane Rebound on a mishap",
+   "find": "6. **Arcane Rebound:** The Power fails. If the Power is harmful and chooses combatant targets, resolve its unempowered effect against the caster as its only target, ignoring its target restrictions. Otherwise, it has no further effect.",
+   "replace": "6. **Arcane Rebound:** The Power fails. If it is a harmful Power that targets combatants rather than an area, resolve its unempowered effect against the caster alone. Otherwise, it has no further effect.",
+   "expected_count": 1
+  },
+  {
+   "id": "U214",
+   "status": "approved",
+   "where": "Primal Backlash (Druids, Rangers): Wild Cry and neutral Beasts",
+   "find": "4. **Wild Cry:** Each **Resting** Monster Group that has a **Beast** within **6\"** immediately becomes **Awake**, and each such non-hostile Beast becomes hostile.",
+   "replace": "4. **Wild Cry:** Each **Resting** Monster Group that has a **Beast** within **6\"** immediately becomes **Awake**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U219",
+   "status": "approved",
+   "where": "Tier 3 Arcane Spells (d20): Dominate Beast control limits",
+   "find": "During the target's next activation this round, you choose their legal movement, attacks, and attack targets. You choose one movement and then one **Multi-Attack**, listed attack, or ability used in place of an attack, and may skip either. The Monster resolves no other **AI Steps** that activation.",
+   "replace": "During the target's next activation this round, you control them. Choose one legal movement, then one **Multi-Attack** or listed attack and its targets. You may skip either. They resolve no **AI Steps** that activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U221",
+   "status": "approved",
+   "where": "Tier 2 Divine Prayers (d20): Luminous Wall and sight",
+   "find": "Until the end of the round, the wall blocks **LOS** as **Blocking Terrain** does, but ignore it within the source's and target's own spaces. The first time each enemy passes through, they suffer **1d6 + SPI holy damage**.",
+   "replace": "Until the end of the round, the wall blocks **LOS**, except to or from a combatant standing in it. The first time each enemy passes through, they suffer **1d6 + SPI holy damage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U224",
+   "status": "approved",
+   "where": "Tier 1 Sorceries (d20): Wild Cast HP cost",
+   "find": "- **Effect:** Until the end of the round, your next Sorcery costs **1 less NRG**, to a minimum of **0 NRG**. Pay its **Blood Price** whatever the **Casting Check** result. **Wild Cast** can be cast only once per round.",
+   "replace": "- **Effect:** Until the end of the round, your next Sorcery costs **1 less NRG**, to a minimum of **0 NRG**. Suffer the **Blood Price** of **Wild Cast** whether its **Casting Check** succeeds or fails. **Wild Cast** can be cast only once per round.",
+   "expected_count": 1
+  },
+  {
+   "id": "U225",
+   "status": "approved",
+   "where": "Tier 2 Sorceries (d20): Vital Surge HP cost",
+   "find": "Pay its **Blood Price** whatever the **Casting Check** result.",
+   "replace": "Suffer the **Blood Price** of **Vital Surge** whether its **Casting Check** succeeds or fails.",
+   "expected_count": 1
+  },
+  {
+   "id": "U227",
+   "status": "approved",
+   "where": "Tier 2 Druidic Rituals (d20): Monster Lure target",
+   "find": "- **Effect:** When that group activates this round, replace its **Primary Target** priority with the nearest visible enemy of that group within **12\"** of any **Monster** in that Group. This replaces the standard AI target priorities in **9.5** until that activation ends. If no enemy is within **12\"**, the group uses its normal AI script.",
+   "replace": "- **Effect:** Choose one visible enemy of that group within **12\"** of any **Monster** in that Group. When that group activates this round, that enemy is its **Primary Target**. This replaces the standard AI target priorities in **9.5** until that activation ends. If the chosen enemy is no longer legal, the group uses its normal AI script.",
+   "expected_count": 1
+  },
+  {
+   "id": "U230",
+   "status": "approved",
+   "where": "Tier 3 Druidic Rituals (d20): Beast Commander control limits",
+   "find": "During that group's next activation this round, you choose its legal movement, attacks, and attack targets. For each **Monster**, you choose one movement and then one **Multi-Attack**, listed attack, or ability used in place of an attack, and may skip either. The Monsters resolve no other **AI Steps** that activation.",
+   "replace": "During that group's next activation this round, you control it. For each **Monster**, choose one legal movement, then one **Multi-Attack** or listed attack and its targets. You may skip either. The Monsters resolve no **AI Steps** that activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U231",
+   "status": "approved",
+   "where": "Tier 1 Psychic Abilities (d20): Precognition bonus",
+   "find": "- **Effect:** Gain **+1** to your next **Check** before the end of the round.",
+   "replace": "- **Effect:** Gain **+1** to one **Check** you make before the end of the round. Say that you are using it before you roll.",
+   "expected_count": 1
+  },
+  {
+   "id": "U234",
+   "status": "approved",
+   "where": "9.1 Monster Stat Profile: Coins for a Monster kill",
+   "find": "When a party-controlled Hero or Hireling, Power, item, or effect reduces a **Monster** to **0 HP** or otherwise defeats them, that party collects the **Monster's** CV.",
+   "replace": "When a party-controlled combatant, Power, item, or effect reduces a **Monster** to **0 HP** or otherwise defeats them, that party collects the **Monster's** CV. A **Summon's** kill counts for its party.",
+   "expected_count": 1
+  },
+  {
+   "id": "U234-2",
+   "status": "approved",
+   "where": "2.5.1 Summon Limits: Coins for a Monster kill",
+   "find": "cannot contribute **Coin Value**",
+   "replace": "cannot contribute **Coin Value** except by defeating a **Monster**",
+   "expected_count": 1
+  },
+  {
+   "id": "U235",
+   "status": "approved",
+   "where": "9.1 Monster Stat Profile: Monster attacks as weapon attacks",
+   "find": "Every attack in a **Monster's** or **Summon's** Attacks entry is a melee or ranged weapon attack by its range. It is not magical unless its profile says so.",
+   "replace": "Every attack listed under **Attacks** for a **Monster** or **Summon** is a weapon attack. It is a ranged weapon attack if it lists **Ranged** or is thrown, and a melee weapon attack otherwise. It is not magical unless its profile says so.",
+   "expected_count": 1
+  },
+  {
+   "id": "U236",
+   "status": "approved",
+   "where": "9.1 Monster Stat Profile: AP loss against Monsters",
+   "find": "A rule that makes a combatant lose all remaining **AP** makes a **Monster** use this substitute. A rule that applies only if the target has **AP** remaining has no effect on a **Monster**.",
+   "replace": "A rule that applies only if the target has **AP** remaining has no effect on a **Monster**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U239",
+   "status": "approved",
+   "where": "9.4 Monster Waking and Activation State: Free attacks by Resting Monsters",
+   "find": "- **Resting:** The group does not activate and only wakes when a wake-up rule is met. A **Resting Monster** can still make a free attack that another rule grants them. Making that attack does not wake their group unless a rule says so.",
+   "replace": "- **Resting:** The group does not activate and only wakes when a wake-up rule is met.",
+   "expected_count": 1
+  },
+  {
+   "id": "U241",
+   "status": "approved",
+   "where": "9.4 Monster Waking and Activation State: Placing a Resting Group",
+   "find": "Placing a **Resting** group is not a wake-up trigger; it wakes only on a trigger that occurs after placement.",
+   "replace": "Placing a **Resting** group does not wake it. It can wake at the start of the next **Monster Phase** or on any later trigger.",
+   "expected_count": 1
+  },
+  {
+   "id": "U243",
+   "status": "approved",
+   "where": "AI Terms at a Glance: Target Priorities about actions",
+   "find": "A priority for Heroes taking an action means Heroes who took it in their most recent activation.",
+   "replace": "If a **Target Priority** names something Heroes do, such as harvesting or looting, it applies to Heroes who did so in their most recent activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U250",
+   "status": "approved",
+   "where": "C. Standard Monster AI Script: Reach Monsters closing in",
+   "find": "If they become **Engaged** during that movement, they attack as described in step 2. If their **Primary Target** is **Knocked Out**, they stop moving once that target is within the melee distance of one of their melee attacks, then attack that target as described in step 2, even though they are not **Engaged**. The same applies when a standing **Primary Target** is already within that melee distance and no legal route lets the **Monster** become **Engaged** with them this activation. ",
+   "replace": "If they become **Engaged** during that movement, or end it in a position from which **Movement Priorities** let them attack, they attack as described in step 2, choosing their **Primary Target** if they are not **Engaged**. ",
+   "expected_count": 1
+  },
+  {
+   "id": "U250-2",
+   "status": "approved",
+   "where": "F. Movement Priorities: Reach Monsters closing in",
+   "find": "3. ends in the nearest legal position from which they can attack the target. If the target is not **Knocked Out**, that position must leave the **Monster** **Engaged** with the target.",
+   "replace": "3. ends in the nearest legal position from which every melee attack they are about to make can reach the target, or as many of those attacks as possible. They then attack, even if they are not **Engaged**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U249",
+   "status": "approved",
+   "where": "E. Target Priorities and Tie-Breakers: Rules that name several combatants",
+   "find": "When a Monster rule names several combatants to move toward or act on, choose the nearest of them, breaking ties by this hierarchy.",
+   "replace": "When a Monster must choose one of several combatants that a rule names, it chooses the nearest, breaking ties by this hierarchy.",
+   "expected_count": 1
+  },
+  {
+   "id": "U254",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities (SA) List: Still Form Monsters as scenery",
+   "find": "While scenery, this **Monster** is not an enemy for any rule and does not wake its Group, but it still occupies its space and may be attacked or affected.",
+   "replace": "While scenery, this **Monster** does not make anyone **Engaged** and does not wake their Group. They still occupy their space and may be attacked or damaged as an enemy.",
+   "expected_count": 1
+  },
+  {
+   "id": "U255",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities (SA) List: Swallowed Heroes",
+   "find": "Their own conditions and item effects that affect only them still resolve. Effects that need a position, **LOS**, or another combatant do not.",
+   "replace": "Their own conditions still resolve, and they may use an item that affects only themselves. They refresh **AP** and activate normally.",
+   "expected_count": 1
+  },
+  {
+   "id": "U255-2",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities (SA) List: Swallowed Heroes",
+   "find": " A swallowed combatant that uses AP refreshes AP in the **Initiative Phase** and remains eligible to activate while swallowed if they otherwise meet the requirements in **3.3 Party Phase**.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U256",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities (SA) List: Terror Aura through walls",
+   "find": "- **Terror Aura (X\"):** This ability functions as **Frightful Presence (X\")**. Neither is an **Aura**, so **Blocking Terrain** does not stop them.",
+   "replace": "- **Terror Aura (X\"):** This ability functions as **Frightful Presence (X\")**. **Blocking Terrain** stops both, as it stops an **Aura** (**2.7.3**).",
+   "expected_count": 1
+  },
+  {
+   "id": "U257",
+   "status": "approved",
+   "where": "9.6 Universal Special Abilities (SA) List: Wallcrawlers stopping on walls",
+   "find": "- **Wallcrawler:** This **Monster's** listed **Speed** applies equally to vertical surfaces. They may move along walls and ceilings without spending additional movement for **Climb** and without making **STR Checks** to **Climb**. They cannot be knocked **Prone** while clinging to a vertical or overhanging surface. This **Monster** may end movement on a vertical or overhanging surface, which counts as legal support. In **Grid Mode**, it occupies the square beside or beneath that surface at its current elevation level.",
+   "replace": "- **Wallcrawler:** This **Monster's** listed **Speed** applies equally to vertical surfaces. They may move along walls and ceilings without spending additional movement for **Climb** and without making **STR Checks** to **Climb**. They cannot be knocked **Prone** while clinging to a vertical or overhanging surface. They may end their movement clinging to such a surface, and do not fall while they cling to it. In **Grid Mode**, they occupy the square next to or below it, at their current elevation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U257-2",
+   "status": "approved",
+   "where": "Giant Tarantula [Skirmisher]: Wallcrawlers stopping on walls",
+   "find": "This **Monster** may end movement on a vertical or overhanging surface, which counts as legal support. In **Grid Mode**, it occupies the square beside or beneath that surface at its current elevation level.",
+   "replace": "They may end their movement clinging to such a surface, and do not fall while they cling to it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U259",
+   "status": "approved",
+   "where": "Interpreting Monster Special Abilities: Monster option or normal attack",
+   "find": "If the activation option and the **Monster's** normal attack are both legal, the **Monster** uses the activation option.",
+   "replace": "If the **Monster's** normal attack is also legal this activation, the **Monster** uses the normal attack. Otherwise, they use the activation option.",
+   "expected_count": 1
+  },
+  {
+   "id": "U259-2",
+   "status": "approved",
+   "where": "A. Core AI Rules: Monster option or normal attack",
+   "find": "trigger conditions are met.",
+   "replace": "trigger conditions are met, except as **9.6** says.",
+   "expected_count": 1
+  },
+  {
+   "id": "U265",
+   "status": "approved",
+   "where": "Deep Elf Priest [Controller]: Umbral Veil and torches",
+   "find": "Until the end of the round, the area blocks **LOS** except within the range of **Superior Darkvision**. A **Light Source** removes the **Darkness** but not this **LOS** block.",
+   "replace": "Until the end of the round, the area blocks **LOS**, except for a **Monster** with **Superior Darkvision** within its listed range. A **Light Source** ends this wherever it removes the **Darkness**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U267",
+   "status": "approved",
+   "where": "White Court Archer [Cannon]: White Court Archer's sight range",
+   "find": " This attack extends the Archer's perception to its range.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U267-2",
+   "status": "approved",
+   "where": "B. Perception: White Court Archer's sight range",
+   "find": "A **Hidden** enemy is not a visible enemy for Monster AI target selection unless a rule reveals them or lets the **Monster** treat them as visible. An **Invisible** enemy follows the **Invisible** condition rules and is not chosen as a **Primary Target** unless the **Monster** has a rule that makes that target legal. **Darkvision**, **Blindsight**, **Echolocation**, **Tremorsense**, and similar senses extend a Monster's perception range to their listed range. An explicit target range in an AI Step or Special Ability extends the Monster's perception to that range for that rule only.",
+   "replace": "A **Hidden** enemy is not a visible enemy for Monster AI target selection unless a rule reveals them or lets the **Monster** treat them as visible. An **Invisible** enemy follows the **Invisible** condition rules and is not chosen as a **Primary Target** unless the **Monster** has a rule that makes that target legal. **Darkvision**, **Blindsight**, **Echolocation**, **Tremorsense**, and similar senses extend a Monster's perception range to their listed range. An explicit target range in an AI Step or Special Ability extends the Monster's perception to that range for that rule only. A listed ranged attack extends the **Monster's** perception to that attack's range, for that attack only.",
+   "expected_count": 1
+  },
+  {
+   "id": "U268",
+   "status": "approved",
+   "where": "Gelid Fiend [Brute]: Gelid Fiend's Wall of Ice",
+   "find": "Place its footprint in legal unoccupied space, positioned to separate the most enemy combatants from this Monster. An enemy is **separated** when the wall blocks the sight line between them (**2.7.2**). Count every enemy combatant, as for an Area of Effect placement. Among tied placements, choose one that separates the **Primary Target**, then determine randomly.",
+   "replace": "Place its footprint in legal unoccupied space so that it blocks the sight line (**2.7.2**) between this Monster and as many enemies as possible. Break ties by blocking the **Primary Target**, then randomly.",
+   "expected_count": 1
+  },
+  {
+   "id": "U273",
+   "status": "approved",
+   "where": "Mire Titan [Brute]: Mire Titan's Drag Under",
+   "find": "If at least one enemy is within the melee distance of **Tentacle**, this Monster makes their **Tentacle** attacks against the nearest available enemies, prioritizing any enemy they can **Pull** into the melee distance of **Bite**, then makes their **Bite** if able. Each **Tentacle** attack targets a different enemy while one remains, those that can be **Pulled** first, then the nearest.",
+   "replace": "If at least one enemy is within the melee distance of **Tentacle**, this Monster makes their **Tentacle** attacks, each against a different enemy while one remains. They choose first those they can **Pull** into the melee distance of **Bite**, then the nearest. They then make their **Bite** if able.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274",
+   "status": "approved",
+   "where": "Bosses: Unyielding Will and immune conditions",
+   "find": " A condition the **Boss** is **Immune** to still counts as one an effect would apply.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-2",
+   "status": "approved",
+   "where": "The Ancient Void Dragon [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Star-Devouring Presence (Aura 12\"):** An enemy that starts their activation within **12\"** must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Star-Devouring Presence (Aura 12\"):** An enemy that starts their activation within **12\"** must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-3",
+   "status": "approved",
+   "where": "Maelthorn the Verdant [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Immune:** poison.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Immune:** poison.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-4",
+   "status": "approved",
+   "where": "Sirrach the Black [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Withering Maw:** When **Bite** damages a target, that target's **Max HP** is reduced by the damage dealt until the end of the adventure.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Withering Maw:** When **Bite** damages a target, that target's **Max HP** is reduced by the damage dealt until the end of the adventure.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-5",
+   "status": "approved",
+   "where": "Visath the White [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Killing Frost:** After this Monster resolves **Breath**, roll **1d6**. On a **5–6**, each enemy non-Monster combatant damaged by that **Breath** also becomes **Immobilized** until the end of the round.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Killing Frost:** After this Monster resolves **Breath**, roll **1d6**. On a **5–6**, each enemy non-Monster combatant damaged by that **Breath** also becomes **Immobilized** until the end of the round.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-6",
+   "status": "approved",
+   "where": "Khorrun the Dracolich [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Paralyzing Presence (Aura 6\"):** An enemy that starts their activation within **6\"** must pass a **SPI Check** or become **Slowed** until the end of the round.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Paralyzing Presence (Aura 6\"):** An enemy that starts their activation within **6\"** must pass a **SPI Check** or become **Slowed** until the end of the round.\n- **Resistant:** arcane.\n- **Frightful Presence:** An enemy non-Monster combatant that starts their activation within **6\"** of this Monster must pass a **SPI Check** or become **Frightened**.\n- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U274-7",
+   "status": "approved",
+   "where": "Vossegar of the Flooded Cathedral [Boss]: Unyielding Will and immune conditions",
+   "find": "- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, ignore all conditions that effect would apply.",
+   "replace": "- **Unyielding Will:** The first time each round an enemy effect would apply one or more conditions to this Monster, even one they are **Immune** to, ignore all conditions that effect would apply.",
+   "expected_count": 1
+  },
+  {
+   "id": "U279",
+   "status": "approved",
+   "where": "Sirrach the Black [Boss]: Sirrach's Burrow Ambush",
+   "find": "- **Burrow Ambush (AI Step 2, on d6 5+):** Uses **Burrow (5\")** to surface adjacent to the visible enemy with the lowest current HP; their first attack this activation rolls its base damage dice with **Advantage**. This step is valid only if that movement can end adjacent to that enemy. This Monster then continues their activation normally.",
+   "replace": "- **Burrow Ambush (AI Step 2, on d6 5+):** Uses **Burrow** to move up to **8\"** and surface adjacent to the visible enemy with the lowest current HP; their first attack this activation rolls its base damage dice with **Advantage**. This Monster then continues their activation normally.",
+   "expected_count": 1
+  },
+  {
+   "id": "U280",
+   "status": "approved",
+   "where": "10. Scenarios: When all Heroes are defeated",
+   "find": "**Defeated Heroes:** In this section, a Hero is **Defeated** while they are **Knocked Out**, dead, or removed from play by a scenario rule. A condition that says **when all Heroes are defeated** is also met when every Hero is **Defeated** or has escaped. A scenario condition that refers to a party's Heroes being defeated is met when every Hero in that party is Defeated or has escaped the battlefield. Check such a condition when the action or effect that defeated the last Hero finishes resolving, after any **Injuries Roll**. A condition that all surviving Heroes from a party have escaped is met only once at least one of that party's Heroes has escaped and none of its living Heroes remains on the battlefield.",
+   "replace": "**Defeated Heroes:** In this section, a Hero is **Defeated** while they are **Knocked Out**, dead, or removed from play by a scenario rule. A condition that all Heroes, or all of a party's Heroes, are defeated is met when each of them is **Defeated** or has escaped. In solo and cooperative play, it is not met while an ally still on the battlefield can revive one of them. Check it after the effect that felled the last Hero, and any **Injuries Roll**, has resolved. A condition that all of a party's surviving Heroes have escaped needs at least one to have escaped and none still alive on the battlefield.",
+   "expected_count": 1
+  },
+  {
+   "id": "U282",
+   "status": "approved",
+   "where": "10. Scenarios: Leaving without an objective",
+   "find": "Any Hero may leave through a route that the scenario's **Escape Conditions** give to carriers, carrying an objective or not. Where the **Escape Conditions** are None, no Hero leaves in competitive play.",
+   "replace": "Any Hero may use an escape route that the scenario's **Escape Conditions** list for carriers, even empty-handed. If the **Escape Conditions** are None, Heroes cannot leave in competitive play unless a Secondary Objective lets them.",
+   "expected_count": 1
+  },
+  {
+   "id": "U284",
+   "status": "approved",
+   "where": "10. Scenarios: Attacking scenario objects",
+   "find": "**Attacking Scenario Objects:** Any combatant may attack and damage a scenario object with HP unless its rule says otherwise. A party named in a rule's heading limits only the **Interact** actions under it.",
+   "replace": "**Attacking Scenario Objects:** Any combatant may attack a scenario object that has HP unless its rule says otherwise. If a rule's title names one party, such as **Breaking a Binding Point (Party B)**, only that party may use its **Interact** actions, but either party may still attack the object.",
+   "expected_count": 1
+  },
+  {
+   "id": "U291",
+   "status": "approved",
+   "where": "10. Scenarios: Placing a Group that arrives late",
+   "find": "If a Monster, marker, or objective would be placed in an illegal space, place it in the nearest legal space instead. If no legal space exists within **2\"** of the intended arrival point, delay that placement until the end of the next **Monster Phase**. If no legal space exists at that later timing point either, the placement fails. For a Monster Group, place each Monster within **3\"** of the arrival point; a Monster with no legal space there waits until the end of the next **Monster Phase** and is not placed if there is still none.",
+   "replace": "If a Monster, marker, or objective would be placed in an illegal space, place it in the nearest legal space within **3\"** instead. Place each Monster of an arriving Group within **3\"** of the arrival point. Anything that does not fit waits until the end of the next **Monster Phase**. If it still does not fit, it is not placed.",
+   "expected_count": 1
+  },
+  {
+   "id": "U293",
+   "status": "approved",
+   "where": "Scenario Scaling Field Reference: \"Near\" means within 3\"",
+   "find": "In scenario text, \"near\" means within **3\"**.",
+   "replace": "When a scenario says to place something \"near\" a point, place it within **3\"** of that point, or as close as the terrain allows.",
+   "expected_count": 1
+  },
+  {
+   "id": "U295",
+   "status": "approved",
+   "where": "Preparation Steps: Placing markers in Step 8",
+   "find": "Whenever parties alternate placing markers, objectives, or Monster Groups and no rule names who starts, the party that lost the **Setup Roll-off** places first. Each marker must be legally placed, off other markers and placed areas, and outside deployment zones unless the Weather says otherwise. No terrain, marker, or objective placed during setup may cut off any part of the battlefield.",
+   "replace": "If parties alternate placing markers, objectives, or Monster Groups and no rule names who starts, the party that lost the **Setup Roll-off** places first. Unless its own rule says otherwise, place each marker in a legal space outside deployment zones and clear of other markers and marked areas. Nothing placed during setup may leave part of the battlefield with no way in, unless its rule says so.",
+   "expected_count": 1
+  },
+  {
+   "id": "U296",
+   "status": "approved",
+   "where": "Preparation Steps: Alternating Monster Group placement",
+   "find": "**Normal alternating scenario placement** follows step 8, and each Group must be at least **8\"** from every deployment zone.",
+   "replace": "If parties alternate placing Monster Groups, the party that lost the **Setup Roll-off** places first, and each Group must be at least **8\"** from every deployment zone.",
+   "expected_count": 1
+  },
+  {
+   "id": "U296-2",
+   "status": "approved",
+   "where": "Scenario 4: The Undermarches Outpost Raid: Alternating Monster Group placement",
+   "find": "Place using normal alternating scenario placement.",
+   "replace": "The parties alternate placing this Group.",
+   "expected_count": 1
+  },
+  {
+   "id": "U298",
+   "status": "approved",
+   "where": "10.2 Secondary Objectives by Climate: Terrain feature that is missing",
+   "find": "If the battlefield lacks a terrain feature that a Secondary Objective needs, the placing party first places one, **2\"×2\"** unless the entry gives a size.",
+   "replace": "If the battlefield lacks a terrain feature that a Secondary Objective needs, the party that rolled that objective places one during **Step 7**. It is **2\"×2\"** unless the entry gives a size.",
+   "expected_count": 1
+  },
+  {
+   "id": "U299",
+   "status": "approved",
+   "where": "10.2 Secondary Objectives by Climate: Critical Failure in the template",
+   "find": "**Setup**, **Trigger**, **Interact [X AP]**, **Success**, **Failure**, **Critical Failure** (a natural 1, applied with **Failure**), **Reward**, and **Special Rules** appear in bold wherever applicable.",
+   "replace": "**Setup**, **Trigger**, **Interact [X AP]**, **Success**, **Failure**, **Critical Failure**, **Reward**, and **Special Rules** appear in bold wherever applicable. On a natural **1**, apply both **Failure** and **Critical Failure**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U312",
+   "status": "approved",
+   "where": "Climate 2: Ashlands Secondary Objectives (1d20): Prophetic Mural redirect",
+   "find": "It cannot redirect an Area of Effect. If no other valid target exists, the attack is lost.",
+   "replace": "It cannot redirect an Area of Effect. If there is no other valid target, that attack rolls its base damage dice with **Disadvantage** instead.",
+   "expected_count": 1
+  },
+  {
+   "id": "U314",
+   "status": "approved",
+   "where": "Climate 2: Ashlands Secondary Objectives (1d20): Oracle Head face-down look",
+   "find": "**Interact [1 AP]:** Once per party, secretly look at one face-down marker on the battlefield, then return it face down. If there is none, this has no further effect.",
+   "replace": "**Interact [1 AP]:** Once per party, secretly look at one face-down marker on the battlefield, then return it face down. If there is none, that party gains **Advantage** on its next Initiative roll instead.",
+   "expected_count": 1
+  },
+  {
+   "id": "U319",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Rock Bridge crumbling",
+   "find": "On a **1–3**, a random **1\"** section crumbles; a combatant on it moves to the nearest legal space. The final collapse is the loss of the last section or the reduction of the bridge to **0 HP**.",
+   "replace": "On a **1–3**, a random **1\"** section crumbles. A combatant on it must pass a **DEX Check** or suffer **1d6 blunt damage** and become **Prone**; then move them to the nearest legal space. The final collapse is the loss of the last section or the reduction of the bridge to **0 HP**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U320",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Spring of Vigour drink limit",
+   "find": "**Interact [1 AP]:** Drink. Max 1 drink per Hero, no more drinks in total than there are Heroes on the battlefield, to a maximum of **4**.",
+   "replace": "**Interact [1 AP]:** Drink. The Spring holds one drink for each Hero who starts the adventure, up to **4**. Each Hero may drink once.",
+   "expected_count": 1
+  },
+  {
+   "id": "U321",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Spring of Vigour Geode",
+   "find": "**Reward:** The Hero heals **1d6 HP** and gains **+1 AP** during their next activation. When no more drinks can be taken, the party that took the latest drink finds a Geode worth **2 × (2 + (4 × APL)) Coins**.",
+   "replace": "**Reward:** The Hero heals **1d6 HP** and gains **+1 AP** during their next activation. The party that takes the last drink finds a Geode worth **2 × (2 + (4 × APL)) Coins**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U322",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Attuned bonus timing",
+   "find": "Once during the rest of this adventure, before rolling one **d20**, they may declare that they add **+1d4** to it.",
+   "replace": "Once during the rest of this adventure, before rolling a **d20**, they may add **+1d4** to that roll.",
+   "expected_count": 1
+  },
+  {
+   "id": "U323",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Breaking the Unstable Wall",
+   "find": "When it is destroyed, the destroying party gains **2 × (2 + (4 × APL)) Coins**, and a **2\"** length of that wall, through its full thickness, becomes **Open Terrain**.",
+   "replace": "When it is destroyed, the destroying party gains **2 × (2 + (4 × APL)) Coins**, and a **2\"** wide passage of **Open Terrain** opens through the wall.",
+   "expected_count": 1
+  },
+  {
+   "id": "U326",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Direction of the Swinging Log",
+   "find": "The line starts on the wire square that was crossed and runs **3\"** away from the wire at right angles to it, on the far side from where the crosser came.",
+   "replace": "The line starts where the combatant crossed the wire and runs **3\"** at right angles to the wire, on the side the combatant was crossing to.",
+   "expected_count": 1
+  },
+  {
+   "id": "U327",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Knowledge of Shadow Magic",
+   "find": "**Success:** That party gains \"Knowledge of Shadow Magic\" (the next Power that deals necrotic damage or creates **Darkness** that a Hero in that party casts either deals an additional **1d4 damage of that Power's primary damage type** or lasts until the end of the next round; the caster chooses when casting) and **1 × (2 + (4 × APL)) Coins**.",
+   "replace": "**Success:** That party gains **1 × (2 + (4 × APL)) Coins** and \"Knowledge of Shadow Magic\". The next time one of its Heroes casts a Power that deals necrotic damage or creates **Darkness**, the caster chooses one: the Power deals an additional **1d4 damage of its primary damage type**, or it lasts until the end of the next round.",
+   "expected_count": 1
+  },
+  {
+   "id": "U328",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Chasm Echoes face-down look",
+   "find": "**Interact [1 AP]:** Secretly look at one face-down marker on the battlefield, if any, then return it face down.",
+   "replace": "**Interact [1 AP]:** A Hero adjacent to the chasm calls into the dark and listens to what comes back. That party gains **Advantage** on its next Initiative roll.",
+   "expected_count": 1
+  },
+  {
+   "id": "U330",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Stuck to the Lodestone",
+   "find": "A combatant who becomes adjacent to the Lodestone, by any means, is **Immobilized**. An AP-using non-Monster combatant ends it by spending **1 AP** to wrench free. A Monster wrenches free automatically at the end of their next activation.",
+   "replace": "A combatant who becomes adjacent to the Lodestone, by any means, is **Immobilized**. A combatant who uses AP may spend **1 AP** to wrench free. A Monster wrenches free at the end of their next activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U331",
+   "status": "approved",
+   "where": "Climate 3: Undermarches Secondary Objectives (1d20): Flooded tunnel reward",
+   "find": "**Success:** The Hero moves through the current without being displaced. The first party whose Hero moves through the whole flooded section in one movement without failing a **Check** finds a pouch with **3 × (2 + (4 × APL)) Coins**.",
+   "replace": "**Success:** The Hero moves through the current without being displaced. The first party whose Hero gets from one end of the flooded section to the other without failing a **Check** finds a pouch with **3 × (2 + (4 × APL)) Coins**. The crossing may take more than one **Move**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U334",
+   "status": "approved",
+   "where": "Climate 4: Pale City Secondary Objectives (1d20): Several Heroes hit by icicles",
+   "find": "If more than one Hero first suffers that damage at once, use **Random Determination** among them.",
+   "replace": "If Heroes from both parties are damaged at once, choose at random which party is paid.",
+   "expected_count": 1
+  },
+  {
+   "id": "U338",
+   "status": "approved",
+   "where": "Climate 4: Pale City Secondary Objectives (1d20): Scrying Shard face-down look",
+   "find": "**Success:** Secretly look at one face-down marker on the battlefield, if any, then return it face down. That party gains **2 × (2 + (4 × APL)) Coins**. The shard then cracks.",
+   "replace": "**Success:** Secretly look at one face-down marker on the battlefield, then return it face down. If there is none, that party gains **Advantage** on its next Initiative roll instead. That party gains **2 × (2 + (4 × APL)) Coins**. The shard then cracks.",
+   "expected_count": 1
+  },
+  {
+   "id": "U346",
+   "status": "approved",
+   "where": "Climate 5: Sun-Drowned Secondary Objectives (1d20): Treasure Map Piece reward",
+   "find": "**Reward:** Opening the Chest gains **5 × (2 + (4 × APL)) Coins**, and the party keeps the Map Piece as a token that occupies no equipment location.",
+   "replace": "**Reward:** The party that opens the Chest gains **5 × (2 + (4 × APL)) Coins** and keeps the Map Piece, a token that occupies no equipment location.",
+   "expected_count": 1
+  },
+  {
+   "id": "U349",
+   "status": "approved",
+   "where": "Climate 6: The Mire Secondary Objectives (1d20): Strange Potions roll",
+   "find": "**3:** deal **1d4 poison damage** when drunk;",
+   "replace": "**3:** suffer **1d4 poison damage**;",
+   "expected_count": 1
+  },
+  {
+   "id": "U357",
+   "status": "approved",
+   "where": "Climate 4: Pale City Weather Table: Biting Wind Chill slides",
+   "find": "All combatants have a **-1\"** penalty to Speed. When a combatant becomes **Prone** on **Slippery Terrain** of ice, snow, or frost because they were **Pushed**, **Slide** them an additional **1\"** in the direction of that **Push**. When a combatant becomes **Prone** there because they fell, **Slide** them **1\"** directly away from the fall origin when viewed from above; if the origin is directly above them, use **Random Direction** in **10.1**. Resolve these Slides after any **Slippery Terrain** Slide.",
+   "replace": "All combatants have a **-1\"** penalty to Speed. When a combatant becomes **Prone** on **Slippery Terrain** of ice, snow, or frost, the **Slide** in **2.9.5** is **3\"** instead of **2\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U358",
+   "status": "approved",
+   "where": "10.4 Core Scenario Outlines: Default winner and escape ties",
+   "find": "If a scenario's **Victory Conditions** name no winner for an outcome, the party with the most total Coin Value wins. If that comparison is tied, use the scenario's printed **Tiebreaker**. A party with no escaped Hero escapes with **0** Coin Value, and a tie, including one at **0**, names no winner. A bonus for the party that escapes goes to no one if no party escapes.",
+   "replace": "If a scenario's **Victory Conditions** name no winner for an outcome, the party with the most total Coin Value wins. If that comparison is tied, use the scenario's printed **Tiebreaker**. When a scenario compares what the parties escaped with, a party with no escaped Hero counts as **0**. If the parties tie, compare total Coin Value as above. If no party escapes, no one gains a bonus for escaping.",
+   "expected_count": 1
+  },
+  {
+   "id": "U366",
+   "status": "approved",
+   "where": "Scenario 4: The Spider's Silk Route: Broodmother Web Barrage",
+   "find": "Each other combatant in the area becomes **Immobilized**.",
+   "replace": "Each combatant in the area except the Broodmother becomes **Immobilized**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U367",
+   "status": "approved",
+   "where": "Scenario 4: The Spider's Silk Route: Flammable Webs trigger",
+   "find": "A Webbed Section takes fire damage when fire damage is dealt to a combatant in it or by an area that includes any of its squares.",
+   "replace": "A Webbed Section takes fire damage when a source of fire damage targets it, includes any part of it in its area, or damages a combatant in it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U369",
+   "status": "approved",
+   "where": "Scenario 5: The Ambushed Emissary: Brutal Order group and direction",
+   "find": "- **Brutal Order (once per adventure):** At the start of their activation, each Monster in one allied Group within 6\" that includes a **Bandit** or **Bandit Captain**, **Resting** or **Awake**, immediately moves up to their Speed toward the Forest-Road Reeve's **Primary Target** before the Forest-Road Reeve's activation continues.",
+   "replace": "- **Brutal Order (once per adventure):** At the start of their activation, the Forest-Road Reeve chooses one Group within 6\" that includes a **Bandit** or **Bandit Captain**. Each Monster in that Group, **Resting** or **Awake**, immediately moves up to their Speed toward the Reeve's **Primary Target**. Then the Reeve's activation continues.",
+   "expected_count": 1
+  },
+  {
+   "id": "U370",
+   "status": "approved",
+   "where": "Scenario 6: Ritual of the Old Growth: Sacred Grove SPI Check",
+   "find": "The area within **6\"** of the Mother Tree is the \"Sacred Grove\", which is **Cover Terrain**, **Natural**, and also **Difficult Terrain** for Heroes without the Druid or Ranger class until they pass a **SPI Check**, made each time they enter it. A pass lasts until they leave the Grove.",
+   "replace": "The area within **6\"** of the Mother Tree is the \"Sacred Grove\", which is **Cover Terrain** and **Natural**. It is also **Difficult Terrain** for Heroes without the Druid or Ranger class. Such a Hero makes a **SPI Check** each time they enter. On a success, they ignore this **Difficult Terrain** until they leave the Grove.",
+   "expected_count": 1
+  },
+  {
+   "id": "U377",
+   "status": "approved",
+   "where": "Scenario 4: The Sealed Archive: Tablet Caches and Collapse",
+   "find": "**Pressure Clock:** Use **Collapse** from **10.5.7**. For **Collapse**, every Tablet Cache marker on the battlefield counts as a Primary Objective marker.",
+   "replace": "**Pressure Clock:** Use **Collapse** from **10.5.7**. Until the Greater Tablet Cache is first picked up, every Tablet Cache marker on the battlefield counts as a Primary Objective marker for **Collapse**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U379",
+   "status": "approved",
+   "where": "Scenario 6: The Iron-Vein Vault: Binding Point position",
+   "find": "Each marker occupies its door square. A Hero beside that square is adjacent to it.",
+   "replace": "Each marker fills its own 1\" of the door or frame, and a Hero beside it can reach it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U384",
+   "status": "approved",
+   "where": "Scenario 2: The Chasm Crossing: Chasm Fall losses",
+   "find": "Carried objectives, including the Survey Map, scenario rewards, and unbanked rewards that combatant holds fall into the Chasm and are lost. Equipment is not lost.",
+   "replace": "The Survey Map, any other carried objectives, and any unbanked rewards that combatant holds fall into the Chasm and are lost. Equipment is not lost.",
+   "expected_count": 1
+  },
+  {
+   "id": "U388",
+   "status": "approved",
+   "where": "Scenario 3: The Quake: Rock Elemental Guardian arrival",
+   "find": "At the end of Round 2, they are placed in a legal space adjacent to **Blocking Terrain**, chosen by the party whose Hero is closest to the battlefield centre.",
+   "replace": "At the end of Round 2, they erupt from the rock. Place them in a legal space adjacent to **Blocking Terrain**, chosen by the party whose Hero is closest to the battlefield centre.",
+   "expected_count": 1
+  },
+  {
+   "id": "U391",
+   "status": "approved",
+   "where": "Scenario 4: The Undermarches Outpost Raid: Battle Plans bonus",
+   "find": "- **Partial Objective A:** The party that escapes with the Battle Plans gains **3 × (2 + (4 × APL)) Coins** in addition to the Battle Plans' Coin Value if the Commander is alive when the adventure ends.",
+   "replace": "- **Partial Objective A:** The party that escapes with the Battle Plans gains their Coin Value. If the Commander is still alive when the adventure ends, that party also gains **3 × (2 + (4 × APL)) Coins**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U393",
+   "status": "approved",
+   "where": "Scenario 5: The Shadowed Under Passage: Under Passage deployment edge",
+   "find": "at least 12\" from Party A's deployment edge",
+   "replace": "no closer to Party A's battlefield edge than to Party B's",
+   "expected_count": 1
+  },
+  {
+   "id": "U397",
+   "status": "approved",
+   "where": "Scenario 2: The Alchemist's Frozen Laboratory: Slippery Ground Check",
+   "find": "**Slippery Ground:** The first time during each **Move** action that a Hero enters exposed icy ground, they make a **DEX Check**. On a failure, they become **Prone**, and that Move action ends. A Hero makes no more than one Slippery Ground Check during the same Move action. This Check replaces the Check of **2.9.5** for Heroes. A **Shift** makes no Slippery Ground Check.",
+   "replace": "**Slippery Ground:** Heroes make the **Slippery Terrain** **Check** in **2.9.5** once during each **Move** action, instead of once each activation. A failure ends only that **Move** action. A **Shift** needs no **Check**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U398",
+   "status": "approved",
+   "where": "Scenario 2: The Alchemist's Frozen Laboratory: Reagent Chest loot",
+   "find": "Resolve the Chest's Treasure rolls and place their rewards, together with the Rare Reagent token, with the Hero as carried loot. The rewards and the token are one carried bundle. Those rewards and the Rare Reagent are not banked until that Hero escapes.",
+   "replace": "Resolve the Chest's Treasure rolls and place their rewards, together with the Rare Reagent token, with the Hero as carried loot. Those rewards and the Rare Reagent are not banked until that Hero escapes.",
+   "expected_count": 1
+  },
+  {
+   "id": "U399",
+   "status": "approved",
+   "where": "Scenario 2: The Alchemist's Frozen Laboratory: Intense Cold heat sources",
+   "find": "**Intense Cold:** At the end of each round, any Hero that is not inside a building and not within **1\"** of a lit fire, lantern, alchemical burner, or another effect whose rules text states that it provides heat suffers **1 ice damage**. Burning webs and active fire-based magical effects count as heat sources while those effects persist. A lit fire is a **Light Source** with a flame (Torch, Lantern, Candle, brazier, or campfire) or a **Burning** combatant.",
+   "replace": "**Intense Cold:** At the end of each round, each Hero that is not inside a building and not within **1\"** of a heat source suffers **1 ice damage**. A heat source is any open flame, lit Torch, Lantern, Candle, alchemical burner, burning web, **Burning** combatant, or active fire-based magical effect.",
+   "expected_count": 1
+  },
+  {
+   "id": "U400",
+   "status": "approved",
+   "where": "Scenario 3: The Haunted Mausoleum: Spectral Chains escape",
+   "find": "1. **Spectral Chains [Recharge 5–6]:** If the nearest visible enemy within **10\"** is not already **Immobilized** by this ability, that enemy becomes **Immobilized** and, while **Immobilized** this way, suffers **1d4 ice damage** at the start of each of their activations. **Interact [2 AP]** breaks free and ends it. Then end this activation.",
+   "replace": "1. **Spectral Chains [Recharge 5–6]:** If the nearest visible enemy within **10\"** is not already **Immobilized** by this ability, that enemy becomes **Immobilized**. While **Immobilized** this way, they suffer **1d4 ice damage** at the start of each of their activations, and they may use **Interact [2 AP]** to break free. Then end this activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U404",
+   "status": "approved",
+   "where": "Scenario 6: The Icebound Court: Magistrate's Wall of Ice",
+   "find": "Place its footprint in legal unoccupied space, positioned to separate the most enemy combatants from the Magistrate. An enemy is **separated** when the wall blocks the sight line between them (**2.7.2**). It is **Blocking Terrain**, with **HP 15** and **AV 2**.",
+   "replace": "Place its footprint in legal unoccupied space, so that it blocks the sight line (**2.7.2**) between the Magistrate and as many enemy combatants as possible. The wall is **Blocking Terrain**, with **HP 15** and **AV 2**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U407",
+   "status": "approved",
+   "where": "Scenario 5: The Cursed Colossus of the Waste: Glowing Rune Weakness",
+   "find": "A Hero attacking the Colossus while within **1\"** of the Glowing Rune marker, or while standing on the Colossus, ignores the Colossus's AV.",
+   "replace": "A Hero attacking the Colossus while within **1\"** of the Glowing Rune marker, or while on the Colossus, ignores the Colossus's AV.",
+   "expected_count": 1
+  },
+  {
+   "id": "U409",
+   "status": "approved",
+   "where": "Scenario 6: The Cinder Lord's Obsidian Prison: Cinder Wall crossing",
+   "find": "The line blocks movement but not **LOS**. A combatant whose space overlaps it when created may leave it without taking this damage but cannot enter or cross it again by normal movement. Movement treats it as **Impassable Terrain**; a **Jump** or a flying **Move** may cross it. Each combatant's first entry or crossing each round deals them **1d8 fire damage**. Creating the wall does not itself deal damage. The wall lasts until the end of the round. Then end this activation.",
+   "replace": "The line does not block **LOS**, and creating it deals no damage. Treat it as **Impassable Terrain**; a combatant whose space overlaps it when created may leave it without taking damage. A **Jump** or a flying **Move** may cross it. The first time each round that a combatant enters or crosses it, they suffer **1d8 fire damage**. The wall lasts until the end of the round. Then end this activation.",
+   "expected_count": 1
+  },
+  {
+   "id": "U414",
+   "status": "approved",
+   "where": "Scenario 1: The Reliquary of Edrava Salttide [Intro]: Murky Water sight limit",
+   "find": "**Murky Water:** Within the Sunken Barrow mound, a sight line to or from a point in the Barrow's water reaches only **1\"**.",
+   "replace": "**Murky Water:** A Giant Leech Swarm in the Barrow's water can be seen only from within **1\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U426",
+   "status": "approved",
+   "where": "10.5.7 Pressure Clocks: Collapse clock marker placement",
+   "find": "For **Collapse**, count only Primary Objective markers currently on the battlefield. Primary Objective markers are the markers that the scenario's Solo/Co-op Objective requires, while they lie on the battlefield uncarried. A carried or removed Primary Objective is not within a collapse marker's **Aura**. On each later advance while at least 1 Primary Objective marker remains, compare the distance from every existing collapse marker that has at least 1 legal adjacent placement to every Primary Objective marker. If none has, that advance has no effect. Use the pair with the shortest distance; resolve exact ties with **Random Determination**. Place the new collapse marker adjacent to the selected collapse marker, in the legal position closest to the selected Primary Objective marker.",
+   "replace": "For **Collapse**, a Primary Objective marker is any marker that the scenario's **Solo/Co-op Objective** requires, while it lies on the battlefield uncarried. On each later advance while at least 1 Primary Objective marker remains, find the collapse marker and the Primary Objective marker that are closest together. Place the new collapse marker adjacent to that collapse marker, in the legal position closest to that Primary Objective marker. Skip any collapse marker that has no legal adjacent placement; if none has one, that advance has no effect. Resolve exact ties with **Random Determination**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U427",
+   "status": "approved",
+   "where": "10.5.9 Extraction: No extraction route in the scenario",
+   "find": "If the Core Scenario provides no extraction route, any battlefield edge is a legal extraction edge; drop all carried Core Scenario objectives before leaving by it. A route the scenario opens during play is not missing before it opens.",
+   "replace": "If the Core Scenario provides no extraction route, any battlefield edge is a legal extraction edge; drop all carried Core Scenario objectives before leaving by it. If the scenario opens its route during play, you must wait until that route opens.",
+   "expected_count": 1
+  },
+  {
+   "id": "U428",
+   "status": "approved",
+   "where": "10.5.10 Victory, Failure, and Outcome Grades: When a solo adventure is a Withdrawal",
+   "find": "Before declaring objective impossibility caused by departure, end the adventure as a **Withdrawal** if every allied Hero has extracted or is **Defeated**, at least one Hero has extracted, and the allied side has not met both its primary objective and its extraction requirement.",
+   "replace": "Before declaring objective impossibility caused by departure, end the adventure as a **Withdrawal** if every allied Hero has extracted or is **Defeated**, no ally still on the battlefield can revive one of them, at least one Hero has extracted, and either the primary objective or the extraction requirement is not met.",
+   "expected_count": 1
+  },
+  {
+   "id": "U429",
+   "status": "approved",
+   "where": "10.5.10 Victory, Failure, and Outcome Grades: Solo loss when every Hero is down",
+   "find": "- every allied Hero is **Defeated**,",
+   "replace": "- every allied Hero is **Defeated**, and no ally still on the battlefield can revive one of them,",
+   "expected_count": 1
+  },
+  {
+   "id": "U432",
+   "status": "approved",
+   "where": "10.5.10 Victory, Failure, and Outcome Grades: When a Secondary Objective is complete",
+   "find": "A Secondary Objective is completed when the party first gains any reward that its entry prints, a **Success** payout included. An entry that prints no reward is completed automatically.",
+   "replace": "A Secondary Objective is completed when the party first gains any reward from it, even if more remain. An entry with no reward counts as completed.",
+   "expected_count": 1
+  },
+  {
+   "id": "U433",
+   "status": "approved",
+   "where": "10.5.11 Reward Timing and Banking: Coins cut by a Costly Victory",
+   "find": "Include all completed Secondary Objective rewards, then multiply the total of these coin rewards by **3/4**, rounded down.",
+   "replace": "Include all completed Secondary Objective rewards, then multiply the total coins from all of these rewards by **3/4**, rounded down. Coins a scenario banked immediately are not reduced.",
+   "expected_count": 1
+  },
+  {
+   "id": "U435",
+   "status": "approved",
+   "where": "10.6.4 Final Random Monster Groups: Reserving Monster Group slots",
+   "find": "Count Monsters assigned to the same Group only once; a scenario-specific Group that a repeated rule fills during play is reserved once; Random Monster Groups added during play are not reserved.",
+   "replace": "Count Monsters assigned to the same Group only once. If a repeated rule places scenario-specific Monsters during play, reserve one Group for all of them. Do not reserve a Group for Random Monster Groups added during play.",
+   "expected_count": 1
+  },
+  {
+   "id": "U436",
+   "status": "approved",
+   "where": "10.6.5 Random Monster Setup Patterns: Placement beside a different marker",
+   "find": " If a placement names a different marker and none remains, use any marker of that kind.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U437",
+   "status": "approved",
+   "where": "Starting Roster: Rival parties with unequal Heroes",
+   "find": "A party may field **1, 2, 3, or 4 Heroes** in its Active Party. The default and competitive standard is **4 Heroes**. When the parties do not have the same number of Heroes able to adventure, both field the lower number. A party with no Hero able to adventure, and no way to recruit or resurrect one, loses the campaign.",
+   "replace": "A party may field **1, 2, 3, or 4 Heroes** in its Active Party. The default and competitive standard is **4 Heroes**. A party may field fewer only if a scenario or campaign agreement allows it, or if its Roster holds fewer than **4**. If one party can field fewer Heroes than the other, both field the lower number unless the players agree otherwise. A competitive party that has no Heroes at the end of a Town Phase loses the campaign.",
+   "expected_count": 1
+  },
+  {
+   "id": "U447",
+   "status": "approved",
+   "where": "Climate 2: Ashlands Journey Table (1d20): Relic Broker sale",
+   "find": "Once during the next Town Phase, resolve one sale at the **Grand Hall** at **75%** of base value.",
+   "replace": "Once during the next Town Phase, you may sell one item at the **Grand Hall** for **75%** of its base value.",
+   "expected_count": 1
+  },
+  {
+   "id": "U451",
+   "status": "approved",
+   "where": "Climate 6: The Mire Journey Table (1d20): Salttide Tribute Coins Advantage",
+   "find": "Gain **2c**. One chosen Hero gains **Advantage** on the first **DEX Check** or **STR Check** that a terrain rule asks of them while in or crossing water, including a **Jump** over water, in the next adventure.",
+   "replace": "Gain **2c**. One chosen Hero gains **Advantage** on the first **DEX Check** or **STR Check** they make to move through or over water in the next adventure.",
+   "expected_count": 1
+  },
+  {
+   "id": "U453",
+   "status": "approved",
+   "where": "11.2.4 Phase 4: Town Phase: Open and hidden campaign records",
+   "find": "Each party's Roster, **Stronghold Components**, and **Legendary Veterans** are open information. Its **Treasury**, **Storage**, and pending commissions are not. When the Town Phase ends, both parties reveal any changes to their open information.",
+   "replace": "Each party's campaign records are open information. A party need not announce its plans or its pending commission until the Town Phase ends.",
+   "expected_count": 1
+  },
+  {
+   "id": "U454",
+   "status": "approved",
+   "where": "The Grand Hall: What the Grand Hall sells",
+   "find": "Buy mundane weapons, armour, shields, adventuring gear, **Tier 1–2 consumables**, and enhanced items below **Rare** from any Enhanced table at list price. Permanent special items require **Commission Rare Item**.",
+   "replace": "Buy mundane weapons, armour, shields, adventuring gear, **Tier 1–2 consumables**, and items from the **Tier 1** and **Tier 2 Enhanced** tables at list price. Every other enhanced item, and every permanent special item, requires **Commission Rare Item**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U454-2",
+   "status": "approved",
+   "where": "The Grand Hall: What the Grand Hall sells",
+   "find": "one item with **Enchanted +3**",
+   "replace": "one item from a **Tier 3 Enhanced** table",
+   "expected_count": 1
+  },
+  {
+   "id": "U454-3",
+   "status": "approved",
+   "where": "The Grand Hall: What the Grand Hall sells",
+   "find": "one item with **Enchanted +4**",
+   "replace": "one item from a **Tier 4 Enhanced** table",
+   "expected_count": 1
+  },
+  {
+   "id": "U460",
+   "status": "approved",
+   "where": "Animal Companion Roster: Wild Boar Charge",
+   "find": "**Charge:** If the Boar has moved at least **4\"** in a straight line this activation, its next attack deals an additional **3 damage of that attack's primary damage type**.",
+   "replace": "**Charge:** If the Boar moved at least **4\"** in a straight line before this attack during the same activation, the attack deals an additional **3 damage of that attack's primary damage type**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U461",
+   "status": "approved",
+   "where": "Animal Companion Roster: Lion Charge and Pounce",
+   "find": "**Charge:** If the Lion has moved at least **4\"** in a straight line this activation, its next attack deals an additional **3 damage of that attack's primary damage type**. **Pounce:** If that attack deals damage, the target must pass a **STR Check** or become **Prone**.",
+   "replace": "**Charge:** If the Lion moved at least **4\"** in a straight line before this attack during the same activation, the attack deals an additional **3 damage of that attack's primary damage type**. **Pounce:** If an attack that gained the **Charge** bonus damages the target, the target must pass a **STR Check** or become **Prone**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U462",
+   "status": "approved",
+   "where": "The Vault: What the Vault Reserve buys",
+   "find": "During that **Town Phase**, you may spend this reserve on the Coin cost of any Town action.",
+   "replace": "During that **Town Phase**, you may spend this reserve on the Coin cost of any Town action, including goods, recruits, Hirelings, and services.",
+   "expected_count": 1
+  },
+  {
+   "id": "U465",
+   "status": "approved",
+   "where": "Triumph Boss Rules: Triumph Boss Objective Pressure",
+   "find": "1. **Objective Pressure:** A legal Hero carrying a required scenario objective, or the legal Hero who most recently resolved a required scenario action this round, including an **Interact** or attack against a required objective, whatever its result, while in the Boss's **LOS**. If more than one qualifies, choose the nearest, then the one with the lowest current HP, then use **Random Determination**.",
+   "replace": "1. **Objective Pressure:** A legal Hero in the Boss's **LOS** who is carrying a required scenario objective, or who was the last to attempt a required scenario action this round. An attack or **Interact** against a required objective counts even if it fails. If more than one Hero qualifies, choose the nearest, then the one with the lowest current HP, then use **Random Determination**.",
+   "expected_count": 1
+  },
+  {
+   "id": "U466",
+   "status": "approved",
+   "where": "Triumph Success and Failure: Order of Triumph requirements",
+   "find": " In a Triumph Objective's **Victory** line, \"then\" orders only the extraction; the other requirements may be completed in any order.",
+   "replace": "",
+   "expected_count": 1
+  },
+  {
+   "id": "U466-2",
+   "status": "approved",
+   "where": "Triumph Objective Table: Order of Triumph requirements",
+   "find": "**Victory:** Destroy all Pillars, then slay the Boss, then extract at least half the party.",
+   "replace": "**Victory:** Destroy all Pillars and slay the Boss, then extract at least half the party.",
+   "expected_count": 1
+  },
+  {
+   "id": "U466-3",
+   "status": "approved",
+   "where": "Triumph Objective Table: Order of Triumph requirements",
+   "find": "**Victory:** Destroy all Gates, then slay the Boss, then extract at least half the party.",
+   "replace": "**Victory:** Destroy all Gates and slay the Boss, then extract at least half the party.",
+   "expected_count": 1
+  },
+  {
+   "id": "U466-4",
+   "status": "approved",
+   "where": "Triumph Objective Table: Order of Triumph requirements",
+   "find": "**Victory:** Light all required Beacons, then slay the Boss, then extract at least half the party.",
+   "replace": "**Victory:** Light all required Beacons and slay the Boss, then extract at least half the party.",
+   "expected_count": 1
+  },
+  {
+   "id": "U466-5",
+   "status": "approved",
+   "where": "Triumph Objective Table: Order of Triumph requirements",
+   "find": ", then slay the Boss, then",
+   "replace": " and slay the Boss, then",
+   "expected_count": 1
+  },
+  {
+   "id": "U467",
+   "status": "approved",
+   "where": "Triumph Success and Failure: Leaving the Triumph Finale early",
+   "find": "If no Hero remains on the battlefield before the party wins, the party concedes.",
+   "replace": "The party also loses if no Hero remains on the battlefield before it has won.",
+   "expected_count": 1
+  },
+  {
+   "id": "U470",
+   "status": "approved",
+   "where": "A.11 Sample Opening: Two Full Rounds of Play: Sample opening introduction",
+   "find": "This example follows the first two rounds of the learn-to-play game. It uses fixed positions and fixed rolls to show the rules procedure.",
+   "replace": "This example follows the first two rounds of the learn-to-play game. It uses fixed positions and fixed rolls to show the rules procedure. For the example only, Dire Wolf 3 starts farther from the **Dispatch Satchel** than **A.4** allows.",
+   "expected_count": 1
+  },
+  {
+   "id": "U472",
+   "status": "approved",
+   "where": "Initial Positions and Values: Dire Wolf 1 starting position",
+   "find": "| **Dire Wolf 1** | Within **2\"** of the **Dispatch Satchel** to its south, outside the centre ruin. |",
+   "replace": "| **Dire Wolf 1** | **2\"** south of the **Dispatch Satchel**, outside the centre ruin. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U473",
+   "status": "approved",
+   "where": "Initial Positions and Values: Dire Wolf 2 starting position",
+   "find": "| **Dire Wolf 2** | Within **2\"** of the **Dispatch Satchel** to its north-east, outside the centre ruin. |",
+   "replace": "| **Dire Wolf 2** | **2\"** north-east of the **Dispatch Satchel**, outside the centre ruin. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U474",
+   "status": "approved",
+   "where": "Initial Positions and Values: Dire Wolf 3 starting position",
+   "find": "| **Dire Wolf 3** | Within **2\"** of the centre ruin, off its south-west corner and directly south of Dire Wolf 1. |",
+   "replace": "| **Dire Wolf 3** | Directly south of Dire Wolf 1, beside the south-west corner of the centre ruin. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U475",
+   "status": "approved",
+   "where": "Initial Positions and Values: Dire Wolf 4 starting position",
+   "find": "| **Dire Wolf 4** | Within **2\"** of the **Dispatch Satchel** to its north, outside the centre ruin. |",
+   "replace": "| **Dire Wolf 4** | **2\"** north of the **Dispatch Satchel**, outside the centre ruin. |",
+   "expected_count": 1
+  },
+  {
+   "id": "U476",
+   "status": "approved",
+   "where": "Initial Positions and Values: Why two wolves stand still",
+   "find": "To keep the example short, Dire Wolf 3 and Dire Wolf 4 hold their starting positions and do not attack in either round. In a real game, they would move and attack. In **Grid Mode**, use the same relative positions on the nearest legal **1\"** squares, with Edric on the square just west of the centre line and Varek on the square just east of it.",
+   "replace": "To keep the example short, Dire Wolf 3 and Dire Wolf 4 do nothing in either round. In your own game they would move and attack as described in **A.9**. In **Grid Mode**, use the nearest legal **1\"** squares. Put Edric just west of the centre line and Varek just east of it.",
+   "expected_count": 1
+  },
+  {
+   "id": "U487",
+   "status": "approved",
+   "where": "Cairnwrath: Cairnwrath's Versatile trait",
+   "find": "- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**; it then uses the higher listed damage die. A **Versatile** weapon used two-handed is not a two-handed weapon for other rules.",
+   "replace": "- **Versatile:** If your other hand is empty, you may use this weapon two-handed for an attack or **Parry**. It then uses the higher listed damage die.",
+   "expected_count": 1
+  },
+  {
+   "id": "U495",
+   "status": "approved",
+   "where": "C.11 Glossary of Terms and Conditions: Interact Check defined",
+   "find": "**Interact Check:** A Check that an **Interact** action calls for to resolve it. A Check that its result then forces on a combatant, such as one to resist a trap, a pull, or an explosion, is not an **Interact Check**.",
+   "replace": "**Interact Check:** A **Check** you make to carry out an **Interact** action. A **Check** forced on you by its result, such as one to resist a trap, is not an **Interact Check**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M1",
+   "status": "approved",
+   "where": "C.3 Conditions Summary: Weakened in the two condition tables",
+   "find": "Attack damage rolls are made with **Disadvantage**.",
+   "replace": "Damage rolls of attacks and damaging **Powers** are made with **Disadvantage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M1-2",
+   "status": "approved",
+   "where": "Conditions: Weakened in the two condition tables",
+   "find": "Attack damage rolls have **Disadvantage**.",
+   "replace": "Damage rolls of attacks and damaging **Powers** are made with **Disadvantage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M2",
+   "status": "approved",
+   "where": "C.4 Actions Summary: Hide in the two action tables",
+   "find": "|**Hide**|1 AP|Become **Hidden** if outside **LOS** of all enemies, or if you have **Cover** from every enemy with **LOS** and no enemy is within your **Hide distance**. You cannot **Hide** while **Engaged** or carrying a **Light Source**.|",
+   "replace": "|**Hide**|1 AP|Become **Hidden** if outside **LOS** of all enemies, or if you have **Cover** from every enemy with **LOS** and no enemy with **LOS** to you is within your **Hide distance**. You cannot **Hide** while **Engaged** or carrying a **Light Source**.|",
+   "expected_count": 1
+  },
+  {
+   "id": "M2-2",
+   "status": "approved",
+   "where": "Universal Actions: Hide in the two action tables",
+   "find": "no enemy is within your",
+   "replace": "no enemy with **LOS** to you is within your",
+   "expected_count": 1
+  },
+  {
+   "id": "M3",
+   "status": "approved",
+   "where": "5.7 Multiple Attacks: Agile in the Multiple Attacks summary",
+   "find": "**Agile** exempts the second weapon attack made with that weapon;",
+   "replace": "**Agile** exempts the second weapon attack made with that weapon or another of the same kind;",
+   "expected_count": 1
+  },
+  {
+   "id": "M4",
+   "status": "approved",
+   "where": "Climate 5: Sun-Drowned Secondary Objectives (1d20): Shimmering Oasis and small parties",
+   "find": "The Oasis provides **4** total Drinks across both parties.",
+   "replace": "The Oasis holds one **Drink** for each Hero who starts the adventure, up to **4**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M4-2",
+   "status": "approved",
+   "where": "Climate 5: Sun-Drowned Secondary Objectives (1d20): Shimmering Oasis and small parties",
+   "find": "takes the fourth Drink finds",
+   "replace": "takes the last **Drink** finds",
+   "expected_count": 1
+  },
+  {
+   "id": "M5",
+   "status": "approved",
+   "where": "Appendix B. Basic Mode: Waking Monsters in Basic Mode",
+   "find": "A **Resting** Monster Group becomes **Awake** if an enemy moves within **6\"**, a visible enemy enters the Group's **LOS** within **12\"**, the Group suffers damage, an **Explosion**, collapsing terrain, or an effect that a rule describes as loud occurs within **6\"**, or a scenario rule wakes it. A **Hidden** enemy triggers the **6\"** movement rule only within their **Hide distance**. **Hidden** or **Invisible** enemies do not trigger the **12\" LOS** rule unless visible to the Group (**9.4**).",
+   "replace": "A **Resting** Monster Group becomes **Awake** if an enemy moves within **6\"**, a visible enemy enters the Group's **LOS** within **12\"**, the Group suffers damage, an **Explosion**, collapsing terrain, or an effect that a rule describes as loud occurs within **6\"**, or a scenario rule wakes it. A **Hidden** enemy triggers the **6\"** movement rule only within their **Hide distance**. **Hidden** or **Invisible** enemies do not trigger the **12\" LOS** rule unless visible to the Group (**9.4**). At the start of the **Monster Phase**, also wake each **Resting** Group that has a visible enemy in its **LOS** within **12\"**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M6",
+   "status": "approved",
+   "where": "Climate 1: Greenmark Secondary Objectives (1d20): Sleeping Forest Guardian and the new wake check",
+   "find": "**Setup:** Place one **Dire Wolf** if **APL** is **1–2**, or one **Dire Bear** if **APL** is **3+**, in a cave or thicket, using the canonical bestiary entry. The Guardian starts **Resting**. Each time a wake trigger from **9.4** other than suffering damage occurs, roll **1d6**: the Guardian becomes **Awake** only on a **6**. Roll once each time an enemy **moves within** **6\"** of the Guardian and once for each enemy that newly becomes visible within **12\"**. The Guardian becomes **Awake** immediately if an enemy effect targets, moves, or damages them.",
+   "replace": "**Setup:** Place one **Dire Wolf** if **APL** is **1–2**, or one **Dire Bear** if **APL** is **3+**, in a cave or thicket, using the canonical bestiary entry. The Guardian starts **Resting**. Each time a wake trigger from **9.4** other than suffering damage occurs, roll **1d6**: the Guardian becomes **Awake** only on a **6**. Roll once each time an enemy **moves within** **6\"** of the Guardian and once for each enemy that newly becomes visible within **12\"**. The Guardian becomes **Awake** immediately if an enemy effect targets, moves, or damages them. The check at the start of the **Monster Phase** (**9.4**) neither wakes the Guardian nor calls for a roll.",
+   "expected_count": 1
+  },
+  {
+   "id": "M7",
+   "status": "approved",
+   "where": "7.16 Adventuring Equipment: Magnifying Glass",
+   "find": "Your observation-based **Interact** **Checks** against adjacent objects are rolled with **Advantage**.",
+   "replace": "Your **Interact Checks** made to spot, search, track, or read adjacent objects are rolled with **Advantage**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M8",
+   "status": "approved",
+   "where": "Tier 1 Potions: Potion of Springing",
+   "find": "These **Jumps** may gain elevation.",
+   "replace": "Each **1\"** jumped this way costs **1\"** of movement. These **Jumps** may gain elevation.",
+   "expected_count": 1
+  },
+  {
+   "id": "M9",
+   "status": "approved",
+   "where": "Master Druid Talents: Circle Renewal and the Druid who uses it",
+   "find": "All allied combatants within **6\"** of you gain",
+   "replace": "You and all allied combatants within **6\"** of you gain",
+   "expected_count": 1
+  },
+  {
+   "id": "M10",
+   "status": "approved",
+   "where": "Universal Casting Sequence: Blood Price: paid or suffered",
+   "find": "- **Natural 1:** **Critical Failure**. For Arcane Spells, Divine Prayers, Druidic Rituals, and Psychic Abilities, the Power fails and the caster suffers the appropriate tradition backlash. For Sorceries, the Sorcery still resolves, the caster pays **Blood Price** if required, and the caster suffers **Sorcerous Backlash**.",
+   "replace": "- **Natural 1:** **Critical Failure**. For Arcane Spells, Divine Prayers, Druidic Rituals, and Psychic Abilities, the Power fails and the caster suffers the appropriate tradition backlash. For Sorceries, the Sorcery still resolves, the caster suffers **Blood Price** if required, and the caster suffers **Sorcerous Backlash**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M10-2",
+   "status": "approved",
+   "where": "Universal Casting Sequence: Blood Price: paid or suffered",
+   "find": "- **Other result with a total of 11 or lower:** Failure. For Arcane Spells, Divine Prayers, Druidic Rituals, and Psychic Abilities, the Power fails and has no effect. For Sorceries, the Sorcery still resolves and the caster pays **Blood Price**.",
+   "replace": "- **Other result with a total of 11 or lower:** Failure. For Arcane Spells, Divine Prayers, Druidic Rituals, and Psychic Abilities, the Power fails and has no effect. For Sorceries, the Sorcery still resolves and the caster suffers **Blood Price**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M10-3",
+   "status": "approved",
+   "where": "C.7 Power Summary: Blood Price: paid or suffered",
+   "find": "- A **Sorcery** always resolves, but the caster pays its **Blood Price** on a failed **Casting Check**.",
+   "replace": "- A **Sorcery** always resolves, but the caster suffers its **Blood Price** on a failed **Casting Check**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M10-4",
+   "status": "approved",
+   "where": "Ashborn: Blood Price: paid or suffered",
+   "find": "- **Burning Soul:** Add **+1 fire damage** to your weapon attacks and to your damaging **Sorceries**.\n- **Blood Price:** Each Sorcery lists a **Blood** value. Your **Casting Check** for a Sorcery is also its **Blood Price Check**. On a success, the Sorcery resolves normally. On a failure, the Sorcery still resolves, but you immediately lose HP equal to its **Blood** value. On a natural **1**, the Sorcery still resolves, you pay **Blood Price**, and you roll on **Sorcerous Backlash** in **8.2**. **Blood Price** is HP loss, not damage. It ignores **AV**, **AD**, **Resistant**, **Immune**, **Vulnerable**, **Block**, **Dodge**, **Parry**, and all **Reactions**, and it can reduce you to **0 HP**.",
+   "replace": "- **Burning Soul:** Add **+1 fire damage** to your weapon attacks and to your damaging **Sorceries**.\n- **Blood Price:** Each Sorcery lists a **Blood** value. Your **Casting Check** for a Sorcery is also its **Blood Price Check**. On a success, the Sorcery resolves normally. On a failure, the Sorcery still resolves, but you immediately lose HP equal to its **Blood** value. On a natural **1**, the Sorcery still resolves, you suffer **Blood Price**, and you roll on **Sorcerous Backlash** in **8.2**. **Blood Price** is HP loss, not damage. It ignores **AV**, **AD**, **Resistant**, **Immune**, **Vulnerable**, **Block**, **Dodge**, **Parry**, and all **Reactions**, and it can reduce you to **0 HP**.",
+   "expected_count": 1
+  },
+  {
+   "id": "M10-5",
+   "status": "approved",
+   "where": "Stormcrook: Blood Price: paid or suffered",
+   "find": "you pay **Blood Price**",
+   "replace": "you suffer **Blood Price**",
+   "expected_count": 1
+  },
+  {
+   "id": "M11",
+   "status": "approved",
+   "where": "Preparation Steps: Who chooses Secondary Objectives and Weather",
+   "find": "4. **Generate Secondary Objectives.** Roll or choose from the Climate's Secondary Objective table. Record each result; do not place its markers or areas yet.",
+   "replace": "4. **Generate Secondary Objectives.** Roll or choose from the Climate's Secondary Objective table. In competitive play, choose only if both parties agree; otherwise roll. Record each result; do not place its markers or areas yet.",
+   "expected_count": 1
+  },
+  {
+   "id": "M11-2",
+   "status": "approved",
+   "where": "Preparation Steps: Who chooses Secondary Objectives and Weather",
+   "find": "table. Record",
+   "replace": "table. In competitive play, choose only if both parties agree; otherwise roll. Record",
+   "expected_count": 1
+  },
+  {
+   "id": "U234-3",
+   "status": "approved",
+   "where": "Summon summaries in C.9 and the glossary: Coins for a Monster kill",
+   "find": "contribute **Coin Value**; satisfy extraction requirements",
+   "replace": "contribute **Coin Value** except by defeating a **Monster**; satisfy extraction requirements",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY",
+   "status": "approved",
+   "where": "Ratkin: say \"may\"",
+   "find": "damages an enemy, that enemy becomes **Poisoned [d4]** |",
+   "replace": "damages an enemy, you may make that enemy **Poisoned [d4]** |",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-2",
+   "status": "approved",
+   "where": "Nomad: say \"may\"",
+   "find": "to suffer damage or HP loss, reduce that",
+   "replace": "to suffer damage or HP loss, you may reduce that",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-3",
+   "status": "approved",
+   "where": "Performer: say \"may\"",
+   "find": "one enemy within **6\"**, reduce the final",
+   "replace": "one enemy within **6\"**, you may reduce the final",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-4",
+   "status": "approved",
+   "where": "Apothecary potions: say \"may\"",
+   "find": "is in the **Active Party**, choose one of those",
+   "replace": "is in the **Active Party**, you may choose one of those",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-5",
+   "status": "approved",
+   "where": "Dark Devotion: say \"may\"",
+   "find": "to **0 HP**, restore up to **2 HP** to yourself",
+   "replace": "to **0 HP**, you may restore up to **2 HP** to yourself",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-6",
+   "status": "approved",
+   "where": "Merchant: say \"may\"",
+   "find": "once during each Town Phase, either resolve",
+   "replace": "once during each Town Phase, you may either resolve",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-7",
+   "status": "approved",
+   "where": "Merchant at the Grand Hall: say \"may\"",
+   "find": "once during this Town Phase, either resolve",
+   "replace": "once during this Town Phase, you may either resolve",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-8",
+   "status": "approved",
+   "where": "Pauper: say \"may\"",
+   "find": "would reduce you to **0 HP**, roll **1d6**",
+   "replace": "would reduce you to **0 HP**, you may roll **1d6**",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-9",
+   "status": "approved",
+   "where": "Vagabond: say \"may\"",
+   "find": "not part of any **Reaction**, reroll it before",
+   "replace": "not part of any **Reaction**, you may reroll it before",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-10",
+   "status": "approved",
+   "where": "Tutelage: say \"may\"",
+   "find": "makes a weapon attack, that Hireling rolls one additional base damage die",
+   "replace": "makes a weapon attack, you may have that Hireling roll one additional base damage die",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-11",
+   "status": "approved",
+   "where": "Savvy: say \"may\"",
+   "find": "trap, lock, hazard, or object, ignore the consequences",
+   "replace": "trap, lock, hazard, or object, you may ignore the consequences",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-12",
+   "status": "approved",
+   "where": "Combat Assessment: say \"may\"",
+   "find": "declares a weapon attack, add **1 damage",
+   "replace": "declares a weapon attack, you may add **1 damage",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-13",
+   "status": "approved",
+   "where": "Courageous: say \"may\"",
+   "find": "within **6\"** of you, that ally gains **+1\" Speed**",
+   "replace": "within **6\"** of you, you may give that ally **+1\" Speed**",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-14",
+   "status": "approved",
+   "where": "Deathless Rage: say \"may\"",
+   "find": "damage during your activation, you are reduced to **1 HP** instead and become",
+   "replace": "damage during your activation, you may instead be reduced to **1 HP** and become",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-15",
+   "status": "approved",
+   "where": "Spellthief: say \"may\"",
+   "find": "with a melee weapon attack, gain **1 NRG** and",
+   "replace": "with a melee weapon attack, you may gain **1 NRG** and",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-16",
+   "status": "approved",
+   "where": "Infernal Grace: say \"may\"",
+   "find": "lose HP from **Blood Price**, reduce that HP loss",
+   "replace": "lose HP from **Blood Price**, you may reduce that HP loss",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-17",
+   "status": "approved",
+   "where": "Living Conduit: say \"may\"",
+   "find": "or **Blood Surge**, gain **1 NRG**",
+   "replace": "or **Blood Surge**, you may gain **1 NRG**",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-18",
+   "status": "approved",
+   "where": "Masterwork weapons: say \"may\"",
+   "find": "Once per round, reroll one retained",
+   "replace": "Once per round, you may reroll one retained",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-19",
+   "status": "approved",
+   "where": "Masterwork armour: say \"may\"",
+   "find": "Once per round, reroll one natural **1** when",
+   "replace": "Once per round, you may reroll one natural **1** when",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-20",
+   "status": "approved",
+   "where": "Time-Thief Baselard: say \"may\"",
+   "find": "you immediately regain **1 AP**",
+   "replace": "you may immediately regain **1 AP**",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-21",
+   "status": "approved",
+   "where": "Cinder-Nail Clasp: say \"may\"",
+   "find": "damages an enemy, that enemy gains **Burning**",
+   "replace": "damages an enemy, you may give that enemy **Burning**",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-22",
+   "status": "approved",
+   "where": "Last Tithe Cord: say \"may\"",
+   "find": "reduced to **0 HP**, they remain at **1 HP** instead. |",
+   "replace": "reduced to **0 HP**, you may have them remain at **1 HP** instead. |",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-23",
+   "status": "approved",
+   "where": "Sash of Ultimate Mastery: say \"may\"",
+   "find": "Once per round, one **Casting Check** you make is rolled with **Advantage**",
+   "replace": "Once per round, you may roll one **Casting Check** with **Advantage**",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-24",
+   "status": "approved",
+   "where": "Deep Elf Magic: say \"may\"",
+   "find": "Once per round, spend **1 Luck Point**",
+   "replace": "Once per round, you may spend **1 Luck Point**",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-25",
+   "status": "approved",
+   "where": "Old Wode's Tithe-Bundle: say \"may\"",
+   "find": "Once per adventure, spend **[1 AP]** to place",
+   "replace": "Once per adventure, you may spend **[1 AP]** to place",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-26",
+   "status": "approved",
+   "where": "Blood of Karnessa: say \"may\"",
+   "find": "Once per adventure, spend **[1 AP]** and apply",
+   "replace": "Once per adventure, you may spend **[1 AP]** and apply",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-27",
+   "status": "approved",
+   "where": "The Bell's Tongue: say \"may\"",
+   "find": "Once per adventure, spend **[2 AP]** to ring",
+   "replace": "Once per adventure, you may spend **[2 AP]** to ring",
+   "expected_count": 1
+  },
+  {
+   "id": "MAY-28",
+   "status": "approved",
+   "where": "Stronghold training: say \"may\"",
+   "find": "when a Hero uses **Train [1 TAP]**, reduce that",
+   "replace": "when a Hero uses **Train [1 TAP]**, you may reduce that",
+   "expected_count": 2
+  },
+  {
+   "id": "MAY-29",
+   "status": "approved",
+   "where": "Stronghold healing: say \"may\"",
+   "find": "would gain a Wound, ignore that Wound.",
+   "replace": "would gain a Wound, you may ignore that Wound.",
+   "expected_count": 1
+  }
+ ]
+}

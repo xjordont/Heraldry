@@ -1,8 +1,8 @@
 {
- "sha256": "76bdc207d9d0afba8f6b6da5c2dc01006b9206eea05c84ee6da9a1dade9a3f94",
- "bytes": 1573644,
- "lines": 18667,
- "words_whitespace": 260862,
+ "sha256": "a26a20bf4790ef3a3118b2e283e7f9f22ce9bdcd9e8fad986ee8da96ca6f5a8e",
+ "bytes": 1573060,
+ "lines": 18664,
+ "words_whitespace": 260891,
  "headings_by_level": {
   "1": 1,
   "2": 15,
@@ -16,12 +16,12 @@
  "tables_ragged_rows": [],
  "constructs": {
   "heading": 846,
-  "inline_text": 60511,
-  "para": 8146,
-  "inline_strong": 25164,
+  "inline_text": 60592,
+  "para": 8145,
+  "inline_strong": 25207,
   "hr": 42,
   "list": 1579,
-  "list_item": 4407,
+  "list_item": 4408,
   "inline_link": 149,
   "inline_em": 453,
   "table": 333,
@@ -48,7 +48,7 @@
   {
    "id": "h-2-core-mechanics",
    "title": "2. Core Mechanics",
-   "blocks": 238
+   "blocks": 239
   },
   {
    "id": "h-3-the-game-round",
@@ -58,12 +58,12 @@
   {
    "id": "h-4-actions-and-movement",
    "title": "4. Actions and Movement",
-   "blocks": 144
+   "blocks": 142
   },
   {
    "id": "h-5-combat",
    "title": "5. Combat",
-   "blocks": 226
+   "blocks": 225
   },
   {
    "id": "h-6-your-adventuring-party",
@@ -78,7 +78,7 @@
   {
    "id": "h-8-powers-and-traditions",
    "title": "8. Powers and Traditions",
-   "blocks": 803
+   "blocks": 804
   },
   {
    "id": "h-9-monsters",
@@ -108,7 +108,7 @@
   {
    "id": "h-appendix-c-rules-reference",
    "title": "Appendix C. Rules Reference",
-   "blocks": 331
+   "blocks": 330
   }
  ],
  "patches_applied": [],

@@ -342,7 +342,7 @@
   "FIG-63": {
     "section": "h-285-hidden-and-invisible",
     "type": "para",
-    "prefix": "If a rule explicitly removes Hidden or Invisible from a combatant, that combatant cannot regain the removed condition until the end of the round unless a more specific rule says ot"
+    "prefix": "If Spot, Search, or a rule that names Hidden or Invisible removes that condition"
   },
   "FIG-64": {
     "section": "h-210-luck-points",

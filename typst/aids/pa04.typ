@@ -12,7 +12,7 @@
     #stage(1, [Knocked Out])[
       The Hero becomes *Knocked Out* and *Prone*, and loses all Temporary HP.
       #v(4pt)
-      *In their own activation,* it ends now, even if the Injuries Roll stands them up: stop the action under way, skip their remaining actions and end-of-activation effects (no Bleeding loss or Poisoned damage; Poisoned remains), then mark them as activated. Effects that last until the end of the activation still end. Unspent AP stays for Reactions.]
+      *In their own activation,* it ends now, even if the Injuries Roll stands them up: stop moving where they fell, finish an attack or Power already being resolved, skip their remaining actions and end-of-activation effects (no Bleeding loss or Poisoned damage; Poisoned remains), then mark them as activated. Effects that last until the end of the activation still end. Unspent AP stays for Reactions.]
     #link-at(62pt)
     #stage(2, [Mark 1 Wound])[A Hero has at most 3 Wounds. Wounds are not a condition.]
     #link-at(62pt)
@@ -27,7 +27,7 @@
     Each source that deals *1+ damage or HP loss* to a Knocked Out Hero, after mitigation, marks *1 Wound*; the third kills. Once per source; no Injuries Roll. A source reduced to 0 does nothing.
     #gap-v
     #aside-head(seed: 3)[Knocked Out]
-    Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged, and makes no one Engaged. Ongoing effects continue; Special Abilities and item effects don't trigger. Ends when HP rises above 0; Wounds and Injuries Table results remain.
+    Cannot activate, act, move by choice, attack, use Powers or Special Abilities, or react. Stays Prone. Never Engaged, and makes no one Engaged. Conditions, Auras, and passive benefits of worn items continue; other triggered abilities and item effects don't work, except one triggered by the fall to 0 HP. Ends when HP rises above 0; Wounds and Injuries Table results remain.
     #gap-v
     #aside-head(seed: 5)[Others at 0 HP]
     Hirelings, Monsters, and Bosses are removed from play: no Wounds, no Injuries Roll.
