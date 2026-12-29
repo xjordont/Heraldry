@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Tabletop and video game together on RC532 - 2026-12-29
+
+The game in `game/` is version 1.2.0 and plays RC532, so the rulebook text and the game carry the same rules. All 3,775 of its ledger entries are audited against RC532. `game/docs/PROGRESS.md` lists what changed in play, what was checked, and what was not (no Critic's verdict and no `npm run accept`). Two readings of the game could become manuscript text if the owner wants them: whether an effect "within 1"" (2.7.3 and 2.6) reaches diagonal neighbours, and whether an ally can still revive a Hero once the last round is over (10.5.10). No book build was requested, and the last PDF release (RC529-build-46) predates RC530 to RC532.
+
 ## Manuscript: RC532, the owner's change-by-change review - 2026-12-29
 
 Owner request (2026-12-29): compare every rule change between RC529 and RC531 side by side, with reasons, and judge whether each one made the game better, before the book goes to print. The owner decided on all 489 changes and 11 older mismatches; RC532 applies the result as 280 exact patches (`editorial/proposals/rc532-change-review.md`, archived as `editorial/history/RC532.json`). Every optional limited-use benefit now says "may". Brought along: FIG-11, FIG-12, FIG-37, FIG-57, FIG-63, and FIG-77 (one tile fewer, because two bullets were joined), all figure line citations, the anchor of FIG-63, the Hero card data, and player aids PA-2, PA-4, PA-5, PA-9, and PA-10 (all ten checked and recorded against RC532). The game in `game/` still plays RC531 until its own update. The last PDF release (RC529-build-46) predates RC530 to RC532. No book build was requested.
