@@ -2,8 +2,19 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.1.0 plays RC531 (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.2.0 plays RC532 (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-29: version 1.2.0, RC532
+
+- The game now plays RC532, which holds the owner's change-by-change review of RC529 to RC531. Rulebook and game carry the same rules again.
+- 256 ledger entries whose text changed were checked again by two auditors, and two new headings got rows (`rule.2-9-4.hazards`, `rule.8-2.powers-and-attacks`). All 3,775 entries are audited. Nobody signed their own correction; `qual.a.adamantine`, corrected by an auditor, was signed by the session's lead.
+- What a player may notice: an effect on "each enemy within X" stops at Blocking Terrain (772); limited benefits ask first, such as Headlong Rush and Cataclysmic Pulse (441); a sleeping Monster with Still Form can be damaged as an enemy (7854); a swallowed Hero may drink a potion; Monsters with a bow see past 12" for that attack (7749); a party is not defeated while an ally can still revive a Hero; and an Adamantine shield calms attacks, not Powers.
+- Readings D-1144 to D-1156 say how unclear words were read. Two could go into the book: "within 1"" of an area effect takes in the diagonal neighbours (610 against 772, D-1153), and nobody revives anybody once the last round is over (D-1148).
+- Final file: 14,091,181 bytes, sha256 `1083a472d204e0cb0c3bec586c70e510215f48c383e06918b10a0eebf89b8f4d`.
+- Passed: the whole suite, in two runs (12,511 unit, golden, and property tests, and 6,080 scenario and campaign tests; four outdated tests were corrected after them and pass on their own); on the final file `smoke`, `play` (26), `ios` (247, when it runs alone), `heroes` (1,569 in each browser), `town`, `campaign`, and `replay` (72 battles, the same in three browsers). Simulated battles over all 38 scenarios and campaigns with their Finales were still running when this was written.
+- **Not done for 1.2.0:** a Critic's verdict, and so new G9 and G10 evidence and `npm run accept`; `mutations`, `speed`, and the rival study.
+- In this container WebKit crashes on every page, an empty one too, because its software renderer (llvmpipe) uses an instruction that the machine refuses. `GALLIUM_OVERRIDE_CPU_CAPS=avx` in front of the command helps.
 
 ## 2026-12-28: version 1.1.0, RC531
 
