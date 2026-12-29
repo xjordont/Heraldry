@@ -112,8 +112,8 @@
   "implementedBy": "camp-finale author",
   "ruling": "15865: resolving counts whether or not the Check succeeds, and attacking an object is no scenario action. 15866: Vengeful Focus is looked at again after every activation.",
   "note": "Corrected by the lead: among Heroes under Objective Pressure, equal distance and HP now go straight to Random Determination (15865, plainTie). The failing test of the auditor passes, and somebody else has to sign the row.",
-  "auditedBy": "rc531 auditor 09",
-  "auditedHash": "3a12e7d652ad33de"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c0c6c73b6aae3470"
  },
  {
   "id": "rule.11-5-4.triumph-success-and-failure",
@@ -126,8 +126,9 @@
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15871: a Hero who leaves before the other Victory requirements are met has withdrawn and does not count. A concession is a button of the adventure layer.",
-  "auditedBy": "rc531 auditor 09",
-  "auditedHash": "00c379632631a220"
+  "note": "Corrected by the auditor: the ending no longer says that the party concedes; \"The party also loses if no Hero remains on the battlefield before it has won.\"",
+  "auditedBy": "auditor RC532 A",
+  "auditedHash": "8dc5295d68293a40"
  },
  {
   "id": "rule.11-5-4.victory",
@@ -173,8 +174,8 @@
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15904: \"then\" is kept by the Boss being Immune.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "5dd43275d9d69182"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "d0b26fd266977eed"
  },
  {
   "id": "tobj.the-endless-tide",
@@ -227,8 +228,8 @@
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15998, 16020, and 16057: the order of \"then\" is not enforced between the Boss and the objects, only before the extraction.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "186c4a090782db18"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "842226a93cddf4c2"
  },
  {
   "id": "tobj.banish-the-shadows",
@@ -238,8 +239,8 @@
    "tests/campaign/audit-camp-finale.test.ts#audit tobj.banish-the-shadows (16018):"
   ],
   "implementedBy": "camp-finale author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "f44c314f624957c5"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "4ae46fc7c81da2f6"
  },
  {
   "id": "tobj.the-moving-storm",
@@ -261,8 +262,8 @@
    "tests/campaign/audit-camp-finale.test.ts#audit tobj.purge-the-altars (16055):"
   ],
   "implementedBy": "camp-finale author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "0c61504ee95dffd1"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "08fc56921a4f4750"
  },
  {
   "id": "tobj.the-twin-threat",

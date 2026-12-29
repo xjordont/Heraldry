@@ -61,6 +61,7 @@ const LAB: EffectFile = {
     // One damage roll for each target.
     'a2.shards': one('Shards', [spot('Shards', { burst: 2 })], [{ op: 'damage', to: 'area', roll: '1d6', type: 'fire', sep: true }], true),
     'a2.reveal': one('Reveal', [FAR], [{ op: 'uncond', to: 't0', c: 'hidden' }]),
+    'a2.tester': one('Tester', [spot('Tester', { burst: 1 })], [{ op: 'zone', at: 'area', rule: { name: 'Tester', on: [{ at: 'enters', who: 'any', do: [{ op: 'check', who: 'it', ab: 'DEX', fail: [{ op: 'cond', to: 'it', c: 'prone' }] }] }] }, until: 'roundEnd' }]),
     'a2.snare': one('Snare', [spot('Snare', { burst: 1 })], [{ op: 'zone', at: 'area', rule: { name: 'Snare', on: [{ at: 'enters', who: 'any', if: 'it.monster', do: [{ op: 'halt', who: 'it' }] }] }, until: 'roundEnd' }]),
     // Whoever is hit falls: a stand-in for any rider that knocks a mover down.
     'a2.blindsight': { name: 'Blindsight', mods: [{ q: 'blindsight', v: 9 }] },
@@ -661,6 +662,17 @@ describe('2.9 Terrain', () => {
     const dry = field([], { A: friend(1, 0, { ap: 3, spd: 8 }) }, { paint: [ice(box(0, 2, 12, 5))] }).start('A').dice([20, 3]);
     path(dry, [2, 0, 'w'], [3, 0, 'w'], [3, 3, 'j']);
     expect([dry.left, has(dry, 'A', 'prone'), at(dry, 'A')]).toEqual([0, true, [3, 1]]);
+  });
+  it('rule.2-9-4.hazards (929, 1451): Dangerous Terrain, Slippery Terrain, and an area that tests whoever enters it are hazards, and Difficult Terrain is none: a failed Jump stops before a hazard', () => {
+    const jump = (...paint: Patch[]): [number, number] => at(path(field([], { A: friend(1, 0, { ap: 3, spd: 12 }) }, { paint }).start('A').dice([20, 3]), [6, 0, 'j']), 'A');
+    const strip: [number, number][] = [[4, 0], [5, 0]];
+    expect([jump(fire(strip)), jump(ice(strip))]).toEqual([[3, 0], [3, 0]]);
+    // Nothing here harms, tests, or attacks anybody: the last legal point is the one before the landing point.
+    expect([jump(), jump({ cells: strip, tags: TAG.difficult })]).toEqual([[5, 0], [5, 0]]);
+    const area = field([], { A: friend(1, 0, { ap: 3, spd: 12, rules: ['a2.tester'] }) }).start('A');
+    uses(area, 'a2.tester', { at: [5, 1] }).dice([20, 3]);
+    // Of a circle of 1" round [5, 1], only [5, 0] is on the line of the Jump.
+    expect(at(path(area, [6, 0, 'j']), 'A')).toEqual([4, 0]);
   });
   it('rule.2-9-5 (913, 1409): a Jump over ice takes the Check of the Jump alone, and one that lands on ice takes both', () => {
     const over = path(field([], { A: friend(2, 0, { ap: 3 }) }, { paint: [ice([[3, 0]])] }).start('A').dice([20, 15]), [4, 0, 'j']);

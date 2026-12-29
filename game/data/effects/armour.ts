@@ -28,7 +28,7 @@ export default {
     'qual.a.silvered#shield': ward('Silvered ward', "it.tag('lycanthrope')", 'holy'),
     'qual.a.cold-iron#shield': ward('Cold Iron ward', 'it.fey', 'fire'),
     'qual.a.sacred#shield': { name: 'Sacred shield', mods: [block(2, `atk.attack && ${EVIL}`)] },
-    'qual.a.adamantine#shield': { name: 'Adamantine shield', mods: [block(2), ...CALM('atk.blocked')] },
+    'qual.a.adamantine#shield': { name: 'Adamantine shield', mods: [block(2), ...CALM('atk.attack && atk.blocked')] },
     'qual.a.masterwork': { name: 'Masterwork armour', mods: [master('chest')] },
     'qual.a.silvered': ward('Silvered ward', "it.tag('lycanthrope')", 'holy'),
     'qual.a.cold-iron': ward('Cold Iron ward', 'it.fey', 'fire'),

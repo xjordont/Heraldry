@@ -25,8 +25,8 @@
     "implementedBy": "engine lead",
     "ruling": "What the Hero was doing stops where it is: the Move, an attack before its damage roll, a Cleave, a cast before its Casting Check, and an ability before it takes effect. Reactions go on. If Bleeding fells a Hero at the end of their activation, what has not triggered yet does not, and an untriggered Poisoned remains (1776).",
     "note": "Engine corrected for RC531: a Hero felled in their own activation stops the cast under way where it is (1839), back on their feet or not; a Sorcery that their own Blood Price fells still resolves (6408). Attacks and movement already stopped.",
-    "auditedBy": "rc531 second auditor 2",
-    "auditedHash": "e7562e2b768ffcfe"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "61c459d2e0f6d6d4"
   },
   {
     "id": "rule.5-8.damaging-a-knocked-out-hero",
@@ -429,8 +429,8 @@
       "tests/unit/audit-scroll-3.test.ts#scr.divine.t3.scroll-of-heal (4612)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "a16a8b2c896edc43"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "7be6af165f01c1c0"
   },
   {
     "id": "cond.frightened",
@@ -544,8 +544,8 @@
       "tests/unit/consistency-1.test.ts#R-285, itm.cloak-of-divine-life"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "59d57e84da3f54ac"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "cf024b4ae4cb46f2"
   },
   {
     "id": "cond.poisoned",
@@ -659,7 +659,7 @@
    "tests/unit/audit-rc531-15.test.ts#rule.2-7-3.walls (730): pow.divine.luminous-wall goes only where no combatant stands, friend or enemy"
   ],
   "implementedBy": "rules-6 author",
-  "auditedBy": "lead, RC531 merge",
-  "auditedHash": "fb742f452a813b0f"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "8df9df309d73512e"
  }
 ]

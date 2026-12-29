@@ -321,13 +321,13 @@ describe('tal.paladin.zealous-smite', () => {
 });
 
 describe("tal.paladin.crusaders-charge", () => {
-  const go = (b: Partial<Who> = {}) => put(['A...B.......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe(b) }).start('A');
+  const go = (b: Partial<Who> = {}) => put(['A...B.......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe(b) }).start('A').say('yes', 'yes', 'yes');
   it("tal.paladin.crusaders-charge (3002): after a Move of 3\" straight at the target, 1d6 holy damage and a Push of 2\"", () => {
     const t = go().move(3, 0).dice(hit(5), [6, 3]).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), x(t, 'B')]).toEqual([0, 11, 6]);
   });
   it("tal.paladin.crusaders-charge (3002): 2\" is too short, and a Shift is no Move", () => {
-    const short = put(['A..B.....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }).start('A').move(2, 0).dice(hit(5)).act('attack:0', 'B');
+    const short = put(['A..B.....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }).start('A').say('yes', 'yes', 'yes').move(2, 0).dice(hit(5)).act('attack:0', 'B');
     expect([short.left, lost(short, 'B'), x(short, 'B')]).toEqual([0, 8, 3]);
     const shift = go().move(2, 0).shift(3, 0).dice(hit(5)).act('attack:0', 'B');
     expect([lost(shift, 'B'), x(shift, 'B')]).toEqual([8, 4]);
@@ -340,14 +340,14 @@ describe("tal.paladin.crusaders-charge", () => {
   it('tal.paladin.crusaders-charge (3002): once in an activation, and again in the next', () => {
     const t = go().move(3, 0).dice(hit(5), [6, 3]).act('attack:0', 'B').move(5, 0).dice(hit(5), hit(6)).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), x(t, 'B')]).toEqual([0, 19, 6]);
-    t.end().round().start('A').move(2, 0).end().round().start('A').move(5, 0).dice(hit(5), [6, 2]).act('attack:0', 'B');
+    t.end().round().start('A').say('yes', 'yes', 'yes').move(2, 0).end().round().start('A').say('yes', 'yes', 'yes').move(5, 0).dice(hit(5), [6, 2]).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), x(t, 'B')]).toEqual([0, 29, 8]);
   });
 });
 
 describe('tal.paladin.beacon-of-the-just', () => {
   const LH = `ability:${T('lay-on-hands')}#act.use`;
-  const go = (c: Partial<Who> = {}, p: Partial<Who> = {}, rows = ['BA....C.']) => put(rows, { A: pal(['beacon-of-the-just', 'lay-on-hands'], { hp: 15, ...p }), B: hero({ hp: 15 }), C: hero({ hp: 10, ...c }) }).start('A');
+  const go = (c: Partial<Who> = {}, p: Partial<Who> = {}, rows = ['BA....C.']) => put(rows, { A: pal(['beacon-of-the-just', 'lay-on-hands'], { hp: 15, ...p }), B: hero({ hp: 15 }), C: hero({ hp: 10, ...c }) }).start('A').say('yes', 'yes', 'yes');
   it('tal.paladin.beacon-of-the-just (3003): at the end of an activation with healing, an ally at half HP within 6" regains 1d8 + SPI', () => {
     const t = go().dice([4, 1]).act(LH, 'B').say('Beacon of the Just').dice([8, 4]).end();
     expect([t.left, t.u('C').hp]).toEqual([0, 16]);

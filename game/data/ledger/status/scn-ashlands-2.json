@@ -78,8 +78,8 @@
   "implementedBy": "scn-ashlands-2 author",
   "ruling": "12747: extracted Coin Value is what was carried out or looted; Monster CV is only the Tiebreaker. All three Tablet Caches count for Collapse, since which is the Greater is secret.",
   "note": "Changed (scenario-fix-3): the panel shows the extracted Coin Value that decides (12747).",
-  "auditedBy": "rc531 auditor 07",
-  "auditedHash": "1503cd5046196ebb"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "b99b8d65fa174cf9"
  },
  {
   "id": "mon.libram-warden",

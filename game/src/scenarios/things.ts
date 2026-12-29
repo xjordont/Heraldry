@@ -35,7 +35,7 @@ function found(r: Run, o: As<'object'>): Obj[] {
   const s = r.g.s, w = o.of ?? 'obj', ids = (l: unknown): Obj[] => (Array.isArray(l) ? l : [l]).map((i) => objOf(s, Number(i))).filter((x): x is Obj => !!x && !x.gone);
   let l: Obj[];
   if (w === 'obj') l = ids(handOf(r));
-  else if (w === 'carried') { const u = s.units[targets(r, o.to ?? 'self', undefined, true)[0] ?? -1]; l = u ? ids(u.carry) : []; } else if (/^t\d$/.test(w)) l = ids(r.c.sel?.[Number(w[1])]?.o ?? []);
+  else if (w === 'carried') { const u = s.units[targets(r, o, o.to ?? 'self', undefined, true)[0] ?? -1]; l = u ? ids(u.carry) : []; } else if (/^t\d$/.test(w)) l = ids(r.c.sel?.[Number(w[1])]?.o ?? []);
   else if (w.startsWith('$')) l = ids(r.c.names?.[w.slice(1)] ?? -1);
   else {
     const at = w.indexOf(':'), k = w.slice(at + 1), all = s.objs.filter((x) => !x.gone && (w.startsWith('obj:') ? x.key === k : x.kind === k || (w.startsWith('nearest:') && x.key === k)));
@@ -137,14 +137,14 @@ MORE.object = (r: Run, o: As<'object'>) => {
   if (o.how === 'place') { if (says(r, o.if)) place(r, o); return; }
   const l = found(r, o);
   if (o.as) setName(r.c, o.as, l.length === 1 ? l[0].id : l.map((x) => x.id));
-  const u = o.how === 'take' ? s.units[targets(r, o.to ?? 'self')[0] ?? -1] : undefined;
+  const u = o.how === 'take' ? s.units[targets(r, o, o.to ?? 'self')[0] ?? -1] : undefined;
   for (const x of l) switch (o.how) {
     case 'set': if (o.name !== undefined) x.name = o.name; if (o.kind !== undefined) x.kind = o.kind; if (o.key !== undefined) x.key = o.key; fit(g, x, o, ex(r), r.path); g.emit('note', { k: 'object', o: x.id, why: 'set', text: x.name }); break;
     case 'remove': removeObj(g, x, 'spent'); break;
     case 'take': if (u) grab(r, x, u); break;
     case 'drop': if (x.held >= 0) { const h = s.units[x.held], q = o.at === undefined ? -1 : squares(r, o.at)[0] ?? -1; dropObj(g, h, x, ...(q >= 0 ? [q] as const : [])); } break;
     case 'move': { const q = lying(x) ? squares(r, o.at ?? 'point')[0] ?? -1 : -1; if (q >= 0) carryTo(g, x, q); break; }
-    case 'reveal': { const t = o.to === undefined ? undefined : s.units[targets(r, o.to, undefined, true)[0] ?? -1]?.side; if (t !== 2) reveal(g, x, t); break; }
+    case 'reveal': { const t = o.to === undefined ? undefined : s.units[targets(r, o, o.to, undefined, true)[0] ?? -1]?.side; if (t !== 2) reveal(g, x, t); break; }
     case 'mend': { const b = x.body?.length ? s.units[x.body[0]] : undefined, n = amount(r, o.n, 0); if (!b || b.hp <= 0 || n <= 0) break; const was = b.hp, now = Math.min(b.hpMax, was + n); for (const i of x.body!) s.units[i].hp = now; touch(s); if (now > was) g.emit('heal', { u: b.id, by: r.c.own, n: now - was, was, now, max: b.hpMax, ent: entOf(r), src: r.c.src }); break; }
     case 'break': smash(r, x, o.n === undefined ? null : amount(r, o.n, 0)); break;
   }
@@ -177,7 +177,7 @@ function use(r: Run, o: As<'object'>): number | void {
 MORE.tally = (r: Run, o: As<'tally'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  const by = o.who === undefined ? r.c.self : targets(r, o.who, undefined, true)[0];
+  const by = o.who === undefined ? r.c.self : targets(r, o, o.who, undefined, true)[0];
   if (by === undefined) return;
   const w = whose(s, by, handOf(r)), per = o.per ?? '', now = tallied(s, o.key, per, w);
   let to = o.to !== undefined ? amount(r, o.to, 0) : now + amount(r, o.n, 1);
@@ -237,8 +237,8 @@ MORE.party = (r: Run, o: As<'party'>) => {
 MORE.escort = (r: Run, o: As<'escort'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  const h = o.with === undefined ? undefined : s.units[targets(r, o.with)[0] ?? -1];
-  for (const i of targets(r, o.who)) {
+  const h = o.with === undefined ? undefined : s.units[targets(r, o, o.with)[0] ?? -1];
+  for (const i of targets(r, o, o.who)) {
     const x = s.units[i];
     if (!h) { unled(g, x); continue; }
     if (x.x?.with === h.id || x.id === h.id) continue;
@@ -250,7 +250,7 @@ MORE.escort = (r: Run, o: As<'escort'>) => {
 MORE.still = (r: Run, o: As<'still'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  for (const i of targets(r, o.who)) {
+  for (const i of targets(r, o, o.who)) {
     const u = s.units[i];
     if (!!u.still === !o.off || u.kind === 'thing') continue;
     if (o.off) { delete u.still; const { nospace: _, ...x } = u.x ?? {}; u.x = x; } else { u.still = 1; u.x = { ...u.x, nospace: 1 }; }
@@ -264,10 +264,10 @@ MORE.still = (r: Run, o: As<'still'>) => {
 MORE.mount = (r: Run, o: As<'mount'>) => {
   const g = r.g, s = g.s, w = s.map.w;
   if (r.st || !says(r, o.if)) return;
-  if (o.off) { for (const i of targets(r, o.who)) { const k = s.units[i].x?.on as { u: Uid } | undefined; if (k) g.then('tumble', { u: k.u, one: i }); } return; }
-  const b = s.units[targets(r, o.on!)[0] ?? -1];
+  if (o.off) { for (const i of targets(r, o, o.who)) { const k = s.units[i].x?.on as { u: Uid } | undefined; if (k) g.then('tumble', { u: k.u, one: i }); } return; }
+  const b = s.units[targets(r, o, o.on!)[0] ?? -1];
   let n = 0;
-  if (b && on(b)) for (const i of targets(r, o.who)) {
+  if (b && on(b)) for (const i of targets(r, o, o.who)) {
     const u = s.units[i];
     if (i === b.id || u.sz > 1 || u.x?.on) continue;
     // One square of the body for each, the nearest first.
@@ -282,14 +282,14 @@ MORE.mount = (r: Run, o: As<'mount'>) => {
 };
 
 /** The Groups of these combatants, once each. */
-const groupsOf = (r: Run, who: string): GroupState[] => { const s = r.g.s, out = new Set<GroupState>(); for (const i of targets(r, who, undefined, true)) { const x = s.groups[s.units[i].group - 1]; if (x) out.add(x); } return [...out]; };
+const groupsOf = (r: Run, o: object, who: string): GroupState[] => { const s = r.g.s, out = new Set<GroupState>(); for (const i of targets(r, o, who, undefined, true)) { const x = s.groups[s.units[i].group - 1]; if (x) out.add(x); } return [...out]; };
 MORE.hostile = (r: Run, o: As<'hostile'>) => {
-  if (says(r, o.if)) for (const x of groupsOf(r, o.who)) setHostile(r.g, x, o.to, partyOf(r), ...(o.spare ? [partyOf(r, o.spare)] : []));
+  if (says(r, o.if)) for (const x of groupsOf(r, o, o.who)) setHostile(r.g, x, o.to, partyOf(r), ...(o.spare ? [partyOf(r, o.spare)] : []));
 };
 MORE.control = (r: Run, o: As<'control'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  for (const i of targets(r, o.who)) {
+  for (const i of targets(r, o, o.who)) {
     const u = s.units[i], was = u.x?.led;
     if (!u.mon || (was !== undefined) !== !!o.off) continue;
     if (o.off) { const { led: _, ...x } = u.x!; Object.assign(u, { x, kind: 'monster', side: 2, group: was, apMax: 0, ap: 0, apHeld: 0 }); }

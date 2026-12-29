@@ -126,7 +126,7 @@ export function stopsCasting(db: Db, trad: Tradition | undefined, it: ItemInst):
 export function qualityNo(db: Db, it: Pick<ItemInst, 'e' | 'qual' | 'name'>, q: string): { line: number; text: string } | null {
   const g = gear(db), x = db.qualities.find(q), bare: ItemInst = { e: it.e, q: 1 }, w = g.weapon(bare), sh = g.shield(bare), p = g.armour(bare) ?? sh ?? w, name = itemName(db, it);
   if (it.e === 'wpn.unarmed-combat') return { line: 3808, text: 'Unarmed Combat cannot have an Item Quality.' };
-  if (it.e === 'gear.hammer' || it.e === 'wpn.hammer') return { line: 4718, text: 'The Hammer is gear, not a weapon, and cannot have an Item Quality.' };
+  if (it.e === 'gear.hammer' || it.e === 'wpn.hammer') return { line: 4718, text: 'The Hammer cannot have an Item Quality.' };
   // A shield that is a weapon too takes the qualities of shields (3837, 4131).
   if (!x || !p || (x.of === 'weapon') !== (!!w && !sh)) return { line: 3806, text: `The ${name} cannot have that Item Quality.` };
   if (sh && x.plus) return { line: 3833, text: `A shield cannot be Enchanted, and the ${name} is.` };

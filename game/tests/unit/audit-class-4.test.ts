@@ -220,22 +220,22 @@ describe('tal.paladin.zealous-smite', () => {
 
 describe("tal.paladin.crusaders-charge", () => {
   it("tal.paladin.crusaders-charge (3002): a zigzag of 4.5\" is no straight line", () => {
-    const t = put(['...B.', 'A....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }).start('A').move(2, 1, [1, 0]).dice(hit(5)).act('attack:0', 'B');
+    const t = put(['...B.', 'A....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }).start('A').say('yes', 'yes', 'yes').move(2, 1, [1, 0]).dice(hit(5)).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), col(t, 'B')]).toEqual([0, 8, 3]);
   });
   it("tal.paladin.crusaders-charge (3002): an enemy Immune to holy is damaged by the weapon, and pushed", () => {
-    const t = put(['A...B....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe({ rules: ['fx.test.holyproof'] }) }).start('A').move(3, 0).dice(hit(5), [6, 6]).act('attack:0', 'B');
+    const t = put(['A...B....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe({ rules: ['fx.test.holyproof'] }) }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice(hit(5), [6, 6]).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), col(t, 'B')]).toEqual([0, 8, 6]);
   });
   it("tal.paladin.crusaders-charge (3002): in a Sweep it is the enemy charged at who counts, also when another one is named first", () => {
     // B stands at the end of the run, and C beside its way. 5 + 3, and 4 holy for each: one roll for the attack.
-    const go = (first: string): Table => put(['..C......', 'A...B....', '.........'], { A: pal('crusaders-charge', { spd: 6, plain: [3, 1, 0, 2], rec: { items: items('wpn.glaive') } }), B: foe(), C: foe() }).start('A').move(3, 1).dice(hit(5), hit(5), [6, 4]).act('attack:0', first, { opts: ['sweep'] });
+    const go = (first: string): Table => put(['..C......', 'A...B....', '.........'], { A: pal('crusaders-charge', { spd: 6, plain: [3, 1, 0, 2], rec: { items: items('wpn.glaive') } }), B: foe(), C: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 1).dice(hit(5), hit(5), [6, 4]).act('attack:0', first, { opts: ['sweep'] });
     for (const t of [go('B'), go('C')]) expect([t.left, lost(t, 'B'), lost(t, 'C'), col(t, 'B'), col(t, 'C')]).toEqual([0, 12, 12, 6, 2]);
   });
 });
 
 describe('tal.paladin.beacon-of-the-just', () => {
-  const go = (talents: string[], b: Partial<Who> = {}) => put(['AB...C'], { A: pal(['beacon-of-the-just', ...talents]), B: foe(b), C: hero({ hp: 4 }) }).start('A');
+  const go = (talents: string[], b: Partial<Who> = {}) => put(['AB...C'], { A: pal(['beacon-of-the-just', ...talents]), B: foe(b), C: hero({ hp: 4 }) }).start('A').say('yes', 'yes', 'yes');
   it('tal.paladin.beacon-of-the-just (3003): the holy die of Zealous Smite lights it', () => {
     const t = go(['zealous-smite']).say('Zealous Smite').dice(hit(5), [4, 1]).act('attack:0', 'B').say('Beacon of the Just').dice([8, 5]).end();
     expect([t.left, t.u('C').hp]).toEqual([0, 11]);
@@ -275,12 +275,12 @@ describe('tal.paladin.avenging-step', () => {
 describe("the closer: tal.paladin.crusaders-charge", () => {
   const gl = { spd: 6, plain: [3, 1, 0, 2] as [number, number, number, number], rec: { items: items('wpn.glaive') } };
   it("tal.paladin.crusaders-charge (3002): two diagonal squares are exactly 3\"", () => {
-    const t = by(put(['A.....', '......', '......', '...B..', '......', '......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }), [1, 1], [2, 2]).start('A').move(2, 2).dice(hit(5), [6, 4]).act('attack:0', 'B');
+    const t = by(put(['A.....', '......', '......', '...B..', '......', '......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }), [1, 1], [2, 2]).start('A').say('yes', 'yes', 'yes').move(2, 2).dice(hit(5), [6, 4]).act('attack:0', 'B');
     expect([t.left, lost(t, 'B'), t.u('B').sq !== t.sq(3, 3)]).toEqual([0, 12, true]);
   });
   it('tal.paladin.crusaders-charge (3002): an attack on somebody else has nothing of it, and leaves it for the enemy charged at', () => {
     // From (2, 0) to (3, 0) the Paladin goes away from C, so that is a run of 2" toward C.
-    const t = put(['A...B....', '..C......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe(), C: foe() }).start('A').move(3, 0).dice(hit(5)).act('attack:0', 'C');
+    const t = put(['A...B....', '..C......'], { A: pal('crusaders-charge', { spd: 6 }), B: foe(), C: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice(hit(5)).act('attack:0', 'C');
     expect([t.left, lost(t, 'C'), col(t, 'C')]).toEqual([0, 8, 2]);
     t.dice(hit(5), hit(6), [6, 4]).act('attack:0', 'B');
     // The second attack has Disadvantage: 5 + 3, and 4 holy.
@@ -288,27 +288,27 @@ describe("the closer: tal.paladin.crusaders-charge", () => {
   });
   it('tal.paladin.crusaders-charge (3002): in a Sweep, an enemy who was not charged at is not pushed, though the enemy charged at suffers nothing', () => {
     C.addRule('fx.test.allproof', 'fx.test.allproof', { name: 'Allproof', mods: [{ q: 'immune', v: 'all' }] });
-    const t = put(['..C......', 'A...B....', '.........'], { A: pal('crusaders-charge', gl), B: foe({ rules: ['fx.test.allproof'] }), C: foe() }).start('A').move(3, 1).dice(hit(5), hit(5), [6, 4]).act('attack:0', 'C', { opts: ['sweep'] });
+    const t = put(['..C......', 'A...B....', '.........'], { A: pal('crusaders-charge', gl), B: foe({ rules: ['fx.test.allproof'] }), C: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 1).dice(hit(5), hit(5), [6, 4]).act('attack:0', 'C', { opts: ['sweep'] });
     expect([t.left, lost(t, 'B'), lost(t, 'C'), col(t, 'B'), col(t, 'C')]).toEqual([0, 0, 12, 4, 2]);
   });
   it('tal.paladin.crusaders-charge (3002): a Sweep that leaves out the enemy charged at has nothing of it', () => {
-    const t = put(['A...B....', '..C......', '..D......'], { A: pal('crusaders-charge', gl), B: foe(), C: foe() , D: foe() }).start('A').move(3, 0).dice(hit(5)).act('attack:0', 'C');
+    const t = put(['A...B....', '..C......', '..D......'], { A: pal('crusaders-charge', gl), B: foe(), C: foe() , D: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice(hit(5)).act('attack:0', 'C');
     expect([t.left, lost(t, 'C'), lost(t, 'B'), col(t, 'C')]).toEqual([0, 8, 0, 2]);
   });
   it('tal.paladin.crusaders-charge (3002): both of a Sweep who were charged at are pushed, and the next attack has nothing', () => {
     // B and C stand side by side at the end of the run: (0, 0) to (3, 0) brings the Paladin nearer to both.
-    const t = put(['A...B....', '....C....'], { A: pal('crusaders-charge', gl), B: foe(), C: foe() }).start('A').move(3, 0).dice(hit(5), hit(5), [6, 4]).act('attack:0', 'C', { opts: ['sweep'] });
+    const t = put(['A...B....', '....C....'], { A: pal('crusaders-charge', gl), B: foe(), C: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice(hit(5), hit(5), [6, 4]).act('attack:0', 'C', { opts: ['sweep'] });
     expect([t.left, lost(t, 'B'), lost(t, 'C'), t.evs('damage').length]).toEqual([0, 12, 12, 2]);
     expect([col(t, 'B'), t.u('C').sq !== t.sq(4, 1)]).toEqual([6, true]);
   });
   it('tal.paladin.crusaders-charge (3002): a thrown weapon makes no melee attack', () => {
-    const t = put(['A......B...'], { A: pal('crusaders-charge', { spd: 6, rec: { items: items('wpn.handaxe') } }), B: foe() }).start('A').move(3, 0).dice([6, 2]).act('attack:0:thrown', 'B');
+    const t = put(['A......B...'], { A: pal('crusaders-charge', { spd: 6, rec: { items: items('wpn.handaxe') } }), B: foe() }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice([6, 2]).act('attack:0:thrown', 'B');
     expect([t.left, col(t, 'B')]).toEqual([0, 7]);
   });
   it('tal.paladin.crusaders-charge (3002): an enemy defeated by it leaves without a Push, and a Reflex Attack in another activation has nothing of it', () => {
-    const t = put(['A...B....'], { A: pal('crusaders-charge', { spd: 6, ap: 9 }), B: { m: 'mon.goblin', hp: 1 } }).start('A').move(3, 0).dice(hit(5), [6, 4]).act('attack:0', 'B');
+    const t = put(['A...B....'], { A: pal('crusaders-charge', { spd: 6, ap: 9 }), B: { m: 'mon.goblin', hp: 1 } }).start('A').say('yes', 'yes', 'yes').move(3, 0).dice(hit(5), [6, 4]).act('attack:0', 'B');
     expect([t.left, t.evs('forced').length]).toEqual([0, 0]);
-    const r = by(put(['A...B....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }), [1, 0], [2, 0], [3, 0]).start('A').move(3, 0).end().start('B').say('react.reflex').dice(hit(5), hit(5)).move(6, 0);
+    const r = by(put(['A...B....'], { A: pal('crusaders-charge', { spd: 6 }), B: foe() }), [1, 0], [2, 0], [3, 0]).start('A').say('yes', 'yes', 'yes').move(3, 0).end().start('B').say('react.reflex').dice(hit(5), hit(5)).move(6, 0);
     expect([lost(r, 'B'), col(r, 'B')]).toEqual([8, 6]);
   });
 });

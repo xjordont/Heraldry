@@ -209,9 +209,9 @@ describe('Tomb Necromancer and Tomb Guardian', () => {
     // With nothing to do at all, the step is invalid.
     expect(note(G(['G']).free().start('G')).step).toBeUndefined();
   });
-  it('audit mon.tomb-guardian.ceremonial-glaive (9654): from a diagonal of two squares they step up until Engaged (Q10), with AV', () => {
+  it('audit mon.tomb-guardian.ceremonial-glaive (9654): from a diagonal of two squares they strike where they stand (RC532 7787), with AV', () => {
     const t = G(['A..', '...', '..G'], { A: { av: 3 } }).dice([10, 5, 'Ceremonial Glaive']).start('G');
-    expect([at(t, 'G'), t.u('A').hp]).toEqual([[1, 1], 54]);
+    expect([at(t, 'G'), t.u('A').hp]).toEqual([[2, 2], 54]);
   });
   it('audit mon.tomb-guardian.stalwart (9659): a blunt Critical Hit neither halves the AV nor makes them Prone, and still explodes', () => {
     // A club, 1d4: 4 + 2 + 3 = 9, less AV 3.

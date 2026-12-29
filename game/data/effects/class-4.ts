@@ -52,7 +52,7 @@ export default {
     'tal.paladin.crusaders-charge': {
       on: [{
         // Of a Sweep, any target will do that the Paladin has charged at, whichever was named first.
-        at: 'attackDeclared', once: 'act', if: "self.acting && atk.melee && atk.weapon && count('enemies', self, 99, in(atk.tg, it) && run(self, it, 'act') >= 3) > 0",
+        at: 'attackDeclared', once: 'act', may: "Crusader's Charge: 1d6 holy damage and Push 2\"", if: "self.acting && atk.melee && atk.weapon && count('enemies', self, 99, in(atk.tg, it) && run(self, it, 'act') >= 3) > 0",
         do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: "Crusader's Charge", mods: [{ q: 'bonusDice', v: '1d6', type: 'holy' }], on: [{ at: 'attackDamaged', if: "run(self, tgt, 'act') >= 3", do: [{ op: 'push', to: 'tgt', d: 2, from: 'self' }] }] } }],
       }],
     },

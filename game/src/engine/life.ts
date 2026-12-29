@@ -18,7 +18,7 @@ type O<K extends Op['op']> = Extract<Op, { op: K }>;
 /** Marks Wounds, or takes them away. */
 MORE.wound = (r: Run, o: O<'wound'>) => {
   const s = r.g.s;
-  if (s.rules.wounds) for (const u of targets(r, o.to, o.if)) {
+  if (s.rules.wounds) for (const u of targets(r, o, o.to, o.if)) {
     const x = s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r, u)), was = x.wounds;
     if (x.kind !== 'hero' || !n) continue;
     if (n > 0) { wound(r.g, x, n); continue; }
@@ -28,7 +28,7 @@ MORE.wound = (r: Run, o: O<'wound'>) => {
 };
 /** The Coin Value of a Monster, for the final count. */
 MORE.cv = (r: Run, o: O<'cv'>) => {
-  for (const u of targets(r, o.to, o.if, true)) {
+  for (const u of targets(r, o, o.to, o.if, true)) {
     const x = r.g.s.units[u], n = Math.max(0, num(o.v, ex(r, u)));
     if (!x.mon || x.mon.noCv || x.mon.cv === n) continue;
     x.mon.cv = n;
@@ -53,7 +53,7 @@ function over(s: State, e: Expiry): boolean {
 MORE.raise = (r: Run, o: O<'raise'>) => {
   const g = r.g, s = g.s;
   // One after the other: a step looks for the space and may ask, and the next one puts them there.
-  const us = (r.x.l ??= targets(r, o.to, o.if, true)) as number[], pick = r.x.ask ? Number((take(r.f) as string[])[0]) : undefined;
+  const us = (r.x.l ??= targets(r, o, o.to, o.if, true)) as number[], pick = r.x.ask ? Number((take(r.f) as string[])[0]) : undefined;
   r.x.ask = 0;
   for (let i = r.x.i ?? 0; i < us.length; i++) {
     r.x.i = i;
@@ -88,7 +88,7 @@ const roomy = (s: State, x: Unit, sz: SizeCode): boolean => { const to = Math.ma
 const shapes = (of: { tag: string; lvl: number }): [string, string][] => (D.bestiary ?? []).flatMap((k) => { const p = D.profile(k); return p.tags.includes(of.tag) && p.lvl <= of.lvl ? p.nat.filter((n) => D.nat(n).kind !== 'ranged').map((n): [string, string] => [k, n]) : []; });
 /** A form takes the place of the body. */
 MORE.form = (r: Run, o: O<'form'>) => {
-  const g = r.g, s = g.s, l = (r.x.l ??= targets(r, o.to, o.if)) as number[], picks = typeof o.of !== 'string';
+  const g = r.g, s = g.s, l = (r.x.l ??= targets(r, o, o.to, o.if)) as number[], picks = typeof o.of !== 'string';
   for (let i = r.st >> 1; i < l.length; i++) {
     const u = l[i], x = s.units[u];
     let k = o.of as string, nat: string | undefined;

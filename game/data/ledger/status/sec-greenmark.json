@@ -142,8 +142,8 @@
   "implementedBy": "sec-greenmark author",
   "note": "Engine corrected for RC531: one move that both brings an enemy within 6\" and makes them newly visible within 12\" rolls two dice (11342), one for each trigger; wakeCheck and again() in src/engine/move.ts count the dice, and a Group sees the newly visible even when they also came near. Earlier: Corrected by the closer: `late` counts the unwoken Guardian for the outcome grade, and only for the party whose objective it is (11242).",
   "ruling": "11342: an enemy effect that targets the Guardian (any Source aimed at it, a Push, or a Trip), moves it, or damages it wakes it at once. In competitive play the Primary Objective is completed by the winner.",
-  "auditedBy": "rc531 second auditor 2",
-  "auditedHash": "55497d5459ee2135"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "4ec675c9f88eb565"
  },
  {
   "id": "sec.greenmark.runestone-of-shifting-paths",

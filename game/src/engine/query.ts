@@ -231,9 +231,9 @@ export const sheltered = (s: State, id: Uid, en: Entry, q?: QKey): boolean => id
 /** A Group at peace with everybody: it does not activate, and nobody is its enemy (11597). */
 export const calm = (x: GroupState | undefined): boolean => x?.mild !== undefined && x.mild[0] === 'all' && x.mild[1] === 'all';
 let asking = false;
-/** 7764, 9845, R-171: scenery until it wakes. It is an enemy for no rule, and may still be attacked and affected. */
+/** 7854, R-171: scenery until it wakes. It is an enemy only for what attacks or damages it, and one that has fallen is scenery no more. */
 export const scenery = (s: State, u: Unit): boolean => {
-  if (asking || u.side !== 2 || !u.mon || s.groups[u.group - 1]?.awake !== false || !asks(s, 'custom')) return false;
+  if (asking || u.side !== 2 || !u.mon || u.hp <= 0 || s.groups[u.group - 1]?.awake !== false || !asks(s, 'custom')) return false;
   asking = true;
   try { return flag(s, 'custom', u.id, { e: { k: 'stillForm' } }); } finally { asking = false; }
 };
@@ -623,6 +623,8 @@ export function price(s: State, q: QKey, id: Uid, base: number, floor: number, c
   const cut = (l: typeof cuts): number => (l.length ? Math.max(Math.min(n, ...l.map((x) => low(x.a))), l.reduce((k, x) => k - x.d, n)) : n);
   const all = cut(cuts);
   if (fx && all < cut(cuts.filter((x) => x !== fx))) { fx.a.fx = bonusFx(fx.a.en); if (used && !used.includes(fx.a)) used.push(fx.a); }
+  // RC532 441: a benefit of limited use is optional, so nobody spends one that lowers nothing. What says "the next Power" ends with that Power all the same.
+  if (used) for (const x of [...cuts]) if (x.a.m.once && x.a.m.once !== 'next' && x !== fx && cuts.length && cut(cuts.filter((y) => y !== x)) === all) { cuts.splice(cuts.indexOf(x), 1); const i = used.indexOf(x.a); if (i >= 0) used.splice(i, 1); }
   n = all;
   return Math.max(0, n);
 }
@@ -744,7 +746,7 @@ Object.assign(VOC.fn, {
   floor: { args: 1, run: (_c, a) => Math.floor(a) }, half: { args: 1, run: (_c, a) => Math.floor(a / 2) }, ceil: { args: 2, run: (_c, a, b) => Math.ceil(a / b) }, abs: { args: 1, run: (_c, a) => Math.abs(a) },
   ally: { args: 2, run: (c, a, b) => a !== b && a >= 0 && b >= 0 && relates(c.s, 'ally', c.s.units[a], c.s.units[b]) },
   allyOrSelf: { args: 2, run: (c, a, b) => a >= 0 && b >= 0 && relates(c.s, 'allyOrSelf', c.s.units[a], c.s.units[b]) },
-  enemy: { args: 2, run: (c, a, b) => a >= 0 && b >= 0 && !allied(c.s, c.s.units[a], c.s.units[b]) },
+  enemy: { args: 2, run: (c, a, b) => a >= 0 && b >= 0 && (!allied(c.s, c.s.units[a], c.s.units[b]) || (!!c.src && c.src.by === a && c.src.tg?.includes(b) && c.s.units[a].side !== 2 && scenery(c.s, c.s.units[b]))) },
   same: { args: 2, run: (_c, a, b) => a === b },
   has: { args: [2, 3], run: (c, u, r, by?: Uid) => u >= 0 && (by === undefined ? hasRule(c.s, u, r) : madeBy(c.s, u, r, by)) },
   cond: { args: 2, run: (c, u, n) => u >= 0 && hasCond(c.s.units[u], n) },

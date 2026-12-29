@@ -110,9 +110,14 @@ const ford = (c: { s: State; self: number }): number => {
   }
   return 0;
 };
+/** Do they stand in the flooded tunnel of Flooded Section with Hidden Current (11641), whose water is no Terrain Tag? */
+const flooded = (c: { s: State; self: number }): number => {
+  const l = c.s.scen.flood as unknown as number[] | undefined, u = c.s.units[c.self], w = c.s.map.w;
+  return l?.some((q) => { const x = (q % w) - (u.sq % w), y = Math.floor(q / w) - Math.floor(u.sq / w); return x >= 0 && y >= 0 && x < u.sz && y < u.sz; }) ? 1 : 0;
+};
 /** The first of these conditions in the adventure does not take hold. */
 const ignores = (...c: string[]): RuleSpec['mods'] => [{ q: 'condSkip', once: 'adventure', if: c.map((x) => `e('c') == '${x}'`).join(' || ') }];
-export const FNS_3 = { 'camp.ford': ford };
+export const FNS_3 = { 'camp.ford': ford, 'camp.flooded': flooded };
 export const RULES_3: EffectFile = {
   batch: 'camp-journey-3', source: '15405-15453',
   rules: {
@@ -120,7 +125,7 @@ export const RULES_3: EffectFile = {
     'jny.sun-drowned.12': { name: 'Mirage Route', mods: [{ q: 'custom', if: "e('k') == 'initTwice' && round == 1" }] },
     'jny.sun-drowned.18': { name: 'Desert Pilgrims', mods: ignores('frightened') },
     'jny.mire.3': { name: 'Leechwater Pool', mods: ignores('poisoned', 'bleeding') },
-    'jny.mire.4': { name: 'Salttide Tribute Coins', mods: [{ q: 'checkAdv', once: 'adventure', if: "(e('ab') == 'DEX' || e('ab') == 'STR') && (((e('kind') == 'terrain' || e('kind') == 'slip') && terrain(self, 'water')) || (e('kind') == 'jump' && fn('camp.ford') > 0))" }] },
+    'jny.mire.4': { name: 'Salttide Tribute Coins', mods: [{ q: 'checkAdv', once: 'adventure', if: "(e('ab') == 'DEX' || e('ab') == 'STR') && (((e('kind') == 'terrain' || e('kind') == 'slip') && (terrain(self, 'water') || fn('camp.flooded') > 0)) || (e('kind') == 'jump' && fn('camp.ford') > 0))" }] },
     'jny.mire.12': { name: 'Fen Lanterns', mods: [{ q: 'checkAdv', once: 'adventure', if: "e('ab') == 'INT' || e('ab') == 'SPI'" }] },
     'jny.mire.17': { name: 'Fen Charm', mods: [{ q: 'custom', if: "e('k') == 'init' && round == 1", v: 1 }] },
   },

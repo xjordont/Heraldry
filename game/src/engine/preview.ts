@@ -15,7 +15,7 @@ import { covered, on, unitsAt } from './space.ts';
 import { foretell, hiddenHelp, place, reached } from './cast.ts';
 import { shares } from './spells.ts';
 import { split } from './who.ts';
-import { lookCtx, rangeOfSpec, resolveWho } from './target.ts';
+import { lookCtx, rangeOfSpec, reachOf, resolveWho } from './target.ts';
 import { canHeal, condBlocked, freeAp, isAlly, isEnemy, risen } from './unit.ts';
 import { whatOf } from './facts.ts';
 import { NEGATIVE, type ActionDecl, type CondName, type DmgType, type Op, type Sel, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
@@ -68,7 +68,7 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
   const run = (path: string, x: Ctx, out: Harm): void => {
     const ops = C.progs.get(path) ?? [];
     ops.forEach((op: Op, i) => {
-      const at = `${path}.${i}`, who = (w: string): Uid[] => { try { return resolveWho(g, x, w); } catch { return []; } };
+      const at = `${path}.${i}`, who = (w: string): Uid[] => { try { return resolveWho(g, x, w, undefined, reachOf(op)); } catch { return []; } };
       const ok = (cond: string | undefined, t?: Uid): boolean => { if (!cond) return true; try { return !!test(cond, e(t === undefined ? x : { ...x, tgt: t })); } catch { return true; } };
       switch (op.op) {
         case 'damage': {
@@ -138,7 +138,7 @@ export function helpOf(s: State, u: Unit, progs: (string | undefined | null)[], 
   /** `off`: a condition of the rule is not met, so that nothing happens there. What it could end is still worth a word. */
   const run = (path: string, x: Ctx, off = false): void => (C.progs.get(path) ?? []).forEach((op: Op, i) => {
     if (off && !['uncond', 'each', 'may', 'if'].includes(op.op)) return;
-    const at = `${path}.${i}`, who = (w: string, cond?: string): Uid[] => resolveWho(g, x, w).filter((t) => !cond || !!test(cond, e({ ...x, tgt: t })));
+    const at = `${path}.${i}`, who = (w: string, cond?: string): Uid[] => resolveWho(g, x, w, undefined, reachOf(op)).filter((t) => !cond || !!test(cond, e({ ...x, tgt: t })));
     switch (op.op) {
       case 'heal': {
         const l = who(op.to, op.if), plus = more; if (l.length) more = 0;

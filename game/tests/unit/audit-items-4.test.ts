@@ -62,8 +62,11 @@ describe('audit of items-4: Tier 1', () => {
     const x = put(['AW........'], { A: hero(['itm.frost-bailiffs-signet', SWORD], { plain: [3, 0, 0, 0] }), W: { m: 'mon.dire-wolf' } }).start('A').say('Push or Pull', 'Push 1').dice([10, 2]);
     expect(col(x.act('attack:0', 'W'), 'W')).toBe(2);
   });
-  it('audit itm.chime-of-the-quiet-hour (4838): a wall does not matter, a Monster fails without a roll, and Silenced lasts through its next activation', () => {
-    const t = put(['A.#.W.....', '..#.......', '..#.......', '..#.......', '..#.......', '..#.......'], { A: hero(['itm.chime-of-the-quiet-hour'], { ap: 3 }), W: { m: 'mon.dire-wolf' } }).start('A').dice();
+  it('audit itm.chime-of-the-quiet-hour (4910): a wall stops it (RC532 772), a Monster fails without a roll, and Silenced lasts through its next activation', () => {
+    // RC532 772: "An effect on each enemy or combatant within a distance of its source is an Area of Effect. Find who is affected as for an Aura of that size".
+    const shut = put(['A.#.W.....', '..#.......', '..#.......', '..#.......', '..#.......', '..#.......'], { A: hero(['itm.chime-of-the-quiet-hour'], { ap: 3 }), W: { m: 'mon.dire-wolf' } }).start('A').dice().act('ability:itm.chime-of-the-quiet-hour#act.quiet');
+    expect(has(shut, 'W', 'silenced')).toBe(false);
+    const t = put(['A...W.....', '..........', '..........', '..........', '..........', '..........'], { A: hero(['itm.chime-of-the-quiet-hour'], { ap: 3 }), W: { m: 'mon.dire-wolf' } }).start('A').dice();
     t.act('ability:itm.chime-of-the-quiet-hour#act.quiet');
     expect(has(t, 'W', 'silenced')).toBe(true);
     t.free().end().round();

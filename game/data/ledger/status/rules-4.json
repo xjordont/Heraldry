@@ -69,8 +69,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "Speaking and signalling need no button (1201). Dropping a held item costs 0 AP and may be repeated in one activation, because 1201 lets a combatant drop items, not one item once. A Summon without ability scores cannot take Push: no rule gives it a modifier for that action (1199), and the +0 of 506 is for a Check that it must make.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "1dd188087452e90c"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "d5d4472cda23fe40"
   },
   {
     "id": "rule.4-2",
@@ -210,9 +210,9 @@
       "tests/unit/audit-rc531-04.test.ts#act.hide (1281)"
     ],
     "implementedBy": "engine lead",
-    "ruling": "Read literally: an enemy within the Hide distance prevents the second condition even when that enemy has no LOS (1251). Losing Hidden later is different, because it needs LOS as well.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "ae7b7f9a4862c030"
+    "ruling": "An enemy within the Hide distance prevents Hiding only with LOS.",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "ef61fb5f4384def3"
   },
   {
     "id": "act.spot",
@@ -297,11 +297,12 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1303): a Climb that fails never leaves, and so nobody makes a Reflex Attack",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1301): two enemies who are left at different squares strike in the order of the path (652)",
       "tests/golden/audit-rules-4.test.ts#rule.4-4-1 (1303, 1405): a failed Jump that still leaves an enemy provokes, and one that ends beside them does not",
-      "tests/unit/or-5.test.ts#D-410 (1309): who cannot move does not choose to teleport"
+      "tests/unit/or-5.test.ts#D-410 (1309): who cannot move does not choose to teleport",
+      "tests/unit/audit-rc532-a.test.ts#rule.4-4-1 (1333)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "41d2aee83e68d03b"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "360d26229b2e14bc"
   },
   {
     "id": "act.move",
@@ -351,8 +352,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "A marker closes its square to walkers until it is picked up, claimed, or removed, unless its own rule lets combatants overlap it (1321, 1331). The game has Grid Mode only.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "a8d7095acebd6503"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "c2d963c71eba156c"
   },
   {
     "id": "act.shift",
@@ -430,8 +431,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "1367 is for Tabletop Mode, and the game has Grid Mode only. In Grid Mode the controller chooses every square, so that a path may bend while each square is farther from the source or nearer to it (1369). Coming to a stop beside whoever pulls is a Collision with that combatant (1373). A bent way ends when the distance is used up, where it runs straight on into terrain or a combatant, or where no legal square is left (1371, 1373). A way over an edge is chosen together with the place below it (1377, 1417).",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "941a674cc85615ba"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "a6d8561a16993508"
   },
   {
     "id": "rule.4-4-7",
@@ -524,8 +525,8 @@
       "tests/unit/or-9.test.ts#R-336: a fall ends on the nearest legal point"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "220f999719d04d7d"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "c28af12abca85c4f"
   },
   {
     "id": "rule.4-5",
@@ -585,8 +586,8 @@
     "implementedBy": "engine lead",
     "ruling": "Dodge and Parry each answer one damage instance (1491). Block may answer a whole use: read with 1489 and 1710, it resolves once and spends one shield roll across that use's effects in order, counting the combatant's other AV first (D-125).",
     "note": "Corrected by an earlier auditor, and audited since: a Monster that a rule allows to react pays no AP (1122, 1443), whatever a rule adds to the cost.",
-    "auditedBy": "rc531 auditor 14",
-    "auditedHash": "e88b97227e440df2"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "98185379724d130a"
   },
   {
     "id": "rule.4-5.declaration-timing",

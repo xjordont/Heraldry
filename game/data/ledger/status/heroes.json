@@ -53,8 +53,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.ironscar (16820): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "1d9cda1726bcc0fd"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "07d985efa9ba1cf9"
  },
  {
   "id": "hero.basic.gallowtusk",
@@ -70,8 +70,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.gallowtusk (16832): Aggressive: of two equally near, the Hero chooses one, and each inch brings them closer to it"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "447edee02ca395e4"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "bb3fd4bbde4f9197"
  },
  {
   "id": "hero.basic.blackknife",
@@ -90,8 +90,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts). Earlier: Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16769) was written nowhere, and stands in rules['hero.basic.blackknife'] now. Remove Trap has none.",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "a425a6d421c87578"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "17ae37268b765412"
  },
  {
   "id": "hero.basic.sootfinger",
@@ -109,8 +109,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16807) was written nowhere, and stands in rules['hero.basic.sootfinger'] now. Remove Trap has none.",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "ace12db05c92373b"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "0cf6770508d68bb9"
  },
  {
   "id": "hero.basic.hearthbell",
@@ -150,8 +150,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.graveglass (17023): Scholar: an inscription is non-magical unless its rule calls it magical, and then there is no Advantage"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "3dc5aba25760dc30"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "ea4fbc34a8fe62ac"
  },
  {
   "id": "hero.basic.starcinder",
@@ -164,8 +164,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.starcinder (17070): Dimensional Step once during each of the Hero's activations: not twice in one, and again in the next"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "46c1d1b36ea76039"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "a49b35e8bfbd6332"
  },
  {
   "id": "hero.basic.redhand",
@@ -179,8 +179,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.redhand (17118): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "8e1157a74c6ae875"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "3e91bc32b47a150a"
  },
  {
   "id": "hero.basic.cairnwrath",
@@ -194,8 +194,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.cairnwrath (17153): Versatile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "be13dada965d8a86"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "f09514a294c2ccd9"
  },
  {
   "id": "hero.basic.thornmere",
@@ -223,8 +223,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.galefletch (17229): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "74c9b68b56a56b64"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "e3012ba305ccf330"
  },
  {
   "id": "hero.basic.oathscale",
@@ -268,8 +268,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "c17ea3691a32ce99"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "a6d01b90b3c464f8"
  },
  {
   "id": "hero.basic.furrowroot",
@@ -282,8 +282,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.furrowroot (17381): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "a5dd467fedf90047"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "69c7fbd4cf77e669"
  },
  {
   "id": "hero.basic.thoughtwake",
@@ -300,8 +300,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "4e5e6d7d3f9fe8da"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "25e52c49c31108ce"
  },
  {
   "id": "hero.basic.gnawthought",
@@ -321,8 +321,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: giving a Healing Potion (17333) stood in the rule of every Ratkin's Teeth, so all of them had the button. It stands in rules['hero.basic.gnawthought'] now, which that Hero alone holds.",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "a83263a50ac14cce"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "aaa5767966794e81"
  },
  {
   "id": "hero.basic.ashborn",
@@ -336,8 +336,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.ashborn (17496): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "0c8f5d6593260d8d"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c4706b924dcd9927"
  },
  {
   "id": "hero.basic.stormcrook",
@@ -350,8 +350,8 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.stormcrook (17536): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "3adf3bd9293e2d86"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "9677a2a5c7e4ac6d"
  },
  {
   "id": "hero.basic.silkshade",
@@ -368,8 +368,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "19466414293ceb0e"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "dff21bc104beb040"
  },
  {
   "id": "hero.basic.nightloom",
@@ -387,8 +387,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (17489) was written nowhere, and stands in rules['hero.basic.nightloom'] now. Remove Trap has none.",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "86092232f302876b"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "dde54399abaa7ace"
  },
  {
   "id": "hero.basic.crowwick",
@@ -403,8 +403,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.crowwick (17641): Smoke and Mirrors: the Hero may become Hidden without taking the Shift"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 00",
-  "auditedHash": "2d635a3a1225e9ba"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "8ac6854c4f2b116d"
  },
  {
   "id": "scr.arcane.basic.scroll-of-minor-illusion",
@@ -442,7 +442,7 @@
    "tests/unit/audit-rc531-14.test.ts#hero.basic.gildmirror (17681): Agile"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "c8e72ae26510f5c9"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "993d0d70c7eb1cfd"
  }
 ]

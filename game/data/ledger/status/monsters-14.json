@@ -107,8 +107,8 @@
    "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123)"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "rc531 auditor 01",
-  "auditedHash": "7e35e8b6e431ff3c"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "52da98bbc9ffe412"
  },
  {
   "id": "mon.mire-titan.drag-under",
@@ -121,8 +121,8 @@
    "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123)"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "rc531 auditor 01",
-  "auditedHash": "d61bc8f47b43392e"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "9720768299e5c10d"
  },
  {
   "id": "mon.mire-titan.multi-attack",
@@ -626,7 +626,7 @@
   "status": "audited",
   "tests": [
    "mon.avatar-of-the-old-growth.strangling-",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.strangling-spores (10268): 6\" and not 7\", no LOS asked, and half of 7 is 3",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.strangling-spores (10360): 6\" and not 7\", and half of 7 is 3",
    "tests/unit/consistency-1.test.ts#R-267, mon.avatar-of-the-old-growth.strangling-spores"
   ],
   "implementedBy": "monsters-14 author",

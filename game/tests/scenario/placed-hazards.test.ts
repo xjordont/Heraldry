@@ -26,6 +26,8 @@ interface Row {
   id: string; line: number; what: string; scn?: string;
   /** Where it is: the key of an object, with the distance at which it answers, or the squares of an area. */
   at: string | ((s: State) => Sq[]); r?: number;
+  /** What it does to each combatant within `r` reaches as an Aura of that size does (RC532 772, 14713): a circle, not a count of squares. */
+  wave?: true;
   /** Whom it harms or tests. */
   who: 'heroes' | 'all';
   /** What sets it off, of: a step, the landing of a flight, a Push, a teleport, and a flight overhead. */
@@ -98,7 +100,8 @@ function spot(x: Row): Spot {
     const o = typeof x.at === 'string' ? t.obj(x.at) : null; for (const y of s.objs) if (y.id !== o?.id) y.gone = true;
     if (o) { const y = s.objs[o.id]; y.sq = mid; if (y.cells) y.cells = [mid]; for (const b of y.body ?? []) Object.assign(s.units[b], { sq: mid, z: 0, at: 'in' }); if (x.at === 'formation') Object.assign(s.scen.sites as object, { formation: [mid], line: [mid - 1, mid, mid + 1], patch: [mid, mid + 1] }); }
   });
-  const all = Array.from({ length: w * h }, (_, i) => i), cells = new Set(typeof x.at === 'string' ? all.filter((c) => objCells(t.obj(x.at as string)).some((o) => distHalf(w, o, 1, c, 1) <= near2(x.r!))) : x.r ? all.filter((c) => (x.at as (s: State) => Sq[])(t.s).some((o) => distHalf(w, o, 1, c, 1) <= near2(x.r!))) : x.at(t.s));
+  const ring = (o: Sq, c: Sq): boolean => (x.wave ? ((o % w) - (c % w)) ** 2 + (((o / w) | 0) - ((c / w) | 0)) ** 2 <= x.r! ** 2 : distHalf(w, o, 1, c, 1) <= near2(x.r!));
+  const all = Array.from({ length: w * h }, (_, i) => i), cells = new Set(typeof x.at === 'string' ? all.filter((c) => objCells(t.obj(x.at as string)).some((o) => ring(o, c))) : x.r ? all.filter((c) => (x.at as (s: State) => Sq[])(t.s).some((o) => distHalf(w, o, 1, c, 1) <= near2(x.r!))) : x.at(t.s));
   const line = (q: Sq, d: number, n: number): Sq[] | null => { const l = Array.from({ length: n }, (_, i) => q + d * i); return l.every((c) => c >= 0 && c < w * h) && (Math.abs(d) !== 1 || ((l[0] / w) | 0) === ((l[n - 1] / w) | 0)) ? l : null; };
   // A Gas Seep has a body: past it in the row beside.
   for (const d of [1, -1, w, -w]) for (const c of cells) {
@@ -138,7 +141,7 @@ describe('whom it harms, and what sets it off', () => {
   });
 });
 interface Stand {
-  id: string; line: number; what: string; at: Row['at']; r?: number; who: 'heroes' | 'all'; ab?: Row['ab']; left?: 'nothing' | 'all';
+  id: string; line: number; what: string; at: Row['at']; r?: number; wave?: true; who: 'heroes' | 'all'; ab?: Row['ab']; left?: 'nothing' | 'all';
   /** The moment at which it answers whoever stands there, whether it reaches the air above as well, and the dice of the thing itself. */
   hook: Hook; air: boolean; dice?: [number, number][]; first?: (t: Scene) => void; raw?: true;
 }
@@ -159,7 +162,7 @@ const STANDS: Stand[] = [
   { id: 'scn.pale-city-4', line: 13653, what: 'the squares beside a Sparking Conduit', at: (s) => [s.map.marks.sc1[0]], r: 1.5, who: 'all', left: 'all', hook: 'roundEnd', air: false, first: (t) => { t.set((s) => { const { sc1, sc2: _2, sc3: _3, sc4: _4, ...marks } = s.map.marks; s.map = { ...s.map, marks: { ...marks, sc1: [666] } }; void sc1; }); } },
   { id: 'scn.sun-drowned-6', line: 14230, what: 'the Obsidian Dais', at: named(/dais/i), who: 'heroes', hook: 'actEnd', air: false, raw: true },
   { id: 'scn.mire-4', line: 14529, what: 'the Corrupted Muck', at: (s) => s.zones.find((z) => /muck/i.test(z.name))!.cells.slice(), who: 'heroes', ab: 'STR', hook: 'actEnd', air: false },
-  { id: 'scn.mire-5', line: 14610, what: 'the 6" round a Cursed Effigy', at: 'ef1', r: 6, who: 'heroes', hook: 'roundStart', air: true },
+  { id: 'scn.mire-5', line: 14610, what: 'the 6" round a Cursed Effigy', at: 'ef1', r: 6, wave: true, who: 'heroes', hook: 'roundStart', air: true },
 ];
 describe('whom it harms that stands there', () => {
   for (const x of STANDS) it(`placed ${x.id} (${x.line}): ${x.what} answers ${x.who === 'all' ? 'everybody' : 'Heroes alone'} at ${x.hook}, ${x.air ? 'and in the air above it too' : 'and nobody in the air above it'}`, () => {

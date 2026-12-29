@@ -14,8 +14,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "A crumbling section is taken at random, and whoever stood on it is put on the nearest legal space, unhurt, since no depth is printed. The collapse is HP 0 or the last section; a collapse with no party's blow pays nobody. A Group rolls at most once in a round, when one of it gets from one side to the other.",
   "note": "Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Monster that is pushed over the whole bridge has crossed it.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "ed4f9412e85439f0"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "f74341647a1bc6b8"
  },
  {
   "id": "sec.undermarches.luminous-crystal-geode-harvest",
@@ -59,13 +59,14 @@
    "sec.undermarches.subterranean-spring-of-vigour (11463)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/unit/audit-rc531-12.test.ts#sec.undermarches.subterranean-spring-of-vigour (11563, 11564): no more drinks than Heroes in play",
-   "tests/unit/fix1-rc531-spring.test.ts#sec.undermarches.subterranean-spring-of-vigour (11564)"
+   "tests/unit/fix1-rc531-spring.test.ts#sec.undermarches.subterranean-spring-of-vigour (11564)",
+   "tests/scenario/audit-rc532-b.test.ts#sec.undermarches.subterranean-spring-of-vigour (11562)"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes drink.",
   "note": "Engine corrected for RC531: 11564 (SPR-01), \"When no more drinks can be taken, the party that took the latest drink finds a Geode\": when a Hero leaving the battlefield is what leaves no more drinks to take, the party of the latest drink (the last to Interact with the Spring, even if that Hero has left) now finds the Geode, 2 x (2 + 4 x APL), and the Spring is removed (rule fx.sec-undermarches.spring-dry, custom springDry). With no drink taken nobody finds it. Earlier: Corrected for RC531: \"no more drinks in total than there are Heroes in play, to a maximum of 4\" (11563), and \"the party that takes the last drink\" (11564): the Spring now counts the drinks taken against the Heroes in play, so that a Hero who drank and left play still counts as a drink (umDry); before, it waited until every Hero in play had drunk.",
-  "auditedBy": "rc531 second auditor 4",
-  "auditedHash": "d09385328b4d51d1"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "33b719378bc10f2c"
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
@@ -84,8 +85,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
   "note": "Corrected (consistency-b3): a failed Jump over the Grove leaves a Hero who is not attuned before it (1405). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Found by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right. Corrected (consistency-d1): whoever comes out of the air above the area onto its ground, by a Push, a teleport, or a step, enters it there (836, 1355, R-327).",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "67fd630c73d097f4"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "cdcb04c0c59cc687"
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
@@ -98,8 +99,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen.",
   "note": "Corrected after the simulation of all endings (tools/outcomes.ts): the wall's own terrain now names the Unstable Wall as its object, so that a battle with one is sound.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "9c48286c831a99af"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c19ce0c97edcf226"
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
@@ -135,8 +136,8 @@
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
   "status": "audited",
-  "auditedBy": "rc531 second auditor 3",
-  "auditedHash": "adc3626ac929c112",
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c1b6af4bd495bd7a",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -212,8 +213,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them.",
   "note": "Corrected by the closer: a Sorcery works although its Casting Check fails, and then the longer duration was lost. It now goes with that one Power, whether its Check passes or not.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "00d811a37f9edbc3"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "7c215ad1fcd45fd1"
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
@@ -233,13 +234,14 @@
   "tests": [
    "sec.undermarches.chasm-echoes-of-warning (11525, 11527): it shows no marker, pays 1 x the unit, gives the party Advantage on its next Initiative roll, and is resolved once",
    "sec.undermarches.chasm-echoes-of-warning (11525)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-rc532-b.test.ts#sec.undermarches.chasm-echoes-of-warning (11625)"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "R-221. Once for both parties together.",
   "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered.",
-  "auditedBy": "rc531 auditor 14",
-  "auditedHash": "4f27749057cad7c2"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c67da19aaecf1b4f"
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
@@ -259,8 +261,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
   "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334). Corrected (placed-d2): adjacent asks for no more than 1\" of height between them (955, 961), for whoever steps, lands, falls, or is Pushed beside it, at the start of a round, and for the hazard that it is.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "300a16f04216e553"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "bfae598046e8bf94"
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
@@ -286,8 +288,8 @@
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
   "status": "audited",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "a29a6e8ba26d7dce",
+  "auditedBy": "auditor RC532",
+  "auditedHash": "9ddcfe1c18c1a5ae",
   "tests": [
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
    "sec.undermarches.flooded-section-with-hidden-current (11546)",

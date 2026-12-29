@@ -72,8 +72,8 @@
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13809: the item Coin Value is the one credited by its extraction, and only the 2 x (2 + 4 x APL) is added. Solo and cooperative play has no such bonus. 13785: Bodyguards take the nearest free squares to the Magistrate.",
     "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted. Corrected (scenario-fix-3): the Frozen Scrying Shard of a Secondary Objective was taken for the Heartfrost Shard (13809).",
-    "auditedBy": "rc531 auditor 09",
-    "auditedHash": "1edc4abe52e22ee6"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "1bc1699283b7050d"
   },
   {
     "id": "mon.frost-bailiff-magistrate",
@@ -83,8 +83,8 @@
       "tests/unit/or-4.test.ts#separates an enemy only when it blocks every sight line that was clear"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "auditedBy": "rc531 auditor 09",
-    "auditedHash": "ec6cbc1fee229429"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "31e692933b6467de"
   },
   {
     "id": "mon.frost-bailiff-magistrate.icicle-bolt",
@@ -140,8 +140,8 @@
       "tests/unit/or-4.test.ts#separates an enemy only when it blocks every sight line that was clear"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "auditedBy": "rc531 auditor 09",
-    "auditedHash": "0471de73e11d3d7c"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "284bf7b145914c3f"
   },
   {
     "id": "mon.frost-bailiff-magistrate.immune",

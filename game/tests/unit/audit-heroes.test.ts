@@ -179,7 +179,7 @@ describe('Basic Mode', () => {
     r.start('B').say('react.block').dice([6, 5], [6, 2], [4, 2]).act('attack:0', 'A');
     expect(lost(r, 'A')).toBe(5 + 3 - 2 - 2);
     const t = basic(['A....B'], { A: H('dawnwarden'), B: foe() });
-    t.start('A').move(4, 0).dice([6, 3], [6, 2]).act('attack:0', 'B');
+    t.start('A').say('yes').move(4, 0).dice([6, 3], [6, 2]).act('attack:0', 'B'); // RC532 441: the extra die is asked for.
     expect(lost(t)).toBe(3 + 2 + 2);
     const s = basic(['A...B'], { A: H('dawnwarden'), B: foe() });
     s.start('A').move(3, 0).dice([6, 3]).act('attack:0', 'B');

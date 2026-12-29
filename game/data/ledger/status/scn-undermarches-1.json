@@ -122,8 +122,8 @@
   ],
   "implementedBy": "scn-undermarches-1 author",
   "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058). Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Hero who is carried through LOS of a wall marker brings the Stalker.",
-  "auditedBy": "rc531 auditor 10",
-  "auditedHash": "8c2159fb56b287f7"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "698617f6b20743ad"
  },
  {
   "id": "mon.chasm-stalker",
@@ -231,7 +231,7 @@
   ],
   "implementedBy": "scn-undermarches-1 author",
   "note": "Corrected (close-fix-1): a Hero who has drunk the Potion of Levitation and fails the Check of a Crumbling Ledge falls at the end of the round, not at once (4289). Before that: Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none. Corrected (close-fix-2): they fall also when something has moved them to another square of that same Ledge (13012).",
-  "auditedBy": "rc531 auditor 10",
-  "auditedHash": "a5e5eef5e326fbd9"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "c39acfe2b61f205d"
  }
 ]

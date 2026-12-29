@@ -279,12 +279,14 @@
    "jny.mire.4 (15437): 2c, and Advantage for a chosen Hero on the first DEX or STR Check to cross water",
    "jny.mire.4 (15437): on dry ground it is not used up",
    "jny.mire.4 (15437): a Jump across water counts, and a Jump across a dry pit does not",
-   "tests/campaign/audit-camp-journeys.test.ts#audit jny.mire.4 ("
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.mire.4 (",
+   "tests/scenario/audit-rc532-b.test.ts#jny.mire.4 (15544)"
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15437: a Check to cross water is one for terrain or slipping made in water, or a Jump over at least one square of water.",
-  "auditedBy": "rc531 auditor 04",
-  "auditedHash": "fd265b5589ab3650"
+  "note": "Corrected by the auditor: the STR Check of the flooded tunnel (11643) is one to move through water (15544), and has the Advantage.",
+  "auditedBy": "auditor RC532 A",
+  "auditedHash": "e847c44c32643b36"
  },
  {
   "id": "jny.mire.5",

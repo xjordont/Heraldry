@@ -282,7 +282,7 @@ export default {
     [`${M5}.cursed-effigies`]: {
       name: 'Cursed Effigies',
       on: [
-        { at: 'roundStart', do: [{ op: 'cond', to: 'heroes()', if: "nearObj(tgt, 'effigy', 6)", c: 'cursed' }] },
+        { at: 'roundStart', do: [{ op: 'cond', to: 'heroes()', if: "nearObj(tgt, 'effigy', 6, 1)", c: 'cursed' }] },
         { at: 'destroyed', who: 'any', if: "kind == 'effigy'", do: [{ op: 'grant', to: 'monsters()', if: `tgt.key == '${SAL}'`, until: 'adventure', rule: { name: 'Broken Effigy', stack: true, mods: [{ q: 'av', v: -1 }] } }] },
       ],
     },

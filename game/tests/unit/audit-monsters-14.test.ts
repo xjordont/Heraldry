@@ -153,7 +153,8 @@ describe('audit: Black Dragon', () => {
   it('audit mon.black-dragon.acid-spit (10155): 2d6 acid, whatever the AV, on one enemy only', () => {
     let seen = 0;
     for (let i = 1; i < 60 && !seen; i++) {
-      const t = lay(DRAGON, [0, 0], { A: [3, 1], B: [3, 2] }, { A: { av: 20 }, B: { av: 20 } }, { seed: i }).start('X');
+      // RC532 7878: only while their "normal attack" is not "also legal this activation": here they cannot move, and nobody is in reach.
+      const t = lay(DRAGON, [0, 0], { A: [6, 1], B: [6, 2] }, { A: { av: 20 }, B: { av: 20 } }, { seed: i }).set((x) => { x.units.find((u) => u.mon)!.cond.push({ c: 'immobilized' } as never); }).start('X');
       if (attacks(t).length || steps(t).length) continue;
       seen = lost(t, 'A') + lost(t, 'B'); expect(Math.min(lost(t, 'A'), lost(t, 'B'))).toBe(0); expect(seen).toBeGreaterThanOrEqual(2); expect(seen).toBeLessThanOrEqual(12);
     }
@@ -182,9 +183,9 @@ describe('audit: The Hollow Crown', () => {
     const go = (x: number, more: Roll[]): Table => off(lay(CROWN, [0, 0], { A: [x, 0] }), 'command-the-forsaken').dice([6, 1, 'Crown'], [6, 5, S2], ...more).start('X');
     expect([has(go(12, [[20, 2, 'Imperial']]), 'A', 'weakened'), has(go(13, []), 'A', 'weakened')]).toEqual([true, false]);
   });
-  it('audit mon.the-hollow-crown-of-the-ashlands.withering-sceptre (10218): 3d6 + 4 at 2", AV is no help, and the approach ends beside the target (Q10)', () => {
+  it('audit mon.the-hollow-crown-of-the-ashlands.withering-sceptre (10218): 3d6 + 4 at 2", AV is no help, and the approach ends where the Reach begins (RC532 7787)', () => {
     const t = calm(lay(CROWN, [0, 0], { A: [7, 0] }, { A: { av: 9 } })).dice([6, 1, 'Crown'], [6, 1, S2], [6, 2], [6, 2], [6, 2]).start('X');
-    expect([lost(t, 'A'), has(t, 'A', 'cursed'), at(t, 'X')[0]]).toEqual([10, true, 6]);
+    expect([lost(t, 'A'), has(t, 'A', 'cursed'), at(t, 'X')[0]]).toEqual([10, true, 5]);
   });
   it('audit mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): 10" and not 11", and half of 7 is 3', () => {
     const t = calm(lay(CROWN, [0, 0], { A: [10, 0], B: [11, 0] })).dice([6, 6, 'Crown'], [20, 19, 'Crown'], [8, 3, 'Crown'], [8, 4, 'Crown'], [6, 1, S2]).start('X');
@@ -317,9 +318,14 @@ describe('audit: Avatar of the Old Growth', () => {
     const t = calm(give(lay(AVATAR, [0, 0], { A: [3, 0], B: [4, 2] }, { A: { av: 1 }, B: { av: 1 } }), 'A', 'immobilized')).dice([6, 1, SP], [6, 1, S2], [6, 2], [6, 2], [6, 2], [6, 2], [8, 2], [20, 19]).start('X');
     expect([attacks(t), lost(t, 'A'), lost(t, 'B'), has(t, 'B', 'immobilized')]).toEqual([['Crushing Limb>A', 'Crushing Limb>A', 'Impaling Root>B'], 14, 4, false]);
   });
-  it('audit mon.avatar-of-the-old-growth.strangling-spores (10268): 6" and not 7", no LOS asked, and half of 7 is 3', () => {
-    const t = calm(lay(AVATAR, [0, 0], { A: [8, 1], B: [9, 1] }, {}, { ground: (g) => { for (const r of g) r[4] = '#'; } })).dice([6, 6, SP], [20, 19, SP], [8, 3, SP], [8, 4, SP], [6, 1, S2]).start('X');
+  it('audit mon.avatar-of-the-old-growth.strangling-spores (10360): 6" and not 7", and half of 7 is 3', () => {
+    const t = calm(lay(AVATAR, [0, 0], { A: [8, 1], B: [9, 1] }).set((x) => { x.units.find((u) => u.mon)!.cond.push({ c: 'immobilized' } as never); })).dice([6, 6, SP], [20, 19, SP], [8, 3, SP], [8, 4, SP], [6, 1, S2]).start('X');
     expect([lost(t, 'A'), lost(t, 'B'), t.left]).toEqual([3, 0, 0]);
+  });
+  // RC532 772: "Find who is affected as for an Aura of that size", which Blocking Terrain stops (751). RC531 asked for no such thing.
+  it('audit mon.avatar-of-the-old-growth.strangling-spores (10360, 772): a full wall between them stops the spores', () => {
+    const t = calm(lay(AVATAR, [0, 0], { A: [8, 1], B: [9, 1] }, {}, { ground: (g) => { for (const r of g) r[4] = '#'; } })).dice([6, 6, SP], [6, 1, S2]).start('X');
+    expect([lost(t, 'A'), lost(t, 'B'), t.left]).toEqual([0, 0, 0]);
   });
   it('audit mon.avatar-of-the-old-growth.verdant-regeneration (10269): 24 HP at Boss Scale 4, never above the maximum, and poison does not stop it', () => {
     const t = lay(AVATAR, [0, 0], { A: [12, 1], B: [12, 2] });

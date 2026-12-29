@@ -13,7 +13,7 @@ import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPowe
 import { makeRng } from './rng.ts';
 import { apart, pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, facts, gear, hasTrait, heldAs, profile, coatedAs, touchUsed } from './unit.ts';
-import { keepsTgt, lookCtx, resolveWho } from './target.ts';
+import { keepsTgt, lookCtx, reachOf, resolveWho } from './target.ts';
 import { near } from './who.ts';
 import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
 
@@ -269,8 +269,8 @@ function due(s: State, ref: HookRef, u: Unit, src: Src | null, h: { tgt?: Uid; b
 const words = new WeakMap<CTrig, string>();
 const has = (k: CTrig, ...ops: string[]): boolean => { let w = words.get(k); if (w === undefined) words.set(k, (w = JSON.stringify(k.spec.do))); return ops.some((o) => w!.includes(`"op":"${o}"`)); };
 /** Whom an op is about. A Source that has not been declared is on no list, so its own targets are read here. */
-function whom(s: State, src: Src | null, c: Ctx, who: string, cond?: string): Uid[] {
-  const l = src && who === 'targets' ? src.tg : src && who === 'affected' ? src.aff : resolveWho(quiet(s), c, who), x: ECtx = { ...lookCtx(s, c), src }, keep = keepsTgt(who);
+function whom(s: State, src: Src | null, c: Ctx, op: Op, who: string, cond?: string): Uid[] {
+  const l = src && who === 'targets' ? src.tg : src && who === 'affected' ? src.aff : resolveWho(quiet(s), c, who, undefined, reachOf(op)), x: ECtx = { ...lookCtx(s, c), src }, keep = keepsTgt(who);
   return l.filter((u) => (s.units[u].at === 'in' || s.units[u].at === 'swallowed') && !(src && c.own !== u && (src.dodged[u] === 1 || isSpared(src, u))) && test(cond, keep ? x : { ...x, tgt: u }));
 }
 const quiet = (s: State): G => { const g = new G(s); g.listens = () => false; return g; };
@@ -315,11 +315,11 @@ function follow(s: State, src: Src | null, path: string, c: Ctx, see: Look, p = 
     case 'custom': { if (then === NOTHING_MORE && !matters(ops, i)) return; const l = tried(s, src, c, at, o); for (const y of l ?? []) on({ ...c, names: { ...c.names, ...y.names } }, p * y.p); return; }
     case 'each': {
       if (o.own) return on(c, p);
-      const l = whom(s, src, c, o.of, o.if), go = (j: number, y: Ctx, q: number): void => (j < l.length ? sub('do', { ...y, tgt: l[j], it: l[j] }, q, (z, r) => go(j + 1, z, r)) : on(y, q));
+      const l = whom(s, src, c, o, o.of, o.if), go = (j: number, y: Ctx, q: number): void => (j < l.length ? sub('do', { ...y, tgt: l[j], it: l[j] }, q, (z, r) => go(j + 1, z, r)) : on(y, q));
       return go(0, c, p);
     }
     case 'check': {
-      const l = whom(s, src, c, o.who, o.if);
+      const l = whom(s, src, c, o, o.who, o.if);
       if (l.length !== 1) return on(c, p);
       const q = AHEAD.check(s, src, c, at, o, l[0]), y = keepsTgt(o.who) ? c : { ...c, tgt: l[0] };
       sub('pass', y, p * q); return sub('fail', y, p * (1 - q));
@@ -356,7 +356,7 @@ function answers(s: State, u: Unit, src: Src, t: Unit, targets: Uid[], die: { d:
   for (const ref of l) out.forEach((add, i) => {
     const y: Src = { ...src, crit: i > 0, v: { ...src.v, exploded: i > 1 ? 1 : 0, ...(die ? { die } : {}) } }, c = due(s, ref, u, y, { tgt: targets[0], e: { r: i ? 1 : 0, targets } });
     if (c) follow(s, y, ref.t.prog, c, (o, z, p) => {
-      if (o.op !== 'extra' || !whom(s, y, z, o.to, o.if).includes(t.id) || (o.roll === 'baseDie' && !die)) return;
+      if (o.op !== 'extra' || !whom(s, y, z, o, o.to, o.if).includes(t.id) || (o.roll === 'baseDie' && !die)) return;
       const x: ECtx = { ...lookCtx(s, z), src: y, tgt: keepsTgt(o.to) ? z.tgt : t.id }, base = o.roll === 'baseDie', e = dice(base ? `1d${die!.d}` : o.roll), r = rolled(e, x, 0, e.dice.length ? best(s, 'rerollLow', u.id, 'max', { src: y, tgt: t.id }) ?? 0 : 0), m: [number, number][] = [];
       // R-36: one more base die explodes like the others.
       r.forEach((q, n) => { if (q && o.base && base && n === die!.d && n > 1) for (const [k, w] of explosion(n, 1)) m.push([n + k, q * p * w]); else if (q) m.push([n, q * p]); });
@@ -420,7 +420,7 @@ export function holds(s: State, u: Unit, src: Src | null, by: Uid, kind: 'damage
   for (const ref of l) {
     const c = due(s, ref, u, src, { ...(by >= 0 ? { by } : {}), e: { n: needOf(u), kind, type: src?.types[0], sure: 0 } });
     let q = 0;
-    if (c) follow(s, src, ref.t.prog, c, (o, z, p) => { if (o.op === 'survive' && whom(s, src, z, o.to, o.if).includes(u.id)) { q += p; hp = Math.min(hp, Math.max(1, num(o.hp, { ...lookCtx(s, z), src, tgt: u.id }))); } });
+    if (c) follow(s, src, ref.t.prog, c, (o, z, p) => { if (o.op === 'survive' && whom(s, src, z, o, o.to, o.if).includes(u.id)) { q += p; hp = Math.min(hp, Math.max(1, num(o.hp, { ...lookCtx(s, z), src, tgt: u.id }))); } });
     no *= 1 - Math.min(1, q);
     if (!ref.t.once) twice *= 1 - Math.min(1, q);
   }

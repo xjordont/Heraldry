@@ -79,9 +79,9 @@
       "tal.rogue.pickpocket (2840)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-19 (no Monsters, and no Summons). The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable.",
-    "auditedBy": "rc531 auditor 05",
-    "auditedHash": "37c645e2be70d5cc"
+    "ruling": "R-19 for Summons. RC532: a Monster is a legal target, who carries nothing. The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable.",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "9226bf44196f2a4b"
   },
   {
     "id": "tal.rogue.throw-sand",
@@ -267,8 +267,8 @@
     ],
     "implementedBy": "class-2 author",
     "ruling": "R-72.",
-    "auditedBy": "rc531 auditor 05",
-    "auditedHash": "af6c1018ac2d9af0"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "ca09017c7abf5a23"
   },
   {
     "id": "tal.assassin.cloak-killer",

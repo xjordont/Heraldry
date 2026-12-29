@@ -513,7 +513,9 @@ describe('Item availability (7.5)', () => {
     const l = enhanced(), low = new Map<string, number>();
     for (const x of l) low.set(itemId(x.item), Math.min(x.tier, low.get(itemId(x.item)) ?? 9));
     for (const x of l) {
-      const own = raw<{ id: string; tier: number }>('special-items').find((y) => y.id === x.item.e), rank = own?.tier ?? x.item.plus ?? 0, rarity = RARITY[rank];
+      const own = raw<{ id: string; tier: number }>('special-items').find((y) => y.id === x.item.e), plus = x.item.plus ?? 0, rarity = RARITY[own?.tier ?? plus];
+      // RC532 15591: whatever is in no Tier 1 or Tier 2 Enhanced table needs a commission.
+      const rank = own?.tier ?? Math.max(plus, low.get(itemId(x.item))!);
       expect([itemTier(x.item), rarityOf(x.item)], `line ${x.line}`).toEqual([own?.tier ?? low.get(itemId(x.item)), rarity]);
       const early = ware(x.item, 6), late = ware(x.item, 7);
       if (rank === 5) expect([early.how, late.how, late.cost], `line ${x.line}`).toEqual([null, null, null]);
@@ -545,7 +547,7 @@ describe('Item availability (7.5)', () => {
     expect(l).toHaveLength(T.cost.size + pairs.size);
     for (const x of l) expect([x.price !== null, x.how === null], itemId(x.item)).toEqual([true, x.cost === null]);
     expect(l.filter((x) => x.how === 'market' && x.rarity !== 'common')).toEqual([]);
-    expect(wares(6).filter((x) => x.how === 'commission' && x.rarity !== 'rare').every((x) => x.item.e.startsWith('itm.') && x.tier < 3)).toBe(true);
+    expect(wares(6).filter((x) => x.how === 'commission' && x.rarity !== 'rare').every((x) => x.tier === 3 || (x.item.e.startsWith('itm.') && x.tier < 3))).toBe(true);
   });
 });
 

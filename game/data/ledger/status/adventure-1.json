@@ -121,8 +121,8 @@
       "tests/scenario/or-8.test.ts#D-826: on a board without a dune"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "73827829ae9be309"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "ee629b1f225e748c"
   },
   {
     "id": "rule.10-1.random-direction",
@@ -170,8 +170,8 @@
       "tests/scenario/or-9.test.ts#D-820, D-1137: a board without an archway"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "915a5a5956622429"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "f9fa602f97b6e9d0"
   },
   {
     "id": "rule.10-2.reward-claims",
@@ -203,11 +203,12 @@
       "tests/scenario/layer.test.ts#rule.10.carried-objectives (11023):",
       "tests/scenario/audit-adventure.test.ts#audit rule.10.carried-objectives (11023): 0 HP drops it besi",
       "tests/scenario/or-8.test.ts#X1: in competitive play a Hero may leave empty-handed",
-      "tests/scenario/or-8.test.ts#X1: where the Escape Conditions are None"
+      "tests/scenario/or-8.test.ts#X1: where the Escape Conditions are None",
+      "tests/scenario/audit-rc532-b.test.ts#rule.10.carried-objectives (11117)"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "a911f5357e900a42"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "9cd5d306cce82d29"
   },
   {
     "id": "rule.10.contesting-objectives",
@@ -231,8 +232,8 @@
     ],
     "implementedBy": "fix1 engine author",
     "note": "RC531 new entry (11122), checked: any combatant may attack and damage a scenario object with HP; the party named in a heading limits only its Interact actions. Party A may attack a Binding Point (Breaking (Party B), 13011) and may not force one; the Jailers may attack a Glyphic Stone (Shatter (Party B), 14330) and the Liberators may not Reinforce; the Corruptors may attack the Heartwood (Destroying (Party A), 14635), and its fall still pays Party A. No engine change was needed.",
-    "auditedBy": "rc531 second auditor 4",
-    "auditedHash": "0e67b1613d313f15"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "5338b312ed986435"
   },
   {
     "id": "rule.10.defeated-heroes",
@@ -241,11 +242,14 @@
       "tests/scenario/layer.test.ts#rule.10.defeated-heroes (11019):",
       "tests/scenario/audit-adventure.test.ts#audit rule.10.defeated-heroes (11019): one Hero dead, one Kn",
       "tests/unit/audit-rc531-01.test.ts#rule.10.defeated-heroes (11112): the end is judged after the Injuries Roll",
-      "tests/scenario/or-4.test.ts#all surviving Heroes have escaped only when"
+      "tests/scenario/or-4.test.ts#all surviving Heroes have escaped only when",
+      "tests/scenario/audit-rc532-b.test.ts#rule.10.defeated-heroes (11111)",
+      "tests/scenario/audit-rc532-b.test.ts#rule.10-5-10 (14935, 1937)"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "9a0d62202374436a"
+    "note": "Corrected by the auditor: a Knocked Out Hero who is Cursed cannot regain HP (1937), so nobody can revive them, and nobody can once the last round is over.",
+    "auditedBy": "auditor RC532 A",
+    "auditedHash": "95ef93c1fa0bbe44"
   },
   {
     "id": "rule.10.defeated-monster-groups",
@@ -352,8 +356,8 @@
       "tests/scenario/or-8.test.ts#D-847: a natural 1 at the Beacon"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "4101f45ebd802ab7"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "990401a6bc3b5a69"
   },
   {
     "id": "rule.10-2.resolving-interactions",
@@ -406,13 +410,14 @@
       "tests/scenario/scn-ashlands-3.test.ts#scn.ashlands-6 (12889): combat in the entrance hall",
       "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): \"Combat occurs",
       "tests/unit/audit-rc531-aud2.test.ts#rule.10 (11114): an ally",
-      "tests/scenario/audit-aud4-rc531.test.ts#rule.10 (11114): a harmful Power from inside"
+      "tests/scenario/audit-aud4-rc531.test.ts#rule.10 (11114): a harmful Power from inside",
+      "tests/scenario/audit-rc532-b.test.ts#rule.10.defeated-heroes (11111)"
     ],
     "implementedBy": "adventure-1 author",
     "note": "Corrected by the auditor: \"Combat occurs when a combatant attacks, deals damage to, or resolves a harmful Power against an enemy\" (11114). The located wake triggers of scn.ashlands-2 (Courtyard), scn.ashlands-6 (entrance hall), scn.greenmark-5 (Camp), and scn.greenmark-6 (Grove) took any attack, harmful casting, or damage, an ally's or one at a scenario object too; they now need an enemy combatant on the other end (enemy() and not a thing). Earlier: Engine corrected for RC531: the Escorted NPCs paragraph (11126) is met, see rule.10.escorted-npcs. Earlier: RC531 (11126): the Escorted NPCs paragraph is not met: a Hero's area that affects each enemy hurts a scenario NPC (see rule.10.escorted-npcs). Every other changed clause (Combat occurs, Attacking Scenario Objects, Touching Objects, reward items, placement within 3\") is met and tested. Earlier: Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
     "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\".",
-    "auditedBy": "rc531 second auditor 4",
-    "auditedHash": "1d997b277b4c8c3c"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "a8f033ffbe4a5818"
   },
   {
     "id": "rule.10.scenario-reward-items",
@@ -450,8 +455,8 @@
     ],
     "implementedBy": "adventure-1 author",
     "note": "A reading aid. Every definition that is in the build is held against its printed fields.",
-    "auditedBy": "rc531 auditor 01",
-    "auditedHash": "29fcaa86d53a8ab4"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "ff3e7d20f3e0535e"
   },
   {
     "id": "rule.10-1",

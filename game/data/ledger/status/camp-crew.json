@@ -302,8 +302,8 @@
   ],
   "implementedBy": "camp-crew author",
   "ruling": "Straight is one unbroken run in one of 8 directions in one Move, toward anything, and every attack after it in the activation counts (15626).",
-  "auditedBy": "rc531 auditor 04",
-  "auditedHash": "e2fcca768c3412f1"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "ab0b5b34954800c4"
  },
  {
   "id": "pet.venomous-snake",
@@ -384,8 +384,8 @@
   ],
   "implementedBy": "camp-crew author",
   "ruling": "As the Wild Boar. The Pounce asks only when the attack did damage (15633).",
-  "auditedBy": "rc531 auditor 04",
-  "auditedHash": "5eda111d167d8bc5"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "ff4277a137668bdf"
  },
  {
   "id": "rule.11-2-6.companion-control-and-replacement",

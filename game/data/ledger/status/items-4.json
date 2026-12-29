@@ -41,8 +41,8 @@
    "tests/unit/audit-items-4.test.ts#audit itm.cinder-nail-clasp (4836)"
   ],
   "implementedBy": "items-4 author",
-  "auditedBy": "items-4 auditor",
-  "auditedHash": "880e49bf9b369778"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "4cd03fa061cf5762"
  },
  {
   "id": "itm.frost-bailiffs-signet",
@@ -60,7 +60,7 @@
   "status": "audited",
   "tests": [
    "itm.chime-of-the-quiet-hour (4838):",
-   "tests/unit/audit-items-4.test.ts#audit itm.chime-of-the-quiet-hour (4838)"
+   "tests/unit/audit-items-4.test.ts#audit itm.chime-of-the-quiet-hour (4910)"
   ],
   "implementedBy": "items-4 author",
   "auditedBy": "items-4 auditor",
@@ -96,8 +96,8 @@
    "tests/unit/audit-items-4.test.ts#audit itm.last-tithe-cord (4841)"
   ],
   "implementedBy": "items-4 author",
-  "auditedBy": "items-4 auditor",
-  "auditedHash": "3f53153b572be77e"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "a2aa6f1d294d741c"
  },
  {
   "id": "itm.boots-of-the-infinite-gale",
@@ -246,12 +246,13 @@
   "tests": [
    "itm.anklet-of-true-freedom (4859):",
    "tests/unit/audit-items-4.test.ts#audit itm.anklet-of-true-freedom (4859)",
-   "tests/unit/audit-rc531-04.test.ts#itm.anklet-of-true-freedom (4934)"
+   "tests/unit/audit-rc531-04.test.ts#itm.anklet-of-true-freedom (4934)",
+   "tests/unit/audit-rc532-a.test.ts#itm.anklet-of-true-freedom (4931)"
   ],
   "implementedBy": "items-4 author",
-  "ruling": "4859: a fall, and a condition from the Source that moved them, count as terrain or forced movement; a lost Speed is the weather's or the terrain's extra cost.",
-  "auditedBy": "rc531 auditor 04",
-  "auditedHash": "f4f7cbbff3b1cc35"
+  "ruling": "4931: a fall counts as terrain; a condition from the effect that moved them still applies; a lost Speed is the weather's or the terrain's extra cost.",
+  "auditedBy": "auditor RC532",
+  "auditedHash": "e344fae0b2b5c5f0"
  },
  {
   "id": "itm.lenses-of-apex-mastery",
@@ -294,8 +295,8 @@
    "tests/unit/audit-items-4.test.ts#audit itm.sash-of-ultimate-mastery (4863)"
   ],
   "implementedBy": "items-4 author",
-  "auditedBy": "items-4 auditor",
-  "auditedHash": "7a618f46c9411182"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "dd07589e8681cc4c"
  },
  {
   "id": "itm.amulet-of-perfect-endurance",

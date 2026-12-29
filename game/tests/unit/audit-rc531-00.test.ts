@@ -172,7 +172,7 @@ describe('talents on the sheets', () => {
   it('hero.basic.dawnwarden (17293): Headlong Rush once during each of the Hero\'s activations: the second attack after the run has no extra die', () => {
     const t = basic(['A....B'], { A: H('dawnwarden', { ap: 9 }), B: foe({ hp: 60 }) });
     // First attack: 1d6 + 1d6 for the Rush. Second: Multiple Attacks, two rolls of the single die and the lower.
-    t.start('A').move(4, 0).dice([6, 3], [6, 2]).act('attack:0', 'B');
+    t.start('A').say('yes').move(4, 0).dice([6, 3], [6, 2]).act('attack:0', 'B'); // RC532 441: the extra die is asked for.
     t.dice([6, 3], [6, 3]).act('attack:0', 'B');
     expect(t.left).toBe(0);
   });

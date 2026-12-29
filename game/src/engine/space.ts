@@ -2,7 +2,7 @@
 import { type ItemInst, TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
 import { OFFER } from './core.ts';
 import { aim, areaCells, asWall, auraCovers, buildOcc, cellsOf, distHalf, EYES, feet as feetOf, footprint, grid, inches, inMelee, inPit, level, near2, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
-import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, SPACE, SPOTS, touch, zoneEntries } from './query.ts';
+import { allied, amount, asks, best, flag, hasCond, hostile, memo, mods, moved, named, neutral, objOf, scenery, SPACE, SPOTS, touch, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { KINDS, type Near } from './who.ts';
@@ -485,7 +485,7 @@ export const within = (s: State, a: Unit, x: Unit, r: Near, reach = 0): boolean 
 /** Where somebody died, as something to measure to. */
 export const fallen = (s: State, x: Unit): Unit => bodyOf(s, placeAt(x.sq, x.sz));
 /** What narrows a query: whose side it is when the centre is a place, LOS from the centre, a filter, and what 'melee' means. */
-export interface Ask { ref?: Uid; los?: boolean; /** The entry that asks: LOS of a Power is its own (4726). */ ent?: string; f?: (x: Uid) => boolean; reach?: number }
+export interface Ask { /** An effect on each of them, found as for an Aura of that size (RC532 772). 2: one that damages, for which scenery is an enemy too (7854). */ each?: 0 | 1 | 2; ref?: Uid; los?: boolean; /** The entry that asks: LOS of a Power is its own (4726). */ ent?: string; f?: (x: Uid) => boolean; reach?: number }
 /** Everyone of a kind around a combatant or a place. Sides are those of the combatant, or of `ref` around a place. */
 export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {}): Uid[] {
   const c = bodyOf(s, of), u = isPlace(of) ? s.units[o.ref ?? -1] : c;
@@ -496,7 +496,7 @@ export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {})
   return s.units.filter((x) => {
     if (x.at !== 'in' || x.still) return false;
     // Only a Hero stays at 0 HP, and is whoever they were before (461, 1791). Anyone else there is on the way out.
-    const foe = !!u && hostile(s, u, x), al = !!u && !foe && allied(s, u, x) && !neutral(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
+    const foe = !!u && (hostile(s, u, x) || (o.each === 2 && u.side !== 2 && scenery(s, x))), al = !!u && !foe && allied(s, u, x) && !neutral(s, u, x), self = !!u && x.id === u.id, out = x.hp <= 0 && x.kind !== 'hero';
     switch (kind) {
       case 'enemies': if (!foe || out) return false; break;
       case 'enemiesUp': if (!foe || x.hp <= 0) return false; break;
@@ -511,7 +511,9 @@ export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {})
       case 'any': break;
       default: throw new Error(`count: unknown group "${kind}"`);
     }
-    if (x.id !== of && ((r !== undefined && !within(s, c, x, r, o.reach)) || (o.los && !(clear(s, c, x, o.ent) && onePair(s, c, x, r, o.ent))))) return false;
+    // "Within 1"" includes every adjacent square (610), so its circle takes in the diagonal neighbours.
+    const wave = !!o.each && typeof r === 'number' && r < 99;
+    if (x.id !== of && ((r !== undefined && !(wave ? auraReaches(s, c, x, r === 1 ? 1.5 : r, o.ent) : within(s, c, x, r, o.reach))) || (o.los && !(clear(s, c, x, o.ent) && onePair(s, c, x, r, o.ent))))) return false;
     return !o.f || o.f(x.id);
   }).map((x) => x.id);
 }

@@ -95,8 +95,8 @@
   "implementedBy": "sec-ashlands author",
   "ruling": "The first success deciphers the mural for good. The Hero is not asked about an Area of Effect. The enemy chooses the new target. With no other valid target the attack, Power, Push, or Trip is lost.",
   "note": "Corrected by the closer: a Push or a Trip is turned as well (11342), and Powers and abilities go through the engine's own `divert`.",
-  "auditedBy": "rc531 auditor 08",
-  "auditedHash": "705ee11093a706b0"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "cc76b91c262de274"
  },
  {
   "id": "sec.ashlands.rigged-offering-urn",
@@ -152,8 +152,8 @@
   "implementedBy": "sec-ashlands author",
   "ruling": "R-221. A party may ask as often as it pays the AP, and each time it learns something new. The Coins are paid once.",
   "note": "Corrected by the closer: the answer goes to the party that asked, and the other party's log no longer shows it (11362, R-221). Before that, the auditor let a party ask again (11193).",
-  "auditedBy": "rc531 auditor 08",
-  "auditedHash": "ec1454ef6847b229"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "99313e9153be6963"
  },
  {
   "id": "sec.ashlands.scattered-legionnaires-gear",

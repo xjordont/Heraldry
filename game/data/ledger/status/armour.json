@@ -327,8 +327,8 @@
    "qual.a.masterwork (3769)"
   ],
   "implementedBy": "armour author",
-  "auditedBy": "armour auditor",
-  "auditedHash": "323c682db26025e1"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "33bd154958a000b7"
  },
  {
   "id": "qual.a.silvered",
@@ -435,11 +435,13 @@
   "id": "qual.a.adamantine",
   "status": "audited",
   "tests": [
-   "qual.a.adamantine (3780)"
+   "qual.a.adamantine (3780)",
+   "tests/scenario/audit-rc532-b.test.ts#qual.a.adamantine (3848, 5406)"
   ],
   "implementedBy": "armour author",
   "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks. On a Targe, a Spiked Targe, a Kite Shield, or a Wall Shield, the +2 AV and the +1 or +2 of the shield do not add up: the higher counts (3421, 3424).",
-  "auditedBy": "armour closer",
+  "note": "Corrected by the auditor: 5406, the Block of the shield calmed the Critical Hit of a Power too; 3848 speaks of an attack.",
+  "auditedBy": "session lead",
   "auditedHash": "9677e57767ca2392"
  },
  {

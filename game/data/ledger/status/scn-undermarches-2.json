@@ -21,8 +21,8 @@
   ],
   "implementedBy": "scn-undermarches-2 author",
   "note": "Readings: see the report of the batch. The Guardian erupts before the aftershock of round 2, in the order of the text. Look 7: the panel leaves no Vein open once enough Clusters are out, and after Round 5 it says what became of the Main Exit.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "6022663247aea569"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "f8d787641dbb94ea"
  },
 {
   "id": "mon.rock-elemental-guardian",
@@ -78,8 +78,8 @@
   ],
   "implementedBy": "scn-undermarches-2 author",
   "note": "Corrected for RC531: Command Underlings (13278) names \"Deep Elf, Giant Black Widow, and Giant Tarantula Monsters\": a Monster of the spider family that is none of these, such as a Broodmother Spider, no longer gains the 1 damage (fn underling). Partial Objective A (13331, the Commander alive when the adventure ends) and the Monster Deployment heading already matched. Earlier: Corrected (consistency-3): a Hero whom forced movement carries past within 6\" of the Group in the passage, or through the sight of a Guard Tower at 12\", counts as one who walks (1359, 13209, 13216).",
-  "auditedBy": "rc531 second auditor 1",
-  "auditedHash": "06374444002fa2c5"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "df4239f34a40c09a"
  },
 {
   "id": "mon.outpost-commander-deep-elf",

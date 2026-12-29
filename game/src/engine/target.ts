@@ -323,7 +323,7 @@ export function selAny(s: State, u: Unit, specs: TargetSpec[], c: Ctx, sels: Sel
   }
 }
 TARGETS.any = (g, u, specs, c) => selAny(g.s, u, specs as TargetSpec[], c);
-TARGETS.who = resolveWho;
+TARGETS.who = (g, c, w) => resolveWho(g, c, w, undefined, 0);
 TARGETS.effect = effectOf;
 
 /* ------------------------------------------------------------------- who */
@@ -337,7 +337,7 @@ function passers(s: State, trail: readonly Sq[], u: Uid, r: Near | null): Uid[] 
   if (!m) return [];
   return s.units.filter((x) => x.id !== u && x.at === 'in' && trail.some((q, i) => (r === null ? i > 0 && cellsOf(w, q, m.sz).some((c) => cellsOf(w, x.sq, x.sz).includes(c)) : q >= 0 && within(s, { ...m, sq: q }, x, r, 1)))).map((x) => x.id);
 }
-function termOf(t: Term, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean): Uid[] {
+function termOf(t: Term, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean, each: 0 | 1 | 2 = 0): Uid[] {
   const s = c.s, one = (x: unknown): Uid[] => (typeof x === 'number' && x >= 0 && x < PLACE ? [x] : []);
   switch (t.k) {
     case 'role': return one(c[t.n]);
@@ -354,9 +354,9 @@ function termOf(t: Term, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean): Ui
       if (!t.of) return s.units.filter((x) => x.at === 'in' && (t.kind === 'any' || (t.kind.startsWith('heroes') ? x.kind === 'hero' && (x.hp > 0 || t.kind === 'heroes') && (t.side === undefined || x.side === t.side) : x.kind === 'monster'))).map((x) => x.id);
       const r = t.r ? near(t.r(c)) : undefined, w = t.of.k === 'who' || t.of.k === 'here' ? t.of.w : null;
       // Round the places of everyone whom the attack or Power aimed at or damaged, on their feet or not (3071).
-      if (w?.l.some((x) => x.k === 'hit' || x.k === 'targets' || x.k === 'affected')) return [...new Set(whoOf(w, c, settle).filter((x) => s.units[x].sq >= 0).flatMap((x) => { const at = placeAt(s.units[x].sq, s.units[x].sz); return count(s, t.kind, at, r, asker(c, at, t.f, r, t.los)); }))];
+      if (w?.l.some((x) => x.k === 'hit' || x.k === 'targets' || x.k === 'affected')) return [...new Set(whoOf(w, c, settle).filter((x) => s.units[x].sq >= 0).flatMap((x) => { const at = placeAt(s.units[x].sq, s.units[x].sz); return count(s, t.kind, at, r, { ...asker(c, at, t.f, r, t.los), each }); }))];
       const of = spotOf(t.of, c);
-      return of < 0 ? [] : count(s, t.kind, of, r, asker(c, of, t.f, r, t.los));
+      return of < 0 ? [] : count(s, t.kind, of, r, { ...asker(c, of, t.f, r, t.los), each });
     }
     case 'nearest': {
       const of = spotOf(t.q.of!, c), l = (of < 0 ? [] : termOf(t.q, c)).filter((x) => x !== of && (!ok || ok(x)));
@@ -367,10 +367,10 @@ function termOf(t: Term, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean): Ui
   }
 }
 /** Who is meant, each of them once, in the order of the words. `ok` narrows a choice among equals before it is made: the nearest such enemy. */
-export function whoOf(w: Whom, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean): Uid[] {
-  if (w.l.length === 1) return termOf(w.l[0], c, settle, ok);
+export function whoOf(w: Whom, c: ECtx, settle?: Settle, ok?: (x: Uid) => boolean, each: 0 | 1 | 2 = 0): Uid[] {
+  if (w.l.length === 1) return termOf(w.l[0], c, settle, ok, each);
   const out: Uid[] = [];
-  for (const t of w.l) for (const x of termOf(t, c, settle, ok)) if (!out.includes(x)) out.push(x);
+  for (const t of w.l) for (const x of termOf(t, c, settle, ok, each)) if (!out.includes(x)) out.push(x);
   return out;
 }
 const edges = (s: State): Sq[] => { const { w, h } = s.map, out: Sq[] = []; for (let q = 0; q < w * h; q++) if (q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1) out.push(q); return out; };
@@ -432,12 +432,15 @@ const settler = (g: G, c: Ctx): Settle => (tied, t, e) => {
   (c.names ??= {})[key] = x;
   return x;
 };
+/** Is this op damage, or something that damage hangs on? Then scenery is an enemy for it (RC532 7854). */
+const hurtful = new WeakMap<object, 1 | 2>();
+export const reachOf = (o: object): 1 | 2 => { let x = hurtful.get(o); if (!x) hurtful.set(o, (x = /"op":"damage"/.test(JSON.stringify(o)) ? 2 : 1)); return x; };
 /** The combatants an op names. A looking engine gets everyone who is tied for the nearest. */
-export function resolveWho(g: G, c: Ctx, who: string, ok?: (x: Uid) => boolean): Uid[] {
+export function resolveWho(g: G, c: Ctx, who: string, ok?: (x: Uid) => boolean, each: 0 | 1 | 2 = 1): Uid[] {
   switch (who) {
     case 'self': return c.self < 0 ? [] : [c.self]; case 'tgt': return c.tgt < 0 ? [] : [c.tgt]; case 'by': return c.by < 0 ? [] : [c.by]; case 'own': return c.own < 0 ? [] : [c.own]; case 'it': return c.it < 0 ? [] : [c.it];
   }
-  return whoOf(parseWho(who), lookCtx(g.s, c), g.live ? settler(g, c) : undefined, ok);
+  return whoOf(parseWho(who), lookCtx(g.s, c), g.live ? settler(g, c) : undefined, ok, each);
 }
 /** The combatant or place that an argument such as `toward`, `from`, or `at` names, or -1. */
 export const resolveSpot = (g: G, c: Ctx, word: string, ref?: Uid): number => spotOf(parsePlace(word), lookCtx(g.s, c), { g, ...(ref === undefined ? {} : { ref }), ...(g.live ? { settle: settler(g, c) } : {}) });

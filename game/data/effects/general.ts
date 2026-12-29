@@ -35,7 +35,7 @@ export default {
       }],
     },
     'gen.heavy-strike': { acts: [{ id: 'strike', name: 'Heavy Strike', cost: { ap: 2 }, target: [{ t: 'unit', who: 'enemy', attack: { how: 'melee', with: HEAVY } }], do: [{ op: 'attack', who: 'self', at: 't0', how: 'melee', with: HEAVY, mods: [{ q: 'baseDice', v: 1 }] }] }] },
-    'gen.headlong-rush': { mods: [{ q: 'baseDice', v: 1, once: 'act', if: "self.acting && atk.melee && atk.weapon && run(self, tgt, 'act') >= 4" }] },
+    'gen.headlong-rush': { mods: [{ q: 'baseDice', v: 1, once: 'act', may: 'Headlong Rush: one more base damage die', if: "self.acting && atk.melee && atk.weapon && run(self, tgt, 'act') >= 4" }] },
     'gen.topple': {
       on: [{
         at: 'attackDone', if: `self.acting && atk.melee && ${HEAVY} && count('enemies', self, 99, it.hp > 0 && atk.dealtTo(it) > 0) > 0`, may: 'Topple [1 AP]', cost: { ap: 1 },

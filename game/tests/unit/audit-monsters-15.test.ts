@@ -170,11 +170,12 @@ describe('The Antlered Warden of the Tithe', () => {
   it(`${WARDEN}.wild-staff (10376) audit: no Check if AV stops it all`, () => { const t = field(['WW.A', 'WW..'], WARDEN, { A: { av: 30 } }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3)).start('W'); expect([lost(t, 'A'), has(t, 'A', 'slowed'), t.left]).toEqual([0, false, 0]); });
   it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 5; }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([2, 9, 0]); });
   const t0 = (s: { units: Unit[] }): number => s.units.findIndex((u) => u.kind === 'hero');
-  it(`${WARDEN}.thundering-stamp (10381) audit: through a wall, on every enemy, and on none of its own`, () => {
+  it(`${WARDEN}.thundering-stamp (10473) audit: on every enemy but not through a wall, and on none of its own`, () => {
+    // RC532 772: "Find who is affected as for an Aura of that size", which Blocking Terrain stops (751).
     const t = field(['WW#A.', 'WWS..', '..B..'], WARDEN, { S: { m: 'mon.briarling', side: 2 } }).dice([6, 6, 'Stamp'], ...d(8, 'Stamp', 2, 3), ...no2, [2, 2, ''], ...d(6, 'Staff', 2, 2), [20, 19, '']);
     const own = t.u('S').hp; t.start('W');
     const l = t.ev.filter((e) => e.t === 'damage' && e.ent === `${WARDEN}.thundering-stamp`).map((e) => [e.u, e.n]);
-    expect([l.sort(), t.u('S').hp]).toEqual([[[t.id('A'), 5], [t.id('B'), 5]].sort(), own]);
+    expect([l.sort(), t.u('S').hp]).toEqual([[[t.id('B'), 5]], own]);
   });
   it(`${WARDEN}.forest-stride (10382) audit: a full 8" over mud, and no farther`, () => { const t = field(['WWddddddddddA', 'WWddddddddddd'], WARDEN).dice(quiet, ...no2).start('W'); expect([col(t, 'W'), attacks(t)]).toEqual([8, []]); });
   it(`${WARDEN}.verdant-regeneration (10383) audit: 15 for three Heroes, never past Max HP, and two fires before the first time stop it once`, () => {

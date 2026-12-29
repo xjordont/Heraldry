@@ -27,7 +27,7 @@ export function shares(n: number, among: number): number[][] {
 MORE.apart = (r: Run, o: As<'each'>) => {
   const g = r.g, s = g.s;
   if (r.st === 0) {
-    const l = (r.x.l = split(o.of, '+').flatMap((w) => targets(r, w))).filter((u) => !o.if || test(o.if, ex(r, u)));
+    const l = (r.x.l = split(o.of, '+').flatMap((w) => targets(r, o, w))).filter((u) => !o.if || test(o.if, ex(r, u)));
     if (!l.length) return;
     r.x.l = l;
     const n = o.share === undefined ? 0 : num(o.share, ex(r)), ways = shares(n, l.length), u = s.units[r.c.self], told = r.c.names?.shared as [Uid, number][] | undefined;
@@ -225,7 +225,7 @@ MORE.dispel = (r: Run, o: As<'dispel'>) => {
   const g = r.g, s = g.s, u = chooser(r);
   let l: string[];
   if (r.st === 0) {
-    const all = !u || (o.if && o.to === undefined && !test(o.if, ex(r))) ? [] : effects({ ...ex(r), self: u.id }, o, o.to === undefined ? null : targets(r, o.to, o.if), o.within === undefined ? null : Math.round(num(o.within, ex(r)) * 2));
+    const all = !u || (o.if && o.to === undefined && !test(o.if, ex(r))) ? [] : effects({ ...ex(r), self: u.id }, o, o.to === undefined ? null : targets(r, o, o.to, o.if), o.within === undefined ? null : Math.round(num(o.within, ex(r)) * 2));
     const n = o.all ? all.length : o.n === undefined ? 1 : num(o.n, ex(r));
     if (!all.length || n <= 0) { setName(r.c, 'ended', 0); return; }
     // Whoever does not ask takes help from enemies and burdens from friends.

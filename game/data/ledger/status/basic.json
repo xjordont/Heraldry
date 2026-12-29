@@ -1,5 +1,5 @@
 [
-{"id": "rule.b", "status": "audited", "tests": ["rule.b (16564)", "tests/unit/audit-basic.test.ts#audit rule.b (16564)"], "implementedBy": "basic author", "auditedBy": "audit-learn-basic", "auditedHash": "40d42da9dec44be6"},
+{"id": "rule.b", "status": "audited", "tests": ["rule.b (16564)", "tests/unit/audit-basic.test.ts#audit rule.b (16564)", "tests/scenario/audit-rc532-b.test.ts#rule.b (16680)"], "implementedBy": "basic author", "auditedBy": "auditor RC532", "auditedHash": "f76b89d7316f27b7"},
 {"id": "rule.b-1", "status": "audited", "tests": ["rule.b-1 (16578)", "tests/unit/audit-basic.test.ts#audit rule.b-1 (16578)"], "implementedBy": "basic author", "auditedBy": "audit-learn-basic", "auditedHash": "2e4638e2baa0fb46"},
 {"id": "rule.b-2", "status": "audited", "tests": ["rule.b-2 (16592)", "tests/unit/audit-basic.test.ts#audit rule.b-2 (16592)"], "implementedBy": "basic author", "auditedBy": "audit-learn-basic", "auditedHash": "2d4eb2127415f73c"},
 {"id": "rule.b-3", "status": "audited", "tests": ["rule.b-3 (16604)", "tests/unit/audit-basic.test.ts#audit rule.b-3 (16604)"], "implementedBy": "basic author", "auditedBy": "audit-learn-basic", "auditedHash": "7cd47e83f00e0c6f"},

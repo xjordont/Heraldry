@@ -516,8 +516,12 @@ describe('The closing audit', () => {
     t.free().end().start('A').set((s) => { Object.assign(s.units[t.id('A')], { ap: 9 }); }).act('power:pow.arcane.arcane-dart', 'B');
     expect(holds(t, 'A', WARD)).toBe(false);
   });
-  it('scr.divine.t1.scroll-of-detect-evil-and-good (4568): at exactly 12" and behind a wall, but not at 13", and other conditions stay', () => {
-    const t = open([at(16, { 0: 'A', 3: '#', 12: 'C', 13: 'D' })], { A: hero([S('detect-evil-and-good')]), C: mon('mon.imp'), D: mon('mon.imp') });
+  it('scr.divine.t1.scroll-of-detect-evil-and-good (4640): at exactly 12", but not at 13" or behind a wall, and other conditions stay', () => {
+    // RC532 772: "Find who is affected as for an Aura of that size", which Blocking Terrain stops (751).
+    const shut = open([at(16, { 0: 'A', 3: '#', 12: 'C' })], { A: hero([S('detect-evil-and-good')]), C: mon('mon.imp') });
+    give(shut, 'C', 'invisible'); shut.dice(...OK).act('item:0');
+    expect(conds(shut, 'C')).toEqual(['invisible']);
+    const t = open([at(16, { 0: 'A', 12: 'C', 13: 'D' })], { A: hero([S('detect-evil-and-good')]), C: mon('mon.imp'), D: mon('mon.imp') });
     give(t, 'C', 'invisible', 'slowed'); give(t, 'D', 'invisible');
     t.dice(...OK).act('item:0');
     expect([conds(t, 'C'), conds(t, 'D')]).toEqual([['slowed'], ['invisible']]);
@@ -644,8 +648,11 @@ describe('The closing audit', () => {
     expect(['K', 'L', 'M', 'N', 'P', 'Q'].map((k) => t.u(k).hp)).toEqual([0, 0, 0, 4, 5, 6]);
     expect([lost(t, 'C'), conds(t, 'C'), lost(t, 'E'), lost(t, 'A'), t.left]).toEqual([2, ['frightened'], 0, 0, 0]);
   });
-  it('scr.divine.t3.scroll-of-blinding-glory (4630): an enemy behind a wall as well, a Monster without a die, both for the round alone, and no ally', () => {
-    const t = open([at(16, { 0: 'A', 3: '#', 5: 'B', 12: 'M', 13: 'E' }), at(16, { 1: 'C' })], { A: hero([S('blinding-glory', 3)]), B: foe([], { hp: 40 }), M: mon('mon.undead-warrior', { hp: 30 }), E: mon('mon.undead-warrior', { hp: 30 }), C: hero() });
+  it('scr.divine.t3.scroll-of-blinding-glory (4702): not an enemy behind a wall, a Monster without a die, for the round alone, and no ally', () => {
+    // RC532 772: "Find who is affected as for an Aura of that size", which Blocking Terrain stops (751).
+    const shut = open([at(16, { 0: 'A', 3: '#', 5: 'B' })], { A: hero([S('blinding-glory', 3)]), B: foe([], { hp: 40 }) }).dice(...OK).act('item:0');
+    expect([lost(shut, 'B'), conds(shut, 'B')]).toEqual([0, []]);
+    const t = open([at(16, { 0: 'A', 5: 'B', 12: 'M', 13: 'E' }), at(16, { 1: 'C' })], { A: hero([S('blinding-glory', 3)]), B: foe([], { hp: 40 }), M: mon('mon.undead-warrior', { hp: 30 }), E: mon('mon.undead-warrior', { hp: 30 }), C: hero() });
     t.dice(...OK, [8, 2], [8, 3], [20, 2]).act('item:0');
     expect([lost(t, 'B'), 30 - t.u('M').hp, t.u('E').hp, lost(t, 'C'), t.left]).toEqual([5, 5, 30, 0, 0]);
     expect(['B', 'M', 'E', 'C'].map((k) => [conds(t, k), sum(t.s, 'sight', t.id(k))])).toEqual([[['blinded'], 2], [['blinded'], 2], [[], 0], [[], 0]]);

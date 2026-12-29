@@ -10,7 +10,7 @@ import { probe } from '../engine/legal.ts';
 import { terms } from '../engine/roll.ts';
 import { darkMap, G2, zoneCells } from '../engine/space.ts';
 import { distHalf } from '../engine/geom.ts';
-import { lookCtx, resolveWho } from '../engine/target.ts';
+import { lookCtx, reachOf, resolveWho } from '../engine/target.ts';
 import { split } from '../engine/who.ts';
 import { canHeal, condBlocked } from '../engine/unit.ts';
 import { NEGATIVE, TAG, type CondName, type DmgType, type Op, type Src, type State, type Uid, type Unit, type Val } from '../engine/types.ts';
@@ -115,7 +115,7 @@ export interface Told { v: number; /** Expected damage to enemies, and the chanc
 export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: State = l.s): Told {
   const u = s.units[u0.id], g = probe(s), out: Told = { v: 0, harm: 0, ko: 0 }, saves = new Map<Uid, number>(), spell = src.k === 'power' || src.k === 'scroll';
   const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
-  const who = (x: Ctx, w: string | undefined): Unit[] => { if (!w) return []; try { return resolveWho(g, x, w).map((i) => s.units[i]).filter((t) => t && (t.at === 'in' || t.at === 'swallowed')); } catch { return []; } };
+  const who = (x: Ctx, w: string | undefined): Unit[] => { if (!w) return []; try { return resolveWho(g, x, w, undefined, reachOf(C.progs.get(prog) ?? [])).map((i) => s.units[i]).filter((t) => t && (t.at === 'in' || t.at === 'swallowed')); } catch { return []; } };
   const ok = (x: Ctx, cond: string | undefined, t?: Uid): boolean => { if (!cond) return true; try { return !!test(cond, e(t === undefined ? x : { ...x, tgt: t })); } catch { return true; } };
   /** Good for us when it is good for one of ours, and the other way round. */
   const side = (t: Unit): number => (t.side === l.side ? 1 : -1);

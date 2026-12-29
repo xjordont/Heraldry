@@ -73,7 +73,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-37 | Changed | Rope and Grappling Hook are expended when used; the old reuse of one Rope is gone. **RC532: Rope and the Grappling Hook are kept (7.16).** |
 | R-38 | Already so | Already played so. |
 | R-40 | Changed | Weakened gives Disadvantage to damage rolls of Powers and scrolls; preview and advice match. |
-| R-44 | Changed | Every allied Hero Defeated ends it at once; hoped-for recovery no longer delays it. |
+| R-44 | Changed | Every allied Hero Defeated ends it at once; hoped-for recovery no longer delays it. **RC532: in solo and cooperative play, not while an ally still standing on the battlefield can revive one of them (11111).** |
 | R-45 | Already so | Checked after the defeating effect and Injuries Roll resolve. |
 | R-47 | Already so | Non-magical weapon damage is judged by the attack's weapon. |
 | R-49 | Changed | Versatile weapon beside an empty hand Parries with the higher die; beside a shield, the lower. |
@@ -139,7 +139,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-159 | Changed | Automatic: Tutelage, Combat Assessment, Courageous, Elven Grace (path may still be "Stay"), Nimble Escape, Sash of Ultimate Mastery. **RC532: the printed rules now say "may", so the holder is asked.** |
 | R-168 | Changed | Wallcrawlers climb and cling to walls; Prone impossible while clinging. Monsters only. |
 | R-169 and R-202 | Already so | Moving, being moved, or being placed into an area all enter it. |
-| R-171 | Changed | Enemy relation for scenery and neutral units follows the ruling. |
+| R-171 | Changed | Enemy relation for scenery and neutral units follows the ruling. **RC532: scenery is an enemy for what attacks or damages it, a fall at one blow included (7854). It still engages nobody and wakes no Group.** |
 | R-172 | Changed | Pack Tactics counts any other allied combatant, the Knocked Out included. |
 | R-173 | Already so | Default durations match. |
 | R-177 | Changed | Miasma Cloud's Aura moves with its source. |
@@ -213,7 +213,7 @@ Of 541 points, 274 changed the game, 259 were already played so, 7 concern only 
 | R-319 | Changed | Oathbreaker's Charge and Run Down strikes corrected. |
 | R-321 | Already so | Stays with its Hero or bearer; cannot be passed or dropped. |
 | R-322 | Changed | Arrivals use the ruled 3". |
-| R-323 | Changed | Summon kills earn no Coin Value; new scenario test, and audit-rules-1 (421) corrected. **RC532: reversed (598, 7660). A Summon that defeats a Monster earns its Coin Value for its party.** |
+| R-323 | Changed | Summon kills earn no Coin Value; new scenario test, and audit-rules-1 (421) corrected. **RC532: reversed (596, 7638). A Summon that defeats a Monster earns its Coin Value for its party.** |
 | R-325, R-327, D-979 | Already so | Done by or-8, with its own test. |
 | R-330 and R-331 | Already so | Once per movement, forced movement, fall, or teleport; the definition of a hazard matches. |
 | R-331 | Already so | Plays as written. |

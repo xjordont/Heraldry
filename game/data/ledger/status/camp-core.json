@@ -28,11 +28,12 @@
    "rule.11-1-3.starting-roster (15081): 4 Heroes at Level 1, one rare ancestry at most, an em",
    "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):",
    "tests/campaign/camp-core.test.ts#rule.11-1-2 (15067): a Roster of up to 8, an Active Party of up to 4",
-   "tests/campaign/camp-core.test.ts#rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody"
+   "tests/campaign/camp-core.test.ts#rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody",
+   "tests/scenario/audit-rc532-b.test.ts#rule.11-1-3.starting-roster (15188)"
   ],
   "implementedBy": "camp-core author",
-  "auditedBy": "rc531 auditor 06",
-  "auditedHash": "02d272f162f64985",
+  "auditedBy": "auditor RC532",
+  "auditedHash": "10710c207a43197b",
   "ruling": "15193: the lower number is taken from the Heroes on each Roster when the Active Parties are chosen. A party that begins an adventure with nobody on its Roster can no longer recruit or resurrect anyone, and has lost."
  },
  {

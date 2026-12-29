@@ -267,7 +267,8 @@ const at = (c: ECtx, f: (o: Obj) => any): any => { const i = handy(c), o = i < 0
 Object.assign(VOC.fn, {
   o: { args: 1, run: (c: ECtx, k: string) => at(c, (o) => objFact(c.s, o, k)) },
   objs: { args: [1, 2], run: (c: ECtx, k: string, f?: string) => objsOf(c.s, k).filter((o) => !f || objFact(c.s, o, f)).length },
-  nearObj: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => u >= 0 && objsOf(c.s, k).some((o) => SPACE.nearObj(c.s, o.id, c.s.units[u], r, false)) },
+  /** With a fourth argument other than 0: as an Aura of that size around the object would reach (RC532 772). */
+  nearObj: { args: [3, 4], run: (c: ECtx, u: Uid, k: string, r: number, wave?: number) => u >= 0 && objsOf(c.s, k).some((o) => SPACE.nearObj(c.s, o.id, c.s.units[u], r, false, !!wave)) },
   controls: { args: 2, run: (c: ECtx, k: string, r: number) => controls(c.s, k, r) },
   tally: { args: [1, 2], run: (c: ECtx, k: string, per?: string) => tallied(c.s, k, per ?? '', whose(c.s, c.self, handy(c))) },
   /** The quarter of the battlefield where the middle of this combatant is: 1 north-west, 2 north-east, 3 south-west, 4 south-east (11970). */

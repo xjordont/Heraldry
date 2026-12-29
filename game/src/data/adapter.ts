@@ -30,7 +30,7 @@ export function worded(sa: string, x: string): RuleSpec | null {
     const l = p.toLowerCase();
     if (TYPES.has(l)) { mods.push({ q, v: l }); if (q === 'immune' && l === 'poison') mods.push({ q: 'condImmune', v: 'poisoned' }); }
     else if (CONDS.has(l) && q === 'immune') mods.push({ q: 'condImmune', v: l });
-    else if (l === 'non-magical weapon damage') mods.push({ q, v: 'all', if: 'atk.attack && !atk.magical' });
+    else if (l === 'non-magical weapon damage') mods.push({ q, v: 'blunt piercing slashing', if: 'atk.attack && !atk.magical' }); // RC532 3467
     else throw new Error(`${sa}: cannot read "${p}"`);
   }
   return { mods };

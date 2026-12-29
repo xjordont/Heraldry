@@ -7,8 +7,8 @@
   ],
   "implementedBy": "weapons author",
   "ruling": "3582/3608: separate items of one kind are separate weapons, each with its own count. The knives of one set of Throwing Knives count together as \"this weapon\", because the set is one entry with one row of traits (3688), and each knife can be thrown only once in an activation: counted singly, Agile could never help a thrown knife.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "56348763235061ed"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "e455cd3d89c02e9d"
  },
  {
   "id": "trait.cleave",
@@ -233,8 +233,8 @@
   ],
   "implementedBy": "weapons author",
   "note": "The reroll of AD now belongs to the item, as that of a weapon does.",
-  "auditedBy": "ancestries closer",
-  "auditedHash": "1f9db713dc2d621f"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "d67c42940ebb281c"
  },
  {
   "id": "mat.palesteel",

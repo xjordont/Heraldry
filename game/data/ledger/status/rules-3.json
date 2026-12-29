@@ -263,7 +263,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "1151: an effect belongs to the side or Monster Group of the combatant it is on (1182), and an effect that nobody holds belongs to step 4. 1180: terrain, then weather, then hazards, then the scenario; two separate world rules of the same kind stay tied, and Random Determination orders them (1187). 1186: an effect that has ended, or whose holder has left play, does not resolve.",
-    "auditedBy": "rc531 auditor 06",
-    "auditedHash": "db5cd9e6a9cf5555"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "b28de2bad2a54bfc"
   }
 ]

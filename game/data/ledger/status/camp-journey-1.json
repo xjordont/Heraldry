@@ -295,8 +295,8 @@
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.6 (15339): one sale"
   ],
   "implementedBy": "camp-journey-1 author",
-  "auditedBy": "rc531 auditor 13",
-  "auditedHash": "a7b96241a2365f22"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "a5dabf8c8b671f83"
  },
  {
   "id": "jny.ashlands.7",

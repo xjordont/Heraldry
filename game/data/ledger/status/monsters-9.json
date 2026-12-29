@@ -456,8 +456,8 @@
       "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
     ],
     "implementedBy": "monsters-9 author",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "19b259278a63759e"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "7551be38e3673996"
   },
   {
     "id": "mon.gelid-fiend.wall-of-ice",
@@ -472,8 +472,8 @@
     "implementedBy": "monsters-9 author",
     "ruling": "Reading: \"enemy combatants\" are those whom they can see, Knocked Out ones included; among placements that separate as many, the Primary Target counts, then Random Determination (7691).",
     "note": "Corrected by the auditor: Knocked Out Heroes were left out of the enemies to separate. They are enemy combatants (461), as for an Area of Effect.",
-    "auditedBy": "rc531 auditor 04",
-    "auditedHash": "1fc32bcd0fedcc2f"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "ad69fb47ad371c0d"
   },
   {
     "id": "mon.gelid-fiend.multi-attack",

@@ -189,12 +189,13 @@
    "tal.fighter.killing-pursuit (2779): 2 AP: Shift up to 2\" after them, and one base die counts as its maximum, with its Critical Hit and explosion",
    "tal.fighter.killing-pursuit (2779): a Shift answers too (R-64), and there is no attack on one who stays out of reach",
    "tal.fighter.killing-pursuit (2779): not outside their own activation, and not for forced movement (R-64)",
-   "tests/unit/audit-class-1.test.ts#tal.fighter.killing-pursuit (2779): of two base dice, one counts as its maximum and the other as it fell, and one AP is not enough"
+   "tests/unit/audit-class-1.test.ts#tal.fighter.killing-pursuit (2779): of two base dice, one counts as its maximum and the other as it fell, and one AP is not enough",
+   "tests/unit/audit-rc532-a.test.ts#tal.fighter.killing-pursuit (2842)"
   ],
   "implementedBy": "class-1 author",
   "ruling": "R-64",
-  "auditedBy": "rc531 auditor 13",
-  "auditedHash": "c0a39dcf72d158da"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "53314cda0268b3c8"
  },
  {
   "id": "cls.berserker",
@@ -302,8 +303,8 @@
    "tests/unit/audit-class-1.test.ts#tal.berserker.deathless-rage (2807): a Riposte in your own activation is damage too"
   ],
   "implementedBy": "class-1 author",
-  "auditedBy": "class-shared and class-1 auditor",
-  "auditedHash": "9cafb263478c5390"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "ae3f5c5607f3dfde"
  },
  {
   "id": "tal.berserker.bonebreaker",
@@ -362,8 +363,8 @@
   "implementedBy": "class-1 author",
   "ruling": "R-68",
   "note": "Corrected by the auditor: the additional attack of Hewing Strike, made before the first attack was over, rolled the additional die too.",
-  "auditedBy": "class-shared+class-1 closer",
-  "auditedHash": "8fccfdbe004c47bb"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "33b980f9d4338aab"
  },
  {
   "id": "tal.berserker.last-stand",

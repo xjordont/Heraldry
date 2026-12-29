@@ -424,9 +424,9 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
 });
 
 describe('Finished items in shops (7.5, 7.11, 15482, 15483)', () => {
-  /** What the Grand Hall says of a printed item. */
+  /** What the Grand Hall says of a printed item. RC532 15591: "items from the Tier 1 and Tier 2 Enhanced tables at list price. Every other enhanced item [...] requires Commission Rare Item". */
   const shop = (x: Printed, apl: number): [string | null, number | null] => {
-    const rank = x.kind === 'enhanced' ? x.plus : x.tier;
+    const rank = x.kind === 'enhanced' ? Math.max(x.plus, Math.min(...every().filter((y) => y.id === x.id).map((y) => y.tier))) : x.tier;
     if (rank === 5 || (rank === 4 && apl < 7)) return [null, null];
     if (rank === 4) return ['commission', Math.floor((x.cost * 125) / 100)];
     return [rank === 3 || x.kind === 'special' ? 'commission' : 'market', x.cost];

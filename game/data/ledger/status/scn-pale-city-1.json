@@ -58,8 +58,8 @@
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
     "note": "Corrected for RC531: 13588, the two or three \"Collapsed buildings\" of the board were solid Blocking blocks; every one of the 6 to 7 buildings now has Blocking walls, an open doorway, and an Open floor (src/setup/mapgen.ts, pale-city-2). Earlier: Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
-    "auditedBy": "rc531 second auditor 2",
-    "auditedHash": "3a86f098f407c96a"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "d74c90f9e8027a3c"
   },
   {
     "id": "mon.alchemical-golem",
@@ -144,8 +144,8 @@
   {
     "id": "scn.pale-city-2.slippery-ground",
     "status": "audited",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "5da2d63f29da33d8",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "4fd685cadbad1249",
     "tests": [
       "tests/scenario/audit-placed-e3.test.ts#scn.pale-city-2.slippery-ground (13520): a Jump that lands",
       "tests/scenario/audit-placed-e3.test.ts#rule.4-4-9.jump, rule.2-9-5 (1405, 913",
@@ -167,8 +167,8 @@
       "tests/unit/audit-rc531-11.test.ts#scn.pale-city-2.looting-a-reagent-chest (13626)"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "f53991fa56b15fea"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "b70c05e1024a666c"
   },
   {
     "id": "scn.pale-city-2.volatile-reagents",
@@ -194,7 +194,7 @@
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13526: heat is a lit Torch, Lantern, or candle, a Torchbearer, a Burning combatant, or an effect of a Power, scroll, or potion whose rule deals fire damage while it lasts, within 1\". A hooded Lantern, unlit Oil, and a Weather Shift give none.",
     "note": "Corrected by the closer: 13526, the Ashen Vortex (6715) gave no heat, and The Burning Bridge (4965), which is holy, did. The auditor's corrections (carried lights, candles, Arctic Gear, and the stairs) are confirmed.",
-    "auditedBy": "rc531 auditor 11",
-    "auditedHash": "44a104455d55149a"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "119371ec33f12eff"
   }
 ]

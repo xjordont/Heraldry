@@ -175,7 +175,7 @@ it('gen.heavy-strike (2625): only with a two-handed weapon that uses STR, so no 
 
 const run = (cols: number, x: { move?: boolean; rules?: string[] } = {}): { t: Table; dice: number } => {
   const row = 'A' + '.'.repeat(cols) + 'B';
-  const t = put([row, '.'.repeat(row.length)], { A: hero(x.rules ?? ['gen.headlong-rush'], { spd: 12 }), B: foe() }).start('A');
+  const t = put([row, '.'.repeat(row.length)], { A: hero(x.rules ?? ['gen.headlong-rush'], { spd: 12 }), B: foe() }).start('A').say('yes', 'yes', 'yes');
   if (cols) t.move(cols, 0);
   t.dice([8, 3], [8, 4], [8, 2], [8, 2]).act('attack:0', 'B');
   return { t, dice: 4 - t.left };

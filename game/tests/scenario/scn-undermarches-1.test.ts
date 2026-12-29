@@ -134,7 +134,8 @@ describe('mon.alpha-crystal-lurker', () => {
   it('mon.alpha-crystal-lurker.resonating-hum (12966): each enemy within 4" makes a SPI Check; a failure spoils the next damage roll and the next Casting Check, one of each; then it must recharge 5-6', () => {
     const t = scene(H, { size: 3, rec: { A1: { items: [] }, A2: { items: [] }, A3: { items: [] } } }).clear(), [x, y] = xy(t, t.u('lurker').sq);
     stand(t, 'A1', ...beside(t, t.u('lurker').sq));
-    stand(t, 'A2', x, y - 4); stand(t, 'A3', x, y - 5);
+    // Along the corridor: solid rock stops the Hum (RC532 772).
+    stand(t, 'A2', x + 4, y); stand(t, 'A3', x + 5, y);
     t.set((s) => { for (const h of ['A1', 'A2', 'A3']) { s.units[t.id(h)].hp = 40; s.units[t.id(h)].av = 9; } });
     t.dice([20, 1, 'SPI'], [20, 1, 'SPI'], [8, 2]);
     t.start('lurker');

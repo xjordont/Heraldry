@@ -10,8 +10,8 @@
   ],
   "implementedBy": "camp-town author",
   "note": "Corrected for RC531: \"When the Town Phase ends, both parties reveal any changes to their open information\" (15569): the other party's Roster, Components, and Legendary Veterans are shown as they stood at the start of its Town Phase until the Town Phase ends (town.open keeps p.x.shown, viewOf shows it, triumph clears it). Before, the party that acted second saw the first party's changes at once.",
-  "auditedBy": "rc531 second auditor 1",
-  "auditedHash": "7998e62c0c0a258e"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "8d6c3c24797dce58"
  },
  {
   "id": "town.buy-and-sell-goods",
@@ -26,8 +26,8 @@
   ],
   "implementedBy": "camp-town author",
   "ruling": "One Merchant price and one Journey price are never combined (15151, 15482). A sale is rounded down for each item (3401).",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "a843c47eecda3e45"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "772bcb965e53f2d3"
  },
  {
   "id": "town.commission-rare-item",
@@ -39,8 +39,8 @@
   ],
   "implementedBy": "camp-town author",
   "ruling": "Commissioning costs 1 TAP and no Coins, and the price is due at the purchase. The Merchant's 90% does not stack with the 25% surcharge of a Tier 4 commission (15482).",
-  "auditedBy": "audit-camp",
-  "auditedHash": "1c49c528ec907fc2"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "a9957677a78a2c10"
  },
  {
   "id": "town.appraise-and-fence",
@@ -252,8 +252,8 @@
   ],
   "implementedBy": "camp-town author",
   "ruling": "The Reserve is given when the Town Phase opens. A Vault completed during a Town Phase gives its first Reserve in the next. Powers and Talents from Town actions are services.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "430534056cb16b14"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "16373f765820965b"
  },
  {
   "id": "comp.the-barracks",
@@ -263,8 +263,8 @@
    "tests/campaign/audit-camp-town.test.ts#audit comp.the-barracks, vet.drillmaster-of-the-old-guard (15684, 15777):"
   ],
   "implementedBy": "camp-town author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "a8b52fcf3ceab435"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "837aa5db8d92b714"
  },
  {
   "id": "comp.the-armoury",
@@ -287,8 +287,8 @@
   ],
   "implementedBy": "camp-town author",
   "ruling": "It cannot prevent a third Wound (1783). The Injuries Roll is still made, because only the Wound is ignored. A Wound from Journey Home comes after the adventure has ended (15275), and is not covered.",
-  "auditedBy": "audit-camp",
-  "auditedHash": "c6b284098a802455"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "f130f78f2b059a4e"
  },
  {
   "id": "comp.the-outer-walls",
@@ -387,8 +387,8 @@
    "tests/campaign/audit-camp-town.test.ts#audit comp.the-barracks, vet.drillmaster-of-the-old-guard (15684, 15777):"
   ],
   "implementedBy": "camp-town author",
-  "auditedBy": "audit-camp",
-  "auditedHash": "63b1ddbaabb7a246"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "cff05b3d5cf99928"
  },
  {
   "id": "vet.keeper-of-relics",

@@ -173,8 +173,8 @@
   "implementedBy": "scn-greenmark-2 author",
   "ruling": "12301 and 12303: every Hero may leave by any edge, not the carriers alone. 12303: the reward for the killing blow is also paid in solo play.",
   "note": "Corrected by the auditor: with one Bundle, the resting pair of Giant Tarantulas could start outside the Webbed Section (12279).",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "d4980971862d16f5"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "2a4b24927e51f9e3"
  },
 {
   "id": "mon.broodmother-spider",
@@ -185,8 +185,8 @@
   ],
   "implementedBy": "scn-greenmark-2 author",
   "ruling": "Not a Boss (10159).",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "2c8ac1242b3709a0"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "5f527aaa692e4bca"
  },
 {
 "id": "mon.broodmother-spider.target-priority",
@@ -239,8 +239,8 @@
   "implementedBy": "scn-greenmark-2 author",
   "ruling": "R-239. The Broodmother is never caught in her own Barrage (Web Walker).",
   "note": " The closer made the last edit and audited it: needs an independent auditor.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "518a4ca028e1bd15"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "349ed05271ced04a"
  },
 {
 "id": "mon.broodmother-spider.web-walker",
@@ -294,7 +294,7 @@
   ],
   "implementedBy": "scn-greenmark-2 author",
   "ruling": "A section takes fire damage when fire damage is dealt to a combatant in it, or an area of fire covers its squares.",
-  "auditedBy": "rc531 auditor 12",
-  "auditedHash": "e352203513b8fc3a"
+  "auditedBy": "auditor RC532",
+  "auditedHash": "cd0b2aae82e3c749"
  }
 ]

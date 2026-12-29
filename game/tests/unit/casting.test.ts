@@ -1248,3 +1248,15 @@ describe('the core rules of each tradition', () => {
     expect([paidFor(t, NEEDLE), result(t).total, 60 - t.u('B').hp]).toEqual([[1, 0], 12, 3]);
   });
 });
+describe('Powers are not attacks (RC532 5406)', () => {
+  it('rule.8-2.powers-and-attacks (5406): what helps or hinders "attacks" alone does nothing to a Power, and neither spends a use on it', () => {
+    power(BOLT, hit('1d6', 'arcane'));
+    C.addRule('fx.5406.edge', 'fx.5406.edge', { name: 'Edge', mods: [{ q: 'dmg', v: 5, if: 'atk.attack', once: 'round' }] });
+    C.addRule('fx.5406.guard', 'fx.5406.guard', { name: 'Guard', mods: [{ q: 'reduce', v: 9, if: 'atk.attack' }] });
+    const t = put(['AB'], { A: mage([BOLT], { rules: ['fx.5406.edge'] }), B: foe({ rules: ['fx.5406.guard'] }) }).start('A').dice(...d(20, 15), ...d(6, 3));
+    cast(t, BOLT, 'B');
+    expect([60 - t.u('B').hp, t.left]).toEqual([3, 0]);
+    expect(Object.keys(t.u('A').used).filter((k) => k.includes('5406'))).toEqual([]);
+    plain();
+  });
+});

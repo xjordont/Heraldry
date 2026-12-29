@@ -163,8 +163,8 @@
     "implementedBy": "engine lead",
     "ruling": "824 read literally: with both conditions, an enemy that is adjacent, or that ignores Invisible, may target the combatant although they are also Hidden. 826: every rule whose effect names Hidden or Invisible and ends it is an explicit removal.",
     "note": "Audit, major: 824. Fixed: a Source remembers `hidden` as well as `hid`. Minor: 826. Fixed: Search (7674) removes Hidden explicitly.",
-    "auditedBy": "rc531 auditor 03",
-    "auditedHash": "69ec994a0db7bbeb"
+    "auditedBy": "auditor RC532",
+    "auditedHash": "2cba8c4dbac71dba"
   },
   {
     "id": "rule.2-9",
@@ -242,6 +242,19 @@
     "auditedHash": "653de4516046c32c"
   },
   {
+    "id": "rule.2-9-4.hazards",
+    "status": "audited",
+    "tests": [
+      "tests/golden/audit-rules-2.test.ts#rule.2-9-4.hazards (929, 1451)",
+      "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.glyph-of-the-burning-sun (11783)",
+      "tests/unit/path.test.ts#avoids hazards among equally short routes"
+    ],
+    "implementedBy": "rc532 author",
+    "note": "New heading in RC532. R-331 read the word this way before.",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "1ebaeed420618d1c"
+  },
+  {
     "id": "rule.2-9-4",
     "status": "audited",
     "tests": [
@@ -270,8 +283,8 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905, 915): the Slide on ice is a forced movement of its own"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 03",
-    "auditedHash": "b312ad99aafb4dd4",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "8f2e20851841ca7d",
     "ruling": "Movement that starts and ends inside one feature ends in it (905), so it is resolved again, once.",
     "note": "Corrected (consistency-b3): whoever is pushed through the air above a Dangerous feature does not suffer it (836, 905). Corrected (close-fix-3): a Large combatant carried by forced movement over a drop with one half does not suffer a hazard below that half (836, 905)."
   },
@@ -312,8 +325,8 @@
       "tests/unit/or-5.test.ts#D-60 (915)"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "rc531 auditor 03",
-    "auditedHash": "822c948b7bc7a964",
+    "auditedBy": "auditor RC532",
+    "auditedHash": "1938486258eb0796",
     "ruling": "\"Any legal Slide\" (915) is a Slide of at least one square. A Climb that fails is vertical, so only steps before it in the same Move give a direction (915, 1395). A combatant who is Prone already and fails the Check stops, and does not slide (915).",
     "note": "Corrected (placed-d3): the example of a failed Jump now slides from a takeoff on ice, because a failed Jump from dry ground stops before Slippery Terrain (1405, R-331). Audit, minor: 913 and 915. Fixed: one Check in each activation, whoever's it is, and a mover knocked Prone in the middle of a Move slides the way they were going. Audit, major: 915. Fixed by the auditor: after a failed Climb there is no horizontal direction, a failed Jump slides the way of the Jump, and a fall or a hazard that Knocks somebody Out during a push slides them the way of the push (move() of move.ts, and heading() of unit.ts). Audited (placed-e3): the takeoff on ice, the way of the Slide, and wet stone were played out. Corrected (close-fix-3): ice below a half that is beyond an edge makes nobody slide who becomes Prone (836, 915)."
   },
