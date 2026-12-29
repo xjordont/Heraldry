@@ -155,7 +155,7 @@ export interface CampAsk {
   orders?: string[];
   draft?: Draft; format?: Format;
 }
-export type DraftMove = { set: string; ids: string[] } | { roll: 'anc' | 'bg' | 'cls' | 'pkg' | 'cls.talent' | 'scrolls'; die?: number } | { name: string } | { quick: { cls?: string; anc?: string; bg?: string; style?: Style; name?: string } } | { done: true };
+export type DraftMove = { set: string; ids: string[] } | { roll: 'anc' | 'bg' | 'cls' | 'pkg' | 'cls.talent' | 'scrolls'; die?: number } | { name: string; /** The picture that a Hero of the player's own brings along. */ portrait?: string } | { quick: { cls?: string; anc?: string; bg?: string; style?: Style; name?: string } } | { done: true };
 export type Order = { order: string; [k: string]: Json | undefined };
 export type Answer = string | string[] | { draft: DraftMove } | Order;
 

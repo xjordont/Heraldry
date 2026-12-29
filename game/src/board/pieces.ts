@@ -44,6 +44,8 @@ export interface Look {
   next?: boolean;
   /** What kind of Monster it is, for a large piece without a picture. */
   kind?: string;
+  /** One square of a thing that fills many: it shows its part of one large picture, without a frame or a name. */
+  slab?: boolean;
   /** Fuller names for a small piece, from the longest: the first one that has room stands in place of the label. */
   tags?: readonly string[];
 }
@@ -109,18 +111,20 @@ export function defaultPicture(u: Unit): string | undefined {
   if (u.kind === 'monster' || u.kind === 'summon' || u.kind === 'companion' || u.kind === 'hireling' || u.kind === 'npc') return u.key.replace(/^hero:/, '');
   return u.cls ? (u.cls.startsWith('cls.') ? u.cls : `cls.${u.cls}`) : u.key;
 }
+/** Is this one square of a thing as large as a fallen statue? Such a thing has one store of HP and a body on each of its squares. */
+export const slabOf = (u: Unit, objs: readonly Obj[] | undefined): boolean => u.kind === 'thing' && u.x?.obj !== undefined && (objs?.find((x) => x.id === u.x!.obj)?.body?.length ?? 0) >= 9;
 /** `more`: a label from `labelsOf`, the height of the ground under the piece, and whether its own height matters now. */
-export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; tags?: readonly string[]; ground?: number; chosen?: boolean } = {}): Look {
+export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; tags?: readonly string[]; ground?: number; chosen?: boolean; slab?: boolean } = {}): Look {
   const mine = o.side ?? 0, w = worstOf(u.cond), has = (c: CondName): boolean => u.cond.some((i) => i.c === c), g = u.group ? s.groups.find((x) => x.n === u.group) : undefined;
   const all = o.maxHp?.(u) ?? u.hpMax, next = w && w !== 'knockedOut' ? WORST.filter((c) => c !== w && c !== 'prone' && WORD[c] && has(c)) : [], things = s.objs?.filter((x) => u.carry.includes(x.id)) ?? [], held = things.find((x) => shapeOf(x) === 'chest') ?? things.find((x) => x.id === u.carry[0]);
   return {
     id: u.id, form: u.side === 2 ? 'monster' : u.side === mine ? 'yours' : 'rival', size: SIDE_OF[u.sz], label: o.label?.(u) ?? more.label ?? defaultLabel(u), name: u.name.split(/[ ,]/)[0], pic: (o.picture ?? defaultPicture)(u) ?? '',
     hp: all > 0 ? Math.max(0, Math.min(1, u.hp / all)) : 1, thp: all > 0 ? Math.min(1, u.thp / all) : 0, ...(u.side === 2 ? { kind: u.name.replace(/\s+\d+$/, '') } : {}),
-    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}), ...(more.tags ? { tags: more.tags } : {}),
+    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}), ...(more.tags ? { tags: more.tags } : {}), ...(more.slab ? { slab: true } : {}),
   };
 }
 /** What a sprite depends on. HP counts in thirty-seconds, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, l.far ?? 0, +!!l.broad, +!!l.next, l.tags?.[0] ?? ''].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, l.far ?? 0, +!!l.broad, +!!l.next, l.tags?.[0] ?? '', +!!l.slab].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -175,6 +179,10 @@ function slim(g: G2, l: Look, r: number, d: number): number {
 
 /** Draws a piece with its middle at the origin. `p` is the side of its footprint in device pixels, `d` device pixels for each CSS pixel. */
 export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits): void {
+  if (l.slab) {
+    const img = art.get(l.pic, p);
+    if (img) { g.fillStyle = PAPER; g.fillRect(-p / 2, -p / 2, p, p); g.imageSmoothingQuality = 'high'; g.drawImage(img, -p / 2, -p / 2, p, p); g.strokeStyle = SOFT; g.lineWidth = d; g.globalAlpha = 0.5; g.strokeRect(-p / 2, -p / 2, p, p); g.globalAlpha = 1; return; }
+  }
   const tiny = small(p, d, l.size), r = p * 0.465, down = l.prone;
   g.lineCap = 'butt'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   if (l.acting) rays(g, r, d, l.form);
@@ -219,13 +227,14 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
 }
 /** About where the name of a piece hangs, from its middle, in the units of `p`: what else is written on the map keeps clear of it. Null where it has none. */
 export function nameAt(l: Look, p: number, d: number): { x: number; y: number; w: number; h: number } | null {
-  if (small(p, d, l.size)) return null;
+  if (l.slab || small(p, d, l.size)) return null;
   const aside = (p / l.size) * 0.46, far = l.far ?? 0, outL = l.left ? aside * (far & 1 ? 2 : 1) : 0, outR = l.right ? aside * (far & 2 ? 2 : 1) : 0, room = p + outL + outR, wide = (t: string): number => (l.form === 'monster' ? t.length * 3.6 + 21 : t.length * 5 + 6) * d;
   const t = [...(l.tags ?? []), l.name].filter((x) => wide(x) <= room).sort((a, b) => b.length - a.length)[0] ?? l.short ?? l.label, half = wide(t) / 2, low = -p / 2 - outL + half, high = p / 2 + outR - half;
   return { x: low > high ? 0 : half * 2 <= p ? low + outL : Math.max(low, Math.min(high, 0)), y: -p / 2 + 1.6 * d, w: half, h: 7 * d };
 }
 /** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. No word is wider than the piece it belongs to, and none lies over the HP bar. */
 export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boolean): void {
+  if (l.slab) return;
   const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d), hurt = !l.ko && (l.hp < 1 || l.thp > 0), aside = (p / l.size) * 0.46;
   /** Bands with a word each at the foot of the piece, and the bar over them. Where nobody stands below, they reach out a little. */
   const foot = (rows: string[], size: number, low: number, out: number, w: number, h: number): void => {
@@ -350,14 +359,14 @@ export function gem(g: G2, x: number, y: number, r: number, d: number, ink = tru
 
 /* --------------------------------------------------------------- caches */
 
-/** Small copies of the book's pictures, one for each step of size. Loads them one after the other. */
+/** Small copies of the book's pictures, one for each step of size. Loads them one after the other. A picture that could not be read is asked for again, a little later each time: no piece stays blank for the rest of a battle because a phone was short of memory once. */
 export class PortraitStore implements Portraits {
-  #art: ArtSource | undefined; #done: () => void; #have = new Map<string, HTMLCanvasElement>(); #bad = new Set<string>(); #queue: { pic: string; px: number }[] = []; #busy = false; #dead = false;
+  #art: ArtSource | undefined; #done: () => void; #have = new Map<string, HTMLCanvasElement>(); #none = new Set<string>(); #fails = new Map<string, number>(); #wait = new Set<string>(); #queue: { pic: string; px: number }[] = []; #busy = false; #dead = false;
   constructor(art: ArtSource | undefined, done: () => void) { this.#art = art; this.#done = done; }
   get(pic: string, px: number): HTMLCanvasElement | null {
-    if (!this.#art || this.#bad.has(pic)) return null;
+    if (!this.#art || this.#none.has(pic)) return null;
     const step = px <= 48 ? 48 : px <= 96 ? 96 : px <= 192 ? 192 : 384, key = `${pic}@${step}`, hit = this.#have.get(key); if (hit) return hit;
-    if (!this.#queue.some((q) => q.pic === pic && q.px === step)) { this.#queue.push({ pic, px: step }); void this.#next(); }
+    if (!this.#wait.has(pic) && !this.#queue.some((q) => q.pic === pic && q.px === step)) { this.#queue.push({ pic, px: step }); void this.#next(); }
     for (const other of [384, 192, 96, 48]) { const h = this.#have.get(`${pic}@${other}`); if (h) return h; }
     return null;
   }
@@ -365,10 +374,14 @@ export class PortraitStore implements Portraits {
     if (this.#busy) return; this.#busy = true; let fresh = false;
     while (this.#queue.length && !this.#dead) {
       const q = this.#queue[0], art = this.#art!, id = art.entry(q.pic);
-      if (!id) this.#bad.add(q.pic); else try { const c = art.crop(id), img = await art.load(c.art); if (!this.#dead) { this.#have.set(`${q.pic}@${q.px}`, shrink(img, c, q.px)); fresh = true; } } catch { this.#bad.add(q.pic); }
+      if (!id) this.#none.add(q.pic); else try { const c = art.crop(id), img = await art.load(c.art); if (!this.#dead) { this.#have.set(`${q.pic}@${q.px}`, shrink(img, c, q.px)); fresh = true; this.#fails.delete(q.pic); } } catch { this.#later(q.pic); }
       this.#queue.shift(); if (fresh && (this.#queue.length === 0 || this.#queue.length % 4 === 0)) { fresh = false; this.#done(); }
     }
     this.#busy = false;
+  }
+  #later(pic: string): void {
+    const n = this.#fails.get(pic) ?? 0; this.#fails.set(pic, n + 1); this.#wait.add(pic);
+    setTimeout(() => { this.#wait.delete(pic); if (!this.#dead) this.#done(); }, Math.min(10_000, 250 * 2 ** n));
   }
   /** Room for 90 pictures of the usual size. */
   trim(): void { if (this.#have.size > 90) for (const [k, el] of [...this.#have].slice(0, 30)) { el.width = el.height = 0; this.#have.delete(k); } }

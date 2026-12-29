@@ -5,7 +5,7 @@ import CROPS from '../../data/art/crops.json' with { type: 'json' };
 import FURNITURE from '../../data/art/furniture.json' with { type: 'json' };
 import INDEX from '../../data/art/index.json' with { type: 'json' };
 import { slug, titleSlug } from '../../extract/lib/slug.ts';
-import { artFor, artMeta, crop, openArt, ornament } from '../../src/ui/assets.ts';
+import { artFor, artMeta, crop, openArt, ornament, type ArtMeta } from '../../src/ui/assets.ts';
 import { inkIds, joinPayload, quantize, type Packed } from '../../tools/art/lib.ts';
 import { charsOf } from '../../tools/fonts.ts';
 
@@ -74,14 +74,14 @@ describe('art index', () => {
     expect(artFor('#the-mire')).toBe('ART-CLI-THE-MIRE');
     expect(artFor('pet.dire-wolf')).toBe('ART-MON-DIRE-WOLF');
     expect(artFor('mon.no-such-beast')).toBeUndefined();
-    expect(artFor('mon.summon.sprite')).toBe('ART-MON-DRYAD-GROVEWARDEN');
+    expect(artFor('mon.summon.sprite')).toBe('TOK-SPRITE');
     expect(artFor('')).toBeUndefined();
   });
 });
 
 describe('crops', () => {
   it('frame every creature and person, inside the picture', () => {
-    const need = [...['monster', 'hero', 'class', 'ancestry'].flatMap(ofKind).map((p) => p.id), ...INDEX.loans.map((l) => l.art)];
+    const need = [...['monster', 'hero', 'class', 'ancestry'].flatMap(ofKind).map((p) => p.id), ...INDEX.loans.map((l) => l.art).filter((id) => !id.startsWith('TOK-'))];
     for (const id of need) expect(Object.keys(CROPS), id).toContain(id);
     for (const id of Object.keys(CROPS)) {
       const m = artMeta(id)!, c = crop(id);
@@ -93,6 +93,19 @@ describe('crops', () => {
       expect(c.x + c.s / 2).toBeCloseTo(whole ? c.cx * m.w : c.s / 2);
       expect(c.s).toBeCloseTo(whole ? 2 * c.r * Math.max(m.w, m.h) : artMeta(c.art)!.w);
       expect(c.s, `${id} has the pixels for a large piece`).toBeGreaterThan(150);
+    }
+  });
+  it('take a token out of its picture, or the whole of a picture that was drawn as one', () => {
+    for (const m of ofKind('token') as ArtMeta[]) {
+      const c = crop(m.id);
+      expect(m.entries.length, m.id).toBeGreaterThan(0);
+      expect(c.art, m.id).toBe(m.of ?? m.id);
+      if (!m.of) { expect(m.w, m.id).toBe(m.h); expect([c.x, c.y, c.s], m.id).toEqual([0, 0, m.w].map((x) => expect.closeTo(x))); expect(m.w, m.id).toBeGreaterThanOrEqual(150); continue; }
+      const p = artMeta(m.of)!;
+      expect([m.w, m.h], m.id).toEqual([p.w, p.h]);
+      expect(c.s, `${m.id} has the pixels for a large piece`).toBeGreaterThan(150);
+      expect(c.x + c.s / 2, m.id).toBeGreaterThan(0); expect(c.x + c.s / 2, m.id).toBeLessThan(p.w);
+      expect(c.y + c.s / 2, m.id).toBeGreaterThan(0); expect(c.y + c.s / 2, m.id).toBeLessThan(p.h);
     }
   });
   it('fall back to the middle of a picture that has none', () => {
@@ -112,8 +125,9 @@ describe('payload', () => {
   });
   it.skipIf(!existsSync(join(root, '.cache/art.b64')))('as built, holds every picture in the index at its size, within the limit', () => {
     const text = readFileSync(join(root, '.cache/art.b64'), 'utf8'), get = openArt(text);
-    expect(text.length).toBeLessThan(11e6);
-    for (const p of pics) {
+    expect(text.length).toBeLessThan(12e6); // the whole page stays below the 15.5 MB of tools/build.ts
+    for (const p of pics as ArtMeta[]) {
+      if (p.of) { expect(get(p.id), `${p.id} is a part of ${p.of}`).toBeUndefined(); expect(get(p.of), p.of).toBeDefined(); continue; }
       const b = Buffer.from(get(p.id)!);
       expect(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), p.id).toBe('RIFFWEBPVP8L');
       const bits = b.readUInt32LE(21);

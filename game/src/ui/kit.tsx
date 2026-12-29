@@ -49,23 +49,24 @@ export const Mark = ({ id, cls }: { id: string; cls?: string }) => {
   return <span class={cx('mark', cls)} style={m && { aspectRatio: `${m.w} / ${m.h}` }} aria-hidden="true">{url && <img src={url} alt="" draggable={false} />}</span>;
 };
 export const Arms = ({ n, cls }: { n: number; cls?: string }) => <Mark id={`MARK-ARMS-${String(n).padStart(2, '0')}`} cls={cx('arms', cls)} />;
-/** A whole picture. Give `alt=""` where the words beside it already say what it is. */
+/** A whole picture, or the square of a token. Give `alt=""` where the words beside it already say what it is. */
 export function Picture({ id, cls, alt, eager, late }: { id: string | undefined; cls?: string; alt?: string; eager?: boolean; /** One of many on a long page: it is unpacked when it comes near the screen. Its place is kept. */ late?: boolean }) {
-  const [near, come] = useState(!late), m = id ? artMeta(id) : undefined, box = useRef<HTMLDivElement>(null), [soft, set] = useState(false), url = id && m && near ? artUrl(id) : '';
+  const [near, come] = useState(!late), m = id ? artMeta(id) : undefined, k = m?.kind === 'token' ? crop(m.id) : undefined, box = useRef<HTMLDivElement>(null), [soft, set] = useState(false), url = m && near ? artUrl(k?.art ?? m.id) : '';
   useEffect(() => { const el = box.current; if (!el || near) return undefined; const o = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) come(true); }, { rootMargin: '800px' }); o.observe(el); return () => o.disconnect(); }, [near]);
   // The engravings are pure black, one pixel to a point. Shown larger than they are, their edges are rounded, not stepped.
-  useEffect(() => { const el = box.current; if (!el || !m || !url) return; const look = (): void => set(el.clientWidth * devicePixelRatio > m.w * 1.08), o = new ResizeObserver(look); o.observe(el); return () => o.disconnect(); }, [url]);
+  useEffect(() => { const el = box.current; if (!el || !m || !url) return; const look = (): void => set(el.clientWidth * devicePixelRatio > (k?.s ?? m.w) * 1.08), o = new ResizeObserver(look); o.observe(el); return () => o.disconnect(); }, [url]);
   if (!id || !m) return null;
-  return <div ref={box} class={cx('picture', cls, soft && 'soft')} style={{ aspectRatio: `${m.w} / ${m.h}` }}>{url && <img src={url} alt={alt ?? m.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />}</div>;
+  const part = k && { width: `${(100 * m.w) / k.s}%`, height: 'auto', left: `${(-100 * k.x) / k.s}%`, top: `${(-100 * k.y) / k.s}%` };
+  return <div ref={box} class={cx('picture', k && 'token', cls, soft && 'soft')} style={{ aspectRatio: k ? '1' : `${m.w} / ${m.h}` }}>{url && <img src={url} alt={alt ?? m.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} {...(part ? { style: part } : {})} />}</div>;
 }
-/** A face in a heater shield, or the first letter of the name when the book has no picture. */
+/** A face in a heater shield. Whoever has no picture of their own is a stranger in a hood, and never an empty shield. The first letter of the name stands in it until the picture is there. */
 export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name: string; cls?: string; side?: 0 | 1 | 2 }) {
-  const ref = useRef<HTMLCanvasElement>(null), id = of ? artFor(of) ?? (artMeta(of) ? of : undefined) : undefined, ready = artReady.value;
+  const ref = useRef<HTMLCanvasElement>(null), id = (of ? artFor(of) ?? (artMeta(of) ? of : undefined) : undefined) ?? artFor('npc'), ready = artReady.value;
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     const c = ref.current;
     if (!c || !id) return;
-    let on = true, seen = '';
+    let on = true, seen = '', fails = 0, again: ReturnType<typeof setTimeout> | undefined;
     const draw = async (): Promise<void> => {
       const d = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1));
       if (!d || seen === `${id}@${d}`) return;
@@ -79,12 +80,17 @@ export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name
         g.imageSmoothingQuality = 'high';
         g.drawImage(bmp, k.x, k.y, k.s, k.s, 0, 0, d, d);
         setDrawn(true);
-      } catch { /* the letter stays */ }
+        fails = 0;
+      } catch { // The letter stays, but not for good: a device that is short of memory has some again a moment later.
+        seen = '';
+        clearTimeout(again);
+        if (on) again = setTimeout(() => void draw(), Math.min(10_000, 250 * 2 ** fails++));
+      }
     };
     void draw();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => void draw()) : null;
     ro?.observe(c);
-    return () => { on = false; ro?.disconnect(); };
+    return () => { on = false; clearTimeout(again); ro?.disconnect(); };
   }, [id, ready]);
   return (
     <span class={cx('face', `side${side}`, cls)} aria-hidden="true">

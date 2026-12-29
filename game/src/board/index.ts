@@ -15,7 +15,7 @@ import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Name, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, roomOf, SIDE_OF, Sprites, tagsOf, drawGrave, graves, tag, nameAt } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, roomOf, SIDE_OF, slabOf, Sprites, tagsOf, drawGrave, graves, tag, nameAt } from './pieces.ts';
 import { choreograph, PACE } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -227,7 +227,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     for (const l of lain) { const X = (l.x + 0.5 + l.dx) * Q - ox, Y = (l.y + 0.5 + l.dy) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}${l.token ? '?' : ''}`, k, (c) => { drawObject(c, f, k, d); if (l.token) drawToken(c, k, d); }), D = s.el.width * scale * l.size; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
     const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
-    const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
+    const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || +slabOf(b, objs) - +slabOf(a, objs) || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
     // Height counts against whoever acts, or is looked at: everyone on another level says how high they stand.
     const from = [...units.values()].find((u) => u.acting && u.at === 'in') ?? (data.select != null ? units.get(data.select) : undefined), level = from ? from.z : null;
     const graved = new Set(dug.map(([x, y]) => Math.floor(y) * w + Math.floor(x))), below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n && graved.has(u.sq + n * w + i)) || ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i))) return true; return false; };
@@ -239,7 +239,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     called.length = 0;
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d;
-      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1, name = nameAt(l, Q * l.size, d); if (name) called.push({ x: s0.x + name.x / Q, y: s0.y + name.y / Q, w: name.w / Q, h: name.h / Q });
+      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level), slab: data.select !== u.id && slabOf(u, objs) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1, name = nameAt(l, Q * l.size, d); if (name) called.push({ x: s0.x + name.x / Q, y: s0.y + name.y / Q, w: name.w / Q, h: name.h / Q });
       // Every picture of the scene knows all the names, so that what gives way to one goes to the same place in the next picture.
       if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };

@@ -10,6 +10,7 @@ import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish,
 import { ABILITIES, printed, scores } from '../setup/heroes.ts';
 import { bentOf, bestLeader, callings, category, checkParty, levelUp, lot, market, misfits, nameFor, PARTY_MAX, quickHero, quickParty, shop, type Bent, type Good, type Made, type Style } from '../setup/party.ts';
 import { itemId, setTables, type Finished } from '../scenarios/data.ts';
+import { faceFor, seats, type Someone } from './faces.ts';
 import type { PartyPlan } from './plan.ts';
 
 /** One thing in the market, as the player bought it. */
@@ -514,11 +515,31 @@ export function partyView(db: Db, r: Roster, p: OwnParty, o: { lvl?: number; mat
   const faults = heroes.length === own.length ? checkParty(db, heroes, leader, { fresh: true, ...(o.matched ? { matched: true } : {}), lvl }).map((f) => f.text) : members.filter((x) => !x.v.hero).map((x) => `${x.m.draft.name || 'A Hero'} is not finished.`);
   return { members, lvl, leader, pool, left, faults: own.length ? faults : ['The party has no Heroes yet.'] };
 }
+/** What each Hero of the roster is shown as: whoever was made first keeps their face when others come. */
+export function rosterFaces(r: Roster): Map<string, string> {
+  let out = SEEN.get(r);
+  if (!out) SEEN.set(r, out = seats([...r.heroes].reverse().map(someone)));
+  return out;
+}
+const SEEN = new WeakMap<Roster, Map<string, string>>();
+const someone = (m: Making): Someone => ({ id: m.id, cls: got(m, 'cls'), anc: got(m, 'anc'), ...(m.portrait ? { portrait: m.portrait } : {}) });
+/** The same for a Hero who may not be in the roster yet, and for one who is being changed. Before there is an ancestry or a class, nobody. */
+export function faceIn(r: Roster | null, m: Making): string | undefined {
+  const was = r?.heroes.find((x) => x.id === m.id), x = someone(m);
+  if (r && was && got(was, 'anc') === x.anc && got(was, 'cls') === x.cls && was.portrait === m.portrait) return rosterFaces(r).get(m.id);
+  return faceFor(x, new Set(r ? [...rosterFaces(r)].filter(([id]) => id !== m.id).map(([, p]) => p) : []));
+}
+/** The faces of one party. A large roster has more Heroes of one ancestry than there are faces, but no two of a party look alike unless the player chose so. */
+export function partyFaces(r: Roster, heroes: readonly Making[]): Map<string, string> {
+  const all = rosterFaces(r), once = new Set(heroes.flatMap((m) => m.portrait ?? []));
+  return seats(heroes.map((m) => { const p = all.get(m.id), x = someone(m); if (m.portrait || !p || once.has(p)) return x; once.add(p); return { ...x, portrait: p }; }));
+}
 /** A party ready for a battle, at the Level that both sides agreed on. Throws with the reason when it may not take the field. */
 export function takeParty(db: Db, r: Roster, p: OwnParty, o: { lvl?: number; matched?: boolean } = {}): PartyPlan {
   const x = partyView(db, r, p, o);
   if (x.faults.length) throw new Error(x.faults[0]);
-  return { name: p.name, heroes: x.members.map((y) => y.v.hero!), leader: x.leader };
+  const faces = partyFaces(r, x.members.map((y) => y.m));
+  return { name: p.name, heroes: x.members.map((y) => ({ ...y.v.hero!, ...(faces.has(y.m.id) ? { portrait: faces.get(y.m.id)! } : {}) })), leader: x.leader };
 }
 /** Why this Hero may not join, or null. */
 export function joinNo(db: Db, r: Roster, heroes: readonly string[], id: string): string | null {
@@ -556,7 +577,7 @@ export function campaignMoves(db: Db, m: Making, d0: Draft, f: Format): DraftMov
     if (q.id === 'anc' && !mine.length) throw new Error(q.options.find((o) => o.id === got(m, 'anc'))?.no ?? 'This Hero cannot join.');
     out.push({ set: q.id, ids }); d = choose(db, d, q.id, ids, f);
   }
-  return [...out, { name: m.draft.name }, { done: true }];
+  return [...out, { name: m.draft.name, ...(m.portrait ? { portrait: m.portrait } : {}) }, { done: true }];
 }
 
 /* ------------------------------------------------------------------ keeping */

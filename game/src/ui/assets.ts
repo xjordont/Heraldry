@@ -10,13 +10,16 @@ export interface ArtMeta {
   /** Size in pixels. */
   w: number;
   h: number;
-  kind: 'monster' | 'hero' | 'class' | 'ancestry' | 'background' | 'scenario' | 'climate' | 'bastion' | 'stronghold' | 'tradition' | 'world' | 'item' | 'chapter' | 'tailpiece' | 'cover' | 'mark' | 'portrait';
+  kind: 'monster' | 'hero' | 'class' | 'ancestry' | 'background' | 'scenario' | 'climate' | 'bastion' | 'stronghold' | 'tradition' | 'world' | 'item' | 'chapter' | 'tailpiece' | 'cover' | 'mark' | 'portrait' | 'token';
   /** What the book calls it. */
   name: string;
   /** What the picture shows, for `alt`. It is not rules or flavour text, so never print it as such. */
   alt: string;
   /** Game entries it belongs to: 'mon.dire-wolf', 'scn.mire-3', 'pow.arcane.tier-2', or a codex anchor, '#the-mire'. */
   entries: string[];
+  /** A token that is part of a larger picture: that picture, whose size `w` and `h` are, and the circle in it. */
+  of?: string;
+  c?: { cx: number; cy: number; r: number };
 }
 /** The circle that frames a head or the most telling part of a picture, and where to find the square around it. */
 export interface ArtCrop {
@@ -63,10 +66,10 @@ export function artFor(entry: string): string | undefined {
 export function crop(id: string): ArtCrop {
   const m = META.get(id);
   if (!m) throw new Error(`no picture ${id}`);
-  const long = Math.max(m.w, m.h), c = (CROPS as Record<string, { cx: number; cy: number; r: number }>)[id] ?? { cx: 0.5, cy: 0.5, r: Math.min(m.w, m.h) / long / 2 };
-  const face = META.get(`FACE-${id.slice(4)}`);
+  const long = Math.max(m.w, m.h), c = m.c ?? (CROPS as Record<string, { cx: number; cy: number; r: number }>)[id] ?? { cx: 0.5, cy: 0.5, r: Math.min(m.w, m.h) / long / 2 };
+  const face = m.kind === 'token' ? undefined : META.get(`FACE-${id.slice(4)}`);
   if (face) return { ...c, art: face.id, x: 0, y: 0, s: face.w };
-  return { ...c, art: id, x: c.cx * m.w - c.r * long, y: c.cy * m.h - c.r * long, s: 2 * c.r * long };
+  return { ...c, art: m.of ?? id, x: c.cx * m.w - c.r * long, y: c.cy * m.h - c.r * long, s: 2 * c.r * long };
 }
 
 /** The browser's own decoder, many times faster. Safari 17.4 and Firefox before 133 have none. */

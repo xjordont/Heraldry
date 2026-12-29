@@ -22,7 +22,7 @@ DRAFT.move = (k, f, m: DraftMove) => {
     for (const r of x.dice[m.roll] ?? []) k.ev.push({ t: 'roll', d: 0, r, why: `Hero creation: ${m.roll}`, ent: 'rule.6-5' });
     f.v.draft = x;
     fixed.push(...FIXED[m.roll].filter((y) => !fixed.includes(y)));
-  } else if ('name' in m) f.v.draft = { ...d, name: String(m.name).slice(0, 40) };
+  } else if ('name' in m) { f.v.draft = { ...d, name: String(m.name).slice(0, 40) }; if (m.portrait) f.v.portrait = String(m.portrait).slice(0, 80); }
   else if ('quick' in m) {
     if (fixed.length) throw new Illegal('Something was rolled for this Hero, and the roll stands.'); 
     // In a campaign all starting coins go to the Treasury (2042), and there is no Town before the first adventure: the choices of the builder count, and its purchases do not.
@@ -50,6 +50,7 @@ defOps({
     }
     if (!f.v.built) { k.put({ k: 'draft', key: 'draft', side, at: 'create', title: recruit ? 'Create the new recruit.' : `Create Hero ${p.heroes.length + 1} of ${k.c.size}.`, ent: recruit ? 'rule.11-1-6' : 'rule.6-2', options: [], draft: f.v.draft, format: f.v.format }); return WAIT; }
     const b = f.v.built as Built, h = b.hero;
+    if (f.v.portrait) h.portrait = f.v.portrait as string;
     if (recruit) h.items = [...h.items, ...b.storage].map((it): Gear => ({ ...it, issue: 1 }));
     p.heroes.push({ hero: h, joined: k.c.n, done: 0, marks: [] });
     k.log(side, { k: 'join', hero: h.id, name: h.name, why: recruit ? 'Recruited at the Grand Hall' : 'One of the first', ent: recruit ? 'rule.11-1-6' : 'rule.11-1-3.starting-roster', pub: 1 });

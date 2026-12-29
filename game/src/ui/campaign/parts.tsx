@@ -6,8 +6,8 @@ import { blank } from '../../campaign/outcomes.ts';
 import { emptyState, parties } from '../../engine/setup.ts';
 import type { State } from '../../engine/types.ts';
 import type { CampaignSession, Told } from '../../game/campaign.ts';
+import { faceFor as face } from '../../game/faces.ts';
 import { T } from '../../scenarios/index.ts';
-import { artFor, artMeta } from '../assets.ts';
 import { db, entry, flavourOf, nameOf, textOf } from '../book.ts';
 import { show } from '../card.tsx';
 import { Btn, Coins, cx, Die, Face, longest, Lozenge } from '../kit.tsx';
@@ -55,7 +55,8 @@ export const Said = ({ t }: { t: string }) => (t ? <p class="flavour"><Rich text
 
 /* ------------------------------------------------------------------ Heroes */
 
-export const faceFor = (h: Member['hero']): string | undefined => (h.portrait && artMeta(h.portrait) ? h.portrait : [h.id, h.cls, h.anc].find((x) => artFor(x)));
+/** What a Hero of this campaign is shown as: the same on every page and in every battle. Whoever has not signed on yet looks like nobody who has. */
+export function faceFor(h: Member['hero']): string | undefined { const l = camp.value?.faces.value; return l?.get(h.id) ?? face(h, new Set(l?.values())); }
 export const kin = (h: Member['hero']): string => `${nameOf(h.anc)} ${nameOf(h.cls)}`.trim();
 export const injuriesOf = (h: Member['hero']): { id: string; name: string }[] => h.injuries.map((n) => ({ id: `inj.${n}`, name: nameOf(`inj.${n}`, `Injury ${n}`) }));
 /** Wounds as three lozenges: the third kills. */
@@ -63,7 +64,7 @@ export const Wounds = ({ n }: { n: number }) => <span class="wounds" role="img" 
 /** The Heroes of a party on an empty table, so that their record can be shown as in a battle: unit i is Hero i. */
 export function atRest(l: readonly Member[], name: string, leader = ''): State {
   const s = emptyState({ seed: 1, mode: 'pve', profile: 'core', scenario: 'none', size: Math.max(1, Math.min(4, l.length)) }, blank());
-  parties(s, { parties: [{ side: 0, name, heroes: l.map((m) => m.hero), ...(l.some((m) => m.hero.id === leader) ? { leader: l.findIndex((m) => m.hero.id === leader) } : {}) }] });
+  parties(s, { parties: [{ side: 0, name, heroes: l.map((m) => { const portrait = faceFor(m.hero); return portrait ? { ...m.hero, portrait } : m.hero; }), ...(l.some((m) => m.hero.id === leader) ? { leader: l.findIndex((m) => m.hero.id === leader) } : {}) }] });
   l.forEach((m, i) => { const u = s.units[i]; if (m.now) { u.hp = Math.min(u.hp, m.now.hp); u.nrg = Math.min(u.nrg, m.now.nrg); u.luck = Math.min(u.luck, m.now.luck); } });
   return s;
 }
@@ -83,10 +84,10 @@ export function whereFell(x: Fallen): string {
 }
 /** A death: the portrait, what they were, and where they fell. */
 export function Memorial({ x, gone, onClick }: { x: Fallen; gone?: boolean; onClick?: () => void }) {
-  const h = x.m.hero, pic = faceFor(h), art = pic ? artFor(pic) ?? pic : undefined;
+  const h = x.m.hero;
   return (
     <article class="memorial">
-      <Face of={art} name={h.name} side={2} cls="large" />
+      <Face of={faceFor(h)} name={h.name} side={2} cls="large" />
       <div>
         <h3>{h.name}</h3>
         <p class="quiet">{kin(h)}, Level {h.lvl}. {x.m.done ? `Came home from ${many(x.m.done, 'adventure')}.` : 'They never came home from an adventure.'}</p>

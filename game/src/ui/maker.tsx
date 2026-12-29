@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { everyFace, facesOf, KINS } from '../game/faces.ts';
 import * as R from '../game/roster.ts';
 import { answered, equipNo, gear, itemName, sentence as stop, type Ask, type Option } from '../setup/create.ts';
 import { MAX_LEVEL } from '../setup/advance.ts';
@@ -10,7 +11,7 @@ import type { HeroRecord } from '../engine/api.ts';
 import type { ItemInst } from '../engine/types.ts';
 import { Page } from './app.tsx';
 import { arsenal, mean } from './arms.ts';
-import { artFor } from './assets.ts';
+import { artFor, artMeta } from './assets.ts';
 import { PowerFields } from './blocks.tsx';
 import { all, db, entry, flavourOf, nameOf, textOf, type Entry } from './book.ts';
 import { show } from './card.tsx';
@@ -63,7 +64,7 @@ function openOn(m: R.Making, s: Step): string | null {
 function gives(m: R.Making, s: Step): string {
   const d = db.value!, v = R.view(d, m);
   switch (s.id) {
-    case 'mini': return m.portrait ? nameOf(m.portrait) : 'The picture of the class';
+    case 'mini': return m.portrait ? faceName(m.portrait) : 'A face that fits them';
     case 'anc': case 'bg': case 'cls': return nameOf(got(m, s.id));
     case 'scores': return got(m, 'anc') && got(m, 'bg') && got(m, 'cls') ? now(m).map((x, i) => `${AB[i]} ${plus(x)}`).join(', ') : '';
     case 'powers': return list((m.draft.a.powers ?? []).map((x) => nameOf(x)));
@@ -156,7 +157,7 @@ export function Maker({ at }: { at: string }) {
   const forMe = (): void => act(() => {
     if (s.id === 'scores' && !s.asks.length) throw new Error('The scores follow from the choices before.');
     const d = db.value!;
-    if (s.id === 'mini') { const o = PORTRAITS(); return { ...m, portrait: o[pick(o.length)] }; }
+    if (s.id === 'mini') { const o = got(m, 'anc') ? facesOf(got(m, 'anc')) : everyFace(); return { ...m, portrait: o[pick(o.length)] }; }
     if (s.id === 'record') return R.giveName(d, m, pick, kept.value?.heroes.map((x) => x.draft.name));
     if (s.id === 'gear') return R.shopFor(d, m, pick);
     if (s.id === 'levels') return R.chooseRest(d, m, pick);
@@ -206,19 +207,22 @@ function So({ m }: { m: R.Making }) {
 }
 
 /* 1: the miniature */
-const PORTRAITS = (): string[] => [...all('hero').map((e) => e.id).filter((x) => x.startsWith('hero.basic.')), ...all('class').map((e) => e.id), ...all('ancestry').map((e) => e.id)].filter((x) => artFor(x));
+/** The book's name for whom a picture shows, and for the others what they look like. */
+const faceName = (id: string): string => (entry(id) ? nameOf(id) : artMeta(artFor(id) ?? '')?.name ?? '');
 function Mini({ m }: { m: R.Making }) {
-  const cls = got(m, 'cls'), on = m.portrait ?? '', set = (portrait?: string): void => { const { portrait: _, ...rest } = m; lay(portrait ? { ...rest, portrait } : rest); };
-  const face = (id: string, name: string, of: string | undefined): ComponentChildren => <button key={id} type="button" role="radio" aria-checked={on === id} aria-label={name} onClick={() => set(id || undefined)}><Face of={of} name={of ? name : '?'} /><small>{name}</small></button>;
+  const anc = got(m, 'anc'), kin = KINS.find((x) => `anc.${x}` === anc), auto = R.faceIn(kept.value, { ...m, portrait: undefined }), on = m.portrait ?? '', set = (portrait?: string): void => { const { portrait: _, ...rest } = m; lay(portrait ? { ...rest, portrait } : rest); };
+  const face = (id: string, name: string, of: string | undefined): ComponentChildren => <button key={id} type="button" role="radio" aria-checked={on === id} aria-label={name} onClick={() => set(id || undefined)}><Face of={of} name={name} /><small>{name}</small></button>;
+  const others = KINS.filter((x) => x !== kin).map((x) => <div key={x}><Label>{nameOf(`anc.${x}`)}</Label><div class="faces" role="radiogroup" aria-label={nameOf(`anc.${x}`)}>{facesOf(x).map((id) => face(id, faceName(id), id))}</div></div>);
   return <>
     {on && artFor(on) && <Picture id={artFor(on)} cls="entry-art hero" alt="" eager />}
     <Check on={!!m.matched} onChange={(x) => act(() => R.setMatched(m, x))}>For matched play</Check>
     <p class="quiet"><Rich text={sentence('rule.6-5.random-starting-package-bonus', 'Matched competitive play')} /></p>
     <Label>Who stands for this Hero</Label>
     <div class="faces" role="radiogroup" aria-label="Who stands for this Hero">
-      {face('', cls ? `The ${nameOf(cls)}` : 'The class', cls || undefined)}
-      {PORTRAITS().map((id) => face(id, nameOf(id), id))}
+      {face('', auto ? 'Chosen for you' : 'By ancestry and class', auto)}
+      {kin && facesOf(kin).map((id) => face(id, faceName(id), id))}
     </div>
+    {kin ? <details class="roll-it" open={!!on && !facesOf(kin).includes(on)}><summary>Somebody of another ancestry</summary>{others}</details> : others}
   </>;
 }
 
@@ -507,6 +511,6 @@ function Finish({ m }: { m: R.Making }) {
     <label class="input"><span>Name</span><input value={m.draft.name} maxLength={40} autocomplete="off" spellcheck={false} onInput={(e) => lay(R.setName(m, e.currentTarget.value))} /></label>
     {open.length > 0 && <><Label>Still open</Label><ul class="lines-of">{open.map(({ s, no }) => <li key={s.id}><button type="button" class="gear" onClick={() => go('heroes', `make/${s.id}`)}><b>{s.name}</b><span>{no}</span></button></li>)}</ul></>}
     {odd.length > 0 && <div class="panel">{odd.map((x) => <p key={x}>{x}</p>)}</div>}
-    {v.hero && <HeroRecordPage hero={v.hero} coins={v.coins} storage={v.storage} made={m} />}
+    {v.hero && <HeroRecordPage hero={v.hero} face={R.faceIn(kept.value, m)} coins={v.coins} storage={v.storage} made={m} />}
   </>;
 }

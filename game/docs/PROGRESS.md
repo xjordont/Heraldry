@@ -2,8 +2,21 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.2.0 plays RC532 (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.3.0 plays RC532 and gives everything on the map a picture (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-29: version 1.3.0, art on every token
+
+- The owner, 2026-12-29: every token on the battle map shows art, the shield is never blank, and each Hero, Hireling, Monster, and boss can be told apart, in one style.
+- What was blank: every object with HP (egg sacs, walls, chests, orbs, effigies, and so on) and the civilians. What looked alike: 60 scenario Monsters, summons, companions, and Hirelings that borrowed the picture of another, and every dealt or home-made Hero, who showed only the picture of the class.
+- `art/tokens/` holds 57 new ink drawings (55 drawn, 2 put together from them), and `tools/art/tokens.ts` lists them with 47 parts of the book's own pictures and 57 more faces for Heroes. `tools/art/index.ts` puts them in the index as `TOK-...`. 21 loans are left, each of them the same creature in another list or a beast of the same kind.
+- `src/game/faces.ts` gives each Hero a face of their own ancestry (104 faces, and at least four for each ancestry). It suits the class where the book has such a picture, stays the same for the same Hero, and no two at one table are alike. The plan of a battle, the roster, and the campaign all ask it, so a Hero looks the same on every page and on the map. A picture that the player chose goes along into a campaign.
+- A picture that could not be read is asked for again, a little later each time (`PortraitStore` and `Face`). Before, one failure on a phone left that piece blank for the whole battle. Whatever has no picture at all shows a stranger or a claw, never an empty shield.
+- The Cursed Colossus lies over its 32 squares as one drawing (`Look.slab`), and not as 32 tokens.
+- `tests/unit/token-art.test.ts` starts every scenario in every mode and holds all of this. The art may now take 12 MB of the page (it takes 11.6), and the limit of the whole page stays 15.5 MB.
+- **The build:** 14,807,416 bytes, sha256 `1cc7383f34a5ae56c253c9743949a89a00390cb7009bac031f2eef3e7da7a4c2`.
+- **Checked:** the typecheck; the whole suite (418 files, 18,605 tests; the crops of two Monsters and the picture of the Colossus changed while it ran, and the two art files passed again on the final data); `npm run smoke` in Chromium, Firefox, and WebKit; `heroes.ts` in all three; `shell.ts` in Chromium; `campaign.ts` in Chromium (rival) and WebKit (solo), and `town.ts` in WebKit, at 390 x 844. The tokens were looked at in all three browsers, and all 135 Monster pictures on one sheet.
+- **Still to draw,** where the picture is a part of a scene and small on a token: the summons, the 12 beasts for companions and Wild Shape, the Hirelings, the five swamp and ember Monsters, and more Hero faces for each ancestry.
 
 ## 2026-12-29: version 1.2.0, RC532
 

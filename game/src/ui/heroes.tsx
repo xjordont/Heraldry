@@ -26,7 +26,7 @@ import { go } from './route.ts';
 
 const got = (m: R.Making, k: string): string => m.draft.a[k]?.[0] ?? '';
 const kin = (m: R.Making): string => `Level ${m.lvl} ${nameOf(got(m, 'anc'))} ${nameOf(got(m, 'cls'))}`;
-const faceOf = (m: R.Making): string | undefined => (m.portrait && artFor(m.portrait) ? m.portrait : got(m, 'cls') || got(m, 'anc') || undefined);
+const faceOf = (m: R.Making): string | undefined => R.faceIn(kept.value, m);
 const names = (): string[] => (kept.peek()?.heroes ?? []).map((m) => m.draft.name);
 const one = (id: string): R.Making | undefined => kept.value?.heroes.find((m) => m.id === id);
 type Tab = 'own' | 'parties' | 'ready';
@@ -87,8 +87,8 @@ function Home() {
 const HeroLine = ({ of, name, note, onClick }: { of: string | undefined; name: string; note: string; onClick: () => void }) => <li class="hero-row"><button type="button" onClick={onClick}><Face of={of} name={name} /><span><b>{name}</b><small>{note}</small></span></button></li>;
 const members = (p: R.OwnParty): R.Making[] => p.heroes.map((id) => one(id)).filter((m): m is R.Making => !!m);
 function PartyLine({ p, onClick, no, on }: { p: R.OwnParty; onClick: () => void; no?: string | null; on?: boolean }) {
-  const l = members(p);
-  return <button type="button" class={cx('party-line', no && 'no', on && 'on')} aria-disabled={no ? 'true' : undefined} onClick={onClick}><span class="party-faces">{l.map((m) => <Face key={m.id} of={faceOf(m)} name={m.draft.name} />)}</span><span><b>{p.name}</b><small>{no ?? (l.length ? `${list(l.map((m) => m.draft.name))}. ${levels(l)}` : 'No Heroes yet.')}</small></span></button>;
+  const l = members(p), faces = R.partyFaces(kept.value!, l);
+  return <button type="button" class={cx('party-line', no && 'no', on && 'on')} aria-disabled={no ? 'true' : undefined} onClick={onClick}><span class="party-faces">{l.map((m) => <Face key={m.id} of={faces.get(m.id)} name={m.draft.name} />)}</span><span><b>{p.name}</b><small>{no ?? (l.length ? `${list(l.map((m) => m.draft.name))}. ${levels(l)}` : 'No Heroes yet.')}</small></span></button>;
 }
 const levels = (l: R.Making[]): string => { const x = [...new Set(l.map((m) => m.lvl))].sort((a, b) => a - b); return `Level${x.length > 1 ? 's' : ''} ${list(x.map(String))}.`; };
 
@@ -173,7 +173,7 @@ function OwnHero({ m }: { m: R.Making }) {
     <div class="muster">
       <Page title={m.draft.name} short={brief(m.draft.name, 'Your Hero')} arms={6} wide onBack={() => go('heroes')}>
         {word.value && <p class="said" role="status">{word.value}</p>}
-        <HeroRecordPage hero={v.hero} coins={v.coins} storage={v.storage} made={m} />
+        <HeroRecordPage hero={v.hero} face={faceOf(m)} coins={v.coins} storage={v.storage} made={m} />
         <div class="row record-more"><Btn onClick={() => { const id = newId(); save(R.copyHero(r, m.id, id, Date.now())); go('heroes', `h/${id}`); }}>Copy</Btn><ExportBtn part={R.pack(r, { hero: m.id })} name={m.draft.name}>Export</ExportBtn><Btn onClick={() => set('drop')}>Delete</Btn></div>
       </Page>
       <footer class="page-foot"><Btn onClick={() => openMaker(m, 'record')}>Edit</Btn><Btn kind="main" onClick={() => toBattle({ name: m.draft.name, heroes: [v.hero!], leader: 0 }, m.lvl)}>Into a battle</Btn></footer>
@@ -200,7 +200,7 @@ function Printed({ id }: { id: string }) {
 function PartyPage({ p }: { p: R.OwnParty }) {
   const d = db.value!, r = kept.value!, v = useMemo(() => R.partyView(d, r, p), [r, p]), [ask, set] = useState<'who' | 'drop' | null>(null), [buyer, shop] = useState<string | null>(null), put = (x: Partial<R.OwnParty>): void => save(R.putParty(kept.peek()!, { ...p, ...x, at: Date.now() }));
   useEffect(() => { word.value = null; }, []);
-  const lead = v.members[v.leader], ok = !v.faults.length, buying = buyer ? v.members.find((x) => x.m.id === buyer) : undefined, campaign = !!screen('campaign');
+  const faces = R.partyFaces(r, v.members.map((x) => x.m)), lead = v.members[v.leader], ok = !v.faults.length, buying = buyer ? v.members.find((x) => x.m.id === buyer) : undefined, campaign = !!screen('campaign');
   const sum = (pool: boolean): number => v.members.reduce((n, x) => n + x.v.spent.reduce((k, y) => k + (!!y.pool === pool ? y.price : 0), 0), 0), own = sum(false), here = sum(true), spent = [own ? `${own}c went on the Heroes' own records` : '', here ? `${here}c went from the pool` : ''].filter(Boolean).join(', and ').replace(/$/, own || here ? '.' : '');
   const things = (x: R.Member, pool: boolean): string => list([...x.v.spent.filter((y) => !!y.pool === pool).reduce((n, y) => n.set(y.name, [(n.get(y.name)?.[0] ?? 0) + 1, (n.get(y.name)?.[1] ?? 0) + y.price]), new Map<string, [number, number]>())].map(([k, [n, c]]) => `${k}${n > 1 ? ` × ${n}` : ''} (${c}c)`));
   const toRecord = (m: R.Making): void => { shop(null); openMaker(m, 'gear'); };
@@ -210,7 +210,7 @@ function PartyPage({ p }: { p: R.OwnParty }) {
       <Page title={p.name} short={brief(p.name, 'Your party')} arms={6} onBack={() => { tab = 'parties'; go('heroes'); }}>
         <label class="input"><span>Name of the party</span><input value={p.name} maxLength={40} autocomplete="off" spellcheck={false} onChange={(e) => put({ name: e.currentTarget.value.trim() || p.name })} /></label>
         {(word.value || !ok) && !ask && <p class="said" role="alert">{word.value ?? v.faults[0]}</p>}
-        {v.members.length > 0 && <div class="troop big" style={{ '--n': Math.max(2, v.members.length), '--l': longest(v.members.map((x) => x.m.draft.name)) } as CSSProperties}>{v.members.map((x, i) => <button key={x.m.id} type="button" onClick={() => go('heroes', `h/${x.m.id}`)} aria-label={`${x.m.draft.name}, ${kin(x.m)}${i === v.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceOf(x.m)} name={x.m.draft.name} /><b>{x.m.draft.name}</b><small>{nameOf(got(x.m, 'anc'))} {nameOf(got(x.m, 'cls'))}</small>{x.from !== undefined && <small>Raised to Level {v.lvl}</small>}</button>)}</div>}
+        {v.members.length > 0 && <div class="troop big" style={{ '--n': Math.max(2, v.members.length), '--l': longest(v.members.map((x) => x.m.draft.name)) } as CSSProperties}>{v.members.map((x, i) => <button key={x.m.id} type="button" onClick={() => go('heroes', `h/${x.m.id}`)} aria-label={`${x.m.draft.name}, ${kin(x.m)}${i === v.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faces.get(x.m.id)} name={x.m.draft.name} /><b>{x.m.draft.name}</b><small>{nameOf(got(x.m, 'anc'))} {nameOf(got(x.m, 'cls'))}</small>{x.from !== undefined && <small>Raised to Level {v.lvl}</small>}</button>)}</div>}
         <Raised heroes={v.members.map((x) => x.v.hero).filter((h): h is HeroRecord => !!h)} />
         <dl class="items">
           <div class="item"><dt>Heroes</dt><dd>{v.members.length} of 4{v.members.length > 0 && <small>Level {v.lvl}{v.members.some((x) => x.from !== undefined) ? '. In a one-off battle every Hero has the same Level, so the others are raised for it.' : ''}</small>}</dd><Btn kind="plain" small onClick={() => { word.value = null; set('who'); }} aria-label="Change the Heroes">Change</Btn></div>

@@ -2,7 +2,8 @@
 import { effect } from '@preact/signals';
 import { createBoard, type Overlays } from '../board/index.ts';
 import { RULE } from '../board/camera.ts';
-import type { Sq, Uid, Unit } from '../engine/types.ts';
+import { slabOf } from '../board/pieces.ts';
+import type { Sq, State, Uid, Unit } from '../engine/types.ts';
 import { art, artFor, crop } from './assets.ts';
 import { faceOf } from './card.tsx';
 import type { Board, BoardPort, MountBoard } from './session.ts';
@@ -10,6 +11,19 @@ import { sound } from './sound.ts';
 import { hpOf } from './stage.ts';
 
 const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
+/** The part of a picture that one square of a large thing shows: `thing.statue@2.0.6` is the third square from the left, and the first from above, of six. */
+const cut = (id: string): [id: string, x: number, y: number, n: number] => { const [of, at = '0.0.1'] = id.split('@'), [x, y, n] = at.split('.').map(Number); return [of, x, y, n]; };
+const PARTS = {
+  entry(id: string): string | undefined { const [of] = cut(id), a = artFor(of) ?? artFor('npc.unknown'); return a && id.replace(of, a); },
+  crop(id: string): { art: string; x: number; y: number; s: number } { const [of, x, y, n] = cut(id), c = crop(of), s = c.s / n; return { art: c.art, x: c.x + x * s, y: c.y + y * s, s }; },
+};
+/** A thing that fills many squares lies on the map as one drawing. */
+function picture(u: Unit, s: State): string {
+  const o = s.objs.find((x) => x.id === u.x?.obj), id = faceOf(u);
+  if (!slabOf(u, s.objs) || !o?.cells?.length) return id;
+  const w = s.map.w, xs = o.cells.map((q) => q % w), ys = o.cells.map((q) => Math.floor(q / w)), x = Math.min(...xs), y = Math.min(...ys);
+  return `${id}@${(u.sq % w) - x}.${Math.floor(u.sq / w) - y}.${Math.max(Math.max(...xs) - x, Math.max(...ys) - y) + 1}`;
+}
 const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : half / 2}"`;
 export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let told: (i: number) => void = () => {};
@@ -17,7 +31,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let given = false, size = [0, 0];
   let last = { shown: -1, sq: -1, move: false };
   const b = createBoard(el, {
-    art: { entry: artFor, crop, load: art }, picture: faceOf, maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
+    art: { ...PARTS, load: art }, picture: (u) => picture(u, port.view.peek()), maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
     onTap(t) { if (t.unit >= 0) { port.onUnit(t.unit); return true; } if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) { port.onObject(t.obj); return true; } return t.sq >= 0 && port.onSquare(t.sq); },
     onCue: sound,
     onCursor: (t) => port.onCursor?.(t.sq),

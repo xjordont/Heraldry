@@ -4,6 +4,7 @@ import { useMemo } from 'preact/hooks';
 import type { Db } from '../data/load.ts';
 import type { HeroRecord } from '../engine/api.ts';
 import type { ItemInst } from '../engine/types.ts';
+import { faceFor } from '../game/faces.ts';
 import { bonuses, type Making } from '../game/roster.ts';
 import { equipNo, gear, itemName, sheet, stopsCasting } from '../setup/create.ts';
 import { arsenal, type Arm } from './arms.ts';
@@ -54,12 +55,14 @@ export interface RecordProps {
   hero: HeroRecord; coins: number; storage?: readonly ItemInst[];
   /** Shows what the dice brought. */
   made?: Making;
+  /** The picture of this Hero, where the roster or the campaign has given them one. */
+  face?: string;
   /** The printed line about a ready-made Hero. */
   epithet?: string; note?: string;
 }
-export function HeroRecordPage({ hero: h, coins, storage = [], made, epithet, note }: RecordProps) {
+export function HeroRecordPage({ hero: h, face, coins, storage = [], made, epithet, note }: RecordProps) {
   const d = db.value!, s = useMemo(() => sheet(d, h), [d, h]), g = gear(d), arms = useMemo(() => reckon(d, h), [d, h]), k = d.classes.get(h.cls), trad = k.powers?.trad;
-  const pic = [h.portrait, h.id, h.cls].find((x) => x && artFor(x)), chest = h.items.find((x) => x.slot === 'chest'), shield = h.items.find((x) => (x.slot === 'off' || x.slot === 'main') && g.shield(x)), { pen, by } = penOf(d, h);
+  const pic = [face, h.portrait].find((x) => x && artFor(x)) ?? faceFor({ ...h, portrait: undefined }), chest = h.items.find((x) => x.slot === 'chest'), shield = h.items.find((x) => (x.slot === 'off' || x.slot === 'main') && g.shield(x)), { pen, by } = penOf(d, h);
   const place = (it: ItemInst): string => (it.slot === 'both' ? 'In both hands' : it.slot === 'main' || it.slot === 'off' ? 'In hand' : it.slot === 'chest' ? 'Worn' : it.slot ? 'Worn' : 'Carried');
   const armour = [['Chest', chest, chest && g.armour(chest)], ['Shield', shield, shield && g.shield(shield)]] as const;
   const weapons = h.items.map((it, i) => ({ it, i, w: g.weapon(it) })).filter((x) => x.w && x.it.q > 0 && !x.it.e.startsWith('gear.') && !g.shield(x.it)).sort((a, b) => Number(!!b.it.slot) - Number(!!a.it.slot));

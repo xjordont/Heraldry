@@ -8,6 +8,7 @@ import type { GameOptions, Side } from '../engine/types.ts';
 import { SCN, T } from '../scenarios/index.ts';
 import { printed } from '../setup/heroes.ts';
 import { bestLeader, quickParty, STYLES, type Style } from '../setup/party.ts';
+import { hasFace, seats } from './faces.ts';
 import { partyName } from './names.ts';
 import { fitting } from './variants.ts';
 
@@ -149,6 +150,9 @@ export function* makePlanSteps(db: Db, w: Wish = {}): Steps<Plan> {
   yield;
   const bad = parties.find((p) => p.heroes.length !== size);
   if (bad) throw new Error(`${bad.name}: this battle takes ${size} Heroes, and the party has ${bad.heroes.length}.`);
+  // Nobody goes to war without a face, and no two at one table have the same.
+  const faces = seats(parties.flatMap((p) => p.heroes));
+  for (const p of parties) if (!p.heroes.every(hasFace)) p.heroes = p.heroes.map((h) => (hasFace(h) || !faces.has(h.id) ? h : { ...h, portrait: faces.get(h.id)! }));
   return {
     v: 1, from, mode, scenario, size, level, parties, variants: [...(w.variants ?? [])], seed, ...(w.weather ? { weather: w.weather } : {}),
     ...(mode === 'pvpve' ? { rival: { level: w.rival?.masked ? chanceLevel(seed) : w.rival?.level ?? 'recruit', ...(w.rival?.masked ? { masked: true } : {}), style: style ?? styleFor(db, parties[1].heroes, pick), ...(w.rival?.style ? {} : { hidden: true }) } } : {}),

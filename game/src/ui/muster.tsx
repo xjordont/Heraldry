@@ -8,6 +8,7 @@ import { begin, layable } from '../game/battle.ts';
 import { aim, facts, hereOf, LEVEL, STYLE, type Fact } from '../game/brief.ts';
 import { secondAhead } from '../game/ways.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, makePlanSteps, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
+import { faceFor } from '../game/faces.ts';
 import { PLAYED, styled } from '../game/rival.ts';
 import { chosen, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../game/variants.ts';
 import { climates, T } from '../scenarios/index.ts';
@@ -130,7 +131,6 @@ export function Facts({ l, small }: { l: { head: string; text: string }[]; small
 }
 const roleOf = (h: HeroRecord): string => entry(h.id)?.e.role ?? '';
 const kin = (h: HeroRecord): string => `${nameOf(h.anc)} ${nameOf(h.cls)}`.trim();
-const faceFor = (h: HeroRecord): string | undefined => (artFor(h.id) ? h.id : artFor(h.cls) ? h.cls : artFor(h.anc) ? h.anc : undefined);
 /** A party as a row of faces. Pressing one opens the Hero record. */
 function Troop({ p, side }: { p: Plan; side: 0 | 1 }) {
   const party = p.parties[side], [who, set] = useState(-1), s = useMemo(() => (who < 0 ? null : begin(p).state), [p, who < 0]);

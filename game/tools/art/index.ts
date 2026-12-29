@@ -4,7 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slug, titleSlug } from '../../extract/lib/slug.ts';
-import { GAME, REPO, inkIds } from './lib.ts';
+import { GAME, REPO, inkIds, type Crop } from './lib.ts';
+import { TOKENS } from './tokens.ts';
 
 /** Id prefixes of the extracted data (data/generated). It has no entries for Climates and Bastions, so `cli` and `bas` are this index's own. */
 const PREFIX = {
@@ -16,8 +17,8 @@ const KIND: Record<string, string> = {
   bastion: 'bastion', campaign: 'stronghold', tradition: 'tradition', world: 'world', item: 'item', chapter: 'chapter', cover: 'cover',
 };
 /**
- * Pictures lent to a creature or person who has none of their own. `same`: the book's words make it the very one drawn.
- * Otherwise it is a picture of their kind, or the nearest likeness.
+ * Pictures that a creature or person shares with another. `same`: the book's words make it the very one drawn. Otherwise it is
+ * a creature of the same kind. Everybody else without a picture of their own has one in tokens.ts.
  */
 const LOANS: [entry: string, art: string, same: boolean][] = [
   ['mon.basic.goblin', 'ART-MON-GOBLIN', true],
@@ -26,103 +27,21 @@ const LOANS: [entry: string, art: string, same: boolean][] = [
   ['mon.basic.ogre', 'ART-MON-OGRE', true],
   ['mon.learn.dire-wolf', 'ART-MON-DIRE-WOLF', true],
   ['mon.summon.infernal-imp', 'ART-END-ACTION-POINTS-AND-SUMMONS', true],
-  ['mon.summon.cinder-imp', 'ART-MON-IMP', false],
   ['mon.summon.dire-wolf', 'ART-MON-DIRE-WOLF', true],
-  ['mon.summon.bear-guardian', 'ART-MON-DIRE-BEAR', false],
   ['mon.restless-spirit', 'ART-MON-ICE-WRAITH', true],
   ['mon.frost-bailiff-magistrate', 'ART-MON-THE-FROST-BAILIFF-MAGISTRATE', true],
   ['mon.mire-titan-mire-3', 'ART-MON-MIRE-TITAN', true],
-  ['mon.tomb-herald', 'ART-MON-MUMMY', false],
-  ['mon.lizardfolk-scale-shaman', 'ART-MON-LIZARDFOLK-SHAMAN', false],
-  ['mon.outpost-commander-deep-elf', 'ART-MON-DEEP-ELF-WARRIOR', false],
-  ['mon.antlered-warden', 'ART-MON-THE-ANTLERED-WARDEN-OF-THE-TITHE', false],
-  ['mon.broodmother-spider', 'ART-MON-THE-BROODMOTHER-PRIME', false],
-  ['mon.majestic-stag', 'ART-END-HERO-CLASSES', false],
   ['pet.dire-wolf', 'ART-MON-DIRE-WOLF', true],
-  ['pet.bear', 'ART-MON-DIRE-BEAR', false],
   ['hire.porter', 'ART-END-HIRELINGS', true],
   ['hire.scout', 'ART-END-ADVENTURE-PREPARATION-SEQUENCE', true],
   ['hire.guard', 'ART-END-CORE-TERMS', true],
   ['tal.druid.wild-shape.stag', 'ART-END-HERO-CLASSES', true],
-  ['tal.druid.wild-shape.wolf', 'ART-MON-DIRE-WOLF', false],
   ['tal.druid.wild-shape.bear', 'ART-MON-DIRE-BEAR', false],
-  // The owner, 2026-12-26: no combatant may stand on the table without a picture. These have none of their own, and are lent the nearest likeness in the book.
-  ['mon.lost-child', 'ART-HER-CROWWICK', false],
-  ['mon.wounded-poacher', 'ART-HER-THORNMERE', false],
-  ['mon.thornling-sprout-sec-greenmark-17', 'ART-MON-BRIARLING', false],
-  ['mon.thornling-sprout-mire-4', 'ART-MON-BRIARLING', false],
-  ['mon.great-forest-boar', 'ART-MON-GOREBEAK-BEAR', false],
-  ['mon.toll-captain', 'ART-MON-BANDIT-CAPTAIN', false],
-  ['mon.captured-emissary', 'ART-HER-GILDMIRROR', false],
-  ['mon.forest-road-reeve', 'ART-MON-BANDIT-CAPTAIN', false],
-  ['mon.old-growth-treant', 'ART-MON-SHAMBLING-MOUND', false],
-  ['mon.observatory-sentinel', 'ART-MON-STONE-SENTINEL', false],
-  ['mon.guardian-construct', 'ART-MON-IRON-GOLEM', false],
-  ['mon.libram-warden', 'ART-MON-SPECTRE', false],
-  ['mon.broken-saint-revenant', 'ART-MON-FALLEN-PALADIN', false],
-  ['mon.vault-presence', 'ART-MON-GLOOMSPORE-JELLY', false],
-  ['mon.alpha-crystal-lurker', 'ART-MON-GLOOM-HULK', false],
-  ['mon.chasm-stalker', 'ART-MON-CRYPTSTRANGLER', false],
-  ['mon.rock-elemental-guardian', 'ART-MON-STONE-SENTINEL', false],
-  ['mon.outpost-commander-dwarf-commander', 'ART-ANC-DWARF', false],
-  ['mon.elite-guard', 'ART-MON-WHITE-COURT-GUARD', false],
-  ['mon.guardian-shade', 'ART-MON-SPECTRE', false],
-  ['mon.shadow-caller', 'ART-MON-TOMB-NECROMANCER', false],
-  ['mon.shadow-wisp', 'ART-MON-WILL-O-WISP', false],
-  ['mon.bound-shadow-spirit', 'ART-MON-SPECTRE', false],
-  ['mon.alchemical-golem', 'ART-MON-BRASS-GOLEM', false],
-  ['mon.pale-court-magistrate', 'ART-MON-THE-FROST-BAILIFF-MAGISTRATE', false],
-  ['mon.clockwork-guardian', 'ART-MON-IRON-GOLEM', false],
-  ['mon.ice-wyrm', 'ART-MON-FROST-WYVERN', false],
-  ['mon.ice-mephit', 'ART-MON-IMP', false],
-  ['mon.raider-chieftain', 'ART-MON-GNOLL', false],
-  ['mon.flame-guardian', 'ART-MON-FIRE-ELEMENTAL', false],
-  ['mon.great-sandwyrm', 'ART-MON-BURROWMAW', false],
-  ['mon.cursed-colossus', 'ART-MON-THE-LAST-COLOSSUS', false],
-  ['mon.bound-cinder-lord', 'ART-MON-FIRE-ELEMENTAL', false],
-  ['mon.flame-mephit', 'ART-MON-IMP', false],
-  ['mon.salttides-shade', 'ART-MON-BANSHEE', false],
-  ['mon.giant-leech-swarm', 'ART-MON-GIANT-CENTIPEDE', false],
-  ['mon.blighted-treant-guardian', 'ART-MON-SHAMBLING-MOUND', false],
-  ['mon.edrava-salttide', 'ART-MON-SWAMP-HAG', false],
-  ['mon.great-swamp-serpent', 'ART-MON-MIASMA-SERPENT', false],
-  ['mon.summon.rift-hound', 'ART-MON-BLACKFIRE-HOUND', false],
-  ['mon.summon.void-djinn', 'ART-MON-WIND-ELEMENTAL', false],
-  ['mon.summon.sprite', 'ART-MON-DRYAD-GROVEWARDEN', false],
-  ['mon.summon.burrow-badger', 'ART-MON-GOREBEAK-BEAR', false],
-  ['mon.summon.great-hawk', 'ART-MON-HARPY', false],
-  ['mon.summon.thornwight', 'ART-MON-BRIARLING', false],
-  ['mon.summon.treant', 'ART-MON-SHAMBLING-MOUND', false],
-  ['mon.summon.carrion-hound', 'ART-MON-BLACKFIRE-HOUND', false],
-  ['pet.pack-mule', 'ART-END-HERO-CLASSES', false],
-  ['pet.war-hound', 'ART-MON-TUNDRA-WOLF', false],
-  ['pet.hawk', 'ART-MON-HARPY', false],
-  ['pet.wild-boar', 'ART-MON-GOREBEAK-BEAR', false],
-  ['pet.venomous-snake', 'ART-MON-GIANT-CONSTRICTOR', false],
-  ['pet.wolverine', 'ART-MON-DIRE-BEAR', false],
-  ['pet.lynx', 'ART-MON-MANTICORE', false],
-  ['pet.leopard', 'ART-MON-MANTICORE', false],
-  ['pet.lion', 'ART-MON-MANTICORE', false],
-  ['hire.torchbearer', 'ART-HER-FURROWROOT', false],
-  ['hire.squire', 'ART-HER-OATHSCALE', false],
-  ['hire.sellsword', 'ART-CLA-FIGHTER', false],
-  ['hire.apothecary', 'ART-HER-MOSSGRAVE', false],
-  ['hire.archer', 'ART-HER-GALEFLETCH', false],
-  ['hire.crossbowman', 'ART-HER-BLACKKNIFE', false],
-  ['hire.longbowman', 'ART-CLA-RANGER', false],
-  ['hire.alchemist', 'ART-HER-GNAWTHOUGHT', false],
-  ['hire.apprentice', 'ART-HER-GRAVEGLASS', false],
-  ['hire.acolyte', 'ART-HER-HEARTHBELL', false],
-  ['hire.mauler', 'ART-HER-REDHAND', false],
-  ['hire.priest', 'ART-CLA-CLERIC', false],
-  ['tal.druid.wild-shape.boar', 'ART-MON-GOREBEAK-BEAR', false],
-  ['tal.druid.wild-shape.great-eagle', 'ART-MON-HARPY', false],
-  ['tal.druid.wild-shape.lynx', 'ART-MON-MANTICORE', false],
-  ['tal.druid.wild-shape.lion', 'ART-MON-MANTICORE', false],
-  ['hero.learn.edric', 'ART-HER-IRONSCAR', false],
-  ['hero.learn.mara', 'ART-HER-SILKSHADE', false],
-  ['hero.learn.varek', 'ART-CLA-BERSERKER', false],
-  ['hero.learn.senna', 'ART-CLA-ROGUE', false],
+  ['tal.druid.wild-shape.boar', 'TOK-GREAT-FOREST-BOAR', false],
+  ['tal.druid.wild-shape.great-eagle', 'TOK-HAWK', false],
+  ['pet.wild-boar', 'TOK-GREAT-FOREST-BOAR', false],
+  ['mon.summon.great-hawk', 'TOK-HAWK', false],
+  ['mon.summon.burrow-badger', 'TOK-WOLVERINE', false],
 ];
 /** The queue wrote these lists without the Oxford comma. The comma goes before the words given. */
 const OXFORD = [
@@ -168,7 +87,7 @@ function oxford(text: string): string {
   return out;
 }
 
-interface Row { id: string; kind: string; name: string; alt: string; entries: string[] }
+interface Row { id: string; kind: string; name: string; alt: string; entries: string[]; /** The picture that a token is a part of, and the circle in it. */ of?: string; c?: Crop }
 const rows: Row[] = [];
 for (const e of catalog) {
   const tail = plan.get(e.id);
@@ -223,13 +142,18 @@ rows.push(
   { id: 'MARK-PRESS', kind: 'mark', name: 'Escutcheon Press', alt: 'Escutcheon Press', entries: ['mark.press'] },
 );
 
+for (const t of TOKENS) {
+  if (t.from && !have.has(t.from)) throw new Error(`${t.id}: no picture ${t.from}`);
+  rows.push({ id: t.id, kind: 'token', name: t.name, alt: t.alt, entries: t.entries, ...(t.from ? { of: t.from, c: t.c } : {}) });
+}
+
 // Everything in the extracted data that a player sees as a piece or a page, and that no picture shows.
 const claimed = new Set([...rows.flatMap((r) => r.entries), ...LOANS.map((l) => l[0])]);
 const PEOPLE = ['monsters', 'scenario-monsters', 'summons', 'companions', 'hirelings', 'wild-shape', 'heroes', 'backgrounds', 'classes', 'ancestries', 'components', 'scenarios', 'quickplay', 'profiles'];
 const known = new Map(PEOPLE.map((f) => [f, readJson<{ id: string }[]>(join(GAME, `data/generated/${f}.json`)).map((e) => e.id)]));
 {
   const ids = new Set([...known.values()].flat());
-  const strange = [...claimed].filter((id) => !id.startsWith('#') && !ids.has(id) && !/^(cli|bas|ch|sec|end|cover|arms|mark)\.|^pow\.[a-z]+\.tier-\d$/.test(id));
+  const strange = [...claimed].filter((id) => !id.startsWith('#') && !ids.has(id) && !/^(cli|bas|ch|sec|end|cover|arms|mark|thing|npc|face)(\.|$)|^pow\.[a-z]+\.tier-\d$/.test(id));
   if (strange.length) throw new Error(`the extracted data has no ${strange.join(', ')}`);
 }
 const missing = Object.fromEntries([...known].map(([f, ids]) => [f, ids.filter((id) => !claimed.has(id))]).filter(([, ids]) => ids.length));
@@ -241,12 +165,13 @@ export function writeIndex(size: Map<string, [w: number, h: number]>): void {
     const of = rows.find((r) => r.id === `ART-${id.slice(5)}`)!;
     return { id, kind: 'portrait', name: of.name, alt: of.alt, entries: [] };
   });
+  // A token that is cut from a large enough picture is not packed by itself: its row says where it lies.
   const pictures = [...rows, ...faces].map((r) => {
-    const s = size.get(r.id);
+    const own = size.get(r.id), s = own ?? (r.of ? size.get(r.of) : undefined);
     if (!s) throw new Error(`${r.id} is not packed`);
-    return line({ id: r.id, w: s[0], h: s[1], kind: r.kind, name: r.name, alt: r.alt, entries: r.entries });
+    return line({ id: r.id, w: s[0], h: s[1], kind: r.kind, name: r.name, alt: r.alt, entries: r.entries, ...(own ? {} : { of: r.of, c: r.c }) });
   });
-  if (pictures.length !== size.size) throw new Error('a packed picture has no row in the index');
+  if (pictures.length !== size.size + rows.filter((r) => r.of && !size.has(r.id)).length) throw new Error('a packed picture has no row in the index');
   const out = `{
 "pictures": [
 ${pictures.join(',\n')}

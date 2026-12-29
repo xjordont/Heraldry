@@ -14,6 +14,7 @@ import { contractOf } from '../campaign/town.ts';
 import { openEngine } from './engine.ts';
 import { viewFor } from '../engine/view.ts';
 import type { Deed } from './deeds.ts';
+import { seats } from './faces.ts';
 import type { Plan, RivalLevel } from './plan.ts';
 import { counsel, forMe, planned, through, usual, type Counsel, type Errands, type Path, type Step, type Through, type Usual } from './town.ts';
 
@@ -74,12 +75,19 @@ export function diedIn(s: State, deeds: readonly Deed[]): Record<string, number>
   for (const k of ['fell', 'died'] as const) for (const d of deeds) { const u = d.k === k && d.u !== undefined ? s.units[d.u] : undefined; if (u?.kind === 'hero' && u.key.startsWith('hero:')) out[u.key.slice(5)] = d.r; }
   return out;
 }
+/** What everybody who was ever on a Roster of this campaign is shown as, on its pages and in its battles. Whoever joined first keeps their face when others come, and the dead keep theirs. */
+export function campFaces(c: Campaign): Map<string, string> {
+  const n = (id: string): number => Number(/\d+/.exec(id)?.[0] ?? 0);
+  return seats(c.parties.flatMap((p) => [...p.heroes, ...p.dead.map((x) => x.m), ...p.graves.map((x) => x.m), ...p.retired]).map((m) => m.hero).sort((a, b) => n(a.id) - n(b.id)));
+}
 export class CampaignSession {
   readonly id: string;
   name: string;
   /** The campaign as the player may know it. */
   readonly c: ReadonlySignal<Campaign>;
   readonly tale: ReadonlySignal<readonly Told[]>;
+  /** What each Hero is shown as, by id: those of both parties, and the dead. */
+  readonly faces: ReadonlySignal<ReadonlyMap<string, string>>;
   /** The question for the player. */
   readonly ask: ReadonlySignal<CampAsk | null>;
   readonly place: ReadonlySignal<Place>;
@@ -96,6 +104,7 @@ export class CampaignSession {
     this.id = o.id; this.name = o.name; this.#o = o; this.#seed = k.seed; this.rival = k.rival;
     this.#raw = signal(k.c); this.#tale = signal<Told[]>(k.tale); this.#seen = signal(k.seen); this.#battle = signal<Saved | undefined>(k.battle);
     this.c = computed(() => viewOf(this.#raw.value, 0));
+    this.faces = computed(() => campFaces(this.#raw.value));
     this.tale = this.#tale; this.busy = this.#busy; this.undos = computed(() => this.#back.value.length);
     this.ask = computed(() => { const a = this.#raw.value.ask; return a && a.side === 0 && a.k !== 'battle' ? a : null; });
     this.place = computed((): Place => {
@@ -207,7 +216,8 @@ export class CampaignSession {
   /** A battle that is closed may still say something: only that of this adventure counts. */
   #mine(x: Saved): boolean { const c = this.#raw.peek(); return c.ask?.k === 'battle' && c.adv?.seed === x.plan.seed; }
   #plan(c: Campaign, auto: boolean): Plan {
-    const { opts, setup } = battleOf(c), rival = c.parties[1], deal = contractOf(c, 0);
+    const { opts, setup: bare } = battleOf(c), rival = c.parties[1], deal = contractOf(c, 0), faces = campFaces(c);
+    const setup = { ...bare, parties: bare.parties.map((p) => ({ ...p, heroes: p.heroes.map((h) => (faces.has(h.id) ? { ...h, portrait: faces.get(h.id)! } : h)) })) };
     return {
       v: 1, from: 'campaign', mode: opts.mode, scenario: opts.scenario, size: opts.size, level: c.adv!.apl[0], seed: opts.seed, variants: [...(opts.variants ?? []), ...(auto ? ['auto-setup'] : [])], ...(opts.weather ? { weather: opts.weather } : {}),
       parties: setup.parties.map((p) => ({ name: p.name, heroes: p.heroes, leader: p.leader ?? -1 })), camp: { opts, setup, ...(deal ? { contract: deal } : {}) },

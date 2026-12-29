@@ -6,11 +6,12 @@ import type { CampAsk, Campaign, DraftMove, Member } from '../../campaign/index.
 import { answered, asks, dueRolls, missing, type Ask } from '../../setup/create.ts';
 import type { Style } from '../../setup/party.ts';
 import { STYLE } from '../../game/brief.ts';
-import { campaignMoves } from '../../game/roster.ts';
+import { campaignMoves, faceIn, type Making } from '../../game/roster.ts';
 import { Page } from '../app.tsx';
 import { db, entry, nameOf } from '../book.ts';
 import { HeroSheet, show } from '../card.tsx';
 import { JoinCampaign } from '../heroes.tsx';
+import { kept } from '../kept.ts';
 import { Btn, Choices, cx, Label, Lozenge, Sheet } from '../kit.tsx';
 import { Rich } from '../rich.tsx';
 import { atRest, camp, does, HeroLine, say, to, word, Word } from './parts.tsx';
@@ -40,6 +41,8 @@ export function Pick({ title, options, value, none, onPick, onClose, many: need 
 function ItemRow({ name, value, onClick, label = 'Change', children }: { name: string; value: ComponentChildren; onClick?: () => void; label?: string; children?: ComponentChildren }) {
   return <div class="item"><dt>{name}</dt><dd>{value}</dd>{onClick && <Btn kind="plain" small onClick={onClick} aria-label={`${label}: ${name}`}>{label}</Btn>}{children}</div>;
 }
+/** Whoever comes from the roster looks here as they do there. */
+const faced = (m: Making): { portrait?: string } => { const portrait = faceIn(kept.peek(), m); return portrait ? { portrait } : {}; };
 /** The record of one Hero who is not in a battle. */
 export function Record({ m, party, leader }: { m: Member; party: string; leader?: string }) { const s = useMemo(() => atRest([m], party, leader), [m]); return <HeroSheet u={s.units[0]} s={s} />; }
 
@@ -57,7 +60,7 @@ export function Make({ a, c }: { a: CampAsk; c: Campaign }) {
   };
   const head = <><p class="lede">{recruit ? 'A recruit joins the Roster at the Grand Hall.' : `${n ? `${n === 1 ? 'One Hero has' : `${n} Heroes have`} signed on with ${c.parties[0].name}.` : `${c.parties[0].name} have a name, and nobody in it yet.`}`}</p>{n > 0 && !recruit && <ul class="roster">{c.parties[0].heroes.map((m) => <HeroLine key={m.hero.id} m={m} onClick={() => to(`hero/${m.hero.id}`)} />)}</ul>}</>;
   // A Hero of the player's own answers every question of the creation at once.
-  const own = begun ? null : <JoinCampaign rare={f.rare} taken={c.parties[0].heroes.map((m) => m.hero.name)} onPick={(m) => { try { return campaignMoves(book, m, d, f).every((x) => say({ draft: x })); } catch (e) { word.value = { text: (e as Error).message, bad: true }; return true; } }} />;
+  const own = begun ? null : <JoinCampaign rare={f.rare} taken={c.parties[0].heroes.map((m) => m.hero.name)} onPick={(m) => { try { return campaignMoves(book, { ...m, ...faced(m) }, d, f).every((x) => say({ draft: x })); } catch (e) { word.value = { text: (e as Error).message, bad: true }; return true; } }} />;
   if (steps) return <Steps a={a} c={c} head={<>{head}{own}</>} />;
   const m = seen as Member | string;
   return (
