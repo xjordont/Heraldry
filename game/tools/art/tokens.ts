@@ -74,7 +74,7 @@ const DRAWN: Row[] = [
 const PARTS: Row[] = [
   ['OUTPOST-COMMANDER-DEEP-ELF', 'MON-DEEP-ELF-WARRIOR', 0.6, 0.2, 0.23, 'Outpost Commander: Deep Elf', 'A pale Deep Elf in spiked armour aims a hand crossbow.', 'mon.outpost-commander-deep-elf'],
   ['FLAME-MEPHIT', 'MON-IMP', 0.55, 0.36, 0.36, 'Flame Mephit', 'A winged imp in flight, trailing smoke.', 'mon.flame-mephit'],
-  ['SALTTIDES-SHADE', 'END-CONDITIONS', 0.7, 0.3, 0.18, "Salttide's Shade", 'A ragged black shade reaching out.', 'mon.salttides-shade'],
+  ['SALTTIDES-SHADE', 'END-CONDITIONS', 0.68, 0.265, 0.2, "Salttide's Shade", 'A ragged black shade reaching out.', 'mon.salttides-shade'],
   ['LIZARDFOLK-SCALE-SHAMAN', 'SCE-SCENARIO-2-THE-LIZARDFOLK-S-STOLEN-OFFER', 0.25, 0.32, 0.145, 'Lizardfolk Scale-Shaman', 'A Lizardfolk shaman with a staff leans on a stone.', 'mon.lizardfolk-scale-shaman'],
   ['BLIGHTED-TREANT-GUARDIAN', 'SCE-SCENARIO-4-THE-BLIGHTED-HEARTWOOD', 0.55, 0.34, 0.18, 'Blighted Treant Guardian', 'A swollen trunk with an eye-like knot, wrapped in thorny vines.', 'mon.blighted-treant-guardian'],
   ['THORNLING-SPROUT-MIRE', 'MON-BRIARLING', 0.5, 0.5, 0.47, 'Thornling Sprout', 'A four-legged creature of briar and bone.', 'mon.thornling-sprout-mire-4'],
@@ -115,7 +115,7 @@ const PARTS: Row[] = [
   ['ARCHWAY', 'COVER-002', 0.34, 0.35, 0.17, 'Archway', 'A ruined arch hung with ivy.', 'thing.archway'],
   ['BRIDGE', 'CH05-002', 0.7, 0.65, 0.17, 'Bridge', 'A stone bridge over dark water.', 'thing.bridge'],
   ['CIVILIAN', 'CAM-THE-VAULT', 0.36, 0.48, 0.1, 'Civilian', 'A tired townsman rests his head on his hand.', 'npc.civilian'],
-  ['CIVILIAN-2', 'SCE-SCENARIO-5-THE-AMBUSHED-EMISSARY', 0.76, 0.38, 0.1, 'Civilian', 'A traveller in a plain cloak sits by a camp.', 'npc.civilian.1'],
+  ['CIVILIAN-2', 'SCE-SCENARIO-5-THE-AMBUSHED-EMISSARY', 0.73, 0.335, 0.08, 'Civilian', 'A traveller in a plain cloak sits by a camp.', 'npc.civilian.1'],
   ['CIVILIAN-3', 'CAM-THE-VAULT', 0.76, 0.46, 0.12, 'Civilian', 'A clerk counts coins at a desk.', 'npc.civilian.2'],
   ['STRANGER', 'END-PARTY-STRUCTURE', 0.54, 0.36, 0.13, 'Stranger', 'A cloaked traveller seen from behind, one hand raised.', 'npc'],
   ['UNKNOWN', 'END-WHAT-IS-HERALDRY-SKIRMISH', 0.61, 0.13, 0.13, 'Unknown creature', 'A clawed hand reaches over a wall.', 'npc.unknown'],
