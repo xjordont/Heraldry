@@ -1,8 +1,8 @@
 {
- "rc": 532,
- "source_sha256": "a26a20bf4790ef3a3118b2e283e7f9f22ce9bdcd9e8fad986ee8da96ca6f5a8e",
+ "rc": 533,
+ "source_sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
  "recorded_at": "2026-12-29",
- "reviewer": "Claude Code, 2026-12-29: compared every RC531 to RC532 change in the sheets' sections with their wording; corrected pa02, pa04, pa05, pa09, and pa10; the other five already agree; all ten sheets render to two sides, and the changed sides were checked by eye",
+ "reviewer": "Claude Code, 2026-12-29: RC533 changed only 2.7.3 (Grid Mode within 1\") among the sheets' sections; PA-7's Areas of Effect wording still agrees, so no sheet changed",
  "sheets": {
   "pa01": {
    "2.3": "085c89af74d8fdb5bb82e19cbdb5bede9c1cc89af247bc0067e67d17e24a3c3a",
@@ -63,7 +63,7 @@
    "5.6": "22af63103c5fbe5c4c40116966e5c5a2eb950306fc9e6e24073694b866f0f465"
   },
   "pa07": {
-   "2.7": "bd56635535998ccdd0a7d50872fda7000754e562243d22f12157ff9ce30c4a3f",
+   "2.7": "19979baf76798070fafdd5e28019c51f6b66a552b534755bcf857f5f642828c4",
    "2.8": "fe8a0e75ca14027eaed1cac31e33c9d748a3595f414b49505c7eaeaf1c5163f8",
    "2.9": "1b42a2c6e0ce23fe1b438284ea8d3cdbbc2a8693cd883eff2d33744483aa880c",
    "4.3": "fb7df2fc8c2eedf78978e69461211722e9d746f40bf8708fcddf7acdf9edccab",

@@ -1,0 +1,24 @@
+{
+ "base": "source/Heraldry_RC532.md",
+ "base_sha256": "a26a20bf4790ef3a3118b2e283e7f9f22ce9bdcd9e8fad986ee8da96ca6f5a8e",
+ "status": "approved",
+ "note": "RC533: two readings of game 1.2.0 (D-1153 and D-1148) become rulebook text, so the book says what the tested game plays. A Grid Mode effect within 1\" takes in the diagonal neighbours (772 against 610 and 747), and nobody can revive anybody once the last round is over (11111, which 14935 and 14939 rely on).",
+ "patches": [
+  {
+   "id": "W1",
+   "status": "approved",
+   "where": "2.7.3 Areas of Effect: each enemy or combatant within a distance",
+   "find": "Find who is affected as for an **Aura** of that size when the effect resolves, and roll its damage once.",
+   "replace": "Find who is affected as for an **Aura** of that size when the effect resolves, and roll its damage once. In **Grid Mode**, an effect **within 1\"** reaches every adjacent square, diagonal ones too, unless **Blocking Terrain** stops it (**2.6**).",
+   "expected_count": 1
+  },
+  {
+   "id": "R1",
+   "status": "approved",
+   "where": "10. Scenarios: Defeated Heroes, reviving in solo and cooperative play",
+   "find": "In solo and cooperative play, it is not met while an ally still on the battlefield can revive one of them.",
+   "replace": "In solo and cooperative play, it is not met while an ally still on the battlefield can revive one of them. Once the last round is over, no ally can revive anyone.",
+   "expected_count": 1
+  }
+ ]
+}

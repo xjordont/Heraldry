@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "current": 532,
+  "current": 533,
   "revisions": [
     {
       "number": 484,
@@ -1726,6 +1726,22 @@
       ],
       "patch_file": "editorial/history/RC532.json",
       "patch_sha256": "8c529ae90ae28ae791b70979798a00b63e89f652d7edf87ebbc6f0c4519727a7"
+    },
+    {
+      "number": 533,
+      "path": "source/Heraldry_RC533.md",
+      "sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
+      "bytes": 1573256,
+      "parent_sha256": "a26a20bf4790ef3a3118b2e283e7f9f22ce9bdcd9e8fad986ee8da96ca6f5a8e",
+      "created_at": "2026-12-29T16:20:37.237014+00:00",
+      "reason": "RC533: Grid Mode within 1\" includes diagonal neighbours; no revive after the last round (game 1.2.0 readings D-1153, D-1148)",
+      "authorization": "Owner, Claude project thread 2026-12-29: \"Add as RC533\"",
+      "patch_ids": [
+        "W1",
+        "R1"
+      ],
+      "patch_file": "editorial/history/RC533.json",
+      "patch_sha256": "2f0fea2ede2a23e826614c6f09ef1b743d6caaebbe0eb8da4d23445606a90d2a"
     }
   ]
 }

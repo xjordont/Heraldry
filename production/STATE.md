@@ -1,6 +1,10 @@
-# Production state - RC532 source, main
+# Production state - RC533 source, main
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
+
+## Manuscript: RC533 "within 1"" and reviving - 2026-12-29
+
+Owner request (Claude project thread, 2026-12-29, "Add as RC533"): put the game's two readings that could become book text into the manuscript. RC533 adds two sentences (`editorial/proposals/rc533-within-and-revive.json`, archived as `editorial/history/RC533.json`); every line number stays as in RC532. 2.7.3 (line 772): in Grid Mode an effect within 1" reaches every adjacent square, diagonal ones too, unless Blocking Terrain stops it, which settles 772 against 610 and 747 the way the game plays it (D-1153). Section 10's Defeated Heroes (line 11111, which 10.5.10's lines 14935 and 14939 rely on): once the last round is over, no ally can revive anyone, so that edge case ends as a Withdrawal, as the game plays it (D-1148). A printed Aura 1" is unchanged. Only FIG-08 and FIG-64 depend on the changed section; both were checked and still agree, and neither needs a redraw. PA-7 is the only player aid that covers 2.7 and still agrees; `production/aids/fidelity.json` is recorded against RC533. The game in `game/` still names RC532 in its source and already plays both sentences. The figure semantic-review ledger is still at RC529 (72 of 77 figures stale), which the next build's figure review covers. The last PDF release (RC529-build-46) predates RC530 to RC533. No book build was requested.
 
 ## Tabletop and video game together on RC532 - 2026-12-29
 
