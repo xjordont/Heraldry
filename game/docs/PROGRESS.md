@@ -16,7 +16,7 @@
 - The art may take 13.3 MB of the page (it takes 13.1), and the whole page 16.5 MB.
 - **The build:** 16,302,052 bytes, sha256 `e9ef9efaa356c6f6465cc405e968f6a18117102895a0d325152109c9fc6c5329`.
 - **Looked at:** every drawing alone, large and at map size, by a reviewer and then by the session's lead, with 48 of them drawn again or mended; then all 434 pieces as `drawPiece` draws them, and battles, party pages, and records in the finished game.
-- **Checked:** the typecheck; the whole suite (418 files, 18,606 tests; one failed because the art was packed again while it ran, and the two art files passed on the final data); `npm run smoke` in Chromium, Firefox, and WebKit; `play.ts` (26 checks) and `heroes.ts` (1,569 in each browser). `shell.ts`, `ios.ts`, `campaign.ts`, and `speed.ts` are running as this is written.
+- **Checked:** the typecheck; the whole suite (418 files, 18,606 tests; one failed because the art was packed again while it ran, and the two art files passed on the final data); `npm run smoke` in Chromium, Firefox, and WebKit; `play.ts` (26 checks); `heroes.ts` (1,569 in each browser) and `shell.ts` (1,535 in each browser); `ios.ts` (247); `campaign.ts` (solo, at 390 x 844); and `speed.ts` (two runs, every limit held).
 
 ## 2026-12-29: version 1.3.0, art on every token
 
