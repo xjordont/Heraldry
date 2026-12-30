@@ -93,7 +93,7 @@ writeFileSync(outFile, html);
 const bytes = Buffer.byteLength(html);
 const sha = createHash('sha256').update(html).digest('hex');
 console.log(JSON.stringify({ file: outFile, bytes, mb: +(bytes / 1e6).toFixed(2), sha256: sha, sizes }));
-if (bytes > 15.5e6) {
-  console.error('FAIL: heraldry.html is over the 15.5 MB hard limit');
+if (bytes > 16.5e6) { // a private artifact may have 16 MiB, which is 16.78 MB
+  console.error('FAIL: heraldry.html is over the 16.5 MB hard limit');
   process.exit(1);
 }

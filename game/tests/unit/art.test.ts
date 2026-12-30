@@ -72,7 +72,7 @@ describe('art index', () => {
     expect(artFor('mon.dire-wolf')).toBe('ART-MON-DIRE-WOLF');
     expect(artFor('mon.dire-wolf.takedown#on.0.do')).toBe('ART-MON-DIRE-WOLF');
     expect(artFor('#the-mire')).toBe('ART-CLI-THE-MIRE');
-    expect(artFor('pet.dire-wolf')).toBe('ART-MON-DIRE-WOLF');
+    expect(artFor('pet.dire-wolf')).toBe('TOK-DIRE-WOLF');
     expect(artFor('mon.no-such-beast')).toBeUndefined();
     expect(artFor('mon.summon.sprite')).toBe('TOK-SPRITE');
     expect(artFor('')).toBeUndefined();
@@ -100,7 +100,7 @@ describe('crops', () => {
       const c = crop(m.id);
       expect(m.entries.length, m.id).toBeGreaterThan(0);
       expect(c.art, m.id).toBe(m.of ?? m.id);
-      if (!m.of) { expect(m.w, m.id).toBe(m.h); expect([c.x, c.y, c.s], m.id).toEqual([0, 0, m.w].map((x) => expect.closeTo(x))); expect(m.w, m.id).toBeGreaterThanOrEqual(150); continue; }
+      if (!m.of) { expect(m.w, m.id).toBe(m.h); expect([c.x, c.y, c.s], m.id).toEqual([0, 0, m.w].map((x) => expect.closeTo(x))); expect(m.w, m.id).toBeGreaterThanOrEqual(336); continue; }
       const p = artMeta(m.of)!;
       expect([m.w, m.h], m.id).toEqual([p.w, p.h]);
       expect(c.s, `${m.id} has the pixels for a large piece`).toBeGreaterThan(150);
@@ -125,7 +125,7 @@ describe('payload', () => {
   });
   it.skipIf(!existsSync(join(root, '.cache/art.b64')))('as built, holds every picture in the index at its size, within the limit', () => {
     const text = readFileSync(join(root, '.cache/art.b64'), 'utf8'), get = openArt(text);
-    expect(text.length).toBeLessThan(12e6); // the whole page stays below the 15.5 MB of tools/build.ts
+    expect(text.length).toBeLessThan(13.3e6); // the whole page stays below the 16.5 MB of tools/build.ts
     for (const p of pics as ArtMeta[]) {
       if (p.of) { expect(get(p.id), `${p.id} is a part of ${p.of}`).toBeUndefined(); expect(get(p.of), p.of).toBeDefined(); continue; }
       const b = Buffer.from(get(p.id)!);

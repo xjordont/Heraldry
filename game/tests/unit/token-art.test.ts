@@ -1,6 +1,7 @@
 // The owner, 2026-12-29: every token on the map shows art, no shield is ever blank, and each Hero, Hireling, Monster, and boss can be told apart.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import INDEX from '../../data/art/index.json' with { type: 'json' };
 import { PortraitStore } from '../../src/board/pieces.ts';
@@ -15,6 +16,7 @@ import * as R from '../../src/game/roster.ts';
 import { picker } from '../../src/ai/random.ts';
 import { artFor, artMeta, crop } from '../../src/ui/assets.ts';
 import { faceOf } from '../../src/ui/card.tsx';
+import { NEAR, TOKENS } from '../../tools/art/tokens.ts';
 import { ready } from '../kit.ts';
 
 const root = join(import.meta.dirname, '../..');
@@ -61,8 +63,8 @@ describe('everybody can be told apart', () => {
       by.set(l, id);
     }
     expect(by.size).toBeGreaterThan(190);
-    // A loan is the same creature in another list, or a beast of the same kind: never a boss.
-    for (const l of INDEX.loans) expect(l.entry).toMatch(/^(mon\.(basic|learn|summon)\.|pet\.|hire\.|tal\.druid\.wild-shape\.|mon\.(restless-spirit|frost-bailiff-magistrate|mire-titan-mire-3)$)/);
+    // A loan is the very same creature in another list. Nobody else borrows a picture.
+    for (const l of INDEX.loans) { expect(l.entry).toMatch(/^(mon\.(basic|learn)\.|mon\.(frost-bailiff-magistrate|mire-titan-mire-3)$)/); expect(l.same).toBe(true); }
   });
   it('each face of a Hero is in the art, and no two are the same picture', () => {
     const all = everyFace(); expect(all.length).toBeGreaterThan(100);
@@ -71,25 +73,27 @@ describe('everybody can be told apart', () => {
     for (const f of all.filter((x) => x.startsWith('face.'))) expect(INDEX.pictures.some((p) => p.entries.includes(f)), f).toBe(true);
     expect(INDEX.pictures.flatMap((p) => p.entries).filter((e) => e.startsWith('face.')).sort()).toEqual(all.filter((x) => x.startsWith('face.')).sort());
     expect(KINS.map((x) => `anc.${x}`).sort()).toEqual(data('ancestries').sort());
-    for (const k of KINS) expect(facesOf(`anc.${k}`).length, k).toBeGreaterThanOrEqual(4);
+    for (const k of KINS) expect(facesOf(`anc.${k}`).length, k).toBeGreaterThanOrEqual(14);
   });
   it('a Hero of every ancestry and class has a face of that ancestry, the same each time', () => {
     for (const anc of data('ancestries')) for (const cls of data('classes')) {
       const h: Someone = { id: 'own.mb2k7x1', cls, anc }, f = faceFor(h)!;
       expect(facesOf(anc)).toContain(f); expect(faceFor(h)).toBe(f);
+      expect([`face.${anc.slice(4)}.${cls.slice(4)}`, ...(anc === 'anc.human' ? [cls] : [])], 'drawn for this very people and class').toContain(f);
     }
+    // Version 1.3.0 dealt other faces, and saves from then still name them.
+    expect(faceFor({ id: 'own.1', cls: 'cls.wizard', anc: 'anc.elf', portrait: 'face.elf.tall' })).toBe('face.elf.wizard');
     expect(faceFor({ id: 'own.1', cls: 'cls.wizard', anc: 'anc.elf', portrait: 'anc.orc' })).toBe('anc.orc');
     expect(faceFor({ id: 'hero.basic.ironscar', cls: 'cls.fighter', anc: 'anc.dwarf' })).toBe('hero.basic.ironscar');
     expect(faceFor({ id: 'own.1' })).toBeUndefined();
   });
-  it('two parties of four never show one face twice, not even eight Heroes of one ancestry where there are eight faces', () => {
+  it('two parties of four never show one face twice, not even eight Heroes of one ancestry and class', () => {
     const anc = data('ancestries'), cls = data('classes'), pick = picker(7);
     for (let n = 0; n < 600; n++) {
       const l = Array.from({ length: 8 }, (_, i): Someone => ({ id: `${i < 4 ? 'own' : 'rival'}.${(i % 4) + 1}`, name: `N${n}-${i}`, cls: cls[pick(cls.length)], anc: anc[pick(anc.length)] })), s = seats(l);
-      const many = Math.max(...anc.map((a) => l.filter((h) => h.anc === a).length));
-      if (many <= 4) expect(new Set(s.values()).size, JSON.stringify(l)).toBe(8);
+      expect(new Set(s.values()).size, JSON.stringify(l)).toBe(8);
     }
-    for (const a of ['anc.human', 'anc.dwarf']) expect(new Set(seats(Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, anc: a, cls: 'cls.fighter' }))).values()).size, a).toBe(8);
+    for (const a of anc) expect(new Set(seats(Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, anc: a, cls: 'cls.fighter' }))).values()).size, a).toBe(8);
   });
 });
 
@@ -154,5 +158,27 @@ describe('the drawings', () => {
     const have = readdirSync(join(root, 'art/tokens')).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort(), text = readFileSync(join(root, 'tools/art/tokens.ts'), 'utf8');
     expect(have.filter((f) => !new RegExp(`['/]${f}(\\.png)?'`).test(text))).toEqual([]);
     expect(existsSync(join(root, 'art/tokens/giant-leech-swarm.png'))).toBe(true);
+    // How each was made, so that it can be drawn again.
+    expect((JSON.parse(readFileSync(join(root, 'art/tokens/drawings.json'), 'utf8')) as { file: string }[]).map((d) => d.file).sort()).toEqual(have);
+  });
+  // The owner: "Some are improperly cropped and uncentred; zoom out and centre as needed to avoid awkward cropping."
+  it('stand whole and in the middle of their frame', async () => {
+    const rows = [...TOKENS.filter((t) => t.file).map((t) => ({ file: t.file!, c: t.c, round: /^(hire|face|hero)\./.test(t.entries[0]) })), ...Object.values(NEAR).map((t) => ({ ...t, round: false }))];
+    expect(rows.length).toBeGreaterThan(290);
+    const bad: string[] = [];
+    for (const { file, c, round } of rows) {
+      const { data: a, info } = await sharp(join(root, 'art/tokens', `${file}.png`)).ensureAlpha().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true }), N = info.width;
+      const at = (u: number, v: number): number => { const x = Math.round((c.cx + u * c.r) * N), y = Math.round((c.cy + v * c.r) * N); return x >= 0 && y >= 0 && x < N && y < N && a[y * N + x] > 127 ? 1 : 0; };
+      // How far the frame is from the middle in each direction: a ring, or a hexagon that is a little smaller than the square of the picture.
+      const rim = (t: number): number => { const p = Math.PI / 3, q = ((t % p) + p) % p; return round ? 1 : 1 / (1.16 * Math.cos(q - p / 2)); };
+      let n = 0, cut = 0, all = 0, ink = 0, side = 0;
+      for (let d = 200; d <= 340; d++) for (const e of [0.95, 0.97, 0.99]) { const t = (d * Math.PI) / 180, r = rim(t) * e; n++; cut += at(r * Math.cos(t), r * Math.sin(t)); }
+      for (let v = -1; v <= 1; v += 0.02) for (let u = -1; u <= 1; u += 0.02) if (Math.hypot(u, v) <= rim(Math.atan2(v, u))) { all++; if (at(u, v)) { ink++; side += u; } }
+      const say = (t: string, x: number): void => { bad.push(`${file}: ${t} (${x.toFixed(2)})`); };
+      if (cut / n > 0.16) say('cut off above', cut / n);
+      if (Math.abs(side / ink) > 0.25) say('not in the middle', side / ink);
+      if (ink / all < 0.12 || ink / all > 0.7) say('too little or too much ink', ink / all);
+    }
+    expect(bad).toEqual([]);
   });
 });

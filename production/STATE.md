@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game 1.4.0: every token excellent - 2026-12-29
+
+Owner request (Claude project thread, 2026-12-29): draw the game's token art with something other than Canva, make every thumbnail high quality, and zoom out and centre wherever a crop is awkward. `game/art/tokens/` now holds 297 new ink portraits (119 Hirelings, summons, beasts, scenario Monsters, civilians, and objects, 132 Hero faces, and 46 Monsters whose book picture is too wide for a token). They replace the 57 of version 1.3.0 and were drawn with the open model FLUX.2 klein 4B on the session's own computer, with no paid service. All 182 tokens that are cut from the book's approved art were framed again. The drawings are for the game only: none is placed in the book, and `assets/art/` and `production/art/` are unchanged. `game/docs/PROGRESS.md` says what was checked. The game still plays RC532. No book build was requested.
+
 ## Video game 1.3.0: art on every token - 2026-12-29
 
 Owner request (Claude project thread, 2026-12-29): every battle map token of the game in `game/` shows art, no shield is ever blank, and each Hero, Hireling, Monster, and boss can be told apart in one style. The game has 57 new ink drawings in `game/art/tokens/` (made with Claude and Canva's image tool, looked at one by one), 47 more tokens cut from the book's approved art, and a face of their own ancestry for every Hero. The new drawings are for the game only: none is placed in the book, and `production/art/` is unchanged. `game/docs/PROGRESS.md` says what was checked and what is still to draw. The game still plays RC532. No book build was requested.

@@ -10,12 +10,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFurniture } from './furniture.ts';
 import { writeIndex } from './index.ts';
-import { TOKENS } from './tokens.ts';
+import { NEAR, TOKENS } from './tokens.ts';
 import { CACHE, GAME, INK, REPO, inkIds, inkMask, joinPayload, pool, quantize, readPicture, type Crop, type Mask, type Packed } from './lib.ts';
 
-// The brief asks for 10.4 MB of art. The tailpieces took it to 10.9, and the tokens, without which some pieces on the map had no face, to 11.6.
-// The page as a whole must stay under 15.5 MB (tools/build.ts), and everything but the art is 3.2.
-const BUDGET = 11.7e6, LIMIT = 12e6, COUNT = 346;
+// The brief asks for 10.4 MB of art. The tailpieces took it to 10.9, and a portrait for everybody who stands on the map to 13.
+// The page as a whole must stay under 16.5 MB (tools/build.ts), and everything but the art is 3.2.
+const BUDGET = 13.2e6, LIMIT = 13.3e6, COUNT = 346;
 const VERSION = 5; // raise it when quantize() or the encoder settings change
 
 interface Settings { long: number; levels: number }
@@ -41,13 +41,14 @@ function pictures(): Source[] {
 
 /**
  * Portraits of their own for pictures whose crop is too small, as packed, for a large piece on the map: the crop's square,
- * cut from the full-size original. crop() in src/ui/assets.ts prefers them.
+ * cut from the full-size original, or the drawing that shows the same creature from nearer by. crop() in src/ui/assets.ts prefers them.
  */
 function faces(): Source[] {
   const crops = JSON.parse(readFileSync(join(GAME, 'data/art/crops.json'), 'utf8')) as Record<string, Crop>;
-  return Object.entries(crops).filter(([id, c]) => 2 * c.r * settings(id).long < FACE_BELOW).map(([id, c]) => {
-    const src = readPicture(join(INK, `${id}.png`));
-    return { id: `FACE-${id.slice(4)}`, key: keyOf(src, { c, FACE, levels: 4 }), levels: 4, mask: () => square(src, c, FACE) };
+  for (const id of Object.keys(NEAR)) if (!crops[id]) throw new Error(`${id} has a drawing from nearer by, and no crop`);
+  return Object.entries(crops).filter(([id, c]) => NEAR[id] || 2 * c.r * settings(id).long < FACE_BELOW).map(([id, own]) => {
+    const near = NEAR[id], c = near?.c ?? own, src = readPicture(near ? join(GAME, 'art/tokens', `${near.file}.png`) : join(INK, `${id}.png`)), side = near ? OWN : FACE;
+    return { id: `FACE-${id.slice(4)}`, key: keyOf(src, { c, side, levels: 2 }), levels: 2, mask: () => square(src, c, side) };
   });
 }
 /** The square around a crop circle, cut from a full-size drawing. */
@@ -59,19 +60,20 @@ async function square(src: Buffer, c: Crop, side: number): Promise<Mask> {
     .resize(side, side, { kernel: 'lanczos3' }).extractChannel(0).raw().toBuffer();
   return { a, w: side, h: side };
 }
-const FACE = 176, FACE_BELOW = 150;
+/** They are pure black, like the pictures they belong to: more points say more than more greys. */
+const FACE = 288, FACE_BELOW = 250;
 
 /**
- * The pictures of tokens.ts: a drawing of its own whole, and a part of a larger picture only where the picture, as packed, has too
- * few pixels for it. The others are drawn from the picture itself.
+ * The pictures of tokens.ts: a drawing of its own as its crop shows it, and a part of a larger picture only where the picture, as packed,
+ * has too few pixels for it. The others are drawn from the picture itself.
  */
 function tokens(): Source[] {
-  return TOKENS.filter((t) => t.file || 2 * t.c.r * settings(t.from!).long < PART_BELOW).map((t) => {
-    const src = readPicture(t.file ? join(GAME, 'art/tokens', `${t.file}.png`) : join(INK, `${t.from}.png`)), side = t.file ? OWN : PART;
-    return { id: t.id, key: keyOf(src, { c: t.c, side, levels: 4 }), levels: 4, mask: () => square(src, t.c, side) };
+  return TOKENS.filter((t) => t.file || 2 * t.c.r * settings(t.from!).long < FACE_BELOW).map((t) => {
+    const src = readPicture(t.file ? join(GAME, 'art/tokens', `${t.file}.png`) : join(INK, `${t.from}.png`)), side = t.file ? OWN : FACE;
+    return { id: t.id, key: keyOf(src, { c: t.c, side, levels: 2 }), levels: 2, mask: () => square(src, t.c, side) };
   });
 }
-const OWN = 224, PART = 192, PART_BELOW = 200;
+const OWN = 336;
 
 /** The owner's cover in two parts (its lettering, and its framed scene), so that a title screen can stack or part them. */
 function cover(): Source[] {

@@ -26,22 +26,8 @@ const LOANS: [entry: string, art: string, same: boolean][] = [
   ['mon.basic.bandit', 'ART-MON-BANDIT', true],
   ['mon.basic.ogre', 'ART-MON-OGRE', true],
   ['mon.learn.dire-wolf', 'ART-MON-DIRE-WOLF', true],
-  ['mon.summon.infernal-imp', 'ART-END-ACTION-POINTS-AND-SUMMONS', true],
-  ['mon.summon.dire-wolf', 'ART-MON-DIRE-WOLF', true],
-  ['mon.restless-spirit', 'ART-MON-ICE-WRAITH', true],
   ['mon.frost-bailiff-magistrate', 'ART-MON-THE-FROST-BAILIFF-MAGISTRATE', true],
   ['mon.mire-titan-mire-3', 'ART-MON-MIRE-TITAN', true],
-  ['pet.dire-wolf', 'ART-MON-DIRE-WOLF', true],
-  ['hire.porter', 'ART-END-HIRELINGS', true],
-  ['hire.scout', 'ART-END-ADVENTURE-PREPARATION-SEQUENCE', true],
-  ['hire.guard', 'ART-END-CORE-TERMS', true],
-  ['tal.druid.wild-shape.stag', 'ART-END-HERO-CLASSES', true],
-  ['tal.druid.wild-shape.bear', 'ART-MON-DIRE-BEAR', false],
-  ['tal.druid.wild-shape.boar', 'TOK-GREAT-FOREST-BOAR', false],
-  ['tal.druid.wild-shape.great-eagle', 'TOK-HAWK', false],
-  ['pet.wild-boar', 'TOK-GREAT-FOREST-BOAR', false],
-  ['mon.summon.great-hawk', 'TOK-HAWK', false],
-  ['mon.summon.burrow-badger', 'TOK-WOLVERINE', false],
 ];
 /** The queue wrote these lists without the Oxford comma. The comma goes before the words given. */
 const OXFORD = [

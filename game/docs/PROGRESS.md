@@ -2,8 +2,21 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.3.0 plays RC532 and gives everything on the map a picture (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.4.0 plays RC532, and every token on the map has a portrait drawn or framed for it (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-29: version 1.4.0, every token excellent
+
+- The owner, 2026-12-29, of version 1.3.0: "Use something besides canva then. Ensure high quality thumbnails for all. Some are improperly cropped and uncentred; zoom out and centre as needed to avoid awkward cropping. Make every token excellent."
+- **297 new portraits** in `art/tokens/`, in the hand of the book's ink art: 119 for Hirelings, civilians, summons, companions, Wild Shape, scenario Monsters, and objects, 132 Hero faces (one for each ancestry and class), and 46 for Monsters whose picture in the book is a wide scene or cannot be read when small. Those 46 show the portrait on the token and the book's picture on their page (`NEAR` in `tools/art/tokens.ts`). The 57 drawings of version 1.3.0 are gone.
+- They were drawn with FLUX.2 klein 4B, an open model that runs on the session's own computer: no account, no cost, and nothing sent out. `tools/art/draw.py` says how, `art/tokens/drawings.json` holds the reference, the prompt, and the seed of each (and what was painted over in seven of them), `tools/art/refs.ts` cuts the references, and `tools/art/drawn.ts` keeps the ink.
+- **All 182 crops of the book's own pictures were set again,** wider and centred on the head or the whole creature. 54 Monsters that still touched their frame got more room in a second round.
+- The picture fills the corners of a hexagon (`CORNERS` in `src/board/pieces.ts`), drawings are packed at 336 pixels (before: 224), and small crops of the book at 288 (before: 176).
+- `tests/unit/token-art.test.ts` now also measures every drawing: it stands in the middle of its frame, its top is not cut off, and it is neither nearly empty nor nearly black.
+- The art may take 13.3 MB of the page (it takes 13.1), and the whole page 16.5 MB.
+- **The build:** 16,302,052 bytes, sha256 `e9ef9efaa356c6f6465cc405e968f6a18117102895a0d325152109c9fc6c5329`.
+- **Looked at:** every drawing alone, large and at map size, by a reviewer and then by the session's lead, with 48 of them drawn again or mended; then all 434 pieces as `drawPiece` draws them, and battles, party pages, and records in the finished game.
+- **Checked:** the typecheck; the whole suite (418 files, 18,606 tests; one failed because the art was packed again while it ran, and the two art files passed on the final data); `npm run smoke` in Chromium, Firefox, and WebKit; `play.ts` (26 checks) and `heroes.ts` (1,569 in each browser). `shell.ts`, `ios.ts`, `campaign.ts`, and `speed.ts` are running as this is written.
 
 ## 2026-12-29: version 1.3.0, art on every token
 
@@ -16,7 +29,7 @@
 - `tests/unit/token-art.test.ts` starts every scenario in every mode and holds all of this. The art may now take 12 MB of the page (it takes 11.6), and the limit of the whole page stays 15.5 MB.
 - **The build:** 14,806,708 bytes, sha256 `6191eff98d837f80e9ae38643ec09ac74924769accd2def92313cebab7284eab`. The owner's private artifact holds it.
 - **Checked:** the typecheck; the whole suite (418 files, 18,605 tests; the crops of two Monsters and the picture of the Colossus changed while it ran, and the two art files passed again on the final data); `npm run smoke` in Chromium, Firefox, and WebKit; `heroes.ts` in all three; `shell.ts` in Chromium; `campaign.ts` in Chromium (rival) and WebKit (solo), and `town.ts` in WebKit, at 390 x 844; `play.ts` in Chromium and Firefox; `ios.ts` (247 checks); `speed.ts` (two runs, every limit held). After that only the crops of Salttide's Shade and of one civilian changed, and the art tests and the smoke test passed again. The tokens were looked at in all three browsers, and all 135 Monster pictures on one sheet.
-- **Still to draw,** where the picture is a part of a scene and small on a token: the summons, the 12 beasts for companions and Wild Shape, the Hirelings, the five swamp and ember Monsters, and more Hero faces for each ancestry.
+- Still to draw then: the summons, the beasts, the Hirelings, five Monsters, and more Hero faces. Version 1.4.0 has them all.
 
 ## 2026-12-29: version 1.2.0, RC532
 

@@ -177,6 +177,9 @@ function slim(g: G2, l: Look, r: number, d: number): number {
   const w = Math.max(0.8 * d, r * 0.05), gap = Math.max(1 * d, r * 0.09); g.lineWidth = w; ring(g, r * 1.06 - w / 2); g.stroke(); ring(g, r * 1.06 - w * 1.5 - gap); g.stroke(); return r * 1.06 - 2 * w - gap;
 }
 
+/** How much wider than its height a hexagon is, and a hair over: the picture reaches into the corners on both sides. */
+const CORNERS = 1.16;
+
 /** Draws a piece with its middle at the origin. `p` is the side of its footprint in device pixels, `d` device pixels for each CSS pixel. */
 export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits): void {
   if (l.slab) {
@@ -203,7 +206,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
       drawn = true; g.save(); if (l.form === 'monster') trace(g, hexagon(room / 0.866 - 0.5)); else ring(g, room - 0.5); g.clip();
       // The ring lies flat, and the face in it stays upright, so that it can still be known.
       if (down) g.scale(1, 1 / flat);
-      const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * 1.1 : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.7 : l.resting ? 0.8 : l.acted ? 0.62 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
+      const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * CORNERS : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.7 : l.resting ? 0.8 : l.acted ? 0.62 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
     }
   }
   if (!drawn && room > 0 && !tiny && l.form === 'monster') {
