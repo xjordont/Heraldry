@@ -553,7 +553,7 @@ def fig09():
             arrow(s, g.c(1, 0)[0] + 8, cy, g.c(5, 0)[0], cy, "forced")
             s.text(g.ox + 6 * K, cy + 3.2, "", 9)
         y += 13 + K + 11
-    yy = s.para(0, y + 4, "The controller of the effect chooses the distance, up to X\", and each square. Forced movement never triggers Reflex Attack. Terrain costs count against the distance (4.4.7).", PW - 4, 9, lead=10.6)
+    yy = s.para(0, y + 4, "The controller of the effect chooses the distance, up to X\", and in Grid Mode each square. Forced movement never triggers Reflex Attack. Terrain costs count against the distance (4.4.7).", PW - 4, 9, lead=10.6)
     ya = yy
     # ---------------- Panel B: Collision ----------------
     bx = PW + gap + 6

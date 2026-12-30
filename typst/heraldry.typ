@@ -601,9 +601,13 @@
 #let flowcols(ps) = context {
   let height = flow-height(ps)
   if height < 1pt { for p in ps { p } }
+  // The columns stop 9 pt above the band's foot. A band that abuts the next one (a flowtail's spacing is
+  // dropped at its container's end) gets that band's rule 6.5 pt above its foot, so text set to the very
+  // foot had the rule through its last line (RC533 proof, "Powers and Monsters"). The 2-pitch reserve in
+  // flow-height absorbs the lost depth.
   else { block(width: 100%, height: height, above: 0pt, below: 8pt, breakable: false, {
     band-top
-    columns(2, gutter: gap, { for p in ps { p } })
+    block(width: 100%, height: height - 9pt, above: 0pt, below: 0pt, columns(2, gutter: gap, { for p in ps { p } }))
     band-end
   }) }
 }
@@ -732,7 +736,7 @@
 // The source's horizontal rules: a quiet separator (a short hairline with a lozenge) instead of the
 // castle flourish, which stays at chapter and front-matter boundaries; an ordinary page then carries at
 // most the ornament budget of two marks (design audit 2026-11-01, D-03).
-#let hr-ornament(pre: none) = block(width: 100%, above: space-token.separator_above * 1pt, below: space-token.separator_below * 1pt,
+#let hr-ornament(pre: none, sticky: false) = block(width: 100%, sticky: sticky, above: space-token.separator_above * 1pt, below: space-token.separator_below * 1pt,
   align(center, box(width: tokens.ornament.separator_width_fraction * 100%, {
     pre
     grid(columns: (1fr, auto, 1fr), column-gutter: 5pt, align: horizon,

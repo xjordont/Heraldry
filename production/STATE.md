@@ -2,6 +2,15 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Proof fixes before the RC533 build - 2026-12-30
+
+Owner request (Claude project thread, 2026-12-30, "Push the fixes"): fix what a local RC533 proof build found before a build is requested. A full local `make clean all` and `tools/verify.py` (no review ledgers bound) found:
+
+- Seven figure labels behind RC532: FIG-09 (push squares "in Grid Mode"), FIG-15 (Chasm Fall's lost objectives), FIG-18 (A.11 Wolf positions), FIG-37 caption (the Heart "no closer to Party A's edge than to Party B's"), FIG-51 (Group 2 in Shallow Water outside the mound), FIG-57 step 8 (a marker's own rule, and the way-in exception), and FIG-71 (Agile "or another of the same kind"); FIG-64's source range is 989-1012. Selfcheck, validation, and placements pass. FIG-18's Wolves keep their drawn positions.
+- `production/art/SPOT_CATALOG.json` was stale for 243 flavour blocks, which stopped `build_book.py`; regenerated with `tools/art_catalog.py` (block ids and source lines only; titles and specs unchanged).
+- Three layout gate failures: 2.7.3's last lines alone on a page (FIG-08 now follows the end of 2.7.3, which saves a page), the 7.17.3 head at a column foot (a separator rule straight under a heading is now sticky, `stick_head_rules` in `tools/build_book.py`), and a band rule through the last line of "Powers and Monsters" (`flowcols` columns now stop 9 pt above the band foot, `typst/heraldry.typ`).
+
+After the fixes the local proof has no layout flags, 633 pages against 634, and all verify checks pass except the review ledgers (figure semantic review still at RC529, and no visual review). All pages were looked at on contact sheets. Still open: the 9.1 Monster Stat Profile head and one sentence at the foot of the Chapter 9 opener (since RC530); the Hero record sheets were not rendered (no Chromium download here). `make test` passes. No book build was requested.
 ## Tabletop and video game together on RC533 - 2026-12-30
 
 Owner request (2026-12-30, "Get everything synced and up to date"): the game in `game/` is version 1.5.1 and carries RC533, the active manuscript. RC533's two sentences print what the game already played, so no rule of the game changed. The whole game suite and its browser checks pass, and the owner's private artifact holds the build; details are in `game/docs/PROGRESS.md`. No book build was requested, and the last PDF release (RC529-build-46) predates RC530 to RC533.

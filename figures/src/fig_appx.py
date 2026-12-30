@@ -30,7 +30,7 @@ def fig18():
     for n, (dx, dy) in enumerate(((0, 1.7), (1.5, -1.5), (0, 3.9), (0, -2.0)), 1):
         K.monster(s, "M", ix + dx * k, iy + dy * k, False)
         s.htext(ix + dx * k + (8 if dx > 0 else -8), iy + dy * k + 3.2, "W%d" % n, 9, 600, "start" if dx > 0 else "end")
-    yt = s.para(ix + 54, iy - 26, "W1, W2, and W4 are within 2\" of the Satchel (ring), to its south, north-east, and north. W3 is within 2\" of the centre ruin, off its south-west corner and directly south of W1 (A.11).", LEFT_W - ix - 54, 9, lead=10.4)
+    yt = s.para(ix + 54, iy - 26, "W1, W2, and W4 are 2\" south, north-east, and north of the Satchel (ring). W3 is directly south of W1, beside the centre ruin's south-west corner (A.11).", LEFT_W - ix - 54, 9, lead=10.4)
     y = max(iy + 50, yt) + 2
     labels18 = {"hero-A": "Road Wardens (Party A)", "hero-B": "Black Briar Raiders (Party B)", "mon": "Dire Wolf (A = Awake)", "obj": "Dispatch Satchel",
               "zone-A": "Party A zone", "zone-B": "Party B zone", "ter-impassable": "Low wall", "ter-blocking": "Centre ruin",

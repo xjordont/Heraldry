@@ -6108,7 +6108,7 @@
    "tag": "Undermarches 5",
    "insert_after_line": 13388,
    "board_line": 13361,
-   "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies at least 12\" from Party A's edge; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
+   "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies no closer to Party A's edge than to Party B's; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
    "detail_figures": [],
    "setup_rules": [
     "10.1 step 11 (the Setup Roll-off default applies to who takes which edge only where the scenario is silent)"
@@ -10636,7 +10636,7 @@
      ]
     },
     {
-     "text": "G2 Resting: patrol murky water; area not delimited (10.4).",
+     "text": "G2 Resting in Shallow Water outside the mound (10.4).",
      "lines": [
       14403,
       14409

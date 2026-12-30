@@ -716,7 +716,7 @@ def fig71():
     y = max(ya, yb) + 4
     hline(s, y - 2)
     y += 4
-    t1 = "**Exemptions** lift the Disadvantage but leave the attack in the chain. **Agile** exempts the second weapon attack made with that weapon. **Combat Mastery** exempts a Hero's second weapon attack. **War Master** exempts all of that Hero's melee weapon attacks. Later attacks resolve normally unless another rule applies."
+    t1 = "**Exemptions** lift the Disadvantage but leave the attack in the chain. **Agile** exempts the second weapon attack made with that weapon or another of the same kind. **Combat Mastery** exempts a Hero's second weapon attack. **War Master** exempts all of that Hero's melee weapon attacks. Later attacks resolve normally unless another rule applies."
     hh = mh(t1, FULL_W)
     card(s, 0, y, FULL_W, t1, minh=hh, fill=PALE, sw=0.7)
     return s, y + hh + 1

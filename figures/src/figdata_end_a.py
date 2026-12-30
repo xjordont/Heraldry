@@ -58,7 +58,7 @@ META_END = {
     "FIG-64": dict(
         title="Luck Points",
         purpose="Show when a Hero may spend Luck, what the reroll does, who decides when several Heroes could spend Luck, and when Luck refreshes.",
-        source_refs=["2.10 Luck Points (source lines 987-1012)", "2.7.3 Areas of Effect, step 3 of the shared-damage order (765)", "5.2 The Attack Sequence, step 3 (1590)"],
+        source_refs=["2.10 Luck Points (source lines 989-1012)", "2.7.3 Areas of Effect, step 3 of the shared-damage order (765)", "5.2 The Attack Sequence, step 3 (1590)"],
         geometry_spec="Card 1: three boxes with arrows: The roll (a d20 Check or damage roll made by or against, or sourced from or directly affecting, that Hero), Luck window (spend 1 Luck Point after seeing the result, before applying consequences), Consequences (for a shared damage roll the window closes when defence or mitigation begins); plus the definition of a Check made against a Hero. Card 2: six reroll bullets. Card 3: three numbered decision steps (Initiative winner, Party Leader's controller, only one Hero spends Luck) and the refresh rule.",
         caption="A Hero may spend 1 Luck Point after seeing a d20 Check made by or against that Hero, or a damage roll from or directly affecting that Hero, but before consequences are applied. The entire roll is rerolled once and the new result must be used; if several Heroes could spend Luck, the side that won Initiative decides first (see 2.10).",
         insert_after="B00981", scope="full", schematic=False,

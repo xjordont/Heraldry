@@ -202,7 +202,7 @@
     ],
     "geometry_spec": "Panel A schematic templates with variable X; text states that a Cone or Line does not affect the combatant it originates from (P-01). Panel B Aura 2\" on a 7x7 grid: squares with centre within 2 of the source centre, ties included = 13 squares including the source square (an Aura includes its source square). Panel C Cone 3\" on a 6x5 grid: apex at the origin square centre, far edge 3 along the centreline and 3 wide; squares with centre inside, ties outward = 7 squares beyond the origin; the origin square is left unshaded (it is not counted) and the panel text says the combatant the cone originates from is not affected. Panel D same cone with one Blocking square at (2,3): square (3,3) is covered by the cone but its sight line from the origin crosses the Blocking square. Panel E four-step shared-damage flow.",
     "caption": "A Grid Mode Aura 2\" from a single source square affects 13 squares (including the source square); a 3\" Cone affects 7 squares beyond its origin square, and does not affect the combatant it originates from unless a rule says otherwise. A square whose sight line from the origin is blocked by Blocking Terrain is unaffected even if the template covers it, and shared area damage is rolled once (see 2.7.3).",
-    "insert_after": "B00763",
+    "insert_after": "B00772",
     "scope": "full",
     "schematic": true,
     "file": "figures/out/FIG-08.svg",
@@ -467,10 +467,10 @@
       "height": 385.5
     },
     "generator": "figures/src/make_figures.py",
-    "semantic_check": "Compared with RC512 The Chasm Crossing Board Setup, Objective Placement and Special Rules: failed Jump ends Prone before the gap without Chasm Fall; Monsters automatically succeed on Terrain Checks under 2.3; Chasm Fall includes forced movement and failed Crumbling Ledge Checks; Hero resolves 5.8 then is removed even if HP returns; RC530: a Knocked Out Hero marks 1 Wound with no Injuries Roll; carried objectives, scenario rewards, and unbanked rewards lost, equipment kept; Fly/Climb AP and placement exceptions, with the nearest legal space beside the Chasm when no Ledge can hold them.",
+    "semantic_check": "Compared with RC512 The Chasm Crossing Board Setup, Objective Placement and Special Rules: failed Jump ends Prone before the gap without Chasm Fall; Monsters automatically succeed on Terrain Checks under 2.3; Chasm Fall includes forced movement and failed Crumbling Ledge Checks; Hero resolves 5.8 then is removed even if HP returns; RC530: a Knocked Out Hero marks 1 Wound with no Injuries Roll; RC532: the Survey Map, other carried objectives, and unbanked rewards lost, equipment kept; Fly/Climb AP and placement exceptions, with the nearest legal space beside the Chasm when no Ledge can hold them.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Iconography unified 2026-10-07 (shared glyph registry scenkit.REG, key FIG-20, mechanical registry check in make_figures); not yet independently re-reviewed. Earlier record: Release correction pass 2026-10-06: step 5 stated the Chasm Fall consequence but omitted the Fly/Climb provisions of 13157. New panel C (steps 6-8) states the Chasm Fall (Hero Defeated with a normal Injuries Roll; non-Hero as though reduced to 0 HP; carried items lost) and separately the Hero or Hireling Fly/Climb option (spend 1 unspent AP, including AP reserved for Reactions; Prone on the nearest legal Ledge space; movement ends; Chasm Fall if the AP cannot be spent) and the Monster Fly/Climb provision (Prone on the nearest legal Ledge space; activation ends) in the source's wording. Caption notes the exceptions. Height 328 pt. Earlier audit response: MAJOR fixed: step 5 now states the scenario's own rule (failed Jump into the Chasm causes a Chasm Fall: removed from play, Hero Defeated with a normal Injuries Roll, carried items including the Survey Map lost, replacing normal Falling); caption mentions Chasm Fall; the generic-versus-scenario conflict is recorded in ambiguity. Minor fixed: step 4 now says the Map is placed adjacent to the Stone.",
-    "svg_sha256": "22b39514859b39c288d587b2d55fd1d17035d00d5b39fc1c95ad631b0f826983",
+    "svg_sha256": "1ab287823687ea62b7c4e56e162f922d49c877a4821db098c2619b6b4531636c",
     "iconography": "shared-v2",
     "ambiguity": "Ledge lengths and exact Chasm position are unspecified, so the diagram is schematic. No conflict between Jump failure and Chasm Fall remains in RC512."
   },
@@ -537,7 +537,7 @@
     "source_refs": [
       "Appendix A. Learn to Play (current source lines 16233-16670)"
     ],
-    "geometry_spec": "Left: the 24\"x24\" battlefield drawn by the shared map renderer (scenario_specs.json, section appendix, 7.5 pt per inch) with the shared glyphs: 4\" deployment zones on the two short edges (Party A south, Party B north, A.11); 3\"x3\" centre ruin, Blocking, centred (A.2); low wall about 2\"x3\" (Impassable) and rubble about 3\"x3\" (Cover tagged Difficult), each 4-6\" from the centre on opposite flanks, and two Cover scatter pieces, all grey dashed because their positions are open; Dispatch Satchel adjacent to the north end of the ruin's west face, Dire Wolves 1, 2 and 4 within 2\" of it to its south, north-east and north, and Dire Wolf 3 within 2\" of the ruin off its south-west corner, directly south of Wolf 1 (A.11 of RC531); Treasure Chest 5\" east of the centre with a 5\" dimension; Edric (12\",20\"), Mara (18\",20\"), Varek (12\",4\"), Senna (18\",4\") from the A.11 table with 6\" dimensions; exit arrows on all four edges. An inset at 10 pt per inch enlarges that layout beside the ruin with the within-2\" ring. Right: Round 1 table with AP squares. A compact key strip at the bottom lists exactly the glyphs used; the full key is FIG-20.",
+    "geometry_spec": "Left: the 24\"x24\" battlefield drawn by the shared map renderer (scenario_specs.json, section appendix, 7.5 pt per inch) with the shared glyphs: 4\" deployment zones on the two short edges (Party A south, Party B north, A.11); 3\"x3\" centre ruin, Blocking, centred (A.2); low wall about 2\"x3\" (Impassable) and rubble about 3\"x3\" (Cover tagged Difficult), each 4-6\" from the centre on opposite flanks, and two Cover scatter pieces, all grey dashed because their positions are open; Dispatch Satchel adjacent to the north end of the ruin's west face, Dire Wolves 1, 2 and 4 2\" from it to its south, north-east and north, and Dire Wolf 3 beside the ruin's south-west corner, directly south of Wolf 1 (A.11 of RC531); Treasure Chest 5\" east of the centre with a 5\" dimension; Edric (12\",20\"), Mara (18\",20\"), Varek (12\",4\"), Senna (18\",4\") from the A.11 table with 6\" dimensions; exit arrows on all four edges. An inset at 10 pt per inch enlarges that layout beside the ruin with the within-2\" ring. Right: Round 1 table with AP squares. A compact key strip at the bottom lists exactly the glyphs used; the full key is FIG-20.",
     "caption": "Appendix A starting positions, with the Dispatch Satchel adjacent to the centre ruin, and Round 1 of the sample game. Edric ends the round with 16 - 5 = 11, 11 - 3 = 8 and 8 - 3 = 5 HP after Varek's attack and two Dire Wolf bites; key: FIG-20 (see A.11).",
     "insert_after": "B16535",
     "scope": "full",
@@ -548,13 +548,13 @@
       "height": 516.8
     },
     "generator": "figures/src/make_figures.py",
-    "semantic_check": "Hero and Chest positions from the A.11 table (16522-16531); terrain from A.2 (16271-16274) as stated in the figure and asserted in scenario_specs.json (Satchel within 1\" of the ruin per the 2.1 adjacency definition at line 471, Wolves 1, 2 and 4 within 2\" of the Satchel, Wolf 3 within 2\" of the ruin, low wall and rubble 4-6\" from the centre); Satchel adjacent to the centre ruin as patched by P-07; Wolves 1, 2 and 4 within 2\" of the Satchel and Wolf 3 within 2\" of the ruin, all outside it (A.11, RC531); every printed inch value is found in its cited lines (check_scenmaps); initiative 13+0+1=14 vs 10+0+0=10; Varek 6+3=9, AD 4, 9-4=5; Mara 4+3=7, AV 1, 6; Dodge 11+3=14 >= 12; Wolf 1 5+1=6, AD 3 -> 3, STR 9+3=12 success; Wolf 2 max(4,7)+1=8, AD 5 -> 3, STR 6+3=9 fail. Only actions and Reactions named in A.7-A.8 are used (Move, Attack, Interact, Dodge, Pack Tactics); no advanced rules appear in the figure or its key strip.",
+    "semantic_check": "Hero and Chest positions from the A.11 table (16522-16531); terrain from A.2 (16271-16274) as stated in the figure and asserted in scenario_specs.json (Satchel within 1\" of the ruin per the 2.1 adjacency definition at line 471, Wolves 1, 2 and 4 2\" from the Satchel, Wolf 3 beside the ruin, low wall and rubble 4-6\" from the centre); Satchel adjacent to the centre ruin as patched by P-07; Wolves 1, 2 and 4 2\" from the Satchel and Wolf 3 beside the ruin, all outside it (A.11, RC532); every printed inch value is found in its cited lines (check_scenmaps); initiative 13+0+1=14 vs 10+0+0=10; Varek 6+3=9, AD 4, 9-4=5; Mara 4+3=7, AV 1, 6; Dodge 11+3=14 >= 12; Wolf 1 5+1=6, AD 3 -> 3, STR 9+3=12 success; Wolf 2 max(4,7)+1=8, AD 5 -> 3, STR 6+3=9 fail. Only actions and Reactions named in A.7-A.8 are used (Move, Attack, Interact, Dodge, Pack Tactics); no advanced rules appear in the figure or its key strip.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Iconography unified 2026-10-07 (shared glyph registry scenkit.REG, key FIG-20, mechanical registry check in make_figures); not yet independently re-reviewed. Earlier record: Editorial patch alignment: P-07: Satchel is adjacent to the centre ruin (no longer 'at the battlefield centre'); centre ruin drawn; RC531: Satchel and Wolves drawn at the sides A.11 now names. Earlier: Independent audit: no findings (PASS).",
     "editorial_patches": [
       "P-07"
     ],
-    "svg_sha256": "8207473cfa8107b91e0ff82948e534a4e8f34d235dbdd126e420bf26d8bbee2e",
+    "svg_sha256": "7ef68b47bc09442aeb57aa8457d462faf1fc963502fbfb5093bb52a84817f3b8",
     "iconography": "shared-v2",
     "ambiguity": "Resolved by P-07 and RC531: A.11 names the side of the ruin where the Satchel and each Wolf stand. Remaining: the flank of the low wall and of the rubble is open; the third scatter piece permitted by A.2 is not drawn."
   },
@@ -1039,7 +1039,7 @@
       "10.1 Preparation Steps (11203-11216)"
     ],
     "geometry_spec": "36\"x36\" battlefield at 6 pt per inch (zones and stated distances to scale; markers enlarged; Large and Huge Monsters at footprint scale), drawn with the shared glyph set of FIG-20. 3 mandatory, 17 constrained and 5 illustrative elements, each citing its source lines in scenario_specs.json; illustrative elements are grey dashed.",
-    "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies at least 12\" from Party A's edge; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
+    "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies no closer to Party A's edge than to Party B's; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
     "insert_after": "B13388",
     "scope": "column",
     "schematic": true,
@@ -1416,7 +1416,7 @@
     "semantic_check": "Each element's source lines lie inside lines 14348-14418; every printed inch value is found in its cited lines; distances, containments and 'at least' / 'within' relations are asserted in make_figures.selfcheck (check_scenmaps); zones, markers and Blocking or Impassable pieces are checked against the 10.1 step 7 and step 8 distances; every glyph and pattern emitted is listed in FIG-20.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Redrawn 2026-10-07 against RC486 (P-08 to P-12 resolved elements, open minor findings fixed); not yet independently re-reviewed. Earlier record: Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
-    "svg_sha256": "465fe9d268ec09499054eb96b03a941d18db50786bd8daeacfae5b002ed8cc09",
+    "svg_sha256": "3aa471d54711ff915e97d285ac9497d5746b41b08bd7b785dc58543300db96b8",
     "iconography": "shared-v2",
     "ambiguity": "None affecting the drawing. Positions the source leaves open are drawn as one legal arrangement in grey dashes."
   },
@@ -1572,7 +1572,7 @@
     "semantic_check": "Compared with RC512 lines 11205-11216: determine zones at step 7, 6-inch edge or 8-inch corner defaults, alternately placed Blocking/Impassable outside zones, Blocking spacing more than 2 inches (Grid: more than 2 squares), and alternate Hero placement at step 11. Geometry asserts default depths and absence of former clearance bands.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Iconography unified 2026-10-07 (shared glyph registry scenkit.REG, key FIG-20, mechanical registry check in make_figures); not yet independently re-reviewed. Earlier record: Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
-    "svg_sha256": "8b2efb24c42cb4e2fcf22b2cc4610250987c60860337f8fce612144508f5a973",
+    "svg_sha256": "7ae7735c81e01e4f2b79e0af74192f62dc723135f25f0633f1f210f03c0a5e4f",
     "iconography": "shared-v2",
     "ambiguity": "None. Which edge pair or corner pair is used is chosen by the Setup Roll-off winner; the figure shows one example of each and says so."
   },
@@ -1728,7 +1728,7 @@
     "title": "Luck Points",
     "purpose": "Show when a Hero may spend Luck, what the reroll does, who decides when several Heroes could spend Luck, and when Luck refreshes.",
     "source_refs": [
-      "2.10 Luck Points (source lines 987-1012)",
+      "2.10 Luck Points (source lines 989-1012)",
       "2.7.3 Areas of Effect, step 3 of the shared-damage order (765)",
       "5.2 The Attack Sequence, step 3 (1590)"
     ],
@@ -1932,7 +1932,7 @@
     "semantic_check": "Rule text compared with 1808-1825. Example arithmetic (assumed values, marked): Hero 3 AP (2.5), Attack 1 AP and Push 1 AP (4.2) = 3 AP in each example; chain_status asserts positions (1, 2, 3) and (1, none, 2) and Disadvantage from the second counted attack only; no exempting rule is assumed in the examples.",
     "status": "See production/qa/figure-semantic-review.json for current hash-bound review",
     "audit_response": "Not yet independently reviewed (drawn 2026-10-06; generator selfcheck and render inspection done).",
-    "svg_sha256": "8bd2f2892ef277c04f9c88e7541c00c0c7374d9b17420a169dcecc1694a5b347",
+    "svg_sha256": "853a79bba45653204bd827c75685ee10beb63693fc0398472669ff01be82f5c8",
     "ambiguity": "'Later attacks resolve normally unless another rule applies' (1823) can be read either as 'the default Disadvantage still applies' or as 'no Disadvantage'; the figure repeats the sentence and draws no exemption example. 'Agile exempts the second weapon attack made with that weapon' is not stated to be the second attack of the chain or the second attack with that weapon in the activation. Whether the chain's Disadvantage applies to a Light-weapon pair or a Sweep when it is the second counted attack is not drawn."
   },
   {

@@ -294,6 +294,15 @@ RIGID = ("#htable(", "#statstrip(", "#statcard(", "#cards(", "#keepcol[", "#keep
          "#list-fragment(", "#example[", "#keep[", "#runin[", "#note-box[", "#gloss[", "#flavour[")
 
 
+HEAD_RULE = re.compile(r'(#heading\(level: \d[^\n]*\n)#hr-ornament\(pre: ')
+
+
+def stick_head_rules(s: str) -> str:
+    """A separator rule straight under a heading keeps with what follows it, so the heading's own
+    stickiness carries through the rule and never leaves the head at a column foot (RC533 7.17.3)."""
+    return HEAD_RULE.sub(r'\1#hr-ornament(sticky: true, pre: ', s)
+
+
 def is_rigid(s: str) -> bool:
     """True if a piece contains anything that cannot flow line-by-line between columns."""
     return any(r in s for r in RIGID)
@@ -660,7 +669,7 @@ class Book:
         want = {f["id"] for v in self.fig_slots.values() for f in v}
         if want - self.placed_figs:
             raise SystemExit(f"figures not placed (unknown insert_after ids): {sorted(want - self.placed_figs)}")
-        return number_figures("".join(o))
+        return number_figures(stick_head_rules("".join(o)))
 
     def chapter(self, ch):
         blocks = ch["blocks"]

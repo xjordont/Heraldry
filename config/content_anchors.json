@@ -26,8 +26,8 @@
   },
   "FIG-08": {
     "section": "h-273-areas-of-effect",
-    "type": "list",
-    "prefix": "Resolve target redirection, confirm affected combatants, then declare all Reactions to the source before rolling any damage dice, following 4.5. Pay or commit t"
+    "type": "para",
+    "prefix": "An effect on each enemy or combatant within a distance of its source is an Area of Effect."
   },
   "FIG-07": {
     "section": "h-284-cover",
