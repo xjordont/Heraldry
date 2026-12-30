@@ -2,8 +2,17 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.5.0 plays RC532, has no standing orders, and spends Luck with a Luck button after the roll (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.5.1 plays RC533, has no standing orders, and spends Luck with a Luck button after the roll (1.5.0). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-30: version 1.5.1, RC533
+
+- The owner, 2026-12-30: "Get everything synced and up to date". The game takes in RC533, whose two new sentences print readings D-1153 (within 1" takes in the diagonal neighbours) and D-1148 (nobody revives once the last round is over). The game already played both, so no rule of the engine changed; the Codex now shows them.
+- Two ledger entries changed, `rule.2-7-3` and `rule.10.defeated-heroes`. The session's lead read both against the code and its tests and signed them. The behaviour itself was audited for RC532. All 3,775 are audited.
+- **The build:** 16,301,422 bytes, sha256 `3180bc80588d1980d394d9e17f3c0e2103e61f276b9c2c95e4ace4b6a92e7320`. The owner's private artifact holds it (version 1798674039-d192).
+- **Checked:** the typecheck and the specs; the whole suite (419 files, 18,612 tests, 0 failed); `smoke`, `heroes`, `shell`, and `replay` (72 battles) in Chromium, Firefox, and WebKit; `ios` (247); `play` (26); `town` and `campaign` at 390 x 844. These are also the first browser checks since 1.5.0 changed the screen.
+- **Not done:** a Critic's verdict, `npm run accept`, `speed`, and a real iPhone or iPad.
+- **Before a build in an older container:** `tools/build.ts` reuses `.cache/art.b64` whatever its age. Run `npm run art` first, or the page gets old token art. The file is then about 16.3 MB.
 
 ## 2026-12-30: version 1.5.0, no standing orders, and a Luck button
 

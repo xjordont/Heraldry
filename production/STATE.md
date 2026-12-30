@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Tabletop and video game together on RC533 - 2026-12-30
+
+Owner request (2026-12-30, "Get everything synced and up to date"): the game in `game/` is version 1.5.1 and carries RC533, the active manuscript. RC533's two sentences print what the game already played, so no rule of the game changed. The whole game suite and its browser checks pass, and the owner's private artifact holds the build; details are in `game/docs/PROGRESS.md`. No book build was requested, and the last PDF release (RC529-build-46) predates RC530 to RC533.
+
 ## Video game 1.5.0: no standing orders, a Luck button - 2026-12-30
 
 Owner request (Claude project thread, 2026-12-30): remove the standing orders options from Settings, always ask about Reactions, and replace the Luck prompt with a Luck button that rerolls the last roll when a Hero could spend Luck on it and has Luck left. Done in `game/src/ui/` (`local.ts`, `table.ts`, `battle.tsx`, `options.tsx`, `card.tsx`, `settings.ts`), with `game/tests/unit/luck-button.test.ts`. Typecheck and the whole game suite (18,612 tests) pass; no browser could be installed in the container, so nothing was checked in a browser. The owner's private artifact holds the 1.5.0 build. Details in `game/docs/PROGRESS.md`.
