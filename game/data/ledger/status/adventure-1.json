@@ -248,8 +248,8 @@
     ],
     "implementedBy": "adventure-1 author",
     "note": "Corrected by the auditor: a Knocked Out Hero who is Cursed cannot regain HP (1937), so nobody can revive them, and nobody can once the last round is over.",
-    "auditedBy": "auditor RC532 A",
-    "auditedHash": "95ef93c1fa0bbe44"
+    "auditedBy": "session lead RC533",
+    "auditedHash": "3528b9c4d464d7a1"
   },
   {
     "id": "rule.10.defeated-monster-groups",

@@ -12,7 +12,7 @@ export const REPO = join(GAME, '..');
  * The release candidate that the game is built from. The book goes on by itself, and a new one is taken in on purpose, together with its figures in `BASE`:
  * see "When the manuscript changes" in README.md.
  */
-export const RC = 532;
+export const RC = 533;
 /** The figures and the measured scenario maps as they were for `RC`, copied from ../figures/. */
 export const BASE = join(GAME, 'extract', 'base');
 
