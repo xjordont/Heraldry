@@ -1,7 +1,6 @@
 // The player's own settings. They apply to the page at once and are kept by src/save, with a copy in localStorage so that the
 // first paint already has the right text size.
 import { computed, effect, signal } from '@preact/signals';
-import type { Orders } from './orders.ts';
 
 export interface Settings {
   /** How fast events are shown. */
@@ -23,8 +22,6 @@ export interface Settings {
   list: boolean;
   /** A merciful rival spares a Hero who is Knocked Out (section 19 of the brief). */
   mercy: boolean;
-  /** Standing orders that new Heroes start with. */
-  orders?: Orders;
   /** One game has been finished: Learn to Play is no longer first. */
   taught: boolean;
 }
@@ -39,7 +36,6 @@ export function cleanSettings(x: unknown): Settings {
     contrast: pick('contrast', ['auto', 'on', 'off'] as const, d.contrast), still: pick('still', ['auto', 'on', 'off'] as const, d.still), hand: pick('hand', ['right', 'left'] as const, d.hand),
     volume: typeof o.volume === 'number' && o.volume >= 0 && o.volume <= 1 ? o.volume : d.volume, confirm: pick('confirm', ['button', 'once'] as const, d.confirm),
     mute: bool('mute'), voice: bool('voice'), list: bool('list'), mercy: bool('mercy'), taught: bool('taught'),
-    ...(o.orders && typeof o.orders === 'object' ? { orders: o.orders as Orders } : {}),
   };
 }
 const KEY = 'heraldry.settings';

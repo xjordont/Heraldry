@@ -78,6 +78,7 @@ const html = `<!DOCTYPE html>
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FCFAF5">
 <title>Heraldry Skirmish</title>
+<meta name="claude:search" content="Heraldry Skirmish, a single-player digital edition of a tabletop fantasy skirmish game. Lead a party of Heroes on a square-grid battle map against Monsters or a rival party, with dice, Reactions, Powers, and Luck, through scenarios and a campaign. It looks like an ink-on-cream rulebook, with a full Codex of the rules.">
 <style>${css}</style>
 </head>
 <body>

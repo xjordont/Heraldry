@@ -61,13 +61,13 @@ describe('pace (section 13)', () => {
   });
 });
 
-describe('standing orders (section 13)', () => {
-  it('ask four times a round or fewer in the median, with three Heroes on the defaults (node tools/prompts.ts plays more)', { timeout: 240_000 }, () => {
+describe('prompts (section 13, as the owner changed it on 2026-12-30)', () => {
+  it('ask about every Reaction that could do something, and never about Luck (node tools/prompts.ts plays more)', { timeout: 240_000 }, () => {
     const l = [['scn.greenmark-1', 'pve', 1], ['scn.mire-2', 'pve', 27], ['scn.undermarches-1', 'pvpve', 12], ['scn.basic-1', 'pvpve', 5]] as const, all = l.map(([scenario, mode, seed]) => count(db, { scenario, mode, seed }));
     const rounds = all.flatMap((x) => x.rounds); expect(rounds.length).toBeGreaterThan(15);
-    expect(median(rounds)).toBeLessThanOrEqual(4);
-    // The orders do have something to answer.
-    expect(all.reduce((n, x) => n + x.quiet, 0)).toBeGreaterThan(rounds.length);
+    expect(all.reduce((n, x) => n + x.react, 0)).toBeGreaterThan(0);
+    expect(all.reduce((n, x) => n + x.luck, 0)).toBe(0);
+    if (process.env.HS_SAY) console.log(`median ${median(rounds)} prompts a round`);
   });
 });
 

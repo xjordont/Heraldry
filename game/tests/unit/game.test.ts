@@ -253,7 +253,7 @@ describe('a lesson among events', () => {
   it('says one thing at a time: what the hands hold comes without what a change of it costs, and the AP are explained with the first of them', () => {
     const of = (id: string): string => { const l = LESSONS.find((x) => x.id === id)!; return `${quote(db, l)} ${l.tap ?? ''}`; };
     expect(of('hands')).not.toMatch(/0 AP|appendix|\*\*AD\*\*|printed/); expect(of('swap')).toContain('0 AP');
-    expect(of('ap')).toContain('all Heroes refresh to **3 AP**'); expect(of('ap')).toContain('Action Points'); expect(of('react')).toContain('Standing orders');
+    expect(of('ap')).toContain('all Heroes refresh to **3 AP**'); expect(of('ap')).toContain('Action Points'); expect(of('react')).toContain('Every battle asks about every Reaction.');
   });
 });
 describe('after the first game', () => {

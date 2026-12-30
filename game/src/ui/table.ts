@@ -1,11 +1,11 @@
-// One battle on the screen: the session, what is shown of it, the log, the choices being made, and the standing orders.
+// One battle on the screen: the session, what is shown of it, the log, the choices being made, and Luck after the fact.
 import { batch, computed, effect, signal } from '@preact/signals';
 import type { Ask, Decision, Ev, Sq, State, Uid } from '../engine/types.ts';
 import { C } from '../engine/content.ts';
 import { ability } from '../engine/query.ts';
 import { all, db, entry, flavourOf, nameOf, textOf } from './book.ts';
 import { Log, plainLine, type Line } from './log.ts';
-import { autoLuck, autoReact, gift, idle, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
+import { idle, type LuckOdds, type ReactOdds } from './orders.ts';
 import { Play } from './play.ts';
 import type { Board, BoardPort, Marks, Session } from './session.ts';
 import { settings, still } from './settings.ts';
@@ -47,10 +47,9 @@ export class Table {
   readonly play: Play;
   readonly stage: Stage;
   readonly lines = signal<Line[]>([]);
-  /** What a Reaction is worth. `vague`: the numbers do not tell the whole of it, so no standing order answers. */
+  /** What a Reaction is worth. `vague`: the numbers do not tell the whole of it. */
   readonly react = signal<ReactOdds | null>(null);
   readonly luck = signal<LuckOdds | null>(null);
-  readonly orders = signal<ReadonlyMap<Uid, Orders>>(new Map());
   /** Who was hurt in the last Monster Phase, until the player acts again. */
   readonly hurt = signal<Hurt[]>([]);
   readonly voice = signal<Voice | null>(null);
@@ -86,7 +85,7 @@ export class Table {
     const had = before.get(s);
     before.set(s, this);
     this.#log = had ? had.#log : new Log({ name: (e) => nameOf(e), backlash, tells }); this.#seen = had ? had.#seen : new Set(); this.#marks = had ? had.#marks : new Map();
-    if (had) { this.orders.value = had.orders.peek(); this.hurt.value = had.hurt.peek(); }
+    if (had) this.hurt.value = had.hurt.peek();
     this.stage = new Stage(had && s.queue.peek().length ? had.stage.shown.peek() : s.view.peek(), {
       speed: () => (this.#rush && this.out.peek() ? 'instant' : settings.peek().speed),
       told: (e, v) => { if (this.#log.add(e, v)) this.lines.value = this.#log.lines; this.#follow(e, v); soundOf(e); },
@@ -165,12 +164,23 @@ export class Table {
   async #arrive(a: Ask | null): Promise<void> {
     if (this.#rush) { if (!this.out.peek()) this.#rush = false; else if (a && this.s.submit(this.s.q.fallback(a), true) === null) { batch(() => { this.play.clear(); this.play.ask.value = null; }); return; } }
     if (a && this.#rest) { const d = this.s.view.peek().phase === 'setup' ? this.s.q.suggest?.(a) : null; if (d && this.s.submit(d) === null) return; this.#rest = false; }
-    if (a?.point === 'react' || a?.point === 'luck') {
-      const o = this.ordersOf(a.u), q = this.s.q;
-      let d: Decision | null = null;
-      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = idle(a, this.react.peek()) || gift(o.react, a, this.react.peek()) ? { n: a.n, pick: ['no'] } : autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
+    // Every Reaction is asked about (the owner, 2026-12-30), unless nothing at all could come of it.
+    if (a?.point === 'react') {
+      const q = this.s.q, x = (await q.react?.(a)) ?? null;
+      this.react.value = x ?? q.whole?.(a) ?? null;
       if (this.#gone || this.s.ask.peek() !== a) return;
-      if (d && this.s.submit(d, true) === null) return;
+      if (idle(a, this.react.peek()) && this.s.submit({ n: a.n, pick: ['no'] }, true) === null) return;
+    }
+    // Luck is never asked about when the dice fall: the roll stands, and the Luck button can still spend Luck on it (src/ui/local.ts). Only after that button,
+    // when more than one Hero could pay, is the question shown, to choose who.
+    if (a?.point === 'luck') {
+      if (this.#luckAt !== a.n || !this.s.again) { if (this.s.submit({ n: a.n, pick: ['no'] }, true) === null) return; }
+      else {
+        this.#luckAt = -1;
+        const x = (await this.s.q.luck?.(a)) ?? null;
+        if (this.#gone || this.s.ask.peek() !== a) return;
+        this.luck.value = x;
+      }
     }
     // Who rolls Initiative while the Party Leader is gone: the highest INT and SPI together, and at equal sums the highest DEX, which breaks a tie (3.2). No other answer can be better, so it is no question.
     if (a?.point === 'units' && /rolls Initiative/.test(a.title)) {
@@ -225,9 +235,17 @@ export class Table {
     this.voice.value = { ent: x.e.id, name: x.e.name, text: t };
   }
 
-  /** In the teaching game every Reaction is asked about, because the book teaches them there (A.8). */
-  ordersOf(u: Uid): Orders { const usual = settings.peek().orders ?? ORDERS; return this.orders.peek().get(u) ?? (this.s.view.peek().rules.id === 'learn' ? { ...usual, react: { ...usual.react, mode: 'ask' } } : usual); }
-  setOrders(u: Uid, o: Orders): void { this.orders.value = new Map([...this.orders.peek(), [u, o]]); }
+  /** The Luck question that the Luck button brought back, to choose who pays. */
+  #luckAt = -1;
+  /** The Luck button: spends Luck on the last roll, if a Hero of the player's could have spent it there and nothing has begun since. Otherwise it says why. */
+  luckAgain(): void {
+    if (!this.s.again) return;
+    this.stage.skip();
+    const r = this.s.again();
+    if ('no' in r) { this.play.said.value = r.no; return; }
+    batch(() => { this.play.clear(); this.play.ask.value = null; });
+    if ('n' in r) this.#luckAt = r.n;
+  }
   undo(): void { if (this.s.canUndo.peek()) { this.stage.skip(); this.s.undo(); } else if (!this.stage.playing.peek() && this.play.ask.peek()) this.play.said.value = this.s.view.peek().turnNo ? SETTLED : 'There is nothing to undo yet.'; }
   /** Shows the last Monster Phase again, or one Hero's part of it. The game itself does not move. */
   async replay(h?: Hurt): Promise<void> {

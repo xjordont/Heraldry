@@ -26,7 +26,6 @@ import { exportSave } from './options.tsx';
 import { Rich } from './rich.tsx';
 import { back, go, home, overlay } from './route.ts';
 import type { Briefing, Session } from './session.ts';
-import { ORDERS, when } from './orders.ts';
 import { narrow, settings, still } from './settings.ts';
 import { condName, hpOf, nrgOf } from './stage.ts';
 import { Table, tells } from './table.ts';
@@ -256,7 +255,7 @@ function atExit(p: Play): string | null {
   const me = p.s.view.value.units[u];
   return p.s.q.targets(u, 'leave', [], []).squares.includes(me.sq) ? `${me.name} stands at the way out. Tap them on the map to leave the battlefield, or press Move.` : null;
 }
-function Said({ p }: { p: Play }) { const x = p.said.value; return x ? <p class="said" role="alert">{x}{!/ to undo\b/.test(x) && <> <button type="button" class="term" onClick={() => show(p.button.value?.ent ?? 'rule.4-2')}>The rule</button></>}</p> : null; }
+function Said({ p }: { p: Play }) { const x = p.said.value, luck = /\bLuck\b/.test(x ?? ''); return x ? <p class="said" role="alert">{x}{!/ to undo\b/.test(x) && <> <button type="button" class="term" onClick={() => show(luck ? 'rule.2-10' : p.button.value?.ent ?? 'rule.4-2')}>The rule</button></>}</p> : null; }
 
 /** The part of the dock that gives way when there is not enough room. Its last line says so, for nothing else would. */
 function Scroll({ cls, more: what = 'More below', children }: { cls?: string; /** What lies below, when that is known. */ more?: string; children: ComponentChildren }) {
@@ -619,7 +618,7 @@ function doing(t: Table): string { const s = t.stage.shown.value, u = s.units[s.
 /** What the rivals did and why, round by round. */
 const Whys = ({ l }: { l: readonly { r: number; say: string }[] }) => <><Label>Why they did it</Label><div class="whys">{[...new Set(l.map((x) => x.r))].map((r) => { const own = l.filter((x) => x.r === r); return <details key={r}><summary>{r ? `Round ${r}` : 'Before the first round'}<span class="quiet">, {own.length} {own.length === 1 ? 'decision' : 'decisions'}</span></summary><ol>{own.map((x, i) => <li key={i}>{x.say}</li>)}</ol></details>; })}</div></>;
 /** The teaching game asks about every Reaction, and the next one does not: whoever saves AP has to know. */
-const REACTS = (): string => { const o = (settings.value.orders ?? ORDERS).react; return `This battle asked you about every Reaction. ${o.mode === 'ask' ? 'So does every other battle' : o.mode === 'never' ? 'Other battles never ask' : o.mode === 'auto' ? `In other battles your Heroes react by themselves, ${when(o)}` : `Other battles ask only ${when(o)}`}, until you change the Standing orders in Settings.`; };
+const REACTS = 'This battle asked you about every Reaction, and so does every other battle. Luck is never asked about when the dice fall: press Luck afterwards to spend it on the last roll.';
 function Report({ t }: { t: Table }) {
   const o = t.s.view.value.over!, r = t.s.brief.value.report, m = { id: t.s.id, kind: 'battle' as const, name: t.s.title, note: '', at: Date.now() };
   const [open, set] = useState(true), b = battle(), next = onward.value?.id === t.s.id ? onward.value : null;
@@ -631,7 +630,7 @@ function Report({ t }: { t: Table }) {
       {r?.rival && <><Label>The rivals</Label>{r.rival.split(/ Their \d+c: /)[0].split(/(?<=[.])\s+/).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
       {r?.theirs?.length ? <><Label>{r.theirs.some((c) => c.item) ? 'Their Coins and items' : 'Their Coins'}</Label><table class="tally"><tbody>{r.theirs.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.theirs.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
       {r?.whys?.length ? <Whys l={r.whys} /> : null}
-      {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}<p><Rich text={LATER} /></p>{db.value && <ul class="arms">{later(db.value).map((x) => <li key={x.name}><b>{x.name}</b>: <Rich text={x.text} /></li>)}</ul>}<p>{REACTS()}</p></>}
+      {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}<p><Rich text={LATER} /></p>{db.value && <ul class="arms">{later(db.value).map((x) => <li key={x.name}><b>{x.name}</b>: <Rich text={x.text} /></li>)}</ul>}<p>{REACTS}</p></>}
       {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>{next ? 'Export this campaign' : 'Export this battle'}</Btn>}
     </>
   );
@@ -708,12 +707,15 @@ function VoiceSlip({ t }: { t: Table }) {
 
 /* -------------------------------------------------------------- the screen */
 
+/** The Luck button stands only in a battle that is played with Luck, and only while one of the player's Heroes has some. */
+const luckOn = (t: Table): boolean => { const v = t.s.view.value; return !!t.s.again && v.rules.luck && v.phase !== 'setup' && !v.over && v.units.some((u) => u.side === 0 && u.kind === 'hero' && u.luck > 0 && u.at !== 'dead' && u.at !== 'gone'); };
 function Status({ t }: { t: Table }) {
   const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active], holds = s.objs.filter((o) => o.held >= 0 && !o.gone && (o.cv !== undefined || o.x?.primary)).sort((x, y) => s.units[y.held].side - s.units[x.held].side), score = b.coins ? (b.coins[1] === undefined ? `${b.coins[0]}c` : `Yours ${b.coins[0]}c, theirs ${b.coins[1]}c`) : '', held = [...new Set(holds.map((o) => o.held))].map((x) => ({ n: s.units[x].name, l: holds.filter((o) => o.held === x).map((o) => o.name) })), has = held.map((x) => `${x.n} has ${several(x.l)}`), acts = s.over || s.phase === 'over' ? b.name : u ? `${u.name} acts` : s.round > 0 && b.rounds ? `Round ${s.round} of ${b.rounds}` : b.name, clock = b.clock ? b.clock.short ?? `${b.clock.name}${/clock$/i.test(b.clock.name) ? '' : ' clock'} ${b.clock.now}/${b.clock.of}` : '', lies = s.phase === 'setup' ? undefined : s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0 && o.x?.strongbox), alone = lies?.length === 1 ? lies[0] : undefined, spot = alone ? squareName(s.map.w, alone.sq) : '', first = alone ? [...(held.length === 1 ? [`${alone.name} at ${spot}, ${has[0]}`] : []), `The ${alone.name} lies at ${spot}`, `${alone.name} at ${spot}`] : held.length ? [has[0], `${held[0].n}: ${held[0].l.join(', ')}`, `${held[0].n}: ${held[0].l.map((x) => x.split(' ').at(-1)).join(', ')}`, `${held[0].n} has ${held[0].l.length === 1 ? 'a prize' : `${held[0].l.length} prizes`}`, held[0].n] : b.aim ? [b.aim, b.aim.replace(/ (?:and|or|of|before|alive|at) .*$/, ''), 'Press here for the objective'].filter((x) => x.includes(' ')) : null, facts = (l: string[]): ComponentChildren => <small class="facts-line">{l.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</small>;
   return (
     <header class="status">
       <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round}${b.rounds ? ` of ${b.rounds}` : ''}, ${PHASE[s.phase]}. ${[score, alone ? `The ${alone.name} lies at ${spot}` : '', ...has].filter(Boolean).join('. ')}${score || has.length || alone ? '. ' : ''}Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b><Fit l={[PHASE[s.phase], PHASE_SHORT[s.phase]]} /></b>{narrow.value && s.phase !== 'setup' && (has.length > 0 || score) ? <>{first ? <small class="facts-line one"><Fit l={first} /></small> : facts([acts])}{facts([score, clock, first ? acts : ''])}</> : facts([acts, clock])}</span></button>
       <Btn kind="plain" small no={t.s.canUndo.value ? undefined : 'Nothing to undo.'} onClick={() => t.undo()}>Undo</Btn>
+      {luckOn(t) && <Btn kind="plain" small no={t.s.canLuck?.value ? undefined : 'Not for the last roll.'} aria-label={t.s.canLuck?.value ? 'Luck: spend a Luck Point to reroll the last roll' : 'Luck: the last roll cannot be rerolled'} onClick={() => t.luckAgain()}>Luck</Btn>}
       <Btn kind="plain" small onClick={() => { sheet.value = 'menu'; }}>Menu</Btn>
     </header>
   );
@@ -724,11 +726,12 @@ function Menu({ t }: { t: Table }) {
     <Sheet title="Menu" onClose={close}>
       <ol class="menu">
         {row('Undo', 'Until a die is rolled', () => { close(); t.undo(); }, t.s.canUndo.value ? undefined : 'Nothing to undo')}
+        {luckOn(t) && row('Luck', 'Reroll the last roll', () => { close(); t.luckAgain(); }, t.s.canLuck?.value ? undefined : 'Not for the last roll')}
         {row('Objectives', t.s.brief.value.name, () => { sheet.value = 'track'; })}
         {row('Log', 'Everything so far', () => { sheet.value = 'log'; })}
         {teaching.value && row('Stop the lessons', 'This Menu turns them on again', () => { close(); hush(); })}{quiet.value && row('Show the lessons', 'From where they stopped', () => { close(); resume(); })}
         {row('Codex', 'The whole rulebook', () => { close(); go('codex'); })}
-        {row('Settings', 'Pace, text, and orders', () => { close(); go('settings'); })}
+        {row('Settings', 'Pace, text, and sound', () => { close(); go('settings'); })}
         {l?.withdraw && row('Withdraw', isFinale(t.s.brief.value.ent ?? '') ? 'It loses the campaign' : 'Leave with what you have', () => { sheet.value = 'withdraw'; }, l.withdraw.no)}
         {l && row('Concede', 'Give up this battle', () => { sheet.value = 'concede'; })}
         {row('Title screen', 'The game is kept', () => { close(); home(); })}
@@ -818,7 +821,7 @@ function Open({ s }: { s: Session }) {
       {sheet.value === 'log' && <Sheet title="Log" cls="tall" onClose={() => { sheet.value = null; }}><LogView t={t} /></Sheet>}
       {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{narrow.value && s.view.value.groups.length > 0 && <><Label>Monsters</Label><Packs t={t} then={() => { sheet.value = null; }} /></>}<p class="quiet">On the map a black name is one of yours, a white name is a rival's, and a name with a point at each end is a Monster's. A black disc with a tick means that a Hero has activated this round, and their picture is paler. The same tick stands beside their picture in the list of Heroes. A black diamond on the small map is the Strongbox, or another prize of the scenario, where it lies. The letter z marks a Monster that is Resting: it does nothing until something wakes it.{s.view.value.objs.some((o) => o.x?.token && !o.gone) && ' A small question mark at a treasure is a face-down token, which may be a Trap.'}{s.view.value.opts.variants?.some((x) => /-horde$/.test(x)) && ' An open hexagon with an arrow is a Monster Entry marker, where new Monsters arrive.'}</p>{s.brief.value.facts && <><Label>The terms</Label><Facts l={s.brief.value.facts} small /></>}{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
       {(sheet.value === 'withdraw' || sheet.value === 'concede') && s.leave && (() => { const k = sheet.value as 'withdraw' | 'concede', x = s.leave[k]!; return <Sheet title={k === 'withdraw' ? 'Withdraw?' : 'Concede?'} onClose={() => { sheet.value = null; }} foot={<><Btn kind={x.go ? 'line' : 'main'} onClick={() => { sheet.value = null; }}>Fight on</Btn>{x.go && <Btn kind="main" onClick={() => { sheet.value = null; x.go!(); }}>{k === 'withdraw' ? 'Withdraw' : 'Concede'}</Btn>}</>}><p><Rich text={x.text} /></p></Sheet>; })()}
-      {shown >= 0 && <UnitSheet s={t.stage.shown.value} u={shown} note={p.said.value} onClose={() => { p.shown.value = -1; p.said.value = null; }} orders={t.stage.shown.value.units[shown].side === 0 ? (t.orders.value.get(shown) ?? t.ordersOf(shown)) : undefined} onOrders={(o) => t.setOrders(shown, o)} />}
+      {shown >= 0 && <UnitSheet s={t.stage.shown.value} u={shown} note={p.said.value} onClose={() => { p.shown.value = -1; p.said.value = null; }} />}
     </div>
   );
 }

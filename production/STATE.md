@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game 1.5.0: no standing orders, a Luck button - 2026-12-30
+
+Owner request (Claude project thread, 2026-12-30): remove the standing orders options from Settings, always ask about Reactions, and replace the Luck prompt with a Luck button that rerolls the last roll when a Hero could spend Luck on it and has Luck left. Done in `game/src/ui/` (`local.ts`, `table.ts`, `battle.tsx`, `options.tsx`, `card.tsx`, `settings.ts`), with `game/tests/unit/luck-button.test.ts`. Typecheck and the whole game suite (18,612 tests) pass; no browser could be installed in the container, so nothing was checked in a browser. The owner's private artifact holds the 1.5.0 build. Details in `game/docs/PROGRESS.md`.
+
 ## Video game 1.4.0: every token excellent - 2026-12-29
 
 Owner request (Claude project thread, 2026-12-29): draw the game's token art with something other than Canva, make every thumbnail high quality, and zoom out and centre wherever a crop is awkward. `game/art/tokens/` now holds 297 new ink portraits (119 Hirelings, summons, beasts, scenario Monsters, civilians, and objects, 132 Hero faces, and 46 Monsters whose book picture is too wide for a token). They replace the 57 of version 1.3.0 and were drawn with the open model FLUX.2 klein 4B on the session's own computer, with no paid service. All 182 tokens that are cut from the book's approved art were framed again. The drawings are for the game only: none is placed in the book, and `assets/art/` and `production/art/` are unchanged. `game/docs/PROGRESS.md` says what was checked. The game still plays RC532. No book build was requested.

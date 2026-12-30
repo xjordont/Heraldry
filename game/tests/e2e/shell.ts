@@ -94,7 +94,8 @@ async function battle(c: BrowserContext): Promise<void> {
   const all = await text(p);
   check(/attacks/.test(all), 'the log tells of the attack', all.slice(0, 200));
   // Every other question can be answered with a number key or a button.
-  for (const [s, point] of [['react', 'react'], ['luck', 'luck'], ['pick', 'pick'], ['first', 'initiative.order']] as const) {
+  // Luck is not asked about when the dice fall (the owner, 2026-12-30): the Luck button spends it afterwards.
+  for (const [s, point] of [['react', 'react'], ['pick', 'pick'], ['first', 'initiative.order']] as const) {
     where = `${browser} battle ${s}`;
     await p.evaluate((x) => { location.hash = `#demo/${x}`; }, s);
     await p.waitForTimeout(300);

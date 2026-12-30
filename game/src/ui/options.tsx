@@ -7,8 +7,6 @@ import { fileName, type Meta } from '../save/codec.ts';
 import { copied, Page, refreshSaves, resume, saves, store, trouble } from './app.tsx';
 import { Btn, Check, Choices, SectionHead, Sheet } from './kit.tsx';
 import { list } from './log.ts';
-import { OrdersEditor } from './orders-ui.tsx';
-import { ORDERS } from './orders.ts';
 import { set, settings, type Settings as S } from './settings.ts';
 
 const Field = ({ title, note, children }: { title: string; note?: string; children: ComponentChildren }) => <section class="field"><h3>{title}</h3>{note && <p class="quiet">{note}</p>}{children}</section>;
@@ -27,9 +25,6 @@ export function Settings() {
       <Check on={s.list} onChange={on('list')}>Show legal squares as a list beside the map</Check>
       <Check on={s.voice} onChange={on('voice')}>Show the book's own words at great moments</Check>
       <Check on={s.mercy} onChange={on('mercy')}>Merciful rivals: they never strike a Hero who is Knocked Out</Check>
-      <SectionHead title="Standing orders" level={2} />
-      <p class="quiet">What your Heroes do about Reactions and Luck without asking. You can change them for one Hero during play.</p>
-      <OrdersEditor value={s.orders ?? ORDERS} onChange={on('orders')} />
       <SectionHead title="Sound" level={2} />
       <Check on={!s.mute} onChange={(x) => set({ mute: !x })}>Sound</Check>
       <Field title="Volume"><input type="range" min="0" max="1" step="0.05" value={s.volume} disabled={s.mute} aria-label="Volume" onInput={(e) => set({ volume: Number(e.currentTarget.value) })} /></Field>

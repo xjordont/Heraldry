@@ -11,8 +11,6 @@ import { Blocks, PowerFields } from './blocks.tsx';
 import { codex, db, entry, flavourOf, nameOf, placeOf, textOf, type Entry, type Kind } from './book.ts';
 import { allItalic } from './inline.ts';
 import { Brush, Btn, Coins, cx, Face, inches, Label, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
-import { OrdersEditor } from './orders-ui.tsx';
-import type { Orders } from './orders.ts';
 import { parseText } from './pages.ts';
 import { openCodex, Own, Rich } from './rich.tsx';
 import { condName, hpOf, luckOf, nrgOf } from './stage.ts';
@@ -103,7 +101,7 @@ const picked = (u: Unit, id: string): string => { const o = option(u, id); if (o
 const short = (t: string): string => { const x = t.split('\n\n')[0].trim(); if (x.length <= 260) return x; const s = x.split(/(?<=[.!?])\s+/); let out = s[0]; for (let i = 1; i < s.length && out.length + s[i].length < 240; i++) out += ` ${s[i]}`; return out; };
 
 /** The Hero record, live. */
-export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; orders?: Orders; onOrders?: (o: Orders) => void }) {
+export function HeroSheet({ u, s }: { u: Unit; s: State }) {
   const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = artFor(face) ?? face, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
   const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, arm = arms.filter((x) => u.items[x.i] === i), w = arm.length ? [...new Map(arm.map((x) => [x.dice, x])).values()].map((x, k) => `${k ? `${x.how} ` : ''}${x.dice}`).join(', ') : e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{C.title(i)}{i.plus && !i.qual?.some((q) => /\.enchanted-/.test(q)) ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
   // Armour rolls dice for its AV, and a shield adds only while it Blocks: a bare 0 would say that there is none.
@@ -131,7 +129,6 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
       {rest.length > 0 && <><Label>Carried</Label><div class="lines">{rest.map((i, k) => <div key={k}>{gear(i)}</div>)}</div></>}
       {rules.length > 0 && <><Label>Traits and talents</Label><div class="text small">{rules.map((r) => <p key={r.name}><strong>{r.name}.</strong> <Rich text={r.text} /></p>)}</div></>}
       {own.length > 0 && <><Label>Traits and Talents</Label><div class="text small own-rules">{own.map((e) => { const x = textOf(e).replace(/^\s*- /, ''), m = /^\*\*[^*[]*(?:\[([^\]]*)\])?[^*]*\*\*:?\s*([\s\S]*)$/.exec(x), pick = picked(u, e.id), o = option(u, e.id), ap = o?.cost?.ap ? `${o.cost.ap} AP` : m?.[1]; return <p key={e.id}><button type="button" class="inline-item" onClick={() => show(e.id)}>{e.name}</button>{pick ? ` (${pick})` : ''}{ap ? ` [${ap}]` : ''}. <Rich text={short(o?.effect ? o.effect : typeof e.rule === 'string' && e.id.startsWith('bg.') ? e.rule : m ? m[2] : x)} /></p>; })}</div></>}
-      {orders && onOrders && <><Label>Standing orders</Label><OrdersEditor value={orders} onChange={onOrders} /></>}
     </article>
   );
 }
@@ -150,8 +147,8 @@ export function EntrySheet() {
   const close = (): void => { shownEntry.value = null; };
   return <Sheet title={x?.e.name ?? 'Entry'} cls="card" bare onClose={close} foot={at ? <Btn onClick={() => { close(); openCodex(at); }}>Read it in the Codex</Btn> : undefined}><EntryBody id={id} /></Sheet>;
 }
-export function UnitSheet({ s, u, note, onClose, orders, onOrders }: { s: State; u: Uid; /** Why this opened, when the player wanted something else. */ note?: string | null; onClose: () => void; orders?: Orders; onOrders?: (o: Orders) => void }) {
+export function UnitSheet({ s, u, note, onClose }: { s: State; u: Uid; /** Why this opened, when the player wanted something else. */ note?: string | null; onClose: () => void }) {
   const x = s.units[u];
-  return <Sheet title={x.name} cls="card" bare onClose={onClose}>{note && <p class="said" role="alert">{note}</p>}{x.kind === 'hero' ? <HeroSheet u={x} s={s} orders={orders} onOrders={onOrders} /> : <MonsterSheet u={x} s={s} />}</Sheet>;
+  return <Sheet title={x.name} cls="card" bare onClose={onClose}>{note && <p class="said" role="alert">{note}</p>}{x.kind === 'hero' ? <HeroSheet u={x} s={s} /> : <MonsterSheet u={x} s={s} />}</Sheet>;
 }
 export { SIZE, Face, Pips };

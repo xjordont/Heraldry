@@ -416,8 +416,6 @@ mark { background: none; color: inherit; font-weight: 750; text-decoration: unde
 
 /* -------------------------------------------------------- settings, saves */
 .scroll > .section-head { margin: calc(16 * var(--pt)) 0 calc(6 * var(--pt)); } .scroll > .section-head:first-child { margin-top: 0; }
-.orders h4 { font: 650 calc(10.5 * var(--pt))/1.2 var(--serif); margin-bottom: 3px; }
-.orders .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 input[type=range] { width: 100%; height: var(--touch); appearance: none; -webkit-appearance: none; background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 1.5px no-repeat; margin: 0; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; background: var(--ink); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }

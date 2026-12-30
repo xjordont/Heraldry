@@ -2,8 +2,19 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.4.0 plays RC532, and every token on the map has a portrait drawn or framed for it (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.5.0 plays RC532, has no standing orders, and spends Luck with a Luck button after the roll (newest entry). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2026-12-30: version 1.5.0, no standing orders, and a Luck button
+
+- The owner, 2026-12-30: "Under settings remove the standing orders options. Always ask about reactions. I wonder can we add a button to use luck retroactively instead as a prompt? Like a luck button somewhere that you press to reroll the last roll in the game and it rerolls the last roll in the game if it is a valid roll to be rerolled by a hero's luck and they have remaining luck to spend to do so?" Then: "Install and rebuild".
+- **Standing orders are gone:** from Settings, from the Hero sheet, and from `src/ui/settings.ts` (an older copy that has them loses them). `src/ui/orders-ui.tsx` is deleted. `src/ui/orders.ts` keeps the odds types, and its order functions are no longer called by the screen.
+- **Every Reaction is asked about,** except one that could not do anything at all (`idle`), as before.
+- **Luck is never asked about when the dice fall.** `src/ui/table.ts` answers the question "Keep it" by itself, and `src/ui/local.ts` remembers the roll. The **Luck** button beside Undo, and a Luck line in the Menu, take the battle back to that question and spend the Luck (`again()`); when several Heroes could pay, the question is shown to choose who. It works only while the roll is the last one: any new die for another roll, a new action, Power, attack, activation, round, or phase, or any decision closes it. Armour dice and an Injuries Roll that the roll sets off count as part of it. Otherwise it says why, in a sentence. Nothing can be undone past a Luck reroll. The button stands only in battles with Luck, while a Hero of the player's has some.
+- `tools/prompts.ts` and the `g8` test count the new way; the brief's section 13 says what the owner changed. The page now has a `claude:search` description.
+- **The build:** 16,301,350 bytes, sha256 `629dc85de9d6f908d02a0ae40ec0a78265a347e94f2bcfacc0408db8e9b0669a`. The owner's private artifact holds it (version 1798598931-5357). Before the changes, HEAD built byte for byte the 1.4.0 file that the artifact held.
+- **Checked:** the typecheck; the whole suite (419 files, 18,612 tests, 0 failed); `tests/unit/luck-button.test.ts` (6 tests: the session, the screen, and the reasons).
+- **Not checked:** no browser could be installed in this container (downloads are closed), so no `smoke`, `e2e`, `play.ts`, or look at the page. `tests/e2e/shell.ts` no longer expects a Luck question in `#demo/luck`. A battle opened again from a save does not remember the last roll, so the Luck button starts closed there.
 
 ## 2026-12-29: version 1.4.0, every token excellent
 

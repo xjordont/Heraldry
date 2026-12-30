@@ -83,6 +83,8 @@ export interface Session {
   /** A plain line while something else is deciding: 'The rival is thinking.' */
   readonly busy: ReadonlySignal<string | null>;
   readonly canUndo: ReadonlySignal<boolean>;
+  /** The Luck button can reroll the last roll now. */
+  readonly canLuck?: ReadonlySignal<boolean>;
   /** Batches not shown yet. The screen takes them from the front. */
   readonly queue: ReadonlySignal<readonly Batch[]>;
   /** What happened before this battle was opened again, for the log. */
@@ -91,6 +93,8 @@ export interface Session {
   /** Null when the decision was taken, otherwise the reason that it is not legal. */
   submit(d: Decision, /** The player's settings or the game gave the answer, so undo does not stop there. */ auto?: boolean): string | null;
   undo(): void;
+  /** Spends Luck on the last roll after the fact, if a Hero of the player's could have spent it there and nothing has begun since. */
+  again?(): { done: true } | { n: number } | { no: string };
   readonly q: Query;
   /** Objectives, limits, and clocks, worked out by the scenario's own code. */
   readonly brief: ReadonlySignal<Briefing>;

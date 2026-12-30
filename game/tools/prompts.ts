@@ -1,5 +1,6 @@
-// How often the standing orders of new Heroes still ask: bot games with three Heroes in the party, and the prompts about Reactions and Luck counted round by round.
-// Section 13 of the brief wants four or fewer a round in the median.
+// How often the game asks about Reactions: bot games with three Heroes in the party, counted round by round. Since 2026-12-30 (the owner) every Reaction is
+// asked about unless nothing could come of it, and Luck never is: the Luck button spends it on the last roll afterwards. Section 13 of the brief once wanted four
+// prompts or fewer a round in the median, by standing orders, which are gone.
 //
 //   node tools/prompts.ts [--games 24] [--size 3] [--level 1] [--from 1] [--mode pve|pvpve|both] [--scenario scn.greenmark-1]
 import { bindAdvice } from '../src/engine/advice.ts';
@@ -11,7 +12,7 @@ import type { Db } from '../src/data/load.ts';
 import { begin } from '../src/game/battle.ts';
 import { adventures, makePlan } from '../src/game/plan.ts';
 import { scripted } from '../src/rival/scripted.ts';
-import { autoLuck, autoReact, ORDERS } from '../src/ui/orders.ts';
+import { idle } from '../src/ui/orders.ts';
 import { loadAll } from './load.ts';
 
 export interface Count { scenario: string; mode: string; seed: number; /** Prompts in each round that was played, and questions that the orders answered. */ rounds: number[]; quiet: number; react: number; luck: number }
@@ -23,7 +24,7 @@ export function count(db: Db, o: { scenario: string; mode: 'pve' | 'pvpve'; seed
     let d = null;
     if (s.round > 0) out.rounds[s.round - 1] ??= 0;
     if (q.side === 0 && s.round > 0 && (q.point === 'react' || q.point === 'luck')) {
-      d = q.point === 'react' ? autoReact(ORDERS.react, q, a.react(q) as never) : autoLuck(ORDERS.luck, q, a.luck(q) as never);
+      d = q.point === 'luck' || idle(q, a.react(q) as never) ? { n: q.n, pick: ['no'] } : null;
       if (d) out.quiet++; else { out.rounds[s.round - 1]++; out[q.point]++; }
     }
     s = step(s, d ?? scripted(s, q, picker(o.seed * 7919 + i))).state;
