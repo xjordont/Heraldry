@@ -2,6 +2,16 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## RC533 released (RC533-build-47) - 2026-12-31
+
+Owner request (2026-12-31: "Yes" to building and releasing the RC533 rulebook PDF). Release: https://github.com/xjordont/Heraldry/releases/tag/RC533-build-47 (633 pages, ledger commit `e714cc3`). The shipped digital PDF is the reviewed one (SHA-256 `559d2e20...`), and it matched the local proof byte for byte.
+
+- **Figures.** The figure semantic review was renewed for RC533 before the build (77 of 77; model review, not an independent human proof).
+- **Candidate 28** (`20261231T000046Z`) passed every automated check, but the page review stopped it. "Effect: While wearing ...:" stood cut off from its bullets on pp. 207 and 209, and 9.1 showed only its head and one sentence on the Chapter 9 opener (p. 252, open since RC530).
+- **Fixes** (`f52b7ef`, `tools/build_book.py`). A short paragraph ending in a colon now travels with the kept list it introduces (`Book.introduces`). A unit that starts its own page may fill the frame to within 8 pt (`FRESH_FIT`; 9.1 measures 692.1 pt against the 690 pt `FRAME_FIT`). Ten pages changed, and none were added.
+- **Candidate 29** (`20261231T002846Z`, at `b9df4da`): all 27 contact sheets, 29 detail pages, and both covers reviewed by a model; 52 of the 58 images were unchanged from candidate 28 and carry their review forward. 59 minor notes, mostly keep gaps, and no major finding. Two Tier 5 items (pp. 207 and 209) still put their header and flavour on one page and their whole Effect on the next.
+- The player aids and Hero records in the release were looked at as thumbnails only.
+
 ## Proof fixes before the RC533 build - 2026-12-30
 
 Owner request (Claude project thread, 2026-12-30, "Push the fixes"): fix what a local RC533 proof build found before a build is requested. A full local `make clean all` and `tools/verify.py` (no review ledgers bound) found:
