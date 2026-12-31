@@ -83,6 +83,13 @@ class CompositionPolicy(unittest.TestCase):
         self.assertTrue(book.opener_shares("opener:h-1", first))
         book.measures["h-11"]["h2"] = 420.0                 # the section no longer fits beside the opener
         self.assertFalse(book.opener_shares("opener:h-1", first))
+        from build_book import FRAME_FIT, FRAME_H
+        book.measures["h-11"] = {"h1": 1e9, "h2": FRAME_FIT + 2}       # just over the tolerance: still one whole fresh page
+        self.assertFalse(book.opener_shares("opener:h-1", first))
+        self.assertEqual(book.unit_class(first, True), "page")
+        self.assertEqual(book.unit_class(first, False), "over")
+        book.measures["h-11"]["h2"] = FRAME_H                          # a full frame has no tolerance left
+        self.assertEqual(book.unit_class(first, True), "over")
         book.measures["opener:h-1"]["h2"] = 480.0           # the opener leaves less than 35% of the frame
         book.measures["h-11"]["h2"] = 100.0
         self.assertFalse(book.opener_shares("opener:h-1", first))
@@ -189,6 +196,28 @@ class CompositionPolicy(unittest.TestCase):
         out = emit([intro, table], {"T1": {"h1": 200.0, "h2": 200.0}})
         self.assertIn("#section-head(band: true)[", out)
         self.assertNotIn("#full-opening", out)
+
+    def test_a_short_colon_line_travels_with_the_kept_list_it_introduces(self):
+        def emit(text, height=200.0):
+            book = Book.__new__(Book)
+            book.block_map, book.measures = [], {"l1": {"h1": height, "h2": height}}
+            book.log_unit = lambda *_: None
+            book.unit_class = lambda *_: "col"
+            book.measurable = lambda _: True
+            book.list_fragments = lambda _: ["#list-fragment([One.])\n", "#list-fragment([Two.])\n"]
+            para = {"type": "para", "id": "p1", "src": [1, 1], "c": [{"t": "text", "v": text}]}
+            leaf = {"id": "l1", "kind": "c", "typ": "list", "s": "#list([One.], [Two.])\n", "b": {"type": "list", "id": "l1", "src": [2, 3]}}
+            return book, book.emit_leaf(leaf, [(para, text + "\n\n")])
+        lead = "Effect: While wearing the Binding:"
+        book, cur = emit(lead)
+        self.assertEqual(len(cur), 1)
+        self.assertTrue(cur[0][1].startswith("#keepcol[" + lead))
+        self.assertIn(("p1", [1, 1], "keep-with-list", None), book.block_map)
+        self.assertTrue(book.expansions[cur[0][1]][0].startswith(lead))       # a balance split keeps the line with item 1
+        self.assertEqual(len(emit("This weapon deals blunt damage.")[1]), 2)   # an ordinary sentence stays its own piece
+        self.assertEqual(len(emit("A long introduction " * 20 + ":")[1]), 2)
+        from build_book import FRAME_FIT
+        self.assertEqual(len(emit(lead, FRAME_FIT - 10)[1]), 2)               # no room for the pair in one column
 
     def test_shared_opener_segment_ignores_the_balance_plan_once(self):
         book = Book.__new__(Book)

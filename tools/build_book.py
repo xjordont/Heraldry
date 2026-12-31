@@ -882,7 +882,7 @@ class Book:
         m = self.measures.get(x["id"])
         if not m:
             return "over"
-        if fresh and m["h2"] <= FRAME_FIT:
+        if fresh and m["h2"] <= FRESH_FIT:
             return "page"
         if m["h1"] <= FRAME_FIT:
             return "col"
@@ -965,7 +965,7 @@ class Book:
         if free < OPENER_SHARE_FREE * FRAME_H:
             return False
         section = measures.get(first["id"])
-        if section and section["h2"] <= FRAME_FIT:
+        if section and section["h2"] <= FRESH_FIT:
             return section["h2"] <= free       # a page-fit unit must fit beside the opener, or it moves whole
         return True
 
@@ -1257,13 +1257,32 @@ class Book:
         body = f"#umark({lit(mid)}, \"s\"){s}#umark({lit(mid)}, \"e\")"
         wrapper = '#keepfigure' if x['typ'] == 'figure' else '#keepcol'
         piece = (f"{wrapper}[{body}]" if cls == "col" and not split else body) + "\n"
+        intro = ""
+        if cls == "col" and not split and x["typ"] == "list" and self.introduces(cur, self.measures[mid]["h1"]):
+            # A short line ending in a colon travels with the kept list it introduces: without this the list
+            # moved whole and left "Effect: While wearing Karnessa's Binding:" at a column foot, its rules
+            # overleaf (candidate 28, pp. 207 and 209).
+            lead_b, lead_s = cur.pop()
+            self.block_map.append((lead_b["id"], lead_b["src"], "keep-with-list", None))
+            intro = lead_s.rstrip("\n") + "\n\n"
+            piece = f"{wrapper}[{intro}{body}]\n"
         cur.append((x["b"], piece))
         if cls == "col" and not split and x["typ"] == "list" and s.startswith(("#list(", "#enum(")):
             frags = list(self.list_fragments(x["b"]))
             if splittable(frags):
-                self.__dict__.setdefault("expansions", {})[piece] = ([inject(frags[0], f"#umark({lit(mid)}, \"s\")")] + frags[1:-1]
+                self.__dict__.setdefault("expansions", {})[piece] = ([intro + inject(frags[0], f"#umark({lit(mid)}, \"s\")")] + frags[1:-1]
                                           + [frags[-1] + f"#umark({lit(mid)}, \"e\")"])
         return cur
+
+    @staticmethod
+    def introduces(cur, list_h):
+        """True when the piece just emitted is a short paragraph ending in a colon that fits one column with
+        the list (`list_h` tall) it introduces."""
+        if not cur or cur[-1][0].get("type") != "para":
+            return False
+        text = first_text_full(cur[-1][0]).rstrip()
+        return (text.endswith(":") and len(text) <= LIST_INTRO_CHARS
+                and list_h + LIST_INTRO_PT <= FRAME_FIT)
 
     def figs_for(self, b):
         ids = []
@@ -1422,6 +1441,11 @@ LEAD_RUN_CHARS = 2400                    # a section introduction short enough t
 TOP_Y = MARGIN_TOP_PT
 FRAME_H = BODY_HEIGHT_PT
 FRAME_FIT = FRAME_H - 12                 # measured component overhead and a documented boundary tolerance
+# A unit that starts its own page needs less tolerance. 9.1 grew to 692.1 pt, 2 pt over FRAME_FIT, and broke across
+# the Chapter 9 opener with one sentence under its head (candidate 28, p. 252).
+FRESH_FIT = FRAME_H - 8
+LIST_INTRO_CHARS = 200                   # a paragraph this short that ends in a colon stays with its list
+LIST_INTRO_PT = 80                       # room for that paragraph at column width: 5 lines and its spacing
 BODY_BOTTOM = PAGE_HEIGHT_PT - MARGIN_BOTTOM_PT
 
 
