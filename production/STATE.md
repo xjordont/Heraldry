@@ -2,6 +2,13 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Before the RC534 build: FIG-19 review renewed, and a first look at the Hero sheets - 2026-12-31
+
+Owner request (Claude project chat, 2026-12-31, "Build the RC534 PDFs"). The candidate has not been requested yet.
+
+- **Figure review.** The RC534 entry below says that no figure depends on the changed sections. That was wrong: FIG-19 is bound to all of Appendix B, so its review was stale and the candidate gate would have failed. FIG-19 shows B.6 setup, B.5 Coin Values, and Ironscar's SPD, none of which changed; its review is renewed (77 of 77, model review).
+- **Hero sheets.** All 24 Heroes and the Wild Shape card were drawn with WeasyPrint from `sheet.py`'s own HTML, and looked at. Nothing overflows, and Graveglass's reverse is full but fits. This is a stand-in for Chromium: it does not draw the curved captions (base DEX and SPD, starting Coins) or the portrait mask, which only the release run shows.
+
 ## Manuscript: RC534, the three answers from the proofread - 2026-12-31
 
 Owner request (Claude project chat, 2026-12-31, "Add all three as RC534"): settle the three questions that the proofread left open. RC534 is 4 exact patches at 5 places (`editorial/proposals/rc534-proofread-answers.json`, archived as `editorial/history/RC534.json`), and every line number stays as in RC533.

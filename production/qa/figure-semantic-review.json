@@ -2166,7 +2166,7 @@
      "fix": "None; source line references in Appendix B after B.4 shift by +40."
     }
    ],
-   "rules_sha256": "14b4893dc7757677d79a4485d978cc1ad6d684604ed2d2714d97a5e9f031a467",
+   "rules_sha256": "880202337c51d7ac0d8620af63eec8fcb8b2acb93057dbc6c021c0f38d33d310",
    "reviewed_at": "2026-10-07T10:58:00Z",
    "rc487_review": {
     "reviewer": "Codex; source comparison and actual Typst-render inspection (same author of current diagram edits)",
@@ -2343,6 +2343,21 @@
     },
     "limits": [
      "Standalone figure; full-book placement not rebuilt for RC529."
+    ]
+   },
+   "rc534_review": {
+    "reviewed_at": "2026-12-31",
+    "reviewer": "Claude, in a session that did not draw the figure; model review, not independent human proof",
+    "source": "source/Heraldry_RC534.md",
+    "source_sha256": "98714959945a139479c64b0e60dd415e44dca0d5aa72ad42c60f1319b46f0435",
+    "checked_source_sections": [
+     "B"
+    ],
+    "verdict": "PASS",
+    "summary": "RC534 changes Appendix B only in three B.4 Hero texts: Mage Hand on Graveglass and Starcinder, and Mossgrave's Wolf form. FIG-19 depicts B.6 setup, B.5 Coin Values, and Ironscar's SPD example, and none of those lines changed. Every SVG text node and the caption were read against B.4 to B.6 of RC534 and still agree.",
+    "limits": [
+     "SVG and caption bytes unchanged since the RC533 review, so no new render was needed.",
+     "Physical print NOT TESTED."
     ]
    }
   },
@@ -9980,8 +9995,8 @@
    }
   }
  },
- "source": "source/Heraldry_RC533.md",
- "source_sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
+ "source": "source/Heraldry_RC534.md",
+ "source_sha256": "98714959945a139479c64b0e60dd415e44dca0d5aa72ad42c60f1319b46f0435",
  "rc513_delta_review": "2026-10-21: FIG-11, FIG-12 and FIG-16 re-reviewed after RC513 changed 9.5 D; all PASS without figure changes.",
  "section_end_figures_review": {
   "reviewed_at": "2026-10-30",
@@ -10350,5 +10365,18 @@
   "method": "Read a word diff of every changed RC529 to RC533 line in the sections each figure depends on (config/figure_dependencies.json), and compared it with every caption and drawn label of that figure. Rendered all rebound figures with Typst at 110 ppi and looked at each. figures/src/make_figures.py ran its source, geometry, and arithmetic checks.",
   "result": "No contradiction found. Verdicts and earlier findings are unchanged; the redrawn figures already carry the fixes listed in editorial/proposals/rc530-figure-check.md and the later STATE entries.",
   "not_checked": "Placement and legibility in the finished PDF, which the candidate page review covers. The figures not listed in figures_rebound had no changed hash and were not re-reviewed."
+ },
+ "rc534_delta_review": {
+  "reviewer": "Claude, in a session that did not draw the figure; model review, not independent human proof",
+  "date": "2026-12-31",
+  "manuscript_delta": "RC533 -> RC534: 4 patches at 5 places (editorial/history/RC534.json).",
+  "figures_rebound": [
+   "FIG-19"
+  ],
+  "figures_with_new_drawing": [],
+  "figures_with_new_caption": [],
+  "method": "Read the full RC533 to RC534 diff. FIG-19 is the only figure whose bound sections changed (Appendix B); its text nodes and caption were compared with RC534.",
+  "result": "No contradiction found.",
+  "not_checked": "The other 76 figures: none of their hashes changed, so their reviews carry forward. Placement in the finished PDF is covered by the candidate page review."
  }
 }
