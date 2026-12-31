@@ -1,5 +1,5 @@
 {
- "pdf": "Heraldry_RC533_digital.pdf",
+ "pdf": "Heraldry_RC534_digital.pdf",
  "covers": [
   {
    "file": "cover-front.jpg",
@@ -9,10 +9,10 @@
   {
    "file": "cover-back.jpg",
    "role": "back",
-   "sha256": "8f4c17daa7b4006c193767f06beb8e65ee7654e8bfb7c81d8b2412f7ce9cfc89"
+   "sha256": "7df03ca634484bfff42a34783c9ed86af432e6c4190695bb88cb4a2ab8cd26dc"
   }
  ],
- "pdf_sha256": "559d2e20fcc17fba293c4780651b8273fbdb84be5a4e69a50651041d736a4a12",
+ "pdf_sha256": "07662a18199c7f30e23bc1b0c4185e4c3a6f0a60ce0549986c98a78ff10141af",
  "pages": 633,
  "sheets": [
   {
@@ -21,7 +21,7 @@
     1,
     24
    ],
-   "sha256": "0306cbbd5db0cc037e3440ca51b2ac0fe4a5cf6f5b8a52a36fb7a61d2c86c0e7"
+   "sha256": "b8210d801c54716ec7e67fbf4b1397ef53f73e0a5f8b74e73bd20dcb56d09a91"
   },
   {
    "file": "sheet-02.jpg",
@@ -45,7 +45,7 @@
     73,
     96
    ],
-   "sha256": "15cd3f43fefba4e5c0a3a69301894e7a82c138243336788ae8310b49d8056230"
+   "sha256": "51f79aedf983bbe6e5befaa963e5efb9b3a2a089ee053574bc749e96ea82f3f5"
   },
   {
    "file": "sheet-05.jpg",
@@ -205,7 +205,7 @@
     553,
     576
    ],
-   "sha256": "2ab0ceb07b4cbf07d704eee74cef1d3851c3d21643808f578e9435dda57965b5"
+   "sha256": "19876b88dd60da1eb72467abe5976aca6da134b5882c47f54f4bbaf2fcdd350b"
   },
   {
    "file": "sheet-25.jpg",
@@ -221,7 +221,7 @@
     601,
     624
    ],
-   "sha256": "32114d834588bc70935040a0a9ed27d1d2ac6d738b9a4eef9015de73220ccff7"
+   "sha256": "2bc93906ae3e431b179c7a181ac71caa8febd1930df11b7af06bbccb9f713fcf"
   },
   {
    "file": "sheet-27.jpg",
@@ -229,7 +229,7 @@
     625,
     633
    ],
-   "sha256": "0d5c0bc8db0306439befef31fb72f4d518b8d1f76b778333184330be3777ebb7"
+   "sha256": "0a99f7f55c755162be65ac4fb3ae9391764c551e664f367073e75781578c992b"
   }
  ],
  "details": [
@@ -405,7 +405,7 @@
    "file": "page-0633.jpg",
    "page": 633,
    "reason": "last page (back cover)",
-   "sha256": "8f4c17daa7b4006c193767f06beb8e65ee7654e8bfb7c81d8b2412f7ce9cfc89"
+   "sha256": "7df03ca634484bfff42a34783c9ed86af432e6c4190695bb88cb4a2ab8cd26dc"
   }
  ],
  "note": "27 contact sheets of 24 pages at 34 dpi cover every page; 29 detail pages at 100 dpi."

@@ -1,21 +1,21 @@
 {
- "request_id": "20261231T002846Z",
+ "request_id": "20261231T233455Z",
  "result": "CANDIDATE_READY",
  "note": "all automated checks pass; the all-page visual review of this exact PDF is still pending",
  "failed_checks": [
   "visual_review_currency"
  ],
- "source_commit": "b9df4daae20b984ca94d5c19aaa3df1d46403541",
- "run_url": "https://github.com/xjordont/Heraldry/actions/runs/52870679128",
- "release_url": "https://github.com/xjordont/Heraldry/releases/tag/RC533-candidate-29",
+ "source_commit": "56fe882f00d8417e3e987c0075f341cb4ecdb48c",
+ "run_url": "https://github.com/xjordont/Heraldry/actions/runs/53056248490",
+ "release_url": "https://github.com/xjordont/Heraldry/releases/tag/RC534-candidate-30",
  "pdfs": {
-  "Heraldry_RC533_digital-compact.pdf": {
-   "bytes": 63216925,
-   "sha256": "9ee79f458e09d4450a87ceca3410eab5dc9a6b4d371d7aa4605ae62456c27af5"
+  "Heraldry_RC534_digital-compact.pdf": {
+   "bytes": 63220044,
+   "sha256": "c1d5c293aea43e1a8154e4850661a40feb7e8da3ad7472a53cb6d3c4bfb8f743"
   },
-  "Heraldry_RC533_digital.pdf": {
-   "bytes": 177163184,
-   "sha256": "559d2e20fcc17fba293c4780651b8273fbdb84be5a4e69a50651041d736a4a12"
+  "Heraldry_RC534_digital.pdf": {
+   "bytes": 177166296,
+   "sha256": "07662a18199c7f30e23bc1b0c4185e4c3a6f0a60ce0549986c98a78ff10141af"
   }
  },
  "next": "Look at every review image and bind the exact PDF; pushing production/qa/visual-review.json starts release."
