@@ -1,6 +1,18 @@
-# Production state - RC533 source, main
+# Production state - RC534 source, main
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
+
+## Manuscript: RC534, the three answers from the proofread - 2026-12-31
+
+Owner request (Claude project chat, 2026-12-31, "Add all three as RC534"): settle the three questions that the proofread left open. RC534 is 4 exact patches at 5 places (`editorial/proposals/rc534-proofread-answers.json`, archived as `editorial/history/RC534.json`), and every line number stays as in RC533.
+
+- **Wolf form** (B.4, line 17329): the +2 on Bite needs an ally "who is not Knocked Out", as in 6.13.
+- **Mage Hand** (B.4, lines 17034 and 17070, Graveglass and Starcinder): an object moves only to another space within range and LOS, and never into a combatant's possession, as in 8.3.
+- **Falling** (4.4.10, line 1467, and the same sentence in the Rules Reference, line 18198): a fall of 1" or less costs no HP, but the combatant still becomes Prone.
+- **What follows.** The Hero card data is extracted again, and the longer text fits by measurement: Graveglass's reverse now fills all 28 rows. No Hero sheet was rendered, so look at Graveglass, Starcinder, and Mossgrave's Wild Shape card in the next build. No figure depends on the changed sections. PA-6 already says "then Prone", so no player aid changed, and `production/aids/fidelity.json` is recorded against RC534.
+- **Game.** `game/` still names RC533 and already plays all three (D-331, D-538, and the 1" fall in `tests/golden/rules-4.test.ts`), so taking in RC534 is a text update (`game/README.md`).
+
+The last PDF release (RC533-build-47) predates RC534. No book build was requested.
 
 ## Player aids and Hero sheets proofread against RC533 - 2026-12-31
 
@@ -10,7 +22,7 @@ Owner request (Claude project thread, 2026-12-31: "Start the proofread", then "M
 - **Missing limits and unclear wording.** PA-1 (Hirelings' later attacks, Initiative ties), PA-3 (Reaction costs and limits, Prone, Resistant and Vulnerable), PA-4 (Severed Artery), PA-7 (Spot), PA-10 (step 8). Small now restates its rule on six Hero sheets, and carried-only weapons keep their traits.
 - **Layout.** PA-4's arrow reaches its plaque (`flow(entry: true)`), its TAP tags share the text baseline (`cost-in`), PA-10's title line stays inside the margin, and section references have their space. PA-2's back columns and PA-3's Reactions table were rebalanced to keep each sheet to two sides; PA-3's STR and DEX bullet moved to Damage and AV.
 - **Checked.** All 10 aids render with no warning at two sides each, and every changed side was looked at. The Hero sheets were not rendered: their text was measured with the sheet fonts and fits, so look at them in the next build.
-- **Open for the owner.** B.4 omits the Knocked Out limit on Wolf's Bite (6.13) and Mage Hand's placement limits (8.3), and 4.4.10 does not say clearly whether a fall of 1" or less leaves a combatant Prone.
+- **Questions for the owner.** Three were left open: Wolf's Bite and Mage Hand in B.4, and a fall of 1" or less. The owner settled them the same day, and RC534 carries the answers.
 
 ## RC533 released (RC533-build-47) - 2026-12-31
 

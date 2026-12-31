@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "current": 533,
+  "current": 534,
   "revisions": [
     {
       "number": 484,
@@ -1742,6 +1742,24 @@
       ],
       "patch_file": "editorial/history/RC533.json",
       "patch_sha256": "2f0fea2ede2a23e826614c6f09ef1b743d6caaebbe0eb8da4d23445606a90d2a"
+    },
+    {
+      "number": 534,
+      "path": "source/Heraldry_RC534.md",
+      "sha256": "98714959945a139479c64b0e60dd415e44dca0d5aa72ad42c60f1319b46f0435",
+      "bytes": 1573679,
+      "parent_sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
+      "created_at": "2026-12-31T21:58:42.453611+00:00",
+      "reason": "B.4 restores the Knocked Out limit on Wolf's Bite and the placement limits on Mage Hand; a fall of 1\" or less leaves the combatant Prone (4.4.10 and the Rules Reference)",
+      "authorization": "Owner, 2026-12-31 (Claude project chat): \"Add all three as RC534\"",
+      "patch_ids": [
+        "G1",
+        "G2",
+        "F1",
+        "F2"
+      ],
+      "patch_file": "editorial/history/RC534.json",
+      "patch_sha256": "b203eec87483f82a3e2b5a484fb29ce6d83eb280509064cfea3bc0d2fb2b4bee"
     }
   ]
 }

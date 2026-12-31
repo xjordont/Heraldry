@@ -1,5 +1,5 @@
 {
- "b4_sha256": "ce9d55a354172f4720e931e2d852a6fe55574d98ebe02d3158ca40d2e1dc016f",
+ "b4_sha256": "c3036b2e26ab4765b192badfb532822868c7d3aee6b125b1a08cf16be6df4a46",
  "reminders": {
   "Darkvision": {
    "head": "Darkvision (12\") Reminder",
@@ -1837,7 +1837,11 @@
         ["Interact", true],
         [" effect at range, but this can never deal damage, make an attack, or complete an objective unless that objective explicitly allows ", false],
         ["Mage Hand", true],
-        ["; or ", false],
+        [". To lift or place an unsecured object, move it to another space within range and ", false],
+        ["LOS", true],
+        [". ", false],
+        ["Mage Hand", true],
+        [" never puts an object into a combatant's possession; or ", false],
         ["Spark Ward", true],
         [", range self, target self, add ", false],
         ["+3 AV", true],
@@ -2087,7 +2091,11 @@
         ["Interact", true],
         [" effect at range, but this can never deal damage, make an attack, or complete an objective unless that objective explicitly allows ", false],
         ["Mage Hand", true],
-        ["; or ", false],
+        [". To lift or place an unsecured object, move it to another space within range and ", false],
+        ["LOS", true],
+        [". ", false],
+        ["Mage Hand", true],
+        [" never puts an object into a combatant's possession; or ", false],
         ["Spark Ward", true],
         [", range self, target self, add ", false],
         ["+3 AV", true],
@@ -3965,7 +3973,9 @@
          ["Bite", true],
          [" deals ", false],
          ["+2 piercing damage", true],
-         [" against an enemy adjacent to at least 1 of your allies.", false]
+         [" against an enemy adjacent to at least 1 of your allies who is not ", false],
+         ["Knocked Out", true],
+         [".", false]
         ],
         [
          ["Boar:", true],

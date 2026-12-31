@@ -1,0 +1,40 @@
+{
+ "base": "source/Heraldry_RC533.md",
+ "base_sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
+ "status": "approved",
+ "note": "RC534: the owner's answers to the three questions left open by the 2026-12-31 proofread. B.4 now carries the two limits that its Hero profiles had dropped (6.13 Wolf, 8.3 Mage Hand), and a fall of 1\" or less leaves the combatant Prone (4.4.10, and the same sentence in the Rules Reference).",
+ "patches": [
+  {
+   "id": "G1",
+   "status": "approved",
+   "where": "B.4 Mossgrave, Wild Shape: Wolf",
+   "find": "against an enemy adjacent to at least 1 of your allies.",
+   "replace": "against an enemy adjacent to at least 1 of your allies who is not **Knocked Out**.",
+   "expected_count": 1
+  },
+  {
+   "id": "G2",
+   "status": "approved",
+   "where": "B.4 Graveglass and Starcinder, Wizard Cantrips: Mage Hand",
+   "find": "or complete an objective unless that objective explicitly allows **Mage Hand**; or **Spark Ward**",
+   "replace": "or complete an objective unless that objective explicitly allows **Mage Hand**. To lift or place an unsecured object, move it to another space within range and **LOS**. **Mage Hand** never puts an object into a combatant's possession; or **Spark Ward**",
+   "expected_count": 2
+  },
+  {
+   "id": "F1",
+   "status": "approved",
+   "where": "4.4.10 Falling",
+   "find": "A fall of **1\"** or less causes no HP loss.",
+   "replace": "A fall of **1\"** or less causes no HP loss, but the combatant still becomes **Prone**.",
+   "expected_count": 1
+  },
+  {
+   "id": "F2",
+   "status": "approved",
+   "where": "C. Rules Reference, Falling: the same sentence as 4.4.10",
+   "find": "Falls of **1\"** or less cause no HP loss.",
+   "replace": "Falls of **1\"** or less cause no HP loss, but the combatant still becomes **Prone**.",
+   "expected_count": 1
+  }
+ ]
+}
