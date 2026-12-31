@@ -14,7 +14,7 @@ Claude Code, Codex, and ChatGPT Work share the same repository workflows and six
 - **Last recorded delivery:** [RC529-build-46](https://github.com/xjordont/Heraldry/releases/tag/RC529-build-46), 618 pages. RC533 source changes await a separately requested PDF build. [Evidence and limits](production/STATE.md).
 - **Last release workflow result:** RELEASED. This records that run, not verification of newer inputs.
 - **Illustration records:** 346 approved of 346; 0 generation-queue items.
-- **Rules figures:** 77; 5/77 current source/SVG/caption review bindings; 0 open findings. [Review ledger](production/qa/figure-semantic-review.json).
+- **Rules figures:** 77; 77/77 current source/SVG/caption review bindings; 0 open findings. [Review ledger](production/qa/figure-semantic-review.json).
 
 <!-- END AUTO:status -->
 
