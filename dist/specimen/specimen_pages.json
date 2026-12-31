@@ -6,48 +6,48 @@
  },
  {
   "purpose": "Two-column rules + worked example",
-  "book_page_index": 65,
-  "folio": "59"
+  "book_page_index": 69,
+  "folio": "63"
  },
  {
   "purpose": "Facing page: sustained procedure",
-  "book_page_index": 49,
-  "folio": "43"
+  "book_page_index": 51,
+  "folio": "45"
  },
  {
   "purpose": "Short random-result table",
-  "book_page_index": 107,
-  "folio": "101"
+  "book_page_index": 114,
+  "folio": "108"
  },
  {
   "purpose": "Numeric equipment table (multi-page, repeated header)",
-  "book_page_index": 154,
-  "folio": "148"
+  "book_page_index": 160,
+  "folio": "154"
  },
  {
   "purpose": "Widest source table as labelled entries (T082, 12 columns)",
-  "book_page_index": 191,
-  "folio": "185"
+  "book_page_index": 198,
+  "folio": "192"
  },
  {
   "purpose": "Longest prose cells / long-description table",
-  "book_page_index": 504,
-  "folio": "498"
+  "book_page_index": 518,
+  "folio": "512"
  },
  {
   "purpose": "Monster profiles",
-  "book_page_index": 257,
-  "folio": "251"
+  "book_page_index": 268,
+  "folio": "262"
  },
  {
   "purpose": "Scenario with canonical scaling fields",
-  "book_page_index": 390,
-  "folio": "384"
+  "book_page_index": 404,
+  "folio": "398"
  },
  {
   "purpose": "Appendix reference page",
-  "book_page_index": 584,
-  "folio": "578"
+  "book_page_index": 599,
+  "folio": "593"
  },
  {
   "purpose": "Rules diagram",
@@ -56,7 +56,7 @@
  },
  {
   "purpose": "Index slice",
-  "book_page_index": 612,
-  "folio": "606"
+  "book_page_index": 627,
+  "folio": "621"
  }
 ]

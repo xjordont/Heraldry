@@ -1,934 +1,937 @@
 {
- "entries": 234,
- "locator_keys": 423,
+ "entries": 235,
+ "locator_keys": 424,
  "keys_without_page": [],
  "see_targets_missing": [],
  "term_pages": {
   "g-ap": [
    "15",
-   "47",
-   "55",
-   "127",
-   "586"
+   "49",
+   "58",
+   "133",
+   "601"
   ],
   "g-triumph": [
    "16",
-   "486",
-   "506",
-   "596"
+   "500",
+   "521",
+   "611"
   ],
   "g-hidden": [
-   "28",
-   "32",
-   "35",
-   "80",
-   "81",
-   "590"
+   "29",
+   "33",
+   "36",
+   "87",
+   "88",
+   "605"
   ],
   "g-cover-terrain": [
-   "28",
-   "36",
-   "588"
-  ],
-  "g-cover": [
-   "32",
-   "33",
-   "588",
-   "598"
-  ],
-  "g-darkness": [
-   "32",
-   "588",
-   "604"
-  ],
-  "g-magical-darkness": [
-   "32",
-   "591"
-  ],
-  "g-open-terrain": [
-   "36",
-   "592"
-  ],
-  "g-impassable-terrain": [
-   "36",
-   "590"
-  ],
-  "g-blocking-terrain": [
-   "36",
-   "587"
-  ],
-  "g-natural": [
-   "38",
-   "592",
-   "604"
-  ],
-  "g-difficult-terrain": [
-   "38",
-   "59",
-   "589"
-  ],
-  "g-dangerous-terrain": [
-   "38",
-   "588",
-   "604"
-  ],
-  "g-slippery-terrain": [
-   "38",
-   "594"
-  ],
-  "g-shallow-water": [
-   "38",
-   "594",
-   "604"
-  ],
-  "g-deep-water": [
-   "38",
-   "39",
-   "589",
-   "604"
-  ],
-  "g-swim-x": [
-   "39",
-   "248",
-   "595"
-  ],
-  "g-elevation": [
-   "40",
-   "589",
-   "604"
-  ],
-  "g-party-phase": [
-   "43",
-   "45",
-   "518",
-   "573",
-   "592"
-  ],
-  "g-monster-phase": [
-   "43",
-   "48",
-   "518",
-   "522",
-   "526",
-   "592"
-  ],
-  "g-spot": [
-   "55",
-   "80",
-   "594"
-  ],
-  "g-forced-movement": [
-   "58",
-   "589"
-  ],
-  "g-push-x": [
-   "58",
-   "593"
-  ],
-  "g-pull-x": [
-   "58",
-   "593"
-  ],
-  "g-reach": [
-   "64",
-   "593"
-  ],
-  "g-dodge": [
-   "66",
-   "72",
-   "589"
-  ],
-  "g-critical-hit": [
-   "69",
-   "191",
-   "588"
-  ],
-  "g-total-miss": [
-   "69",
-   "596"
-  ],
-  "g-temporary-hp": [
-   "70",
-   "595"
-  ],
-  "g-armour-value-av": [
-   "71",
-   "586"
-  ],
-  "g-armour-dice-ad": [
-   "71",
-   "586"
-  ],
-  "g-immune": [
-   "71",
-   "260",
-   "261",
-   "590"
-  ],
-  "g-resistant": [
-   "71",
-   "253",
-   "256",
-   "593"
-  ],
-  "g-resistance": [
-   "71",
-   "593"
-  ],
-  "g-vulnerable": [
-   "71",
-   "259",
-   "260",
-   "596"
-  ],
-  "g-hp": [
-   "70",
-   "72",
-   "78",
-   "127",
-   "236",
-   "590"
-  ],
-  "g-parry": [
-   "73",
-   "388",
-   "592"
-  ],
-  "g-knocked-out": [
-   "78",
-   "82",
-   "590"
-  ],
-  "g-bleeding": [
-   "80",
-   "587"
-  ],
-  "g-blinded": [
-   "80",
-   "587"
-  ],
-  "g-cursed": [
-   "80",
-   "453",
-   "588"
-  ],
-  "g-frightened": [
-   "80",
-   "589"
-  ],
-  "g-immobilized": [
-   "81",
-   "590"
-  ],
-  "g-invisible": [
-   "35",
-   "82",
-   "590"
-  ],
-  "g-prone": [
-   "82",
-   "593"
-  ],
-  "g-silenced": [
-   "82",
-   "594"
-  ],
-  "g-sleeping": [
-   "83",
-   "594"
-  ],
-  "g-slowed": [
-   "83",
-   "594"
-  ],
-  "g-stunned": [
-   "83",
-   "595"
-  ],
-  "g-weakened": [
-   "83",
-   "596"
-  ],
-  "g-initiative": [
-   "44",
-   "85",
-   "472",
-   "590"
-  ],
-  "g-party-leader": [
-   "85",
-   "592"
-  ],
-  "g-initiative-bonus": [
-   "44",
-   "88",
-   "472",
-   "590"
-  ],
-  "g-darkvision": [
-   "94",
-   "588"
-  ],
-  "g-sunder": [
-   "113",
-   "595"
-  ],
-  "g-caster-supremacy": [
-   "113",
-   "587"
-  ],
-  "g-blood-surge": [
-   "112",
-   "127",
-   "587"
-  ],
-  "g-apl": [
-   "131",
-   "144",
-   "145",
-   "477",
-   "586"
-  ],
-  "g-metal-equipment": [
-   "137",
-   "200",
-   "591",
-   "605"
+   "29",
+   "37",
+   "603"
   ],
   "g-advantage": [
    "23",
+   "31",
+   "149",
+   "601"
+  ],
+  "g-cover": [
+   "33",
+   "34",
+   "603",
+   "613"
+  ],
+  "g-darkness": [
+   "33",
+   "603",
+   "619"
+  ],
+  "g-magical-darkness": [
+   "33",
+   "606"
+  ],
+  "g-open-terrain": [
+   "37",
+   "607"
+  ],
+  "g-impassable-terrain": [
+   "37",
+   "605"
+  ],
+  "g-blocking-terrain": [
+   "37",
+   "602"
+  ],
+  "g-natural": [
+   "39",
+   "607",
+   "619"
+  ],
+  "g-difficult-terrain": [
+   "39",
+   "63",
+   "604"
+  ],
+  "g-dangerous-terrain": [
+   "39",
+   "603",
+   "619"
+  ],
+  "g-slippery-terrain": [
+   "39",
+   "609"
+  ],
+  "g-shallow-water": [
+   "39",
+   "609",
+   "619"
+  ],
+  "g-deep-water": [
+   "39",
+   "40",
+   "604",
+   "619"
+  ],
+  "g-swim-x": [
+   "40",
+   "259",
+   "610"
+  ],
+  "g-elevation": [
+   "41",
+   "604",
+   "619"
+  ],
+  "g-party-phase": [
+   "45",
+   "47",
+   "533",
+   "588",
+   "607"
+  ],
+  "g-monster-phase": [
+   "45",
+   "50",
+   "533",
+   "537",
+   "541",
+   "607"
+  ],
+  "g-spot": [
+   "58",
+   "87",
+   "609"
+  ],
+  "g-forced-movement": [
+   "62",
+   "604"
+  ],
+  "g-push-x": [
+   "62",
+   "608"
+  ],
+  "g-pull-x": [
+   "62",
+   "608"
+  ],
+  "g-reach": [
+   "70",
+   "608"
+  ],
+  "g-dodge": [
+   "72",
+   "78",
+   "604"
+  ],
+  "g-critical-hit": [
+   "75",
+   "198",
+   "603"
+  ],
+  "g-total-miss": [
+   "75",
+   "611"
+  ],
+  "g-temporary-hp": [
+   "76",
+   "610"
+  ],
+  "g-armour-value-av": [
+   "77",
+   "601"
+  ],
+  "g-armour-dice-ad": [
+   "77",
+   "601"
+  ],
+  "g-immune": [
+   "77",
+   "272",
+   "605"
+  ],
+  "g-resistant": [
+   "77",
+   "264",
+   "267",
+   "609"
+  ],
+  "g-resistance": [
+   "77",
+   "609"
+  ],
+  "g-vulnerable": [
+   "77",
+   "271",
+   "272",
+   "611"
+  ],
+  "g-hp": [
+   "76",
+   "78",
+   "84",
+   "133",
+   "245",
+   "605"
+  ],
+  "g-parry": [
+   "79",
+   "402",
+   "607"
+  ],
+  "g-knocked-out": [
+   "84",
+   "89",
+   "606"
+  ],
+  "g-bleeding": [
+   "87",
+   "602"
+  ],
+  "g-blinded": [
+   "87",
+   "602"
+  ],
+  "g-cursed": [
+   "87",
+   "467",
+   "603"
+  ],
+  "g-frightened": [
+   "87",
+   "604"
+  ],
+  "g-immobilized": [
+   "88",
+   "605"
+  ],
+  "g-invisible": [
+   "36",
+   "89",
+   "605"
+  ],
+  "g-prone": [
+   "89",
+   "608"
+  ],
+  "g-silenced": [
+   "89",
+   "609"
+  ],
+  "g-sleeping": [
+   "90",
+   "609"
+  ],
+  "g-slowed": [
+   "90",
+   "609"
+  ],
+  "g-stunned": [
+   "90",
+   "610"
+  ],
+  "g-weakened": [
+   "90",
+   "611"
+  ],
+  "g-initiative": [
+   "46",
+   "92",
+   "486",
+   "605"
+  ],
+  "g-party-leader": [
+   "92",
+   "607"
+  ],
+  "g-initiative-bonus": [
+   "46",
+   "95",
+   "486",
+   "605"
+  ],
+  "g-darkvision": [
+   "101",
+   "603"
+  ],
+  "g-sunder": [
+   "120",
+   "610"
+  ],
+  "g-caster-supremacy": [
+   "120",
+   "602"
+  ],
+  "g-blood-surge": [
+   "119",
+   "133",
+   "602"
+  ],
+  "g-apl": [
+   "137",
+   "150",
+   "151",
+   "491",
+   "601"
+  ],
+  "g-metal-equipment": [
    "143",
-   "586"
+   "208",
+   "607",
+   "620"
   ],
   "g-empower": [
-   "200",
-   "203",
-   "589"
+   "208",
+   "211",
+   "604"
   ],
   "g-target": [
-   "206",
-   "244",
-   "595"
+   "214",
+   "254",
+   "610"
   ],
   "g-critical-cast": [
-   "200",
-   "206",
-   "588"
+   "208",
+   "214",
+   "603"
   ],
   "g-blood-price": [
-   "217",
-   "558",
-   "560",
-   "587"
+   "226",
+   "573",
+   "575",
+   "602"
   ],
   "g-awake": [
-   "239",
-   "241",
-   "478",
-   "479",
-   "587"
+   "248",
+   "251",
+   "493",
+   "602"
   ],
   "g-primary-target": [
-   "240",
-   "592"
+   "250",
+   "608"
   ],
   "g-target-priority": [
-   "240",
-   "382",
-   "384",
-   "595"
+   "250",
+   "396",
+   "398",
+   "610"
   ],
   "g-recharge-x-y": [
-   "240",
-   "593"
+   "250",
+   "608"
   ],
   "g-engaged": [
-   "64",
-   "242",
-   "589"
+   "70",
+   "252",
+   "604"
   ],
   "g-random-determination": [
-   "27",
-   "244",
-   "593"
+   "28",
+   "254",
+   "608"
   ],
   "g-beast": [
-   "246",
-   "251",
-   "254",
-   "587"
+   "257",
+   "262",
+   "265",
+   "602"
   ],
   "g-fiend": [
-   "246",
-   "293",
-   "295",
-   "589"
+   "257",
+   "305",
+   "307",
+   "604"
   ],
   "g-heard-the-song": [
-   "250",
-   "327",
-   "590"
+   "261",
+   "339",
+   "605"
   ],
   "g-contesting-objectives": [
-   "347",
-   "588"
+   "360",
+   "603"
   ],
   "g-pressure-clock": [
-   "382",
-   "384",
-   "387",
-   "473",
-   "592"
+   "396",
+   "398",
+   "401",
+   "487",
+   "607"
   ],
   "g-active-party": [
-   "484",
-   "586"
+   "498",
+   "601"
   ],
   "g-roster": [
-   "484",
-   "594"
+   "498",
+   "609"
   ],
   "g-bench": [
-   "484",
-   "587"
+   "498",
+   "602"
   ],
   "g-storage": [
-   "485",
-   "486",
-   "594"
+   "499",
+   "500",
+   "610"
   ],
   "g-aftermath-phase": [
-   "489",
-   "585",
-   "586"
+   "503",
+   "600",
+   "601"
   ],
   "g-move": [
-   "56",
-   "519",
-   "592"
+   "59",
+   "534",
+   "607"
   ],
   "g-shift": [
-   "58",
-   "519",
-   "594"
+   "62",
+   "534",
+   "609"
   ],
   "g-finesse": [
-   "146",
-   "536",
-   "538",
-   "539",
-   "589"
+   "152",
+   "551",
+   "553",
+   "554",
+   "604"
   ],
   "g-terrain": [
-   "36",
-   "38",
-   "568",
-   "595"
+   "37",
+   "39",
+   "583",
+   "611"
   ],
   "g-piercing": [
-   "580",
-   "592"
+   "595",
+   "607"
   ],
   "g-blunt": [
-   "580",
-   "587"
+   "595",
+   "602"
   ],
   "g-slashing": [
-   "580",
-   "594"
+   "595",
+   "609"
   ],
   "g-acid": [
-   "586"
+   "601"
   ],
   "g-adamantine": [
-   "152",
-   "586"
+   "158",
+   "601"
   ],
   "g-adjacent": [
-   "586"
+   "601"
   ],
   "g-ai-step": [
-   "243",
-   "586",
-   "597"
+   "254",
+   "601",
+   "612"
   ],
   "g-allied": [
-   "471",
-   "586"
+   "485",
+   "601"
   ],
   "g-ally": [
-   "586"
+   "601"
   ],
   "g-arcane": [
-   "171",
-   "173",
-   "586"
+   "178",
+   "179",
+   "180",
+   "601"
   ],
   "g-area-of-effect": [
-   "28",
-   "586"
+   "29",
+   "601"
   ],
   "g-aura": [
    "25",
-   "28",
-   "586"
+   "29",
+   "602"
   ],
   "g-base-damage-dice": [
-   "587"
+   "602"
   ],
   "g-block": [
-   "72",
-   "587"
+   "78",
+   "602"
   ],
   "g-boss": [
-   "587"
+   "602"
   ],
   "g-boss-scale": [
-   "250",
-   "587"
+   "261",
+   "602"
   ],
   "g-burning": [
-   "80",
-   "587"
+   "87",
+   "602"
   ],
   "g-carried-objective": [
-   "587"
+   "602"
   ],
   "g-casting-check": [
-   "587"
+   "602"
   ],
   "g-celestial": [
-   "587"
+   "602"
   ],
   "g-check": [
    "21",
-   "587"
+   "602"
   ],
   "g-climb": [
-   "60",
-   "587"
+   "64",
+   "602"
   ],
   "g-coin-value": [
-   "587"
+   "603"
   ],
   "g-coins": [
-   "588"
+   "603"
   ],
   "g-collision": [
-   "58",
-   "588"
+   "62",
+   "603"
   ],
   "g-combatant": [
-   "46",
-   "588"
+   "48",
+   "603"
   ],
   "g-critical-failure": [
-   "588"
+   "603"
   ],
   "g-critical-success": [
-   "588"
+   "603"
   ],
   "g-declared-state": [
-   "27",
-   "588"
+   "28",
+   "604"
   ],
   "g-dex-check": [
-   "589"
+   "604"
   ],
   "g-dex-pen": [
-   "151",
-   "589"
+   "157",
+   "604"
   ],
   "g-disadvantage": [
    "23",
-   "589"
+   "604"
   ],
   "g-enemy": [
-   "589"
+   "604"
   ],
   "g-explosion": [
-   "28",
-   "589"
+   "29",
+   "604"
   ],
   "g-extract": [
-   "589"
+   "604"
   ],
   "g-falling": [
-   "60",
-   "589"
+   "65",
+   "604"
   ],
   "g-fire": [
-   "589"
+   "604"
   ],
   "g-footprint": [
    "25",
-   "589"
-  ],
-  "g-guard-point": [
-   "589"
-  ],
-  "g-heal-healing": [
-   "589"
-  ],
-  "g-hero": [
-   "78",
-   "87",
-   "88",
-   "590"
-  ],
-  "g-hireling": [
-   "590"
-  ],
-  "g-holy": [
-   "590"
-  ],
-  "g-hp-loss": [
-   "70",
-   "590"
-  ],
-  "g-huge-h": [
-   "590"
-  ],
-  "g-ice": [
-   "590"
-  ],
-  "g-initiative-winner": [
-   "590"
-  ],
-  "g-injuries-table": [
-   "79",
-   "590"
-  ],
-  "g-int-check": [
-   "590"
-  ],
-  "g-journey-table": [
-   "490",
-   "590"
-  ],
-  "g-jump": [
-   "60",
-   "590"
-  ],
-  "g-large-l": [
-   "591"
-  ],
-  "g-legendary-artifact": [
-   "144",
-   "180",
-   "185",
-   "591"
-  ],
-  "g-legendary-veteran": [
-   "505",
-   "591"
-  ],
-  "g-light-source": [
-   "591",
    "604"
   ],
+  "g-guard-point": [
+   "605"
+  ],
+  "g-heal-healing": [
+   "605"
+  ],
+  "g-hero": [
+   "84",
+   "94",
+   "95",
+   "605"
+  ],
+  "g-hireling": [
+   "605"
+  ],
+  "g-holy": [
+   "605"
+  ],
+  "g-hp-loss": [
+   "76",
+   "605"
+  ],
+  "g-huge-h": [
+   "605"
+  ],
+  "g-ice": [
+   "605"
+  ],
+  "g-initiative-winner": [
+   "605"
+  ],
+  "g-injuries-table": [
+   "85",
+   "605"
+  ],
+  "g-int-check": [
+   "605"
+  ],
+  "g-interact-check": [
+   "605"
+  ],
+  "g-journey-table": [
+   "504",
+   "605"
+  ],
+  "g-jump": [
+   "64",
+   "605"
+  ],
+  "g-large-l": [
+   "606"
+  ],
+  "g-legendary-artifact": [
+   "150",
+   "187",
+   "192",
+   "606"
+  ],
+  "g-legendary-veteran": [
+   "520",
+   "606"
+  ],
+  "g-light-source": [
+   "606",
+   "619"
+  ],
   "g-lightning": [
-   "591"
+   "606"
   ],
   "g-line-of-sight-los": [
-   "591"
+   "606"
   ],
   "g-lingering-injury": [
-   "78",
-   "79",
-   "495",
-   "591"
+   "84",
+   "85",
+   "508",
+   "606"
   ],
   "g-living-combatant": [
-   "591",
-   "601"
+   "606",
+   "616"
   ],
   "g-luck-luck-points": [
-   "41",
-   "591"
+   "42",
+   "606"
   ],
   "g-magical-weapon": [
-   "591",
-   "601"
+   "606",
+   "616"
   ],
   "g-martial-supremacy": [
-   "591"
+   "606"
   ],
   "g-max-hp": [
-   "86",
-   "591"
+   "93",
+   "606"
   ],
   "g-max-nrg": [
-   "88",
-   "591"
+   "95",
+   "606"
   ],
   "g-max-speed": [
-   "151",
    "157",
-   "591"
+   "163",
+   "606"
   ],
   "g-medium-m": [
-   "591"
+   "607"
   ],
   "g-monster": [
-   "48",
-   "591"
+   "50",
+   "607"
   ],
   "g-monster-allegiance": [
-   "591"
+   "607"
   ],
   "g-monster-group": [
-   "48",
-   "592"
+   "50",
+   "607"
   ],
   "g-necrotic": [
-   "592"
+   "607"
   ],
   "g-negative-condition": [
-   "592"
+   "607"
   ],
   "g-nrg": [
-   "592"
+   "607"
   ],
   "g-off-hand-weapon": [
-   "112",
-   "592"
+   "119",
+   "607"
   ],
   "g-party": [
-   "45",
-   "85",
-   "592"
+   "47",
+   "92",
+   "607"
   ],
   "g-party-treasury": [
-   "592"
+   "607"
   ],
   "g-poison": [
-   "164",
-   "592"
+   "171",
+   "607"
   ],
   "g-poisoned-dx": [
-   "82",
-   "592"
+   "89",
+   "607"
   ],
   "g-power": [
-   "199",
-   "200",
-   "202",
-   "592"
+   "207",
+   "208",
+   "210",
+   "607"
   ],
   "g-primary-casting-score": [
-   "88",
-   "112",
-   "200",
-   "592"
+   "95",
+   "119",
+   "208",
+   "607"
   ],
   "g-primary-weapon": [
-   "112",
-   "593"
+   "119",
+   "608"
   ],
   "g-psychic": [
-   "205",
-   "229",
-   "593"
+   "213",
+   "238",
+   "608"
   ],
   "g-psychic-ability": [
-   "229",
-   "593"
+   "238",
+   "608"
   ],
   "g-reaction": [
-   "61",
    "66",
-   "593"
+   "72",
+   "608"
   ],
   "g-reflex-attack": [
-   "74",
-   "593"
+   "80",
+   "608"
   ],
   "g-relentless-assault": [
-   "250",
-   "593"
+   "261",
+   "608"
   ],
   "g-reload-1-ap": [
-   "55",
-   "593"
+   "58",
+   "609"
   ],
   "g-riposte": [
-   "593"
+   "609"
   ],
   "g-round": [
-   "43",
-   "49",
-   "518",
-   "594"
+   "45",
+   "51",
+   "533",
+   "609"
   ],
   "g-same-named-effects": [
    "19",
-   "594"
+   "609"
   ],
   "g-setup-roll-off": [
-   "351",
-   "594"
+   "364",
+   "609"
   ],
   "g-size-sz": [
    "25",
-   "594"
+   "609"
   ],
   "g-small-s": [
-   "594"
+   "609"
   ],
   "g-sorcery": [
-   "217",
-   "594"
+   "226",
+   "609"
   ],
   "g-space": [
    "25",
-   "594"
+   "609"
   ],
   "g-speed-spd": [
-   "594"
+   "609"
   ],
   "g-spi-check": [
-   "594"
+   "609"
   ],
   "g-stand": [
-   "594"
+   "610"
   ],
   "g-str-check": [
-   "595"
+   "610"
   ],
   "g-stronghold": [
-   "502",
-   "504",
-   "595"
+   "516",
+   "518",
+   "610"
   ],
   "g-stronghold-component": [
-   "502",
-   "595"
+   "516",
+   "610"
   ],
   "g-summon": [
    "24",
-   "203",
-   "595"
+   "211",
+   "610"
   ],
   "g-tap": [
-   "133",
-   "595"
+   "139",
+   "610"
   ],
   "g-terrain-check": [
    "21",
-   "595"
+   "611"
   ],
   "g-terrain-tag": [
-   "596"
+   "611"
   ],
   "g-terrain-type": [
-   "596"
+   "611"
   ],
   "g-treasure-roll": [
-   "143",
-   "596"
+   "149",
+   "611"
   ],
   "g-treasury": [
-   "486",
-   "489",
-   "596"
+   "500",
+   "503",
+   "611"
   ],
   "g-vault-reserve": [
-   "502",
-   "596"
+   "516",
+   "611"
   ],
   "g-visible": [
-   "596"
+   "611"
   ],
   "g-weather-shift": [
-   "596"
+   "611"
   ],
   "g-wild-shape": [
-   "112",
-   "596"
+   "119",
+   "611"
   ],
   "g-wound": [
-   "78",
-   "596"
+   "84",
+   "611"
   ],
   "g-wounded": [
-   "596"
+   "611"
   ],
   "x-weather": [
-   "376"
+   "390"
   ],
   "x-secondary-objectives": [
-   "358"
+   "371"
   ],
   "x-scenario-scaling": [
-   "477"
+   "491"
   ],
   "x-solo-and-cooperative-play": [
-   "471",
-   "506"
+   "485",
+   "521"
   ],
   "x-legendary-veterans": [
-   "505"
+   "520"
   ],
   "x-hirelings": [
-   "132"
+   "138"
   ],
   "x-backgrounds": [
-   "101"
-  ],
-  "x-general-talents": [
    "108"
   ],
+  "x-general-talents": [
+   "115"
+  ],
   "x-monster-ai": [
-   "240",
-   "583"
+   "250",
+   "598"
   ],
   "x-universal-special-abilities": [
-   "246"
+   "257"
   ],
   "x-random-monster-generation": [
-   "333"
+   "345"
   ],
   "x-weapons": [
-   "148",
-   "150"
+   "154",
+   "156"
   ],
   "x-armour": [
-   "151"
-  ],
-  "x-shields": [
    "157"
   ],
-  "x-potions": [
-   "158"
+  "x-shields": [
+   "163"
   ],
-  "x-poisons": [
+  "x-potions": [
    "164"
   ],
+  "x-poisons": [
+   "171"
+  ],
   "x-scrolls": [
-   "170"
+   "177"
   ],
   "x-character-creation": [
-   "86",
-   "87"
+   "93",
+   "94"
   ],
   "x-hero-advancement": [
-   "133"
+   "139"
   ],
   "x-campaign-cycle": [
-   "489"
+   "503"
   ],
   "x-adventure-preparation": [
-   "351"
+   "364"
   ],
   "x-learn-to-play": [
-   "512"
+   "527"
   ],
   "x-basic-mode": [
-   "530"
+   "545"
   ],
   "x-rules-reference": [
-   "572"
+   "587"
   ],
   "x-rules-hierarchy": [
    "17"
@@ -937,618 +940,618 @@
    "25"
   ],
   "x-line-of-sight": [
-   "28"
+   "29"
   ],
   "x-reactions": [
-   "61",
-   "578"
+   "66",
+   "593"
   ],
   "x-attack-sequence": [
-   "67",
-   "580"
+   "73",
+   "595"
   ],
   "x-initiative-phase": [
-   "44"
+   "46"
   ],
   "x-end-of-round": [
-   "49"
+   "51"
   ],
   "x-timing-rules": [
-   "50"
+   "52"
   ],
   "n-ancestries-human": [
-   "95"
+   "102"
   ],
   "n-ancestries-halfling": [
-   "96"
+   "103"
   ],
   "n-ancestries-dwarf": [
-   "96"
+   "103"
   ],
   "n-ancestries-elf": [
-   "97"
+   "104"
   ],
   "n-ancestries-gnome": [
-   "97"
+   "104"
   ],
   "n-ancestries-goblin": [
-   "98"
+   "105"
   ],
   "n-ancestries-orc": [
-   "98"
+   "105"
   ],
   "n-ancestries-ratkin": [
-   "99"
+   "106"
   ],
   "n-ancestries-deep-elf": [
-   "99"
+   "106"
   ],
   "n-ancestries-demonborn": [
-   "100"
+   "107"
   ],
   "n-ancestries-drakeblood": [
-   "100"
+   "107"
   ],
   "n-classes-class-archetypes": [
-   "112"
+   "119"
   ],
   "n-classes-universal-class-progression": [
-   "112"
+   "119"
   ],
   "n-classes-resource-restrictions": [
-   "112"
+   "119"
   ],
   "n-classes-automatic-special-abilities": [
-   "113"
-  ],
-  "n-classes-fighter": [
-   "113"
-  ],
-  "n-classes-berserker": [
-   "115"
-  ],
-  "n-classes-rogue": [
-   "116"
-  ],
-  "n-classes-assassin": [
-   "117"
-  ],
-  "n-classes-ranger": [
-   "118"
-  ],
-  "n-classes-cleric": [
    "120"
   ],
-  "n-classes-paladin": [
-   "121"
+  "n-classes-fighter": [
+   "120"
   ],
-  "n-classes-wizard": [
+  "n-classes-berserker": [
+   "122"
+  ],
+  "n-classes-rogue": [
    "123"
   ],
-  "n-classes-psion": [
+  "n-classes-assassin": [
    "124"
   ],
-  "n-classes-trickster": [
+  "n-classes-ranger": [
    "125"
   ],
-  "n-classes-sorcerer": [
+  "n-classes-cleric": [
    "126"
   ],
+  "n-classes-paladin": [
+   "127"
+  ],
+  "n-classes-wizard": [
+   "129"
+  ],
+  "n-classes-psion": [
+   "130"
+  ],
+  "n-classes-trickster": [
+   "131"
+  ],
+  "n-classes-sorcerer": [
+   "132"
+  ],
   "n-classes-druid": [
-   "128"
+   "134"
   ],
   "n-monsters-bestiary-entries-giant-tarantula": [
-   "251"
+   "262"
   ],
   "n-monsters-bestiary-entries-goblin": [
-   "251"
+   "263"
   ],
   "n-monsters-bestiary-entries-beastman": [
-   "252"
+   "263"
   ],
   "n-monsters-bestiary-entries-bandit": [
-   "252"
+   "264"
   ],
   "n-monsters-bestiary-entries-satyr-reveler": [
-   "253"
+   "264"
   ],
   "n-monsters-bestiary-entries-briarling": [
-   "253"
+   "265"
   ],
   "n-monsters-bestiary-entries-dire-wolf": [
-   "254"
+   "265"
   ],
   "n-monsters-bestiary-entries-orc": [
-   "254"
+   "266"
   ],
   "n-monsters-bestiary-entries-bugbear": [
-   "255"
+   "266"
   ],
   "n-monsters-bestiary-entries-harpy": [
-   "255"
+   "267"
   ],
   "n-monsters-bestiary-entries-goblin-shaman": [
-   "256"
+   "267"
   ],
   "n-monsters-bestiary-entries-bandit-captain": [
-   "256"
+   "268"
   ],
   "n-monsters-bestiary-entries-dire-bear": [
-   "257"
+   "268"
   ],
   "n-monsters-bestiary-entries-blood-ape": [
-   "257"
+   "269"
   ],
   "n-monsters-bestiary-entries-gorebeak-bear": [
-   "258"
+   "269"
   ],
   "n-monsters-bestiary-entries-ogre": [
-   "258"
+   "270"
   ],
   "n-monsters-bestiary-entries-dryad-grovewarden": [
-   "259"
+   "270"
   ],
   "n-monsters-bestiary-entries-forest-troll": [
-   "259"
-  ],
-  "n-monsters-bestiary-entries-werewolf": [
-   "260"
-  ],
-  "n-monsters-bestiary-entries-green-dragon": [
-   "261"
-  ],
-  "n-monsters-bestiary-entries-undead-warrior": [
-   "261"
-  ],
-  "n-monsters-bestiary-entries-undead-crossbowman": [
-   "262"
-  ],
-  "n-monsters-bestiary-entries-ghoul": [
-   "262"
-  ],
-  "n-monsters-bestiary-entries-possessed-corpse": [
-   "263"
-  ],
-  "n-monsters-bestiary-entries-ember-skull": [
-   "263"
-  ],
-  "n-monsters-bestiary-entries-wererat": [
-   "264"
-  ],
-  "n-monsters-bestiary-entries-spectre": [
-   "264"
-  ],
-  "n-monsters-bestiary-entries-undead-sentinel": [
-   "265"
-  ],
-  "n-monsters-bestiary-entries-undead-champion": [
-   "265"
-  ],
-  "n-monsters-bestiary-entries-gargoyle": [
-   "266"
-  ],
-  "n-monsters-bestiary-entries-stone-sentinel": [
-   "266"
-  ],
-  "n-monsters-bestiary-entries-minotaur": [
-   "267"
-  ],
-  "n-monsters-bestiary-entries-night-hag": [
-   "267"
-  ],
-  "n-monsters-bestiary-entries-forsaken-archer": [
-   "268"
-  ],
-  "n-monsters-bestiary-entries-forsaken-knight": [
-   "268"
-  ],
-  "n-monsters-bestiary-entries-forsaken-duelist": [
-   "269"
-  ],
-  "n-monsters-bestiary-entries-basilisk": [
-   "269"
-  ],
-  "n-monsters-bestiary-entries-ashen-revenant": [
-   "270"
-  ],
-  "n-monsters-bestiary-entries-iron-golem": [
-   "270"
-  ],
-  "n-monsters-bestiary-entries-lich": [
    "271"
   ],
-  "n-monsters-bestiary-entries-kobold": [
+  "n-monsters-bestiary-entries-werewolf": [
    "272"
   ],
-  "n-monsters-bestiary-entries-cave-goblin": [
-   "272"
-  ],
-  "n-monsters-bestiary-entries-giant-bat": [
+  "n-monsters-bestiary-entries-green-dragon": [
    "273"
   ],
-  "n-monsters-bestiary-entries-vaultfang": [
+  "n-monsters-bestiary-entries-undead-warrior": [
+   "273"
+  ],
+  "n-monsters-bestiary-entries-undead-crossbowman": [
    "274"
   ],
-  "n-monsters-bestiary-entries-giant-centipede": [
+  "n-monsters-bestiary-entries-ghoul": [
+   "274"
+  ],
+  "n-monsters-bestiary-entries-possessed-corpse": [
    "275"
   ],
-  "n-monsters-bestiary-entries-noxcloth": [
+  "n-monsters-bestiary-entries-ember-skull": [
    "275"
   ],
-  "n-monsters-bestiary-entries-troglodyte": [
+  "n-monsters-bestiary-entries-wererat": [
    "276"
   ],
-  "n-monsters-bestiary-entries-giant-black-widow": [
+  "n-monsters-bestiary-entries-spectre": [
    "276"
   ],
-  "n-monsters-bestiary-entries-gloomspore-jelly": [
+  "n-monsters-bestiary-entries-undead-sentinel": [
    "277"
   ],
-  "n-monsters-bestiary-entries-troglodyte-shaman": [
+  "n-monsters-bestiary-entries-undead-champion": [
    "277"
   ],
-  "n-monsters-bestiary-entries-vault-ooze": [
+  "n-monsters-bestiary-entries-gargoyle": [
    "278"
   ],
-  "n-monsters-bestiary-entries-vrymk": [
+  "n-monsters-bestiary-entries-stone-sentinel": [
    "278"
   ],
-  "n-monsters-bestiary-entries-deep-elf-warrior": [
+  "n-monsters-bestiary-entries-minotaur": [
    "279"
   ],
-  "n-monsters-bestiary-entries-deep-elf-priest": [
+  "n-monsters-bestiary-entries-night-hag": [
    "279"
   ],
-  "n-monsters-bestiary-entries-gloom-hulk": [
+  "n-monsters-bestiary-entries-forsaken-archer": [
    "280"
   ],
-  "n-monsters-bestiary-entries-cryptstrangler": [
+  "n-monsters-bestiary-entries-forsaken-knight": [
    "280"
   ],
-  "n-monsters-bestiary-entries-elder-vrymk": [
+  "n-monsters-bestiary-entries-forsaken-duelist": [
    "281"
   ],
-  "n-monsters-bestiary-entries-evil-eye": [
+  "n-monsters-bestiary-entries-basilisk": [
+   "281"
+  ],
+  "n-monsters-bestiary-entries-ashen-revenant": [
    "282"
   ],
-  "n-monsters-bestiary-entries-burrowmaw": [
+  "n-monsters-bestiary-entries-iron-golem": [
+   "282"
+  ],
+  "n-monsters-bestiary-entries-lich": [
    "283"
   ],
-  "n-monsters-bestiary-entries-thought-eater": [
+  "n-monsters-bestiary-entries-kobold": [
    "284"
   ],
-  "n-monsters-bestiary-entries-frozen-skeleton": [
+  "n-monsters-bestiary-entries-cave-goblin": [
+   "284"
+  ],
+  "n-monsters-bestiary-entries-giant-bat": [
    "285"
+  ],
+  "n-monsters-bestiary-entries-vaultfang": [
+   "286"
+  ],
+  "n-monsters-bestiary-entries-giant-centipede": [
+   "287"
+  ],
+  "n-monsters-bestiary-entries-noxcloth": [
+   "287"
+  ],
+  "n-monsters-bestiary-entries-troglodyte": [
+   "288"
+  ],
+  "n-monsters-bestiary-entries-giant-black-widow": [
+   "288"
+  ],
+  "n-monsters-bestiary-entries-gloomspore-jelly": [
+   "289"
+  ],
+  "n-monsters-bestiary-entries-troglodyte-shaman": [
+   "289"
+  ],
+  "n-monsters-bestiary-entries-vault-ooze": [
+   "290"
+  ],
+  "n-monsters-bestiary-entries-vrymk": [
+   "290"
+  ],
+  "n-monsters-bestiary-entries-deep-elf-warrior": [
+   "291"
+  ],
+  "n-monsters-bestiary-entries-deep-elf-priest": [
+   "291"
+  ],
+  "n-monsters-bestiary-entries-gloom-hulk": [
+   "292"
+  ],
+  "n-monsters-bestiary-entries-cryptstrangler": [
+   "292"
+  ],
+  "n-monsters-bestiary-entries-elder-vrymk": [
+   "293"
+  ],
+  "n-monsters-bestiary-entries-evil-eye": [
+   "294"
+  ],
+  "n-monsters-bestiary-entries-burrowmaw": [
+   "295"
+  ],
+  "n-monsters-bestiary-entries-thought-eater": [
+   "296"
+  ],
+  "n-monsters-bestiary-entries-frozen-skeleton": [
+   "297"
   ],
   "n-monsters-bestiary-entries-snow-goblin": [
-   "285"
+   "297"
   ],
   "n-monsters-bestiary-entries-ratkin-scavenger": [
-   "286"
+   "298"
   ],
   "n-monsters-bestiary-entries-tundra-wolf": [
-   "286"
+   "298"
   ],
   "n-monsters-bestiary-entries-ratkin-warrior": [
-   "287"
+   "299"
   ],
   "n-monsters-bestiary-entries-white-court-guard": [
-   "287"
+   "299"
   ],
   "n-monsters-bestiary-entries-ratkin-seer": [
-   "288"
+   "300"
   ],
   "n-monsters-bestiary-entries-frost-ghoul": [
-   "288"
+   "300"
   ],
   "n-monsters-bestiary-entries-white-court-archer": [
-   "289"
+   "301"
   ],
   "n-monsters-bestiary-entries-blackfire-hound": [
-   "289"
+   "301"
   ],
   "n-monsters-bestiary-entries-ice-wraith": [
-   "290"
-  ],
-  "n-monsters-bestiary-entries-white-court-sentinel": [
-   "290"
-  ],
-  "n-monsters-bestiary-entries-ice-elemental": [
-   "291"
-  ],
-  "n-monsters-bestiary-entries-fallen-paladin": [
-   "291"
-  ],
-  "n-monsters-bestiary-entries-werebear": [
-   "292"
-  ],
-  "n-monsters-bestiary-entries-white-court-executioner": [
-   "292"
-  ],
-  "n-monsters-bestiary-entries-frost-wyvern": [
-   "293"
-  ],
-  "n-monsters-bestiary-entries-gelid-fiend": [
-   "293"
-  ],
-  "n-monsters-bestiary-entries-frost-giant": [
-   "294"
-  ],
-  "n-monsters-bestiary-entries-white-dragon": [
-   "294"
-  ],
-  "n-monsters-bestiary-entries-fire-beetle": [
-   "295"
-  ],
-  "n-monsters-bestiary-entries-imp": [
-   "295"
-  ],
-  "n-monsters-bestiary-entries-skeleton-warrior": [
-   "296"
-  ],
-  "n-monsters-bestiary-entries-corpsehound": [
-   "296"
-  ],
-  "n-monsters-bestiary-entries-gnoll": [
-   "297"
-  ],
-  "n-monsters-bestiary-entries-giant-scorpion": [
-   "297"
-  ],
-  "n-monsters-bestiary-entries-skeleton-archer": [
-   "298"
-  ],
-  "n-monsters-bestiary-entries-mummy": [
-   "298"
-  ],
-  "n-monsters-bestiary-entries-skeletal-beast": [
-   "299"
-  ],
-  "n-monsters-bestiary-entries-wind-elemental": [
-   "299"
-  ],
-  "n-monsters-bestiary-entries-desert-naga": [
-   "300"
-  ],
-  "n-monsters-bestiary-entries-fire-elemental": [
-   "300"
-  ],
-  "n-monsters-bestiary-entries-giant-skeleton": [
-   "301"
-  ],
-  "n-monsters-bestiary-entries-medusa": [
-   "301"
-  ],
-  "n-monsters-bestiary-entries-tomb-necromancer": [
    "302"
   ],
-  "n-monsters-bestiary-entries-tomb-guardian": [
+  "n-monsters-bestiary-entries-white-court-sentinel": [
+   "302"
+  ],
+  "n-monsters-bestiary-entries-ice-elemental": [
    "303"
   ],
-  "n-monsters-bestiary-entries-brass-golem": [
+  "n-monsters-bestiary-entries-fallen-paladin": [
+   "303"
+  ],
+  "n-monsters-bestiary-entries-werebear": [
    "304"
   ],
-  "n-monsters-bestiary-entries-manticore": [
+  "n-monsters-bestiary-entries-white-court-executioner": [
    "304"
   ],
-  "n-monsters-bestiary-entries-demon": [
+  "n-monsters-bestiary-entries-frost-wyvern": [
    "305"
   ],
-  "n-monsters-bestiary-entries-blue-dragon": [
+  "n-monsters-bestiary-entries-gelid-fiend": [
    "305"
   ],
-  "n-monsters-bestiary-entries-bogling": [
+  "n-monsters-bestiary-entries-frost-giant": [
    "306"
   ],
-  "n-monsters-bestiary-entries-swamp-goblin": [
+  "n-monsters-bestiary-entries-white-dragon": [
    "306"
   ],
-  "n-monsters-bestiary-entries-zombie": [
+  "n-monsters-bestiary-entries-fire-beetle": [
    "307"
   ],
-  "n-monsters-bestiary-entries-stirge": [
+  "n-monsters-bestiary-entries-imp": [
    "307"
   ],
-  "n-monsters-bestiary-entries-will-o-wisp": [
+  "n-monsters-bestiary-entries-skeleton-warrior": [
    "308"
   ],
-  "n-monsters-bestiary-entries-lizardfolk-warrior": [
+  "n-monsters-bestiary-entries-corpsehound": [
    "308"
   ],
-  "n-monsters-bestiary-entries-lizardfolk-hunter": [
+  "n-monsters-bestiary-entries-gnoll": [
    "309"
   ],
-  "n-monsters-bestiary-entries-crocodile": [
+  "n-monsters-bestiary-entries-giant-scorpion": [
    "309"
   ],
-  "n-monsters-bestiary-entries-lizardfolk-shaman": [
+  "n-monsters-bestiary-entries-skeleton-archer": [
    "310"
   ],
-  "n-monsters-bestiary-entries-miasma-serpent": [
+  "n-monsters-bestiary-entries-mummy": [
    "310"
   ],
-  "n-monsters-bestiary-entries-swamp-naga": [
+  "n-monsters-bestiary-entries-skeletal-beast": [
    "311"
   ],
-  "n-monsters-bestiary-entries-giant-constrictor": [
+  "n-monsters-bestiary-entries-wind-elemental": [
    "311"
   ],
-  "n-monsters-bestiary-entries-shambling-mound": [
+  "n-monsters-bestiary-entries-desert-naga": [
    "312"
   ],
-  "n-monsters-bestiary-entries-swamp-hag": [
+  "n-monsters-bestiary-entries-fire-elemental": [
    "312"
   ],
-  "n-monsters-bestiary-entries-banshee": [
+  "n-monsters-bestiary-entries-giant-skeleton": [
    "313"
   ],
-  "n-monsters-bestiary-entries-swamp-troll": [
+  "n-monsters-bestiary-entries-medusa": [
    "313"
   ],
-  "n-monsters-bestiary-entries-hydra": [
+  "n-monsters-bestiary-entries-tomb-necromancer": [
    "314"
   ],
-  "n-monsters-bestiary-entries-blackwater-wight": [
-   "314"
-  ],
-  "n-monsters-bestiary-entries-mire-titan": [
+  "n-monsters-bestiary-entries-tomb-guardian": [
    "315"
   ],
-  "n-monsters-bestiary-entries-black-dragon": [
+  "n-monsters-bestiary-entries-brass-golem": [
    "316"
   ],
-  "n-monsters-bestiary-entries-the-ancient-void-dragon": [
+  "n-monsters-bestiary-entries-manticore": [
+   "316"
+  ],
+  "n-monsters-bestiary-entries-demon": [
+   "317"
+  ],
+  "n-monsters-bestiary-entries-blue-dragon": [
+   "317"
+  ],
+  "n-monsters-bestiary-entries-bogling": [
    "318"
   ],
-  "n-monsters-bestiary-entries-the-hollow-crown-of-the-ashlands": [
+  "n-monsters-bestiary-entries-swamp-goblin": [
+   "318"
+  ],
+  "n-monsters-bestiary-entries-zombie": [
    "319"
   ],
-  "n-monsters-bestiary-entries-the-last-colossus": [
+  "n-monsters-bestiary-entries-stirge": [
+   "319"
+  ],
+  "n-monsters-bestiary-entries-will-o-wisp": [
    "320"
   ],
-  "n-monsters-bestiary-entries-avatar-of-the-old-growth": [
+  "n-monsters-bestiary-entries-lizardfolk-warrior": [
+   "320"
+  ],
+  "n-monsters-bestiary-entries-lizardfolk-hunter": [
    "321"
   ],
-  "n-monsters-bestiary-entries-the-broodmother-prime": [
+  "n-monsters-bestiary-entries-crocodile": [
+   "321"
+  ],
+  "n-monsters-bestiary-entries-lizardfolk-shaman": [
    "322"
   ],
-  "n-monsters-bestiary-entries-captain-veyr-of-the-forsaken": [
+  "n-monsters-bestiary-entries-miasma-serpent": [
+   "322"
+  ],
+  "n-monsters-bestiary-entries-swamp-naga": [
    "323"
   ],
-  "n-monsters-bestiary-entries-the-frost-bailiff-magistrate": [
+  "n-monsters-bestiary-entries-giant-constrictor": [
+   "323"
+  ],
+  "n-monsters-bestiary-entries-shambling-mound": [
    "324"
   ],
-  "n-monsters-bestiary-entries-the-sun-crowned-prince": [
+  "n-monsters-bestiary-entries-swamp-hag": [
+   "324"
+  ],
+  "n-monsters-bestiary-entries-banshee": [
    "325"
   ],
-  "n-monsters-bestiary-entries-the-antlered-warden-of-the-tithe": [
+  "n-monsters-bestiary-entries-swamp-troll": [
+   "325"
+  ],
+  "n-monsters-bestiary-entries-hydra": [
    "326"
   ],
-  "n-monsters-bestiary-entries-the-voice-beneath-the-bells": [
+  "n-monsters-bestiary-entries-blackwater-wight": [
+   "326"
+  ],
+  "n-monsters-bestiary-entries-mire-titan": [
    "327"
   ],
-  "n-monsters-bestiary-entries-maelthorn-the-verdant": [
+  "n-monsters-bestiary-entries-black-dragon": [
    "328"
   ],
-  "n-monsters-bestiary-entries-sirrach-the-black": [
-   "329"
-  ],
-  "n-monsters-bestiary-entries-visath-the-white": [
+  "n-monsters-bestiary-entries-the-ancient-void-dragon": [
    "330"
   ],
-  "n-monsters-bestiary-entries-khorrun-the-dracolich": [
+  "n-monsters-bestiary-entries-the-hollow-crown-of-the-ashlands": [
    "331"
   ],
-  "n-monsters-bestiary-entries-vossegar-of-the-flooded-cathedral": [
+  "n-monsters-bestiary-entries-the-last-colossus": [
    "332"
   ],
+  "n-monsters-bestiary-entries-avatar-of-the-old-growth": [
+   "333"
+  ],
+  "n-monsters-bestiary-entries-the-broodmother-prime": [
+   "334"
+  ],
+  "n-monsters-bestiary-entries-captain-veyr-of-the-forsaken": [
+   "335"
+  ],
+  "n-monsters-bestiary-entries-the-frost-bailiff-magistrate": [
+   "336"
+  ],
+  "n-monsters-bestiary-entries-the-sun-crowned-prince": [
+   "337"
+  ],
+  "n-monsters-bestiary-entries-the-antlered-warden-of-the-tithe": [
+   "338"
+  ],
+  "n-monsters-bestiary-entries-the-voice-beneath-the-bells": [
+   "339"
+  ],
+  "n-monsters-bestiary-entries-maelthorn-the-verdant": [
+   "340"
+  ],
+  "n-monsters-bestiary-entries-sirrach-the-black": [
+   "341"
+  ],
+  "n-monsters-bestiary-entries-visath-the-white": [
+   "342"
+  ],
+  "n-monsters-bestiary-entries-khorrun-the-dracolich": [
+   "343"
+  ],
+  "n-monsters-bestiary-entries-vossegar-of-the-flooded-cathedral": [
+   "344"
+  ],
   "n-scenarios-core-scenario-1-hunt-the-wild-beast-intro": [
-   "382"
-  ],
-  "n-scenarios-core-scenario-2-the-whispering-grove": [
-   "384"
-  ],
-  "n-scenarios-core-scenario-3-the-bandit-s-toll": [
-   "387"
-  ],
-  "n-scenarios-core-scenario-4-the-spider-s-silk-route": [
-   "390"
-  ],
-  "n-scenarios-core-scenario-5-the-ambushed-emissary": [
-   "393"
-  ],
-  "n-scenarios-core-scenario-6-ritual-of-the-old-growth": [
    "396"
   ],
-  "n-scenarios-core-scenario-1-the-fallen-observatory-intro": [
-   "399"
+  "n-scenarios-core-scenario-2-the-whispering-grove": [
+   "398"
   ],
-  "n-scenarios-core-scenario-2-the-guardian-s-test": [
+  "n-scenarios-core-scenario-3-the-bandit-s-toll": [
    "401"
   ],
-  "n-scenarios-core-scenario-3-the-shifting-sands-of-time": [
-   "403"
+  "n-scenarios-core-scenario-4-the-spider-s-silk-route": [
+   "404"
   ],
-  "n-scenarios-core-scenario-4-the-sealed-archive": [
-   "405"
-  ],
-  "n-scenarios-core-scenario-5-the-reliquary-of-broken-saints": [
+  "n-scenarios-core-scenario-5-the-ambushed-emissary": [
    "407"
   ],
-  "n-scenarios-core-scenario-6-the-iron-vein-vault": [
-   "409"
+  "n-scenarios-core-scenario-6-ritual-of-the-old-growth": [
+   "410"
   ],
-  "n-scenarios-core-scenario-1-the-crystal-harvest-intro": [
-   "412"
+  "n-scenarios-core-scenario-1-the-fallen-observatory-intro": [
+   "413"
   ],
-  "n-scenarios-core-scenario-2-the-chasm-crossing": [
-   "414"
+  "n-scenarios-core-scenario-2-the-guardian-s-test": [
+   "415"
   ],
-  "n-scenarios-core-scenario-3-the-quake": [
+  "n-scenarios-core-scenario-3-the-shifting-sands-of-time": [
    "418"
   ],
-  "n-scenarios-core-scenario-4-the-undermarches-outpost-raid": [
+  "n-scenarios-core-scenario-4-the-sealed-archive": [
    "420"
   ],
-  "n-scenarios-core-scenario-5-the-shadowed-under-passage": [
-   "423"
+  "n-scenarios-core-scenario-5-the-reliquary-of-broken-saints": [
+   "422"
   ],
-  "n-scenarios-core-scenario-6-the-ritual-of-shadow-binding": [
-   "426"
+  "n-scenarios-core-scenario-6-the-iron-vein-vault": [
+   "424"
   ],
-  "n-scenarios-core-scenario-1-plunder-of-the-frozen-ruins-intro": [
+  "n-scenarios-core-scenario-1-the-crystal-harvest-intro": [
+   "427"
+  ],
+  "n-scenarios-core-scenario-2-the-chasm-crossing": [
    "429"
   ],
-  "n-scenarios-core-scenario-2-the-alchemist-s-frozen-laboratory": [
-   "431"
-  ],
-  "n-scenarios-core-scenario-3-the-haunted-mausoleum": [
+  "n-scenarios-core-scenario-3-the-quake": [
    "433"
   ],
-  "n-scenarios-core-scenario-4-the-clockwork-menagerie": [
+  "n-scenarios-core-scenario-4-the-undermarches-outpost-raid": [
    "435"
   ],
-  "n-scenarios-core-scenario-5-the-ice-wyrm-s-hoard": [
+  "n-scenarios-core-scenario-5-the-shadowed-under-passage": [
    "438"
   ],
-  "n-scenarios-core-scenario-6-the-icebound-court": [
-   "441"
+  "n-scenarios-core-scenario-6-the-ritual-of-shadow-binding": [
+   "440"
   ],
-  "n-scenarios-core-scenario-1-the-oasis-raiders-intro": [
-   "444"
+  "n-scenarios-core-scenario-1-plunder-of-the-frozen-ruins-intro": [
+   "443"
   ],
-  "n-scenarios-core-scenario-2-the-cinder-lord-s-lost-brazier": [
-   "446"
+  "n-scenarios-core-scenario-2-the-alchemist-s-frozen-laboratory": [
+   "445"
   ],
-  "n-scenarios-core-scenario-3-tomb-of-the-sunken-kings": [
-   "448"
+  "n-scenarios-core-scenario-3-the-haunted-mausoleum": [
+   "447"
   ],
-  "n-scenarios-core-scenario-4-the-sandwyrm-s-lair": [
-   "450"
+  "n-scenarios-core-scenario-4-the-clockwork-menagerie": [
+   "449"
   ],
-  "n-scenarios-core-scenario-5-the-cursed-colossus-of-the-waste": [
+  "n-scenarios-core-scenario-5-the-ice-wyrm-s-hoard": [
    "452"
   ],
-  "n-scenarios-core-scenario-6-the-cinder-lord-s-obsidian-prison": [
+  "n-scenarios-core-scenario-6-the-icebound-court": [
    "455"
   ],
-  "n-scenarios-core-scenario-1-the-reliquary-of-edrava-salttide-intro": [
+  "n-scenarios-core-scenario-1-the-oasis-raiders-intro": [
    "458"
   ],
-  "n-scenarios-core-scenario-2-the-lizardfolk-s-stolen-offerings": [
+  "n-scenarios-core-scenario-2-the-cinder-lord-s-lost-brazier": [
    "460"
   ],
-  "n-scenarios-core-scenario-3-the-mire-titan-s-fen": [
+  "n-scenarios-core-scenario-3-tomb-of-the-sunken-kings": [
    "462"
   ],
-  "n-scenarios-core-scenario-4-the-blighted-heartwood": [
+  "n-scenarios-core-scenario-4-the-sandwyrm-s-lair": [
    "464"
   ],
-  "n-scenarios-core-scenario-5-salttide-s-reckoning": [
+  "n-scenarios-core-scenario-5-the-cursed-colossus-of-the-waste": [
    "466"
   ],
-  "n-scenarios-core-scenario-6-the-serpent-s-sunken-hoard": [
+  "n-scenarios-core-scenario-6-the-cinder-lord-s-obsidian-prison": [
    "469"
+  ],
+  "n-scenarios-core-scenario-1-the-reliquary-of-edrava-salttide-intro": [
+   "472"
+  ],
+  "n-scenarios-core-scenario-2-the-lizardfolk-s-stolen-offerings": [
+   "474"
+  ],
+  "n-scenarios-core-scenario-3-the-mire-titan-s-fen": [
+   "476"
+  ],
+  "n-scenarios-core-scenario-4-the-blighted-heartwood": [
+   "478"
+  ],
+  "n-scenarios-core-scenario-5-salttide-s-reckoning": [
+   "480"
+  ],
+  "n-scenarios-core-scenario-6-the-serpent-s-sunken-hoard": [
+   "483"
   ]
  },
  "status": "PASS"
