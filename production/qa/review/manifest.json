@@ -1,5 +1,5 @@
 {
- "pdf": "Heraldry_RC529_digital.pdf",
+ "pdf": "Heraldry_RC533_digital.pdf",
  "covers": [
   {
    "file": "cover-front.jpg",
@@ -9,11 +9,11 @@
   {
    "file": "cover-back.jpg",
    "role": "back",
-   "sha256": "f342c4c092a83b6a94fd19de8f47761aff0f7fd438d5c7c9d85421aa9c52ef16"
+   "sha256": "8f4c17daa7b4006c193767f06beb8e65ee7654e8bfb7c81d8b2412f7ce9cfc89"
   }
  ],
- "pdf_sha256": "431d05cdd3cac2d15e09512054fd87c65548d63719540cc27f82e824bcced16c",
- "pages": 618,
+ "pdf_sha256": "db7ffaa0a39ba065742eab40012d64d66549d0e54d173b1621078b862a083be1",
+ "pages": 633,
  "sheets": [
   {
    "file": "sheet-01.jpg",
@@ -21,7 +21,7 @@
     1,
     24
    ],
-   "sha256": "b034f8b2f4c9b84df63be59f2c13dab43103c84cd101d7f7337831ae022e55f6"
+   "sha256": "4e71f99e7c6b3e7c2605c70e5a9916b5d898e48e7ac3683bcb394c19b9b38bc9"
   },
   {
    "file": "sheet-02.jpg",
@@ -29,7 +29,7 @@
     25,
     48
    ],
-   "sha256": "66bbc8ae96d20908e80c649897b34ab5fe5196125b04ac60137b91f7cc1e04ae"
+   "sha256": "4031603f8714ba709da226ab68f745164a878faacb443ea779878433a4cd9dff"
   },
   {
    "file": "sheet-03.jpg",
@@ -37,7 +37,7 @@
     49,
     72
    ],
-   "sha256": "2be5dd29b32f4209a059f81f54e8e05bbf8170eaff06d8e09d667a2238f43b03"
+   "sha256": "b6dd02df3e140133bbc2628974fce15faefed5e41a431ba0657616f28d17d3bc"
   },
   {
    "file": "sheet-04.jpg",
@@ -45,7 +45,7 @@
     73,
     96
    ],
-   "sha256": "ec39253e93d7881583170fd92aed72a5608c6683ff2152e205ab3774575ed9b3"
+   "sha256": "15cd3f43fefba4e5c0a3a69301894e7a82c138243336788ae8310b49d8056230"
   },
   {
    "file": "sheet-05.jpg",
@@ -53,7 +53,7 @@
     97,
     120
    ],
-   "sha256": "ecf69196c032606fd50b5222cbf9ca14fba72c43232128a7bdb27b7601a4ffc1"
+   "sha256": "1b6b8f7af0b3478af2064edbc0eb449a0f2e22699390e643e33018f7e263dcc3"
   },
   {
    "file": "sheet-06.jpg",
@@ -61,7 +61,7 @@
     121,
     144
    ],
-   "sha256": "c3aabc4831052bc404d1a7f11f169a2698a1ea67961325c6adcdfe84856d1ede"
+   "sha256": "23d30e1e8a99b67113132fed90be55df061ab403ebee5cf5120a0cfe0e14219d"
   },
   {
    "file": "sheet-07.jpg",
@@ -69,7 +69,7 @@
     145,
     168
    ],
-   "sha256": "25c36cbabe4f3ee2dd879fe0a040bb81f88ad8fbab50424cbef881d8fb774171"
+   "sha256": "f95b7fc589273a10f2e91277ac2c7066ba716266e0d5c69a0eb36dc9a099d402"
   },
   {
    "file": "sheet-08.jpg",
@@ -77,7 +77,7 @@
     169,
     192
    ],
-   "sha256": "7ce39426df24eb62b97a6ffaa8000733e12946a296fab5bb55fc8af6939b0f5a"
+   "sha256": "ec7220c8ea5ae5c025aabf67a666d9b30549e0f07322440a31cbf71ec902448a"
   },
   {
    "file": "sheet-09.jpg",
@@ -85,7 +85,7 @@
     193,
     216
    ],
-   "sha256": "1d91e47c4ca6de98efd6def15a1bec5bd70317d790d197e173fad89b24749765"
+   "sha256": "fc33566f3de8504f4fb299e47616350acca35ba62b4398a4a92b7b97e2a467ba"
   },
   {
    "file": "sheet-10.jpg",
@@ -93,7 +93,7 @@
     217,
     240
    ],
-   "sha256": "6a625fa7129bac25c2788f45ef4ec2b5c6cd4b32eeba7e75db6d413de5588270"
+   "sha256": "09c1fab17f5c9488512f0a8d01fc1a6184c5ceb68eda0aa2139cd30ff8c279eb"
   },
   {
    "file": "sheet-11.jpg",
@@ -101,7 +101,7 @@
     241,
     264
    ],
-   "sha256": "069d97343140fa8f617ecdf7cef23ee35472041828d85465c5e51cadf7b93e4d"
+   "sha256": "7ea3c6d986d846ce5bdc0ca1247018b97f6f7910c0fd8444c1e2d78011bf1611"
   },
   {
    "file": "sheet-12.jpg",
@@ -109,7 +109,7 @@
     265,
     288
    ],
-   "sha256": "165549273e6553a0ae67584131fa8e01788654a1a02985379ecadcbfecf289d9"
+   "sha256": "a20888d94c8112c962a9750eb325c80e592039f127150c9ccab9f8681ffc8834"
   },
   {
    "file": "sheet-13.jpg",
@@ -117,7 +117,7 @@
     289,
     312
    ],
-   "sha256": "eedde71d7fc2c66f75b61085bae1a43ab94c7189c12112aef4bfca04ecb3dc93"
+   "sha256": "44aba246aef9547c08d74dae9928087d6e6d98b79bb120c8bfa6f84c15c8df71"
   },
   {
    "file": "sheet-14.jpg",
@@ -125,7 +125,7 @@
     313,
     336
    ],
-   "sha256": "a6d280fa60a2413632294345a3faff2147f7c7e66dc8bd1f5618e939b43679a6"
+   "sha256": "4c6aa745c95318eff163ff6fb0cf0c606a72afcf56ff567a0be6521df770a6a3"
   },
   {
    "file": "sheet-15.jpg",
@@ -133,7 +133,7 @@
     337,
     360
    ],
-   "sha256": "f75482c0d00ec0163454ef7757c522394b7fba08f4aaae252ba382f02faaba8c"
+   "sha256": "98043b38eb3249e868bfafdc6a305345482cc6ebd66bfd27cba2ba789fdd59e3"
   },
   {
    "file": "sheet-16.jpg",
@@ -141,7 +141,7 @@
     361,
     384
    ],
-   "sha256": "35949cdd2806313f52f3c1e3f7a11c219484015fdd89679a51f15f9c5223e87e"
+   "sha256": "69c2f697294e52ebc28550c76a423e9de3963114703b8c80e8c7b6194e63c36a"
   },
   {
    "file": "sheet-17.jpg",
@@ -149,7 +149,7 @@
     385,
     408
    ],
-   "sha256": "0e94279d9e68bd2c00e23e079182e2069a68d380428d27aae72e8bea217f17c4"
+   "sha256": "de93ebe48903c2cd75ed178e6af06efa50ed881dabaeb2169b313e21e89f7005"
   },
   {
    "file": "sheet-18.jpg",
@@ -157,7 +157,7 @@
     409,
     432
    ],
-   "sha256": "adf98fceb32956ee27916d4293e4e20fc1edc41f51dca0fdc33b61a78e7300af"
+   "sha256": "073791e6669360707c1fa8a21f2d47e218f686e70ed9bb695d97488571ecc896"
   },
   {
    "file": "sheet-19.jpg",
@@ -165,7 +165,7 @@
     433,
     456
    ],
-   "sha256": "3b6afd9f06d3b7fddfdd76f7f083cef8195ed35362d53bb7ee8be0428442dd5e"
+   "sha256": "86723dd14bc134e17dd7eea7c36b43a8ca1647f7f44dddfe273cfbeed3cffd80"
   },
   {
    "file": "sheet-20.jpg",
@@ -173,7 +173,7 @@
     457,
     480
    ],
-   "sha256": "ffaa860c4e023b74c6131fd8f03c9a78fe09fbe8018f58e30cf319e9f8b98213"
+   "sha256": "830b7dff3ec444b0c73449b1bfef3e2ca21cbddccd60a624f4ca62b3a6876d39"
   },
   {
    "file": "sheet-21.jpg",
@@ -181,7 +181,7 @@
     481,
     504
    ],
-   "sha256": "2091a83bbea3fb78aa94819f0a2d0931e0a15871f3a8f3a814e7acd1a9cfb9bb"
+   "sha256": "37012cc7e5ccb2f893f52655d0edb78e6747182128be90679076727265356e62"
   },
   {
    "file": "sheet-22.jpg",
@@ -189,7 +189,7 @@
     505,
     528
    ],
-   "sha256": "de76410697f775656fc06e13b0d3cb7590a89042a3ac57ac7957445de71bd6f1"
+   "sha256": "e9875d16542152f813295a4356e14334c12aa02805b2fbbe979dee118ad33cc0"
   },
   {
    "file": "sheet-23.jpg",
@@ -197,7 +197,7 @@
     529,
     552
    ],
-   "sha256": "d60c0e8caeee42980ea35be59a79ddca1a9a7b44631402a1c4e8104c6a7dd091"
+   "sha256": "aeeb1f7f8cb740624f71628aefc4fb2fe181954c9c00b66419397b4964809aed"
   },
   {
    "file": "sheet-24.jpg",
@@ -205,7 +205,7 @@
     553,
     576
    ],
-   "sha256": "e711b0b5c13ee7718e4902b6e5fe6f7dffeb69caaf4e22b2affe7bc9681acec3"
+   "sha256": "2ab0ceb07b4cbf07d704eee74cef1d3851c3d21643808f578e9435dda57965b5"
   },
   {
    "file": "sheet-25.jpg",
@@ -213,15 +213,23 @@
     577,
     600
    ],
-   "sha256": "3d0aa94d70db7a380bdaf0cc131173edce54d26f3a0d352f28db4126fa0a01b8"
+   "sha256": "938497e9823abc1825d7556bcf90e2094d0f0574c31392c083463a1d779a65b9"
   },
   {
    "file": "sheet-26.jpg",
    "pages": [
     601,
-    618
+    624
    ],
-   "sha256": "d7c8b3586ad5767c3461e7112c6f82c9ef62d617d6f4c0b101714e6934b0ceee"
+   "sha256": "32114d834588bc70935040a0a9ed27d1d2ac6d738b9a4eef9015de73220ccff7"
+  },
+  {
+   "file": "sheet-27.jpg",
+   "pages": [
+    625,
+    633
+   ],
+   "sha256": "0d5c0bc8db0306439befef31fb72f4d518b8d1f76b778333184330be3777ebb7"
   }
  ],
  "details": [
@@ -241,158 +249,164 @@
    "file": "page-0026.jpg",
    "page": 26,
    "reason": "chapter opener: Core Mechanics",
-   "sha256": "a48b304cefac0b6056e2956281defde75f8e46177f0575a7b1a3cc93f10ae29c"
+   "sha256": "2b8b4076d685ffc6023d271764c2f8ac107b5219add27a8bc917f266527b94e7"
   },
   {
    "file": "page-0050.jpg",
    "page": 50,
+   "reason": "every 50th page",
+   "sha256": "c9391bff6c10a6ca7088b4a45de019f88bffe210f9bca0d9ca082bdf81508142"
+  },
+  {
+   "file": "page-0052.jpg",
+   "page": 52,
    "reason": "chapter opener: The Game Round",
-   "sha256": "1fc0090dc0f480c874dce2add11b6d71a0fcea027524173ccb894818abb225e4"
+   "sha256": "80fd4affa0be5d1562c5c95a85536279e141953604a50043c50912343c8accc8"
   },
   {
-   "file": "page-0059.jpg",
-   "page": 59,
+   "file": "page-0062.jpg",
+   "page": 62,
    "reason": "chapter opener: Actions and Movement",
-   "sha256": "82878296ebffc9fd2995232c845730a6cb13d5b0995ca5e84f204423804ce0f7"
+   "sha256": "548faa116433903e739f9aa3a3fd64331ab9519d0e912a19a439778a9dcd5a1e"
   },
   {
-   "file": "page-0072.jpg",
-   "page": 72,
+   "file": "page-0078.jpg",
+   "page": 78,
    "reason": "chapter opener: Combat",
-   "sha256": "456d07678218c95b1efab27324cc0beabf1b42c586c161d8109db31acc0e7095"
+   "sha256": "9763820441a387770a9292204ed4e1af059143e0a0c017cdb4fe800e4b7c8dc8"
   },
   {
-   "file": "page-0092.jpg",
-   "page": 92,
+   "file": "page-0099.jpg",
+   "page": 99,
    "reason": "chapter opener: Your Adventuring Party",
-   "sha256": "7219c477c317a8728ec2a18f9d815abc9fa331f3509b12e845a3214a18399027"
+   "sha256": "3e58d33c46f6615cbec5dfbeaa794682ed2dbda3e79271cf2bd87060076fe5eb"
   },
   {
    "file": "page-0100.jpg",
    "page": 100,
    "reason": "every 50th page",
-   "sha256": "e715118646b96af9b90c7e66610e324ba75bd4ed5ee7a17376374abb9790275d"
+   "sha256": "48abba943b27c1a645cb43107285a065748c4f514952f2ef43273edd8ddfaabe"
   },
   {
-   "file": "page-0143.jpg",
-   "page": 143,
+   "file": "page-0149.jpg",
+   "page": 149,
    "reason": "chapter opener: Equipment and Items",
-   "sha256": "7e539f23e9a9e13c925f37508962b8d2e2453176a21cc182c2cff773e958abb1"
+   "sha256": "2c822b359b516a2a681ef77f27a03d71ff27785924bf3ec344c9b5c9a4298ff1"
   },
   {
    "file": "page-0150.jpg",
    "page": 150,
    "reason": "every 50th page",
-   "sha256": "add7c7bb1e73aa22b306b7b8b04c25c874a7664eb09e760aaaa6054eb1b69ee7"
+   "sha256": "c9e219044b0861fa09c93c67f2b00687834ec4d474cd7ad0b0e4171e863b292f"
   },
   {
    "file": "page-0200.jpg",
    "page": 200,
    "reason": "every 50th page",
-   "sha256": "c5dcb706686b53bd9b53e334d6e1310ad67d1fb56ac11f1ad5d61f9ed8ed26d8"
+   "sha256": "a86c2cae7c73a70b201883cf78da6bb82ac280c13c554aece937147bd4f8d93c"
   },
   {
-   "file": "page-0204.jpg",
-   "page": 204,
+   "file": "page-0212.jpg",
+   "page": 212,
    "reason": "chapter opener: Powers and Traditions",
-   "sha256": "65edad08405fb2e4b3802484ae3745d2dca01d51092e45291a8c51319e6ccd47"
-  },
-  {
-   "file": "page-0243.jpg",
-   "page": 243,
-   "reason": "chapter opener: Monsters",
-   "sha256": "d40d6700c5f64a53acb735df14472f06a5b62d9a14721939d2612baabec2a031"
+   "sha256": "b815f2c5e1e8a03dda12ca55f6e33362238c8b8bb27c02cdf4f5c48758c777ea"
   },
   {
    "file": "page-0250.jpg",
    "page": 250,
    "reason": "every 50th page",
-   "sha256": "6adeab61ad88f88a872c1d228a6355668730b922749b8f7cf73d40f908aa99c9"
+   "sha256": "a70ac29a67ba0664b54602b0dddf61bf692ac098d2b8cccb550a1d35d893b343"
+  },
+  {
+   "file": "page-0252.jpg",
+   "page": 252,
+   "reason": "chapter opener: Monsters",
+   "sha256": "db0b972c118998d7457ca09ce35307c5a0ed56f8a9a9bfb53d6ae2910ba26a5d"
   },
   {
    "file": "page-0300.jpg",
    "page": 300,
    "reason": "every 50th page",
-   "sha256": "728f5f31c08ff2bb8ff59cbf0998bbe36e501b55774545cc2e0a27961d0ac582"
+   "sha256": "c3f51e313cd78e46e44c602d5806ab8e341c4c61fbfb275781f23f470f7d39b1"
   },
   {
    "file": "page-0350.jpg",
    "page": 350,
    "reason": "every 50th page",
-   "sha256": "8c184d6a7fd6522fba90159f0fff0fc6dfeb3c10fec8f5508ef8d7d3ddfb7f56"
+   "sha256": "59e930fef1e0b9e14384603ce155fd8596fa86c8fc30c2c374456013d56ab3bc"
   },
   {
-   "file": "page-0355.jpg",
-   "page": 355,
+   "file": "page-0367.jpg",
+   "page": 367,
    "reason": "chapter opener: Scenarios",
-   "sha256": "c75925f4f60a4acf888be97f3a82954d6b85ecea5695b8687b4011a2a46cc822"
+   "sha256": "8ffda185473fd81f49ee130da1015f332976527bd6f05ea41b7e21ca2c08a1eb"
   },
   {
    "file": "page-0400.jpg",
    "page": 400,
    "reason": "every 50th page",
-   "sha256": "cd9b81694360d79c1a2d07a9b4b46b661b729978e7cecbd74ad2ed1184accdf5"
+   "sha256": "8a26213155cee5890c23e66c60077ef8a5752ddafdac8883d953046d752835d7"
   },
   {
    "file": "page-0450.jpg",
    "page": 450,
    "reason": "every 50th page",
-   "sha256": "c093a11363460efdb1018cb511b1dcb33503ba8a742038e0c56dbe4017f97dcf"
-  },
-  {
-   "file": "page-0489.jpg",
-   "page": 489,
-   "reason": "chapter opener: Campaign Play",
-   "sha256": "ca53eae70398e0af1ac4dfd90cc98457cead53d14c2790d38761746085ceda1b"
+   "sha256": "4f1319210e7032ec504fd64dfb69c9f5ba83f6ce3f80a3538f85f3383c749a42"
   },
   {
    "file": "page-0500.jpg",
    "page": 500,
    "reason": "every 50th page",
-   "sha256": "c1422d0ea11da18840f0ef8e06f54c60d0ce0dcbd6299248472dfe1738c081a0"
+   "sha256": "acf077d44ebe0551d46a97f01ca97e11ff0780ff68a594efa264fa0a9798826e"
   },
   {
-   "file": "page-0520.jpg",
-   "page": 520,
+   "file": "page-0503.jpg",
+   "page": 503,
+   "reason": "chapter opener: Campaign Play",
+   "sha256": "ae50a05f80fc9f65243f4581df206ee98699707a8a43d588dad13f33e61006a2"
+  },
+  {
+   "file": "page-0535.jpg",
+   "page": 535,
    "reason": "chapter opener: Learn to Play",
-   "sha256": "92f2b528fb6e35d9f3e0e3c14b0e708ede612265da0062c910eaf947c016a319"
-  },
-  {
-   "file": "page-0538.jpg",
-   "page": 538,
-   "reason": "chapter opener: Basic Mode",
-   "sha256": "7b8e2cb950f830be22e818e1a48cc16581dee89969111995f6ca9bfcb5a801d2"
+   "sha256": "96f387e1a80359f5f7705c6a82af0796cda153af84027fa79fd8e251de6a0f99"
   },
   {
    "file": "page-0550.jpg",
    "page": 550,
    "reason": "every 50th page",
-   "sha256": "d8475721c807405aa15e9fdd25ed222ce79906f2be8ccd5dbbf4bca7fdcaae6d"
+   "sha256": "89a67c3e230e2add285066e1785aa351bcf25df17d60375720d51fd2e3f2141e"
   },
   {
-   "file": "page-0580.jpg",
-   "page": 580,
+   "file": "page-0553.jpg",
+   "page": 553,
+   "reason": "chapter opener: Basic Mode",
+   "sha256": "62166965efe2629f44236d6c0e26b8efef267cb596639898140551fbfa850a41"
+  },
+  {
+   "file": "page-0595.jpg",
+   "page": 595,
    "reason": "chapter opener: Rules Reference",
-   "sha256": "24792ae763a018c213642c5692c635c2f8d52e96cd2d8ff47d07c043f37afb69"
+   "sha256": "5559f3d917038dcf4b996cfefdf8c78e4aa4ab6b2fa0a76a3d06c6c72ab4e44b"
   },
   {
    "file": "page-0600.jpg",
    "page": 600,
    "reason": "every 50th page",
-   "sha256": "2943b2916ea710d06758a46263ac2056b5cfb301c0c3b7290b6bbb8cf5fc8849"
+   "sha256": "d62d0811100883980ccbec94dfe3ac2ec26ba53770247ac69e94064b14bef82f"
   },
   {
-   "file": "page-0614.jpg",
-   "page": 614,
+   "file": "page-0629.jpg",
+   "page": 629,
    "reason": "chapter opener: Index",
-   "sha256": "2dff1b4b2ffe37a0053de97898ea8b28ac1b8eea25c127817fc22d79ccffccbf"
+   "sha256": "ba4681b922bd9e638c74cf6db50a3472fd9ef9d1caeb10e2ad1f420b0e8c8742"
   },
   {
-   "file": "page-0618.jpg",
-   "page": 618,
+   "file": "page-0633.jpg",
+   "page": 633,
    "reason": "last page (back cover)",
-   "sha256": "f342c4c092a83b6a94fd19de8f47761aff0f7fd438d5c7c9d85421aa9c52ef16"
+   "sha256": "8f4c17daa7b4006c193767f06beb8e65ee7654e8bfb7c81d8b2412f7ce9cfc89"
   }
  ],
- "note": "26 contact sheets of 24 pages at 34 dpi cover every page; 28 detail pages at 100 dpi."
+ "note": "27 contact sheets of 24 pages at 34 dpi cover every page; 29 detail pages at 100 dpi."
 }
