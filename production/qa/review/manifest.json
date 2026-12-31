@@ -12,7 +12,7 @@
    "sha256": "8f4c17daa7b4006c193767f06beb8e65ee7654e8bfb7c81d8b2412f7ce9cfc89"
   }
  ],
- "pdf_sha256": "db7ffaa0a39ba065742eab40012d64d66549d0e54d173b1621078b862a083be1",
+ "pdf_sha256": "559d2e20fcc17fba293c4780651b8273fbdb84be5a4e69a50651041d736a4a12",
  "pages": 633,
  "sheets": [
   {
@@ -21,7 +21,7 @@
     1,
     24
    ],
-   "sha256": "4e71f99e7c6b3e7c2605c70e5a9916b5d898e48e7ac3683bcb394c19b9b38bc9"
+   "sha256": "0306cbbd5db0cc037e3440ca51b2ac0fe4a5cf6f5b8a52a36fb7a61d2c86c0e7"
   },
   {
    "file": "sheet-02.jpg",
@@ -37,7 +37,7 @@
     49,
     72
    ],
-   "sha256": "b6dd02df3e140133bbc2628974fce15faefed5e41a431ba0657616f28d17d3bc"
+   "sha256": "529e8703e422d467ab5bfaa3571568686531241ec0dc7276a3b4a5ad04fd5520"
   },
   {
    "file": "sheet-04.jpg",
@@ -85,7 +85,7 @@
     193,
     216
    ],
-   "sha256": "fc33566f3de8504f4fb299e47616350acca35ba62b4398a4a92b7b97e2a467ba"
+   "sha256": "2a136cea63a301593d2c332406cc9e41ccec4ba3c9f67e208dfd07a40e168cb0"
   },
   {
    "file": "sheet-10.jpg",
@@ -101,7 +101,7 @@
     241,
     264
    ],
-   "sha256": "7ea3c6d986d846ce5bdc0ca1247018b97f6f7910c0fd8444c1e2d78011bf1611"
+   "sha256": "6f530763f4dc67bf96bb7fada2644d4fe96467f2feef1c933f5a3e07e64cee84"
   },
   {
    "file": "sheet-12.jpg",
@@ -189,7 +189,7 @@
     505,
     528
    ],
-   "sha256": "e9875d16542152f813295a4356e14334c12aa02805b2fbbe979dee118ad33cc0"
+   "sha256": "d351961dff84fbfc70b21f6e278a1799d10b0ab31ba2075e59f5c3efc4655075"
   },
   {
    "file": "sheet-23.jpg",
@@ -321,7 +321,7 @@
    "file": "page-0252.jpg",
    "page": 252,
    "reason": "chapter opener: Monsters",
-   "sha256": "db0b972c118998d7457ca09ce35307c5a0ed56f8a9a9bfb53d6ae2910ba26a5d"
+   "sha256": "7de5d977cc2b67095ea6d31543e887f12f0150ba473c454ba2729494454e4877"
   },
   {
    "file": "page-0300.jpg",
