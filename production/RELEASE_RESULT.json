@@ -1,8 +1,8 @@
 {
- "ledger_commit": "6114271c013eb048eb50e7b87744036c8b80a359",
+ "ledger_commit": "e714cc39a00c612239163206b93512c7b16bf0b9",
  "result": "RELEASED",
  "note": "released and verified",
- "release_url": "https://github.com/xjordont/Heraldry/releases/tag/RC529-build-46",
- "tag": "RC529-build-46",
- "run_url": "https://github.com/xjordont/Heraldry/actions/runs/49221644568"
+ "release_url": "https://github.com/xjordont/Heraldry/releases/tag/RC533-build-47",
+ "tag": "RC533-build-47",
+ "run_url": "https://github.com/xjordont/Heraldry/actions/runs/52871992003"
 }
