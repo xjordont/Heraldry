@@ -53,12 +53,12 @@
     ([9], [Omen of Blood], [The first time your party reduces an enemy Hero or an Elite Monster to 0 HP, add 1c to unbanked rewards.]),
     ([10], [Shortcut], [Your Heroes may deploy up to 2" outside their deployment zone.]),
   ), title: [Expedition Events], size: 10.5pt)
-  #text(size: 9.5pt)[Solo or co-op: a result that names an opposing party uses the solo conversion in §10.5.5.]
+  #text(size: 9.5pt)[Solo or co-op: a result that names an opposing party uses the solo conversion in §~10.5.5.]
   #v(10pt)
   #grid(columns: (1fr, 1fr), column-gutter: 18pt,
   [
     #aside-head(seed: 2, size: 16pt)[Journey Home]
-    Roll *1d20* on the completed Climate's Journey Table (§11.2.3). A Hero may spend Luck Points left from the adventure on a Journey Check. A discount, free service, or similar benefit applies to the very next Town Phase only. A more specific scenario or campaign rule wins any conflict.
+    Roll *1d20* on the completed Climate's Journey Table (§~11.2.3). A Hero may spend Luck Points left from the adventure on a Journey Check. A discount, free service, or similar benefit applies to the very next Town Phase only. A more specific scenario or campaign rule wins any conflict.
   ],
   [
     #aside-head(seed: 4, size: 16pt)[Keep a Record]

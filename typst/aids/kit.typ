@@ -133,6 +133,9 @@
 #let note(body) = block(width: 100%, above: 7pt, below: 8pt, breakable: false, fill: tint, stroke: (left: 2.6pt + ink),
   inset: (x: 8pt, y: 6pt))[#tag("Rules Note", size: 8.6pt) #v(3pt) #body]
 #let cost(t) = cost-tag(text(size: 9pt, t))
+// The same tag inside a line of text: it shares the line's baseline, and its height adds nothing to the leading.
+#let cost-in(t) = box(fill: ink, inset: (x: 4pt), outset: (top: 1.6pt, bottom: 1pt),
+  text(weight: 700, size: 9pt, tracking: 0.08em, fill: paper, t))
 // A named Town action with its TAP cost tag, then its effect.
 #let act(name, tap, body) = block(above: 7pt, below: 0pt, breakable: false, {
   grid(columns: (1fr, auto), column-gutter: 6pt, align: horizon, text(weight: 800, name), cost(tap))
@@ -229,7 +232,8 @@
 // (n, question, action, tag) triples; `start` and `end` are optional boxes (end: (n, body, tag)).
 // Each plaque and its action box share one centre line, every gap between rows is `gap`, and
 // each connector runs from one plaque straight to the next, with "No" at its midpoint.
-#let flow(start: none, rows: (), end: none, w: FLOW-W, lead: FLOW-LEAD, gap: FLOW-GAP, no: "No", min-link: 30pt) = layout(size => {
+// `entry` draws the connector from the box above the flow (in place of a `link-at`) to the first plaque.
+#let flow(start: none, rows: (), end: none, w: FLOW-W, lead: FLOW-LEAD, gap: FLOW-GAP, no: "No", min-link: 30pt, entry: false) = layout(size => {
   let W = size.width
   let ax = lead + w + 4pt
   let bx = ax + FLOW-ARROW + 4pt
@@ -250,8 +254,8 @@
   let he = if eb != none { measure(eb).height + 8pt } else { 0pt }
   // vertical positions
   // Rows sit `gap` apart, but never closer than a connector of `min-link` between plaques.
-  let y = if sb != none { hs + gap } else { 0pt }
-  let foot = if sb != none { hs } else { none }
+  let y = if sb != none { hs + gap } else if entry { gap } else { 0pt }
+  let foot = if sb != none { hs } else if entry { 0pt } else { none }
   let pos = ()
   for r in it {
     if foot != none { y = calc.max(y, foot + min-link - (r.h - r.hp) / 2) }
@@ -263,7 +267,7 @@
   let total = if eb != none { ye + he } else { y - gap }
   block(width: W, height: total, spacing: 0pt, {
     if sb != none { place(dx: lead, dy: 0pt, sb) }
-    let prev = if sb != none { hs } else { none }
+    let prev = if sb != none { hs } else if entry { 0pt } else { none }
     for (i, r) in it.enumerate() {
       let py = pos.at(i) + (r.h - r.hp) / 2
       let by = pos.at(i) + (r.h - r.hb) / 2

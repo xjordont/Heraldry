@@ -31,13 +31,14 @@ Every column heading, row label (Chest, Shield) and filled value is centred both
 ## Reverse
 
 - Heroes with Powers: Powers (Tier, Cost, Range broken out) and Talents & Special Abilities. The blank has 14 rows each; on a Hero the boundary moves so each table gets the rows its entries need, with the spare rows shared for notes.
+- A General or Class Talent that costs NRG is still a talent (6.12, 6.13), so it sits in Talents & Special Abilities, never in Powers.
 - Purely martial Heroes (no Powers): the reverse is titled "Talents & Abilities" and Talents & Special Abilities fill the whole page.
-- Every word of each ancestry trait, background rule, talent, Power and special rule is set at 9 pt, two text lines per ruled row, ruled between entries. Weapon trait rules are universal rules and are not repeated (owner decision 2026-10-26); the Weapons table names every trait. Senses restate a brief rule (for example "Within 12", ignore Cover and visual penalties from non-magical Darkness. Does not reveal Hidden or Invisible combatants; magical Darkness still applies.").
+- Every word of each ancestry trait, background rule, talent, Power and special rule is set at 9 pt, two text lines per ruled row, ruled between entries. Weapon trait rules are universal rules and are not repeated (owner decision 2026-10-26); the Weapons table names every trait. Senses restate a brief rule (for example "Within 12", ignore Cover and visual penalties from non-magical Darkness. Does not reveal Hidden or Invisible combatants; magical Darkness still applies."), and Small restates its rule from 2.6, because B.4 gives only its name.
 - Mossgrave's Wild Shape Form Rules and Novice Beast Forms appear on a separate one-third-page card (owner decision 2026-10-26); his sheet points to it.
 
 ## Populated Heroes
 
-`sheet.py heroes` reads `typst/heroes/basic-heroes.json` (B.4 of the active manuscript; refresh it with `python tools/hero_cards.py extract`). Every listed item and the Hero's starting **Coins** (RC514) appear on the sheet: armour in Armour, weapons in Weapons (carried-only items marked), everything else in Inventory with its full text. Portraits (`assets/art/ink/<art>.png`) are centred on their own ink in the shield field and masked to it.
+`sheet.py heroes` reads `typst/heroes/basic-heroes.json` (B.4 of the active manuscript; refresh it with `python tools/hero_cards.py extract`). Every listed item and the Hero's starting **Coins** (RC514) appear on the sheet: armour in Armour, weapons in Weapons (a carried-only weapon is marked beside its name and keeps its traits), everything else in Inventory with its full text. Portraits (`assets/art/ink/<art>.png`) are centred on their own ink in the shield field and masked to it.
 
 Output goes to `build/hero-records/` and is never committed (docs/LARGE_FILES.md): each Hero's front and reverse in B.4 order, then any reference cards, so each Hero's front and reverse stay paired. The build fails if any text overflows its cell, falls below 9 pt, or if any B.4 rules text, item, or coin value is missing from a Hero's pages.
 

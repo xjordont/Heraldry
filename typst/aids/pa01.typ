@@ -8,7 +8,7 @@
     (1, [Initiative Phase], [
       #steps[Refresh AP to maximum.][Each side rolls *1d20 + Party Leader's INT + SPI*; higher wins. No Leader on the battlefield: another allied Hero; no Hero: no modifier.][The winner chooses which side activates first.][Resolve start-of-round effects.]
       #v(4pt)
-      #small[*Ties:* highest DEX among the Heroes rolled (if both sides used one); then, from Round 2, last round's winner; then both roll Initiative again.]]),
+      #small[*Ties:* highest DEX among the Heroes used for the roll (if both sides used one); then, from Round 2, last round's winner; then both roll Initiative again.]]),
     (2, [Party Phase], [
       #dot[Sides alternate activating *one* eligible combatant at a time.]
       #dot[Each combatant activates *once* per round and must spend at least 1 AP, unless it can take no action.]
@@ -49,7 +49,7 @@
     #aid-table((auto, auto, 1fr), ("key", "c", "text"), ("Action", "AP", "Effect"), (
       ([Move], [1], [Move up to your Speed.]),
       ([Shift], [1], [Move 1" without triggering Reflex Attack.]),
-      ([Attack], [1], [One melee or ranged attack. A Hero's 2nd+ weapon attack in an activation: Disadvantage.]),
+      ([Attack], [1], [One melee or ranged attack. A Hero's or Hireling's 2nd+ weapon attack in an activation: Disadvantage.]),
       ([Push], [1], [Adjacent target; STR Check with Disadvantage. Success: Push it 2".]),
       ([Trip], [1], [Needs a Trip weapon; target your Sz or smaller. STR or DEX Check with Disadvantage. Success: Prone.]),
       ([Power], [var.], [Use one Power you know.]),

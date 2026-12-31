@@ -36,7 +36,7 @@
       [*Weather:* roll or choose, as in step 3; record, don't place.],
       [*Setup Roll-off,* unless the scenario replaces it.],
       [*Terrain:* fix deployment zones (scenario silent: winner picks an edge 6" deep or an 8" × 8" corner; the other party the opposite). Place required terrain, then alternate the rest, Roll-off loser first. Alternately placed Impassable and Blocking Terrain stays out of deployment zones; Blocking pieces more than 2" apart.],
-      [*Objectives and markers:* scenario, Secondary Objective, and Weather markers, outside deployment zones and clear of other markers and marked areas, unless a rule says otherwise; alternate Weather markers. Nothing placed in setup may leave part of the battlefield with no way in. Alternating markers, objectives, or Groups: loser first unless a rule names who starts.],
+      [*Objectives and markers:* scenario, Secondary Objective, and Weather markers, outside deployment zones and clear of other markers and marked areas, unless a rule says otherwise; alternate Weather markers. Nothing placed in setup may leave part of the battlefield with no way in, unless its rule says so. Alternating markers, objectives, or Groups: loser first unless a rule names who starts.],
       [*Monsters:* generate and place the Groups; in normal alternating scenario placement, each at least 8" from every deployment zone.],
       [*Guard Points:* as the scenario directs, else the default.],
       [*Deploy:* alternate placing Heroes, Roll-off loser first, unless the scenario orders it.],
@@ -95,5 +95,5 @@
     row(none, 4, [The Blighted Heartwood], [Destroy the Heartwood or complete the Syphon.]),
     row(none, 5, [Salttide's Reckoning], [Break the curse or complete the Curse Ritual.]),
     row(none, 6, [The Serpent's Sunken Hoard], [Defeat the Great Swamp Serpent; recover the Sunken Hoard.]),
-  ), title: [Climate and Core Scenario #h(1fr) #text(font: sans, weight: 400, size: 9.5pt)[Roll 1d6 for the Climate, then 1d6. The full entry in §10.4 governs.]], size: 9.5pt)
+  ), title: [Climate and Core Scenario #h(1fr) #text(font: sans, weight: 400, size: 9.5pt, overhang: false)[Roll 1d6 for the Climate, then 1d6. The full entry in §~10.4 governs.]], size: 9.5pt)
 ]

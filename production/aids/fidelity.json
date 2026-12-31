@@ -1,8 +1,8 @@
 {
  "rc": 533,
  "source_sha256": "670a9ab1139633f118e8059f1577a56e5f78eead4c71628b67bba4d6c38aa9cf",
- "recorded_at": "2026-12-29",
- "reviewer": "Claude Code, 2026-12-29: RC533 changed only 2.7.3 (Grid Mode within 1\") among the sheets' sections; PA-7's Areas of Effect wording still agrees, so no sheet changed",
+ "recorded_at": "2026-12-31",
+ "reviewer": "Claude Code, 2026-12-31: full proofread of all 20 sides against RC533, on the rendered pages and as text; the errors found on PA-1 to PA-4 and PA-7 to PA-10 are corrected (owner-approved list of 2026-12-31)",
  "sheets": {
   "pa01": {
    "2.3": "085c89af74d8fdb5bb82e19cbdb5bede9c1cc89af247bc0067e67d17e24a3c3a",

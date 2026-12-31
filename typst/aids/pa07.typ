@@ -44,7 +44,7 @@
     #v(4pt)
     *Check* after each Move or Shift, each action, Power, or Reaction, and at the end of each activation.
     #v(4pt)
-    *Spot (1 AP):* INT or SPI Check (higher) against 12.
+    *Spot (1 AP):* INT or SPI Check (higher) against 12, on a Hidden enemy in LOS within 12".
   ])
 ]
 
@@ -64,7 +64,7 @@
     #dot[*Dangerous:* entering, crossing, or ending movement in it applies its hazard, at most once per movement.]
     #dot[*Slippery:* first voluntary move through it each activation: DEX Check; fail: Prone, movement ends. Anyone made Prone or falling on it Slides 2" in their direction of travel.]
     #dot[*Shallow Water:* Difficult; no Cover by itself.]
-    #dot[*Deep Water:* swim at the surface; Difficult; cannot be Prone; Disadvantage on attack damage, STR Checks, and DEX Checks. *Swim* ignores all of this.]
+    #dot[*Deep Water:* swim at the surface; Difficult; cannot be Prone; Disadvantage on attack damage, STR Checks, and DEX Checks. *Swim* ignores the movement cost and the Disadvantage.]
     #gap-v
     #aside-head(seed: 7, size: 16pt)[Elevation]
     #dot[*Higher:* 2" or more above. Attacks on the lower enemy: base dice with *Advantage*.]

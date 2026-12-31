@@ -63,6 +63,23 @@ class HeroesParse(unittest.TestCase):
                     self.assertFalse(t["type"].startswith("General"), (h["name"], t["name"]))
         self.assertGreaterEqual(found, 20)
 
+    def test_talents_that_cost_nrg_are_not_listed_as_powers(self):
+        self.assertGreater(len(sheet.CLASS), 100, "6.13 Class Talents were not parsed")
+        placed = {}
+        for h in sheet.DATA["heroes"]:
+            powers, talents = sheet.parse_rules(h)
+            for p in powers:
+                self.assertNotIn(p["name"], sheet.GENERAL | sheet.CLASS, h["name"])
+                self.assertIn(p["tier"], ("0", "1"), (h["name"], p["name"]))
+            for t in talents:
+                self.assertTrue(t["text"], (h["name"], t["name"], "has no effect text"))
+                if "NRG" in t["cost"]:
+                    placed.setdefault(h["name"], []).append((t["name"], t["type"]))
+        self.assertEqual(placed, {
+            "Starcinder": [("Sharp Mind", "General / 1"), ("Dimensional Step", "Class / 1")],
+            "Thornmere": [("Hunter's Mark", "Class / 1")], "Oathscale": [("Lay on Hands", "Class / 1")],
+            "Dawnwarden": [("Oath of Protection", "Class / 1")], "Furrowroot": [("Thornwhip", "Class / 1")]})
+
     def test_martial_heroes_have_no_powers_and_traits_are_not_repeated(self):
         for h in sheet.DATA["heroes"]:
             powers, talents = sheet.parse_rules(h)
@@ -118,15 +135,14 @@ class B4GearMatchesTheEquipmentTables(unittest.TestCase):
                     t = self.weapon(w["name"])
                     self.assertEqual(w["hands"], t["Hands"], "Hands")
                     self.assertEqual(w["damage"].split(" ")[0], t["Damage"].split(" ")[0], "damage die")
-                    listed = {x.strip() for x in w["traits"].split(",") if x.strip() and not x.startswith("Carried")}
+                    listed = {x.strip() for x in w["traits"].split(",") if x.strip()}
                     table = set(re.findall(r"\*\*(\w+)\*\*", t["Traits"])) - {"Ranged"}
-                    if listed:
-                        self.assertEqual(listed - {"Elven", "Masterwork"}, table, "traits")
-                    if not w["traits"].startswith("Carried"):
-                        s, d = req(t.get("STR Req", "-")), req(t.get("DEX Req", "-"))
-                        if d is not None and w["name"].startswith("Elven "):
-                            d = d - 1 if d > 1 else None
-                        self.assertTrue((s is None or sc["STR"] >= s) and (d is None or sc["DEX"] >= d), "requirements")
+                    self.assertEqual(listed - {"Elven", "Masterwork"}, table, "traits")
+                    s, d = req(t.get("STR Req", "-")), req(t.get("DEX Req", "-"))
+                    if d is not None and w["name"].startswith("Elven "):
+                        d = d - 1 if d > 1 else None
+                    met = (s is None or sc["STR"] >= s) and (d is None or sc["DEX"] >= d)
+                    self.assertEqual(met, not w["note"], "a weapon is marked carried only when its requirements are not met")
             for a, tab in ((chest, self.armour), (shield, self.shields)):
                 if a:
                     with self.subTest(hero=h["name"], armour=a["name"]):

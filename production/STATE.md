@@ -2,6 +2,16 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Player aids and Hero sheets proofread against RC533 - 2026-12-31
+
+Owner request (Claude project thread, 2026-12-31: "Start the proofread", then "Make the fixes" to the list of 20). All 20 player aid sides, the blank record, and the 49 Basic Heroes pages of RC533-build-47 were read against the manuscript. No manuscript text changed, and nothing was rebuilt or released: the released PDFs keep the old wording until the owner asks for a build.
+
+- **Rules errors.** PA-2 (Disadvantage only when a Power or scroll calls for a Check from a higher-LVL Monster, 2.3), PA-3 (Dodge, 5.5.2; the higher of STR or DEX only when thrown, 5.1), PA-7 (Swim still cannot be Prone, 2.9.7), and the Hero sheets (six talents that cost NRG sat in the Powers table on Starcinder, Thornmere, Oathscale, Dawnwarden, and Furrowroot; `parse_rules` in `sheet.py`, with a new test).
+- **Missing limits and unclear wording.** PA-1 (Hirelings' later attacks, Initiative ties), PA-3 (Reaction costs and limits, Prone, Resistant and Vulnerable), PA-4 (Severed Artery), PA-7 (Spot), PA-10 (step 8). Small now restates its rule on six Hero sheets, and carried-only weapons keep their traits.
+- **Layout.** PA-4's arrow reaches its plaque (`flow(entry: true)`), its TAP tags share the text baseline (`cost-in`), PA-10's title line stays inside the margin, and section references have their space. PA-2's back columns and PA-3's Reactions table were rebalanced to keep each sheet to two sides; PA-3's STR and DEX bullet moved to Damage and AV.
+- **Checked.** All 10 aids render with no warning at two sides each, and every changed side was looked at. The Hero sheets were not rendered: their text was measured with the sheet fonts and fits, so look at them in the next build.
+- **Open for the owner.** B.4 omits the Knocked Out limit on Wolf's Bite (6.13) and Mage Hand's placement limits (8.3), and 4.4.10 does not say clearly whether a fall of 1" or less leaves a combatant Prone.
+
 ## RC533 released (RC533-build-47) - 2026-12-31
 
 Owner request (2026-12-31: "Yes" to building and releasing the RC533 rulebook PDF). Release: https://github.com/xjordont/Heraldry/releases/tag/RC533-build-47 (633 pages, ledger commit `e714cc3`). The shipped digital PDF is the reviewed one (SHA-256 `559d2e20...`), and it matched the local proof byte for byte.

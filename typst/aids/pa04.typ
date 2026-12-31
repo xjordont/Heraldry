@@ -15,8 +15,7 @@
       *In their own activation,* it ends now, even if the Injuries Roll stands them up: stop moving where they fell, finish an attack or Power already being resolved, skip their remaining actions and end-of-activation effects (no Bleeding loss or Poisoned damage; Poisoned remains), then mark them as activated. Effects that last until the end of the activation still end. Unspent AP stays for Reactions.]
     #link-at(62pt)
     #stage(2, [Mark 1 Wound])[A Hero has at most 3 Wounds. Wounds are not a condition.]
-    #link-at(62pt)
-    #flow(lead: 0pt, w: 124pt,
+    #flow(entry: true, lead: 0pt, w: 124pt,
       rows: ((none, [Third Wound?], [Dies: removed from play. Place a death marker. No Injuries Roll.], "Dead"),),
       end: (none, [*Injuries Roll:* 1d20 on the Injuries Table (back). A roll, not a Check: apply modifiers, then treat below 1 as 1 and above 20 as 20.], "Roll"))
     #v(10pt)
@@ -40,7 +39,7 @@
 #side(..head, face: "back")[
   #aid-table((26pt, 118pt, 1fr), ("roll", "key", "text"), ("d20", "Result", "Effect"), (
     ([1], [Decapitated], [Dies at once; removed from play. Campaign: follow 11.1.5 Die.]),
-    ([2], [Severed Artery], [Stays Knocked Out. Dies at the end of the following round unless restored to 1+ HP, or an adjacent ally uses Bandages (Interact, 1 AP) and passes an INT Check. Treated: stays Knocked Out until healed above 0 HP.]),
+    ([2], [Severed Artery], [Stays Knocked Out. Dies at the end of the following round unless restored to 1+ HP, or an adjacent ally uses Bandages (Interact, 1 AP) and passes an INT Check. Treated: stays Knocked Out until healed above 0 HP. If the adventure ends first, the Hero survives.]),
     ([3], [Perforated Bowel], [Stays Knocked Out. -4 Max HP. Dies after the adventure ends unless, after this result, a Power, scroll, or Tier 3+ potion restores HP to them.]),
     ([4], [Punctured Lung], [Stays Knocked Out. Begins each round with 2 AP instead of 3.]),
     ([5], [Mangled Arm], [Stays Knocked Out. Holds at most 1 Hand of items; no shields; Disadvantage on STR Checks.]),
@@ -73,8 +72,8 @@
   ],
   [
     #aside-head(seed: 6)[The Chapel]
-    #dot[*Chirurgeon's Care* #cost[1 TAP] Remove 1 Wound from one Hero. 6c × Level.]
-    #dot[*Cleanse Affliction* #cost[1 TAP] Remove one lingering injury or other permanent effect of the Injuries Table or a similar injury rule. 3c.]
-    #dot[*Resurrection* #cost[2 TAP] Return a dead Hero with a retained record, with 1 Wound. 8c × Level; once per Hero per campaign.]
+    #dot[*Chirurgeon's Care* #cost-in[1 TAP] Remove 1 Wound from one Hero. 6c × Level.]
+    #dot[*Cleanse Affliction* #cost-in[1 TAP] Remove one lingering injury or other permanent effect of the Injuries Table or a similar injury rule. 3c.]
+    #dot[*Resurrection* #cost-in[2 TAP] Return a dead Hero with a retained record, with 1 Wound. 8c × Level; once per Hero per campaign.]
   ])
 ]

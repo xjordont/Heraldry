@@ -37,7 +37,7 @@
   #grid(columns: (1fr, 1fr), column-gutter: 20pt,
   [
     #place-head([The Training Grounds], [Veterans and technique], seed: 2)
-    #act([Train], [1 TAP])[Train one Hero under Hero Advancement (§6.16).]
+    #act([Train], [1 TAP])[Train one Hero under Hero Advancement (§~6.16).]
     #act([Retrain], [1 TAP])[Swap one Class or General Talent for another of the same tier or list. Not Archetype Abilities. 4c × Level.]
     #gap-v
     #place-head([The Ironworks], [Gear], seed: 4)

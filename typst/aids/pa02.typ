@@ -36,7 +36,7 @@
 ]
 
 #side(..head, face: "back")[
-  #grid(columns: (1fr, 1fr), column-gutter: 20pt,
+  #grid(columns: (1fr, 1.07fr), column-gutter: 20pt,
   [
     #aside-head(seed: 2)[The Monster Phase]
     #stage(1, [Wake-up])[Check every Resting Group against the wake-up triggers and any scenario rule.]
@@ -71,6 +71,6 @@
     Origin in LOS. Cover the most enemies, then the fewest allies, then include the Primary Target; then random.
     #gap-v
     #aside-head(seed: 11)[Powers and AP]
-    A Monster ignores AP loss, gain, or costs. Instead, next activation: no AI Steps, and its first attack damage roll has Disadvantage, unless the rule gives a specific Monster result. Casting a Power at a Monster whose LVL exceeds the caster's Level: Disadvantage on the Casting Check.
+    A Monster ignores AP loss, gain, or costs. Instead, next activation: no AI Steps, and its first attack damage roll has Disadvantage, unless the rule gives a specific Monster result. A Power or scroll that calls for a Check from a Monster whose LVL exceeds the caster's Level: Disadvantage on the Casting Check.
   ])
 ]

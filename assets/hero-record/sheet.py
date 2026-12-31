@@ -28,18 +28,23 @@ ROOT = HERE.parents[1]
 DATA = json.loads((ROOT / "typst/heroes/basic-heroes.json").read_text())
 
 
-def _general_talents():
-    """Names of the General Talents in 6.12 of the active manuscript, so a Hero's Level 1
-    General Talent is labelled General rather than Class."""
+def _talents(section):
+    """Names of the talents in one section of the active manuscript: 6.12 lists the General Talents, and 6.13
+    the Class Talents. They label a Hero's talents, and keep a talent that costs NRG out of the Powers table."""
     src = json.loads((ROOT / "config/production.json").read_text())["source"]
     lines = (ROOT / src).read_text(encoding="utf-8").split("\n")
-    start = next(i for i, line in enumerate(lines) if line.startswith("### 6.12 "))
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"### {section} "))
     end = next(i for i, line in enumerate(lines) if i > start and line.startswith("### "))
-    return {m.group(1).strip() for line in lines[start:end]
-            if (m := re.match(r"- \*\*([^*\[]+?)(?: \[[^\]]*\])?:\*\*", line))}
+    names, listed = set(), section == "6.12"
+    for line in lines[start:end]:
+        if section == "6.13" and line.startswith("#"):
+            listed = line.startswith("#####") and line.rstrip().endswith(" Talents")   # "##### Novice Fighter Talents"
+        if listed and (m := re.match(r"- \*\*([^*\[]+?)(?: \[[^\]]*\])?:\*\*", line)):
+            names.add(m.group(1).strip())
+    return names
 
 
-GENERAL = _general_talents()
+GENERAL, CLASS = _talents("6.12"), _talents("6.13")
 esc = html.escape
 R = lambda v: f"{v:.2f}".rstrip("0").rstrip(".")
 
@@ -364,10 +369,8 @@ def weapon_row(name, qty, rest, text):
     traits = [("Thrown" if b.startswith("Thrown ") else b) for b in bolds
               if b not in dmg and not b.startswith("Ranged ") and not re.fullmatch(r"\d+(\.\d+)*", b)]
     carried = CARRIED.search(text)
-    if carried:
-        traits = ["Carried only: " + carried.group(1)]
     return {"name": name + (f" ({qty})" if qty > 1 else ""), "hands": hands, "damage": damage, "range": rng,
-            "traits": ", ".join(dict.fromkeys(traits))}
+            "traits": ", ".join(dict.fromkeys(traits)), "note": f"(carried only: {carried.group(1)})" if carried else ""}
 
 
 def natural_weapons(h):
@@ -380,7 +383,7 @@ def natural_weapons(h):
             dm = re.search(r"(\d*d\d+) (\w+) damage", text)
             traits = [t.strip() for t, b in rest if b and t.strip() in ("Finesse", "Light", "Agile")]
             out.append({"name": name, "hands": "0", "damage": f"{dm.group(1)} + DEX {dm.group(2)}", "range": "Melee",
-                        "traits": ", ".join(traits)})
+                        "traits": ", ".join(traits), "note": ""})
     return out
 
 
@@ -388,6 +391,9 @@ TIER0 = re.compile(r"Cantrips|Orisons|Minor Rituals|Techniques|Tier 0")
 # Senses restated briefly (owner request 2026-10-26); the full reminder is in B.4 and the rulebook.
 SENSES = {"Darkvision": "Within {r}, ignore Cover and visual penalties from non-magical Darkness. "
                         "Does not reveal Hidden or Invisible combatants; magical Darkness still applies."}
+# B.4 lists Small by name only; its rule is universal (2.6), so the sheet restates it briefly.
+SMALL = ("You cannot equip Heavy equipment. During voluntary movement, you may move through spaces occupied by "
+         "Large or Huge combatants, but cannot end overlapping any combatant.")
 CARD_POINTER = "Form Rules and the Novice Beast Forms"
 
 
@@ -396,12 +402,13 @@ def entry(name, kind, cost, rest):
 
 
 def parse_rules(h):
-    """Powers (anything costing NRG) and Talents & Special Abilities. Weapon trait rules are universal
-    rules and are not repeated here (owner decision 2026-10-26)."""
+    """Powers, and Talents & Special Abilities. A talent that costs NRG is still a talent (6.12, 6.13), so it
+    never sits with the Powers. Weapon trait rules are universal rules and are not repeated here (owner
+    decision 2026-10-26)."""
     powers, talents = [], []
     for it in section(h, "Ancestry Traits"):
         name, cost, rest = split_head(it["runs"])
-        talents.append(entry(name, "Ancestry", cost, rest))
+        talents.append(entry(name, "Ancestry", cost, rest or ([(SMALL, False)] if name == "Small" else rest)))
     sense = h["stats"].get("Senses")
     if sense:
         m = re.match(r"(.*?Darkvision) \((\d+\")\)", sense)
@@ -412,13 +419,14 @@ def parse_rules(h):
         talents.append(entry(name, "Background", cost, rest))
     for it in section(h, "Talents, Powers, and Special Rules"):
         name, cost, rest = split_head(it["runs"])
-        if "NRG" in cost:
+        base = re.sub(r" \(.*\)$", "", name)   # e.g. Weapon Specialist (Slashing)
+        if "NRG" in cost and base not in GENERAL | CLASS:
             rng, rest2 = take_prefix(rest, "Range")
-            tier = "0" if TIER0.search(name) else ("1" if rng else "-")
-            powers.append({"name": name, "tier": tier, "cost": cost, "range": rng or ("Varies" if TIER0.search(name) else "-"),
+            tier = "0" if TIER0.search(name) else "1"
+            powers.append({"name": name, "tier": tier, "cost": cost, "range": rng or "Varies",
                            "html": runs_html(rest2), "text": flat(rest2)})
         else:
-            kind = "General" if re.sub(r" \(.*\)$", "", name) in GENERAL else "Class"  # e.g. Weapon Specialist (Slashing)
+            kind = "General" if base in GENERAL else "Class"
             e = entry(name, f"{kind} / {h['level']}", cost, rest)
             if it["sub"]:
                 e["html"] += f"<br>See the {esc(name)} card for {CARD_POINTER}."
@@ -564,10 +572,12 @@ def front_values(h, m, ae, we, ie):
         raise SystemExit(f"{h['name']}: {len(weapons)} weapons do not fit the 3 weapon rows")
     for i, wp in enumerate(weapons):
         cy = WPN_RULE + WPN_PITCH * (i + 0.5)
-        cells = [(wp["name"], False, "hf nm"), (wp["hands"], True, "hf"), (wp["damage"], False, "hf"),
-                 (wp["range"], True, "hf"), (wp["traits"], False, "hf")]
+        # a weapon the Hero can only carry says so beside its name, so its traits stay in their column
+        name = f'<b>{esc(wp["name"])}</b> {esc(wp["note"])}' if wp["note"] else esc(wp["name"])
+        cells = [(name, False, "hf" if wp["note"] else "hf nm"), (esc(wp["hands"]), True, "hf"), (esc(wp["damage"]), False, "hf"),
+                 (esc(wp["range"]), True, "hf"), (esc(wp["traits"]), False, "hf")]
         for j, (t, c, cls) in enumerate(cells):
-            out.append(in_row(cls, we[j], we[j + 1], cy, esc(t), center=c, span=cell_span(we, j)))
+            out.append(in_row(cls, we[j], we[j + 1], cy, t, center=c, span=cell_span(we, j)))
     # inventory: every other item, its effect running line by line on the ledger rules
     eff_w = ie[3] - ie[2] - 2 * PAD
     counts = m.lines([(runs_html(it["runs"]), eff_w, BODY_PX, INV_PITCH, 400) for it in inventory])
