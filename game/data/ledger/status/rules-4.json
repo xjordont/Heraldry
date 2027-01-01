@@ -525,8 +525,8 @@
       "tests/unit/or-9.test.ts#R-336: a fall ends on the nearest legal point"
     ],
     "implementedBy": "engine lead",
-    "auditedBy": "auditor RC532",
-    "auditedHash": "c28af12abca85c4f"
+    "auditedBy": "session lead RC534",
+    "auditedHash": "b8285724f96804f5"
   },
   {
     "id": "rule.4-5",

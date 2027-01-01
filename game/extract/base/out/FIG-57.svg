@@ -82,11 +82,11 @@
 <circle cx="9.5" cy="295.6" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
 <text x="9.5" y="298.9" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">8</text>
 </g>
-<text x="22" y="276.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Place Objectives and Markers outside zones</text>
-<text x="22" y="287.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">(unless Weather says otherwise), in legal spaces</text>
-<text x="22" y="297.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">clear of other markers and marked areas, leaving a</text>
-<text x="22" y="308" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">way into every part of the battlefield; Roll-off loser</text>
-<text x="22" y="318.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">first.</text>
+<text x="22" y="276.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Place Objectives and Markers in legal spaces</text>
+<text x="22" y="287.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">outside zones, clear of other markers and marked</text>
+<text x="22" y="297.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">areas, unless their own rule says otherwise; leave</text>
+<text x="22" y="308" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">a way into every part of the battlefield unless a</text>
+<text x="22" y="318.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">rule says so; Roll-off loser first.</text>
 <line x1="9.5" y1="302.4" x2="9.5" y2="327.2" stroke="#000" stroke-width="1" stroke-linecap="butt"/>
 <g data-glyph="step">
 <circle cx="9.5" cy="340" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>

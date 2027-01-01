@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game 1.5.2 takes in RC534 - 2027-01-01
+
+Owner request (Claude project chat, 2027-01-01, "Update the game files"): the files in `game/` are version 1.5.2 and carry RC534, the active manuscript. The game already played RC534's three rules, so only its printed text changed, together with six figures whose labels were corrected before the RC533 build. Typecheck and the whole game suite (18,612 tests) pass; nothing was checked in a browser. The owner's private artifact still holds 1.5.1, because no republish was requested. Details in `game/docs/PROGRESS.md`.
+
 ## RC534 released (RC534-build-48) - 2026-12-31
 
 Owner request (Claude project thread, 2026-12-31: "Run the build", then "Release RC534"). Release: https://github.com/xjordont/Heraldry/releases/tag/RC534-build-48 (633 pages, ledger commit `2c4a05f`). The shipped digital PDF is the reviewed one (SHA-256 `07662a18...`).

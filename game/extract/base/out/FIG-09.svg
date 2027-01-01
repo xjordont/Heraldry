@@ -63,10 +63,10 @@
 <polygon points="110,135 102.5,138.8 102.5,131.2" fill="#000"/>
 <text x="120" y="138.2" font-family="'Source Sans 3'" font-size="9" fill="#000"></text>
 <text x="0" y="160" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">The controller of the effect chooses the</text>
-<text x="0" y="170.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">distance, up to X", and each square.</text>
-<text x="0" y="181.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Forced movement never triggers Reflex</text>
-<text x="0" y="191.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Attack. Terrain costs count against the</text>
-<text x="0" y="202.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">distance (4.4.7).</text>
+<text x="0" y="170.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">distance, up to X", and in Grid Mode each</text>
+<text x="0" y="181.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">square. Forced movement never triggers</text>
+<text x="0" y="191.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Reflex Attack. Terrain costs count against</text>
+<text x="0" y="202.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">the distance (4.4.7).</text>
 <rect x="176" y="0" width="13" height="13" fill="#000"/>
 <text x="182.5" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">B</text>
 <text x="194" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9.5" fill="#000">Collision (4.4.6)</text>

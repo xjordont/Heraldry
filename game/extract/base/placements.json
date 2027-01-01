@@ -55,7 +55,7 @@
       "scope": "full"
     }
   ],
-  "B00763": [
+  "B00772": [
     {
       "id": "FIG-08",
       "caption": "A Grid Mode Aura 2\" from a single source square affects 13 squares (including the source square); a 3\" Cone affects 7 squares beyond its origin square, and does not affect the combatant it originates from unless a rule says otherwise. A square whose sight line from the origin is blocked by Blocking Terrain is unaffected even if the template covers it, and shared area damage is rolled once (see 2.7.3).",
@@ -294,7 +294,7 @@
   "B13388": [
     {
       "id": "FIG-37",
-      "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies at least 12\" from Party A's edge; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
+      "caption": "The Shadowed Under Passage: Party A and Party B deploy within 6\" of opposite short edges; a winding Under Passage runs between the two edges and the Heart lies no closer to Party A's edge than to Party B's; key: FIG-20 (see 10.4, Undermarches Scenario 5).",
       "width": "100%",
       "scope": "column"
     }

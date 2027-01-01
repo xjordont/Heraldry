@@ -1,10 +1,10 @@
 # Heraldry Skirmish: The Dying Lands, the video game
 
-A single-player digital edition of the rulebook. The whole game is one file, `heraldry.html`, that works without a connection, an account, or an installation. Every rule, number, and name in it comes from the manuscript in `../source/`, release candidate 531.
+A single-player digital edition of the rulebook. The whole game is one file, `heraldry.html`, that works without a connection, an account, or an installation. Every rule, number, and name in it comes from the manuscript in `../source/`, release candidate 534.
 
 ## Play
 
-Take `heraldry.html`, the file of version 1.5.1 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
+Take `heraldry.html`, the file of version 1.5.2 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
 
 - **Computer:** double-click the file.
 - **iPhone and iPad:** Files shows only a preview of a page and does not run it. Open the private artifact in the Claude app or in Safari instead, or put the file on a web address of your own.

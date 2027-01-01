@@ -209,9 +209,9 @@
 <text x="19.2" y="267" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Chasm Fall:</tspan><tspan font-weight="400"> a combatant carried into the Chasm by forced movement, or that fails a Crumbling Ledge Check and falls, is</tspan></text>
 <text x="19.2" y="277.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">immediately removed from play. A Hero resolves being reduced to 0 HP under 5.8, including its Wound and Injuries Roll, then is</text>
 <text x="19.2" y="288" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">removed as Defeated even if the roll restores HP. A Knocked Out Hero instead marks 1 Wound, with no Injuries Roll, and is</text>
-<text x="19.2" y="298.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">removed as Defeated. A non-Hero is resolved as though reduced to 0 HP. This replaces the normal Falling rule. Carried objectives,</text>
-<text x="19.2" y="309" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">including the Survey Map, scenario rewards, and unbanked rewards that combatant holds fall into the Chasm and are lost.</text>
-<text x="19.2" y="319.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Equipment is not lost.</text>
+<text x="19.2" y="298.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">removed as Defeated. A non-Hero is resolved as though reduced to 0 HP. This replaces the normal Falling rule. The Survey Map,</text>
+<text x="19.2" y="309" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">any other carried objectives, and any unbanked rewards that combatant holds fall into the Chasm and are lost. Equipment is not</text>
+<text x="19.2" y="319.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">lost.</text>
 <g data-glyph="step">
 <circle cx="6.6" cy="333" r="6.6" fill="#000" stroke="#000" stroke-width="0.5"/>
 <text x="6.6" y="336.3" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">7</text>

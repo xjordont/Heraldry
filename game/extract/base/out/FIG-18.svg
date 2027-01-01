@@ -201,13 +201,12 @@
 <polygon points="50.97,263.4 48.48,267.7 43.52,267.7 41.03,263.4 43.52,259.1 48.48,259.1" fill="url(#p-mon)" stroke="#000" stroke-width="1" stroke-linejoin="round"/>
 </g>
 <text x="38" y="266.6" font-family="'Source Sans 3'" font-size="9" font-weight="600" fill="#000" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke" text-anchor="end">W4</text>
-<text x="100" y="257.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">W1, W2, and W4 are within 2"</text>
-<text x="100" y="267.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">of the Satchel (ring), to its</text>
-<text x="100" y="278.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">south, north-east, and north.</text>
-<text x="100" y="288.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">W3 is within 2" of the centre</text>
-<text x="100" y="299" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">ruin, off its south-west</text>
-<text x="100" y="309.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">corner and directly south of</text>
-<text x="100" y="319.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">W1 (A.11).</text>
+<text x="100" y="257.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">W1, W2, and W4 are 2" south,</text>
+<text x="100" y="267.8" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">north-east, and north of the</text>
+<text x="100" y="278.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Satchel (ring). W3 is directly</text>
+<text x="100" y="288.6" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">south of W1, beside the</text>
+<text x="100" y="299" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">centre ruin's south-west</text>
+<text x="100" y="309.4" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">corner (A.11).</text>
 <rect x="218" y="0" width="13" height="13" fill="#000"/>
 <text x="224.5" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">B</text>
 <text x="236" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9.5" fill="#000">Round 1 as played in A.11 (fixed rolls)</text>

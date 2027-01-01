@@ -150,8 +150,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.graveglass (17023): Scholar: an inscription is non-magical unless its rule calls it magical, and then there is no Advantage"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "auditor RC532",
-  "auditedHash": "ea4fbc34a8fe62ac"
+  "auditedBy": "session lead RC534",
+  "auditedHash": "7f6afffcc021d356"
  },
  {
   "id": "hero.basic.starcinder",
@@ -164,8 +164,8 @@
    "tests/unit/audit-rc531-00.test.ts#hero.basic.starcinder (17070): Dimensional Step once during each of the Hero's activations: not twice in one, and again in the next"
   ],
   "implementedBy": "heroes author",
-  "auditedBy": "auditor RC532",
-  "auditedHash": "a49b35e8bfbd6332"
+  "auditedBy": "session lead RC534",
+  "auditedHash": "91bf5cc781fa7ad5"
  },
  {
   "id": "hero.basic.redhand",
@@ -268,8 +268,8 @@
   ],
   "implementedBy": "heroes author",
   "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
-  "auditedBy": "auditor RC532",
-  "auditedHash": "a6d01b90b3c464f8"
+  "auditedBy": "session lead RC534",
+  "auditedHash": "732a444a5ebd69c8"
  },
  {
   "id": "hero.basic.furrowroot",

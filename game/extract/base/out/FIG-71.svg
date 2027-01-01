@@ -77,6 +77,6 @@
 <line x1="0" y1="233.2" x2="504" y2="233.2" stroke="#8c8c8c" stroke-width="0.6" stroke-linecap="butt"/>
 <rect x="0" y="239.2" width="504" height="38.9" fill="#f0f0f0" stroke="#000" stroke-width="0.7" rx="2.5"/>
 <text x="4" y="250.6" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Exemptions</tspan><tspan font-weight="400"> lift the Disadvantage but leave the attack in the chain. </tspan><tspan font-weight="700">Agile</tspan><tspan font-weight="400"> exempts the second weapon attack made with that</tspan></text>
-<text x="4" y="261.4" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">weapon. </tspan><tspan font-weight="700">Combat Mastery</tspan><tspan font-weight="400"> exempts a Hero's second weapon attack. </tspan><tspan font-weight="700">War Master</tspan><tspan font-weight="400"> exempts all of that Hero's melee weapon attacks.</tspan></text>
-<text x="4" y="272.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Later attacks resolve normally unless another rule applies.</text>
+<text x="4" y="261.4" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="400">weapon or another of the same kind. </tspan><tspan font-weight="700">Combat Mastery</tspan><tspan font-weight="400"> exempts a Hero's second weapon attack. </tspan><tspan font-weight="700">War Master</tspan><tspan font-weight="400"> exempts all of that</tspan></text>
+<text x="4" y="272.2" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Hero's melee weapon attacks. Later attacks resolve normally unless another rule applies.</text>
 </svg>

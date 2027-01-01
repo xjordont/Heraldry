@@ -11,7 +11,7 @@ These rules override the repository's instruction to commit.
 - Write only the paths your task assigns. If you need another file changed, say so in your report.
 - Ask nothing. Choose the most conservative reading, and report it as a ruling with its line number.
 - Read `docs/BRIEF.md` section 5 before you touch a rule, then `docs/CONTRACTS.md`, then your role in `docs/roles/`.
-- Take every number, name, and sentence of rules from `../source/Heraldry_RC531.md` (the one that `RC` in `extract/lib/source.ts` names) or `data/generated/`, never from memory or another game.
+- Take every number, name, and sentence of rules from `../source/Heraldry_RC534.md` (the one that `RC` in `extract/lib/source.ts` names) or `data/generated/`, never from memory or another game.
 - Run only your own tests: `npx vitest run tests/unit/<yours>.test.ts`. Ignore errors in other paths, and never fix them.
 - Never delete, skip, or loosen a test to make it pass.
 - Report in a few lines: done, not done, tests run with results, rulings needed, contract changes requested.

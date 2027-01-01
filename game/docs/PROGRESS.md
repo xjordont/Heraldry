@@ -2,8 +2,18 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.5.1 plays RC533, has no standing orders, and spends Luck with a Luck button after the roll (1.5.0). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.5.2 plays RC534, has no standing orders, and spends Luck with a Luck button after the roll (1.5.0). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2027-01-01: version 1.5.2, RC534
+
+- The owner, 2027-01-01: "Update the game files". The game takes in RC534, whose three rules print what it already played: the Wolf's Bite needs an ally who is not Knocked Out (D-331), Mage Hand moves an object only to another space within range and LOS and never into a combatant's possession (D-538), and a fall of 1" or less still ends Prone. No rule of the engine changed. The Codex and the sheets of Graveglass, Starcinder, and Mossgrave now show the new words.
+- Four ledger entries changed: `rule.4-4-10`, `hero.basic.graveglass`, `hero.basic.starcinder`, and `hero.basic.mossgrave`. The session's lead read the changed text against the code and its tests and signed them. All 3,775 are audited.
+- **Figures:** `extract/base/` had not been copied again for RC533. It now holds the book's current figures, so the Codex shows corrected labels on FIG-09, 15, 18, 51, 57, and 71, and a corrected caption for the map of Undermarches 5.
+- `README.md` and `CLAUDE.md` still named RC531, and now name RC534.
+- **The build:** 16,301,642 bytes, sha256 `b50543dca6a74b5f9ddf479995c52b67135e778ce96dd897232d83a7d1fe054d`. It was made as a check only: the owner's private artifact still holds 1.5.1.
+- **Checked:** the typecheck and the specs; `extract --check` and `coverage`; the whole suite (419 files, 18,612 tests, 0 failed).
+- **Not done:** any browser check, a Critic's verdict, and `npm run accept`.
 
 ## 2026-12-30: version 1.5.1, RC533
 
