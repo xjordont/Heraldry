@@ -11,7 +11,7 @@
 - Four ledger entries changed: `rule.4-4-10`, `hero.basic.graveglass`, `hero.basic.starcinder`, and `hero.basic.mossgrave`. The session's lead read the changed text against the code and its tests and signed them. All 3,775 are audited.
 - **Figures:** `extract/base/` had not been copied again for RC533. It now holds the book's current figures, so the Codex shows corrected labels on FIG-09, 15, 18, 51, 57, and 71, and a corrected caption for the map of Undermarches 5.
 - `README.md` and `CLAUDE.md` still named RC531, and now name RC534.
-- **The build:** 16,301,642 bytes, sha256 `b50543dca6a74b5f9ddf479995c52b67135e778ce96dd897232d83a7d1fe054d`. It was made as a check only: the owner's private artifact still holds 1.5.1.
+- **The build:** 16,301,642 bytes, sha256 `b50543dca6a74b5f9ddf479995c52b67135e778ce96dd897232d83a7d1fe054d`. The owner's private artifact holds it (version 1798804949-8683), after the owner's "Update the page too" the same day.
 - **Checked:** the typecheck and the specs; `extract --check` and `coverage`; the whole suite (419 files, 18,612 tests, 0 failed).
 - **Not done:** any browser check, a Critic's verdict, and `npm run accept`.
 
