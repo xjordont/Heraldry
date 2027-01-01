@@ -2,6 +2,14 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## RC534 released (RC534-build-48) - 2026-12-31
+
+Owner request (Claude project thread, 2026-12-31: "Run the build", then "Release RC534"). Release: https://github.com/xjordont/Heraldry/releases/tag/RC534-build-48 (633 pages, ledger commit `2c4a05f`). The shipped digital PDF is the reviewed one (SHA-256 `07662a18...`).
+
+- **Candidate 30** (`20261231T233455Z`, at `56fe882`) passed every automated check on the first run, with no layout flags. Against RC533-build-47, 9 pages differ: 3, 4, 5, and 633 name the new RC, and 73, 565, 566, 574, and 612 carry the three rules. All 9 were looked at, with no major finding. 51 of the 58 review images are byte-identical to candidate 29 and carry their review and 59 minor notes forward.
+- **Hero sheets and player aids.** Checked in the released PDFs after publishing (model review): all 24 fronts' portraits, curved captions, and starting Coins; the 17 changed Hero pages; and all 20 player aid sides. No fault found. Graveglass's reverse is full, with no spare row.
+- **Follow-up, not started.** `game/` still names RC533 and already plays all three rules.
+
 ## Before the RC534 build: FIG-19 review renewed, and a first look at the Hero sheets - 2026-12-31
 
 Owner request (Claude project chat, 2026-12-31, "Build the RC534 PDFs"). The candidate has not been requested yet.
