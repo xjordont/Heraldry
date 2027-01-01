@@ -14,19 +14,19 @@
   "page_bounds_invalid": [],
   "bookmark_page_mismatches": [],
   "note": "Physical PDF bookmark destinations independently check unique heading pages; all query page numbers must also lie within the PDF.",
-  "pdf_sha256": "e9ea7a1f3ae1c4d4f02af165ca0f6c885265ed090c8c1cc841d4574fa8ed5af0",
+  "pdf_sha256": "6e8b7322fa30ba4299d6b4f8e8c6a974ff372ae5199a6ba647f43aa89ad652e0",
   "serialized_position_binding": {
     "schema": 1,
     "origin": "pdf-attachment",
-    "pdf_sha256": "e9ea7a1f3ae1c4d4f02af165ca0f6c885265ed090c8c1cc841d4574fa8ed5af0",
+    "pdf_sha256": "6e8b7322fa30ba4299d6b4f8e8c6a974ff372ae5199a6ba647f43aa89ad652e0",
     "pdf_pages": 630,
     "identity": {
       "compiler": "0.15.0",
-      "content_sha256": "1ed0a91ddea4f89353a2098103d98ca1e9d6417ebde899be2ea8e8476001dbf6",
+      "content_sha256": "30c5a36c6b8f5f545a1ce0ba84ee9bde6d6af5813f6a4f678c4e231d36324ef5",
       "edition": "interior",
-      "input_sha256": "63b15895e6a905cf56c61856b5095918bc8e32c9df21b0c399ff4284da456e37",
+      "input_sha256": "43a078cd674d5be5ebd93c8ddf7f1444d88d4174c6593b9daf9b9f81eac1cbce",
       "schema": 1,
-      "timestamp": 1798561237,
+      "timestamp": 1798754322,
       "variant": "cream"
     },
     "serialized_anchors": {

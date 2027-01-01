@@ -1,47 +1,47 @@
 {
- "tag": "RC533-build-47",
- "url": "https://github.com/xjordont/Heraldry/releases/tag/RC533-build-47",
- "source_commit": "e714cc39a00c612239163206b93512c7b16bf0b9",
+ "tag": "RC534-build-48",
+ "url": "https://github.com/xjordont/Heraldry/releases/tag/RC534-build-48",
+ "source_commit": "2c4a05fc921fb0f9baff08cfaa9ffb41194039e1",
  "assets": [
   {
-   "name": "Heraldry_RC533_basic-heroes.pdf",
-   "bytes": 23997827,
-   "sha256": "f481acf5d73f3a1328a9e656da2bd31296856fc1a0563ae68c41327a97550d37"
+   "name": "Heraldry_RC534_basic-heroes.pdf",
+   "bytes": 24001174,
+   "sha256": "141b7c08d42e0c36043e6fa585c2d13978e8f74df471997da03e70b98744845b"
   },
   {
-   "name": "Heraldry_RC533_digital-compact.pdf",
-   "bytes": 63216925,
-   "sha256": "9ee79f458e09d4450a87ceca3410eab5dc9a6b4d371d7aa4605ae62456c27af5"
+   "name": "Heraldry_RC534_digital-compact.pdf",
+   "bytes": 63220044,
+   "sha256": "c1d5c293aea43e1a8154e4850661a40feb7e8da3ad7472a53cb6d3c4bfb8f743"
   },
   {
-   "name": "Heraldry_RC533_digital.pdf",
-   "bytes": 177163184,
-   "sha256": "559d2e20fcc17fba293c4780651b8273fbdb84be5a4e69a50651041d736a4a12"
+   "name": "Heraldry_RC534_digital.pdf",
+   "bytes": 177166296,
+   "sha256": "07662a18199c7f30e23bc1b0c4185e4c3a6f0a60ce0549986c98a78ff10141af"
   },
   {
-   "name": "Heraldry_RC533_hero-record-blank.pdf",
+   "name": "Heraldry_RC534_hero-record-blank.pdf",
    "bytes": 682678,
-   "sha256": "ad60989b4054d2026a5fef8e7be29404719aac4b8e8e630e5a954bd29bb6f3a5"
+   "sha256": "d9c3d35560064437c718af8793bab7a30a20c68985c3cbd5f2d2d892803ca1de"
   },
   {
-   "name": "Heraldry_RC533_player-aids.pdf",
-   "bytes": 5068742,
-   "sha256": "72d43fa0e713edd2db2f410d1cda9d08b0ddf183cfc677c7ee1ee10f36ab89a0"
+   "name": "Heraldry_RC534_player-aids.pdf",
+   "bytes": 5069725,
+   "sha256": "d9845d83c1e56394b1b006c62365e8a1ebe69c1fd02b16180ba6cda3d3bf749b"
   },
   {
-   "name": "Heraldry_RC533_specimen.pdf",
-   "bytes": 5064059,
-   "sha256": "e99eb5580be5c3ab8a9b0c2fcb4959f9c9e5d42df4079bf059b36016c974fcea"
+   "name": "Heraldry_RC534_specimen.pdf",
+   "bytes": 5064162,
+   "sha256": "8dd5fdc5b16b87b5921fffd035238425148fea4e0e1eebfa4e311008add1e736"
   },
   {
-   "name": "Heraldry_RC533_release.zip",
-   "bytes": 244954895,
-   "sha256": "da693462675508d5fba281a931f9c4c7c154c361d023fec8399ba253a2e55a67"
+   "name": "Heraldry_RC534_release.zip",
+   "bytes": 245363635,
+   "sha256": "ccbfc40fbb467e4757a07afbfb733331cc30d72e1dd64738afe846f3b8304f69"
   },
   {
    "name": "SHA256SUMS.txt",
    "bytes": 679,
-   "sha256": "9ce519d14cf153e77772b8ce2388f0317f10c57a5b24cf2d20ad5ac2398cfdbb"
+   "sha256": "7ad644315ce170127017519cf5bea1a3cc014d99eec022186ae1ca299e5841d9"
   }
  ]
 }

@@ -2931,7 +2931,7 @@
   {
    "id": "h-b4-basic-mode-hero-profiles",
    "kind": "section",
-   "h2_pt": 14219.6,
+   "h2_pt": 14303.1,
    "pages": [
     555,
     556,
@@ -2982,7 +2982,7 @@
   {
    "id": "h-mossgrave",
    "kind": "section",
-   "h2_pt": 1007.8,
+   "h2_pt": 1021.7,
    "pages": [
     572,
     573
@@ -2992,7 +2992,7 @@
   {
    "id": "B17326",
    "kind": "list",
-   "h2_pt": 932.0,
+   "h2_pt": 946.0,
    "pages": [
     572,
     573
@@ -32474,7 +32474,7 @@
    "id": "B17328",
    "kind": "list",
    "class": "contained",
-   "h1_pt": 553.7,
+   "h1_pt": 567.6,
    "h2_pt": 301.5,
    "fit_capable": true,
    "pages": [
@@ -32563,7 +32563,7 @@
    "kind": "section",
    "class": "over",
    "h1_pt": 1000000000.0,
-   "h2_pt": 14219.6,
+   "h2_pt": 14303.1,
    "fit_capable": false,
    "pages": [
     555,
@@ -33012,8 +33012,8 @@
    "id": "h-graveglass",
    "kind": "section",
    "class": "page",
-   "h1_pt": 1026.3,
-   "h2_pt": 588.8,
+   "h1_pt": 1068.1,
+   "h2_pt": 630.6,
    "fit_capable": true,
    "pages": [
     563
@@ -33056,8 +33056,8 @@
    "id": "B17032",
    "kind": "list",
    "class": "contained",
-   "h1_pt": 501.1,
-   "h2_pt": 513.1,
+   "h1_pt": 542.9,
+   "h2_pt": 554.9,
    "fit_capable": true,
    "pages": [
     563
@@ -33078,8 +33078,8 @@
    "id": "h-starcinder",
    "kind": "section",
    "class": "page",
-   "h1_pt": 984.5,
-   "h2_pt": 574.8,
+   "h1_pt": 1026.3,
+   "h2_pt": 616.6,
    "fit_capable": true,
    "pages": [
     564
@@ -33122,8 +33122,8 @@
    "id": "B17068",
    "kind": "list",
    "class": "contained",
-   "h1_pt": 417.5,
-   "h2_pt": 429.5,
+   "h1_pt": 459.3,
+   "h2_pt": 471.3,
    "fit_capable": true,
    "pages": [
     564
@@ -33541,8 +33541,8 @@
    "id": "h-mossgrave",
    "kind": "section",
    "class": "over",
-   "h1_pt": 1445.3,
-   "h2_pt": 1007.8,
+   "h1_pt": 1459.3,
+   "h2_pt": 1021.7,
    "fit_capable": false,
    "pages": [
     572,
@@ -33586,8 +33586,8 @@
    "id": "B17326",
    "kind": "list",
    "class": "over",
-   "h1_pt": 920.0,
-   "h2_pt": 932.0,
+   "h1_pt": 934.0,
+   "h2_pt": 946.0,
    "fit_capable": false,
    "pages": [
     572,
@@ -35253,21 +35253,21 @@
   }
  ],
  "status": "PASS",
- "content_sha256": "1ed0a91ddea4f89353a2098103d98ca1e9d6417ebde899be2ea8e8476001dbf6",
+ "content_sha256": "30c5a36c6b8f5f545a1ce0ba84ee9bde6d6af5813f6a4f678c4e231d36324ef5",
  "pdf": "/home/runner/work/Heraldry/Heraldry/build/book-cream.pdf",
- "pdf_sha256": "e9ea7a1f3ae1c4d4f02af165ca0f6c885265ed090c8c1cc841d4574fa8ed5af0",
+ "pdf_sha256": "6e8b7322fa30ba4299d6b4f8e8c6a974ff372ae5199a6ba647f43aa89ad652e0",
  "position_binding": {
   "schema": 1,
   "origin": "pdf-attachment",
-  "pdf_sha256": "e9ea7a1f3ae1c4d4f02af165ca0f6c885265ed090c8c1cc841d4574fa8ed5af0",
+  "pdf_sha256": "6e8b7322fa30ba4299d6b4f8e8c6a974ff372ae5199a6ba647f43aa89ad652e0",
   "pdf_pages": 630,
   "identity": {
    "compiler": "0.15.0",
-   "content_sha256": "1ed0a91ddea4f89353a2098103d98ca1e9d6417ebde899be2ea8e8476001dbf6",
+   "content_sha256": "30c5a36c6b8f5f545a1ce0ba84ee9bde6d6af5813f6a4f678c4e231d36324ef5",
    "edition": "interior",
-   "input_sha256": "63b15895e6a905cf56c61856b5095918bc8e32c9df21b0c399ff4284da456e37",
+   "input_sha256": "43a078cd674d5be5ebd93c8ddf7f1444d88d4174c6593b9daf9b9f81eac1cbce",
    "schema": 1,
-   "timestamp": 1798561237,
+   "timestamp": 1798754322,
    "variant": "cream"
   },
   "serialized_anchors": {
@@ -35692,27 +35692,27 @@
  "measurement_binding": {
   "identity": {
    "compiler": "0.15.0",
-   "content_sha256": "fe0987153201eefb9a7bd3a27dc024651597d2b4c3ca5446be9d7197b63aece3",
+   "content_sha256": "50199a97619e2217829e1ff102ae2dcfcb44ea7537992925854addeb78549834",
    "edition": "interior",
-   "input_sha256": "63b15895e6a905cf56c61856b5095918bc8e32c9df21b0c399ff4284da456e37",
+   "input_sha256": "43a078cd674d5be5ebd93c8ddf7f1444d88d4174c6593b9daf9b9f81eac1cbce",
    "schema": 1,
-   "timestamp": 1798561237,
+   "timestamp": 1798754322,
    "variant": "cream"
   },
-  "measurement_pdf_sha256": "1264b3a878dce26c98d575b1dfd6b79a488b7cca9a172bb8440b3fb196c7cd3a",
-  "measurements_sha256": "8ead25501c6b5fced78394f9952f2fb8d0a9fdaa22b92d17532b424cc854b594",
+  "measurement_pdf_sha256": "afc6441950ebd6bad5836414f10088c7bc7210cf6160bec93c9f1d02d1bf7f63",
+  "measurements_sha256": "08fb683a54c00cd907672a3eda9a6f8de9ea3201646a1b37baf68c4ea0de5c07",
   "origin": "measurement-pdf-attachment",
-  "seconds": 0.611,
+  "seconds": 0.608,
   "units": 2846,
   "warnings": [],
   "cache": {
    "status": "hit",
-   "key": "6abb9e6e186162e8f4026ae83acf8b8b6ffc0de2f91987af2b15099a8a57c251",
-   "path": "/home/runner/work/Heraldry/Heraldry/.cache/layout-measurements/6abb9e6e186162e8f4026ae83acf8b8b6ffc0de2f91987af2b15099a8a57c251",
+   "key": "9e36d54c3a941fed787c8d316457ac4dffd77b3200a1e8f54c7822116194b6f0",
+   "path": "/home/runner/work/Heraldry/Heraldry/.cache/layout-measurements/9e36d54c3a941fed787c8d316457ac4dffd77b3200a1e8f54c7822116194b6f0",
    "reason": "exact PDF and attachment validated",
    "stored": false
   },
   "compile_seconds": 0.0,
-  "cached_compile_seconds": 31.848
+  "cached_compile_seconds": 37.524
  }
 }

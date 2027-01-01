@@ -9,7 +9,7 @@
   "short_columns": {
    "keep_gap": {
     "columns": 616,
-    "bare_pt": 137260
+    "bare_pt": 137178
    },
    "section_end": {
     "columns": 128,
@@ -23,7 +23,7 @@
   "keep_gaps_by_carried": {
    "heading": {
     "columns": 424,
-    "bare_pt": 92706
+    "bare_pt": 92624
    },
    "piece": {
     "columns": 109,
@@ -5359,7 +5359,7 @@
    {
     "page": 563,
     "column": "right",
-    "bare_pt": 124,
+    "bare_pt": 83,
     "class": "keep_gap",
     "carried": "heading"
    },
@@ -5373,7 +5373,7 @@
    {
     "page": 564,
     "column": "right",
-    "bare_pt": 138,
+    "bare_pt": 97,
     "class": "keep_gap",
     "carried": "heading"
    },
@@ -5870,11 +5870,11 @@
   "keep_gap_columns": 616,
   "section_end_columns": 128,
   "interior_bare_pt": 1474,
-  "keep_gap_bare_pt": 137260,
+  "keep_gap_bare_pt": 137178,
   "section_end_bare_pt": 36105,
   "keep_gap_figure_pt": 15317,
   "keep_gap_table_pt": 6893,
-  "keep_gap_heading_pt": 92706,
+  "keep_gap_heading_pt": 92624,
   "keep_gap_piece_pt": 22344,
   "low_right_starts": 3,
   "mid_column_section_starts": 1,
@@ -6122,7 +6122,7 @@
     },
     {
      "lines": 1,
-     "text": "Release Candidate 533 (RC533)",
+     "text": "Release Candidate 534 (RC534)",
      "y_pt": 689.78
     }
    ],
@@ -6149,7 +6149,7 @@
     },
     {
      "lines": 1,
-     "text": "Release Candidate 533 (RC533).",
+     "text": "Release Candidate 534 (RC534).",
      "y_pt": 633.38
     },
     {
@@ -6164,7 +6164,7 @@
     },
     {
      "lines": 2,
-     "text": "This edition is typeset from the RC533 manuscript. Contents, running heads, page numbers, figures,  ",
+     "text": "This edition is typeset from the RC534 manuscript. Contents, running heads, page numbers, figures,  ",
      "y_pt": 679.73
     },
     {
@@ -30444,14 +30444,14 @@
   },
   {
    "page": 563,
-   "vertical_union_fraction": 0.8026,
-   "largest_empty_band_pt": 124.28,
-   "bottom_empty_band_pt": 124.28,
+   "vertical_union_fraction": 0.8621,
+   "largest_empty_band_pt": 82.51,
+   "bottom_empty_band_pt": 82.51,
    "sparse": false,
-   "body_lines": 69,
+   "body_lines": 72,
    "column_lines": {
     "left": 29,
-    "right": 40,
+    "right": 43,
     "spanning": 0
    },
    "median_neighbouring_baseline_pt": 13.925,
@@ -30479,21 +30479,21 @@
     {
      "lines": 1,
      "text": "Weapon Trait Rules",
-     "y_pt": 549.62
+     "y_pt": 591.4
     }
    ],
    "interpretation": "review context: complete-unit keep, fresh start, artwork, content end or excess composition gap"
   },
   {
    "page": 564,
-   "vertical_union_fraction": 0.7748,
-   "largest_empty_band_pt": 138.31,
-   "bottom_empty_band_pt": 138.31,
+   "vertical_union_fraction": 0.8343,
+   "largest_empty_band_pt": 96.53,
+   "bottom_empty_band_pt": 96.53,
    "sparse": false,
-   "body_lines": 66,
+   "body_lines": 69,
    "column_lines": {
     "left": 27,
-    "right": 39,
+    "right": 42,
     "spanning": 0
    },
    "median_neighbouring_baseline_pt": 13.925,
@@ -30521,7 +30521,7 @@
     {
      "lines": 1,
      "text": "Weapon Trait Rules",
-     "y_pt": 466.07
+     "y_pt": 507.85
     }
    ],
    "interpretation": "review context: complete-unit keep, fresh start, artwork, content end or excess composition gap"
@@ -30805,10 +30805,10 @@
    "largest_empty_band_pt": 11.45,
    "bottom_empty_band_pt": 2.18,
    "sparse": false,
-   "body_lines": 94,
+   "body_lines": 95,
    "column_lines": {
     "left": 47,
-    "right": 47,
+    "right": 48,
     "spanning": 0
    },
    "median_neighbouring_baseline_pt": 13.925,
@@ -32489,14 +32489,14 @@
   },
   {
    "page": 610,
-   "vertical_union_fraction": 0.9569,
-   "largest_empty_band_pt": 18.81,
-   "bottom_empty_band_pt": 18.81,
+   "vertical_union_fraction": 0.9659,
+   "largest_empty_band_pt": 12.51,
+   "bottom_empty_band_pt": 12.51,
    "sparse": false,
-   "body_lines": 93,
+   "body_lines": 94,
    "column_lines": {
     "left": 47,
-    "right": 46,
+    "right": 47,
     "spanning": 0
    },
    "median_neighbouring_baseline_pt": 13.925,
@@ -32594,12 +32594,12 @@
     {
      "lines": 1,
      "text": "Fiend:  A combatant whose rule gives them the ",
-     "y_pt": 431.1
+     "y_pt": 445.02
     },
     {
      "lines": 1,
      "text": "Finesse:  A weapon trait. Attacks made with a  Fi­",
-     "y_pt": 488.9
+     "y_pt": 502.82
     }
    ],
    "interpretation": "review context: complete-unit keep, fresh start, artwork, content end or excess composition gap"

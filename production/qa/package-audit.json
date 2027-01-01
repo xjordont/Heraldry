@@ -1,10 +1,10 @@
 {
-  "zip": "dist/Heraldry_RC533_release.zip",
-  "bytes": 244954895,
-  "files": 933,
-  "sha256": "da693462675508d5fba281a931f9c4c7c154c361d023fec8399ba253a2e55a67",
+  "zip": "dist/Heraldry_RC534_release.zip",
+  "bytes": 245363635,
+  "files": 936,
+  "sha256": "ccbfc40fbb467e4757a07afbfb733331cc30d72e1dd64738afe846f3b8304f69",
   "status": "PASS",
   "duplicate_entries": [],
-  "checksums_verified": 932,
+  "checksums_verified": 935,
   "note": "This audit is external to the ZIP to avoid self-reference; PDFs are verified files; the visual review is recorded separately."
 }
