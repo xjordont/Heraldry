@@ -1,9 +1,9 @@
 {
- "pdf": "dist/Heraldry_RC533_digital.pdf",
- "sha256": "559d2e20fcc17fba293c4780651b8273fbdb84be5a4e69a50651041d736a4a12",
+ "pdf": "dist/Heraldry_RC534_digital.pdf",
+ "sha256": "07662a18199c7f30e23bc1b0c4185e4c3a6f0a60ce0549986c98a78ff10141af",
  "pages": 633,
  "reviewer": "Claude Code (model visual review, not an independent human proof)",
- "reviewed_at": "2026-12-31T00:37:52+00:00",
+ "reviewed_at": "2027-01-01T00:25:50+00:00",
  "all_page_contact_sheets": {
   "scale": "34 dpi, up to 24 pages per sheet",
   "sheets": 27,
@@ -740,11 +740,11 @@
   "p604: Keep gap: space is left under the text where the next whole unit (a table, figure, profile, or entry) was carried to the next column or page.",
   "p622: Keep gap: space is left under the text where the next whole unit (a table, figure, profile, or entry) was carried to the next column or page.",
   "p632: Keep gap: space is left under the text where the next whole unit (a table, figure, profile, or entry) was carried to the next column or page.",
-  "All 27 contact sheets, 29 detail pages, and both covers looked at. Candidate 28 had two item lead-ins stranded from their lists (pp. 207 and 209) and 9.1 broken across the Chapter 9 opener (p. 252); all three are fixed here. Of 633 pages, 10 changed from candidate 28, each viewed at larger size, and the other pages keep the same text positions. 59 minor notes, mostly keep gaps; no major finding."
+  "RC534 candidate 30 (633 pages) against RC533-build-47: 9 pages differ (3, 4, 5, 73, 565, 566, 574, 612, 633), found by a text comparison of all pages and a pixel comparison of every page on a changed sheet. Each was viewed at full size (page 5 on its sheet, where only the RC number changed). No major finding. 51 of 58 images are byte-identical to candidate 29 and carry their review and minor notes forward."
  ],
  "limits": "Contact-sheet review of every page and 100 dpi detail review of the listed pages, from images; not glyph-level proofreading.",
  "status": "PASS (all-page contact-sheet review of this exact PDF by an automated vision reviewer; not glyph-level proofreading)",
  "changes_this_run": [
-  "candidate build 20261231T002846Z from b9df4daae20b984ca94d5c19aaa3df1d46403541"
+  "candidate build 20261231T233455Z from 56fe882f00d8417e3e987c0075f341cb4ecdb48c"
  ]
 }
