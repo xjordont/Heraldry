@@ -523,7 +523,7 @@ Tested in a Claude cloud container with Playwright's Chromium 159, Firefox 155 a
 - In Firefox, `navigator.storage.persist()` never resolves until the user answers a prompt. Never await it.
 - A 12 MB page opened in under half a second. WebKit paints nothing until the whole file has parsed, so put a light title screen first and the art payload last.
 - With 1,296 squares and 80 pieces, a Canvas with a cached terrain layer held about 27 ms a frame in software-rendered WebKit, against 62 ms (176 ms at the 95th percentile) for SVG. Use Canvas for the board and DOM for everything else.
-- **The ink art has no grey wash, so store it as 1-bit lossless WebP,** drawn below its native size with smoothing. Measured over the whole set: all 346 pieces at 768 pixels on the long side come to 10.4 MB of base64 (7.5 MB at 640 pixels). Lossy WebP at the same size is over four times larger. Check fine hatching by eye, and use a few grey levels for any piece that suffers.
+- (Since version 1.6.0 the game packs the same one-bit pictures with its own, tighter coder, `src/ui/ink.ts`.) **The ink art has no grey wash, so store it as 1-bit lossless WebP,** drawn below its native size with smoothing. Measured over the whole set: all 346 pieces at 768 pixels on the long side come to 10.4 MB of base64 (7.5 MB at 640 pixels). Lossy WebP at the same size is over four times larger. Check fine hatching by eye, and use a few grey levels for any piece that suffers.
 
 ### Size and speed
 

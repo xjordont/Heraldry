@@ -27,7 +27,6 @@ const LOANS: [entry: string, art: string, same: boolean][] = [
   ['mon.basic.ogre', 'ART-MON-OGRE', true],
   ['mon.learn.dire-wolf', 'ART-MON-DIRE-WOLF', true],
   ['mon.frost-bailiff-magistrate', 'ART-MON-THE-FROST-BAILIFF-MAGISTRATE', true],
-  ['mon.mire-titan-mire-3', 'ART-MON-MIRE-TITAN', true],
 ];
 /** The queue wrote these lists without the Oxford comma. The comma goes before the words given. */
 const OXFORD = [
@@ -130,7 +129,10 @@ rows.push(
 
 for (const t of TOKENS) {
   if (t.from && !have.has(t.from)) throw new Error(`${t.id}: no picture ${t.from}`);
-  rows.push({ id: t.id, kind: 'token', name: t.name, alt: t.alt, entries: t.entries, ...(t.from ? { of: t.from, c: t.c } : {}) });
+  // Another of a kind is called what the first is called.
+  const name = t.name || rows.find((r) => r.entries.includes(t.entries[0].replace(/\.\d+$/, '')))?.name;
+  if (!name) throw new Error(`${t.id}: there is no first ${t.entries[0]}`);
+  rows.push({ id: t.id, kind: 'token', name, alt: t.alt, entries: t.entries, ...(t.from ? { of: t.from, c: t.c } : {}) });
 }
 
 // Everything in the extracted data that a player sees as a piece or a page, and that no picture shows.
@@ -139,7 +141,7 @@ const PEOPLE = ['monsters', 'scenario-monsters', 'summons', 'companions', 'hirel
 const known = new Map(PEOPLE.map((f) => [f, readJson<{ id: string }[]>(join(GAME, `data/generated/${f}.json`)).map((e) => e.id)]));
 {
   const ids = new Set([...known.values()].flat());
-  const strange = [...claimed].filter((id) => !id.startsWith('#') && !ids.has(id) && !/^(cli|bas|ch|sec|end|cover|arms|mark|thing|npc|face)(\.|$)|^pow\.[a-z]+\.tier-\d$/.test(id));
+  const strange = [...claimed].filter((id) => !id.startsWith('#') && !ids.has(id.replace(/\.\d+$/, '')) && !/^(cli|bas|ch|sec|end|cover|arms|mark|thing|npc|face)(\.|$)|^pow\.[a-z]+\.tier-\d$/.test(id));
   if (strange.length) throw new Error(`the extracted data has no ${strange.join(', ')}`);
 }
 const missing = Object.fromEntries([...known].map(([f, ids]) => [f, ids.filter((id) => !claimed.has(id))]).filter(([, ids]) => ids.length));

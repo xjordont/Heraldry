@@ -7,7 +7,7 @@ import INDEX from '../../data/art/index.json' with { type: 'json' };
 import { PortraitStore } from '../../src/board/pieces.ts';
 import type { ArtSource } from '../../src/board/types.ts';
 import type { Db } from '../../src/data/load.ts';
-import type { Unit } from '../../src/engine/types.ts';
+import type { State, Unit } from '../../src/engine/types.ts';
 import { begin } from '../../src/game/battle.ts';
 import { campFaces, startCampaign } from '../../src/game/campaign.ts';
 import { everyFace, faceFor, facesOf, KINS, seats, type Someone } from '../../src/game/faces.ts';
@@ -15,14 +15,14 @@ import { adventures, alter, makePlan } from '../../src/game/plan.ts';
 import * as R from '../../src/game/roster.ts';
 import { picker } from '../../src/ai/random.ts';
 import { artFor, artMeta, crop } from '../../src/ui/assets.ts';
-import { faceOf } from '../../src/ui/card.tsx';
+import { faceOf, looksOf, MIRROR } from '../../src/ui/looks.ts';
 import { NEAR, TOKENS } from '../../tools/art/tokens.ts';
 import { ready } from '../kit.ts';
 
 const root = join(import.meta.dirname, '../..');
 const data = (f: string): string[] => (JSON.parse(readFileSync(join(root, `data/generated/${f}.json`), 'utf8')) as { id: string }[]).map((e) => e.id);
 /** What a token looks like: the picture, and the part of it. Two tokens with the same are two of a kind. */
-const looks = (entry: string): string => { const c = crop(artFor(entry)!); return [c.art, c.x, c.y, c.s].map((x) => (typeof x === 'number' ? Math.round(x) : x)).join(); };
+const looks = (entry: string): string => { if (entry.endsWith(MIRROR)) return `${looks(entry.slice(0, -MIRROR.length))} turned`; const c = crop(artFor(entry)!); return [c.art, c.x, c.y, c.s].map((x) => (typeof x === 'number' ? Math.round(x) : x)).join(); };
 let db: Db;
 beforeAll(async () => { db = await ready(); });
 
@@ -30,7 +30,7 @@ describe('nothing on the map is blank', () => {
   it('at the start of every scenario, in every mode, for every combatant and object', () => {
     for (const a of adventures(db)) for (const mode of a.modes) {
       const s = begin(makePlan(db, { scenario: a.id, mode, seed: 11, size: a.sizes[1], variants: ['auto-setup'] })).state;
-      for (const u of s.units) { const id = artFor(faceOf(u)); expect(id, `${a.id}: ${u.key}`).toBeDefined(); expect(id, `${a.id}: ${u.key} has a picture of its own kind`).not.toBe('TOK-UNKNOWN'); expect(crop(id!).s).toBeGreaterThan(100); }
+      for (const u of s.units) { const id = artFor(faceOf(u, s.units)); expect(id, `${a.id}: ${u.key}`).toBeDefined(); expect(id, `${a.id}: ${u.key} has a picture of its own kind`).not.toBe('TOK-UNKNOWN'); expect(crop(id!).s).toBeGreaterThan(100); }
     }
   });
   it('and every object that the rules can give Hit Points has a picture of its own', () => {
@@ -48,8 +48,8 @@ describe('nothing on the map is blank', () => {
     expect(artFor(faceOf(u({ key: 'npc.somebody', kind: 'npc' })))).toBe(artFor('npc'));
     expect(artFor(faceOf(u({ key: 'hero:own.1', kind: 'hero' })))).toBeDefined();
     expect(artFor(faceOf(u({ key: 'hero:own.1', kind: 'hero', x: { portrait: 'art.from.another.version' } })))).toBeDefined();
-    const walls = ['Wall of Ice', 'Unstable Wall'].map((name) => looks(faceOf(u({ key: 'thing.wall', name, kind: 'thing' })))), folk = [3, 4, 5].map((id) => looks(faceOf(u({ id, key: 'npc.civilian', kind: 'npc' }))));
-    expect(new Set(walls).size).toBe(2); expect(new Set(folk).size).toBe(3);
+    const walls = ['Wall of Ice', 'Unstable Wall'].map((name) => looks(faceOf(u({ key: 'thing.wall', name, kind: 'thing' }))));
+    expect(new Set(walls).size).toBe(2);
   });
 });
 
@@ -94,6 +94,34 @@ describe('everybody can be told apart', () => {
       expect(new Set(s.values()).size, JSON.stringify(l)).toBe(8);
     }
     for (const a of anc) expect(new Set(seats(Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, anc: a, cls: 'cls.fighter' }))).values()).size, a).toBe(8);
+  });
+});
+
+// The owner, 2026-12-30: "Ensure every combatant has a unique, well drawn, well centred, well cropped/framed piece of art to identify them".
+describe('no two combatants in a battle look the same', () => {
+  const folk = (s: State): Unit[] => s.units.filter((u) => u.kind !== 'thing');
+  it('in every scenario, in every mode, and from the first Level to the last', () => {
+    for (const a of adventures(db)) for (const mode of a.modes) for (const [size, level] of [[a.sizes[0], 1], ...[1, 3, 5, 7, 9, 10].map((l) => [a.sizes[1], l])]) {
+      const s = begin(makePlan(db, { scenario: a.id, mode, seed: 11 * size + level, size, level, variants: ['auto-setup'] })).state, by = new Map<string, string>();
+      for (const u of folk(s)) {
+        const f = faceOf(u, s.units), l = looks(f);
+        expect(by.get(l), `${a.id}, ${mode}, ${size} Heroes, Level ${level}: ${u.name} looks like ${by.get(l)}`).toBeUndefined();
+        by.set(l, u.name); expect(f.endsWith(MIRROR), `${u.name} has a drawing of its own`).toBe(false);
+      }
+    }
+  }, 240_000);
+  const u = (id: number, name: string, key: string, kind = 'monster', x: Partial<Unit> = {}): Unit => ({ id, key, name, kind, ...x }) as Unit;
+  const of = (l: Unit[]): string[] => l.map((x) => faceOf(x, l));
+  it('whoever joins a battle has another picture, and everybody else keeps theirs', () => {
+    const l = [u(0, 'Porter 2', 'hire.porter', 'hireling'), u(1, 'Porter', 'hire.porter', 'hireling'), u(2, 'Porter', 'hire.porter', 'hireling'), u(3, 'Ghoul 1', 'mon.ghoul'), u(4, 'Ghoul 2', 'mon.ghoul')], was = of(l);
+    expect(was).toEqual(['hire.porter.2', 'hire.porter', expect.stringMatching(/^hire\.porter(\.3|#mirror)?$/), 'mon.ghoul', 'mon.ghoul.2']);
+    l.push(u(5, 'Ghoul', 'mon.ghoul', 'summon'), u(6, 'Sprite', 'mon.summon.sprite', 'summon'), u(7, 'Sprite', 'mon.summon.sprite', 'summon')); const now = of(l);
+    expect(now.slice(0, 5)).toEqual(was); expect(now.slice(5)).toEqual(['mon.ghoul.3', 'mon.summon.sprite', 'mon.summon.sprite.2']);
+    expect(faceOf(u(9, 'Ghoul', 'mon.ghoul')), 'alone, it is the first of its kind').toBe('mon.ghoul');
+  });
+  it('the Goblins of Basic Mode are Goblins, and a pack beyond every count comes again the other way round', () => {
+    const n = looksOf('mon.goblin'), l = Array.from({ length: 2 * n }, (_, i) => u(i, `Goblin ${i + 1}`, 'mon.basic.goblin')), f = of(l);
+    expect(n).toBeGreaterThanOrEqual(7); expect(f[1]).toBe('mon.goblin.2'); expect(f[n]).toBe(`mon.goblin${MIRROR}`); expect(new Set(f.map(looks)).size).toBe(2 * n);
   });
 });
 
@@ -155,8 +183,8 @@ describe('a picture that could not be read', () => {
 
 describe('the drawings', () => {
   it('each file in art/tokens is used, and each one that is named is there', () => {
-    const have = readdirSync(join(root, 'art/tokens')).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort(), text = readFileSync(join(root, 'tools/art/tokens.ts'), 'utf8');
-    expect(have.filter((f) => !new RegExp(`['/]${f}(\\.png)?'`).test(text))).toEqual([]);
+    const have = readdirSync(join(root, 'art/tokens')).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort();
+    expect([...TOKENS.flatMap((t) => t.file ?? []), ...Object.values(NEAR).map((t) => t.file)].sort()).toEqual(have);
     expect(existsSync(join(root, 'art/tokens/giant-leech-swarm.png'))).toBe(true);
     // How each was made, so that it can be drawn again.
     expect((JSON.parse(readFileSync(join(root, 'art/tokens/drawings.json'), 'utf8')) as { file: string }[]).map((d) => d.file).sort()).toEqual(have);
@@ -180,5 +208,31 @@ describe('the drawings', () => {
       if (ink / all < 0.12 || ink / all > 0.7) say('too little or too much ink', ink / all);
     }
     expect(bad).toEqual([]);
+  });
+  // The owner, 2026-12-30: "Ensure every combatant has a unique, well drawn, well centred, well cropped/framed piece of art to identify them".
+  it('two of a kind can be told apart at the size of the map, and not only under a glass', async () => {
+    const SIDE = 24, kinds = new Map<string, { entry: string; gists: Float64Array[] }[]>();
+    /** The ink inside the frame, so coarse that only what the eye gets from a small piece is left: once in place, and once from each side. */
+    const gist = (a: Buffer, N: number, c: { cx: number; cy: number; r: number }, dx: number, dy: number): Float64Array => {
+      const out = new Float64Array(SIDE * SIDE), step = (1.2 * c.r * N) / SIDE;
+      for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) for (let k = 0; k < 64; k++) {
+        const X = Math.round((c.cx + dx * c.r) * N + (x - SIDE / 2 + ((k % 8) / 8) * 2 - 0.5) * step), Y = Math.round((c.cy + dy * c.r) * N + (y - SIDE / 2 + ((k >> 3) / 8) * 2 - 0.5) * step);
+        if (X >= 0 && Y >= 0 && X < N && Y < N) out[y * SIDE + x] += a[Y * N + X];
+      }
+      const mean = out.reduce((s, v) => s + v, 0) / out.length, size = Math.sqrt(out.reduce((s, v) => s + (v - mean) ** 2, 0));
+      return out.map((v) => (v - mean) / size);
+    };
+    const rows = [...TOKENS.filter((t) => t.file && !/^(face|thing)\./.test(t.entries[0])).map((t) => ({ file: t.file!, c: t.c, entry: t.entries[0] })), ...Object.values(NEAR).map((t) => ({ ...t, entry: t.file.replace('-', '.') }))];
+    for (const { file, c, entry } of rows) {
+      const { data: a, info } = await sharp(join(root, 'art/tokens', `${file}.png`)).ensureAlpha().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true }), kind = entry.replace(/\.\d+$/, '');
+      kinds.set(kind, [...(kinds.get(kind) ?? []), { entry, gists: [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]].map(([dx, dy]) => gist(a, info.width, c, dx, dy)) }]);
+    }
+    const twins: [number, string][] = [];
+    for (const l of kinds.values()) for (const [i, a] of l.entries()) for (const b of l.slice(0, i)) {
+      const like = Math.max(...b.gists.map((g) => g.reduce((s, v, k) => s + v * a.gists[0][k], 0)));
+      twins.push([like, `${b.entry} and ${a.entry} (${like.toFixed(2)})`]);
+    }
+    expect(twins.length).toBeGreaterThan(1500);
+    expect(twins.filter(([like]) => like > 0.9).map(([, pair]) => pair)).toEqual([]);
   });
 });

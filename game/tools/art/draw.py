@@ -19,6 +19,10 @@ SIDE = 512
 # The parts that most prompts share. A prompt in drawings.json names them in braces.
 PARTS = {
     'HAND': 'in exactly the same hand as the reference picture: rough, scratchy dip-pen strokes, broken contour lines, large areas of solid black shadow, bare white paper, a grim old fantasy gamebook look',
+    'HAND2': 'in exactly the same hand as the reference picture: rough, scratchy dip-pen strokes, large areas of solid black shadow, bare white paper, a grim old fantasy gamebook look',
+    'OTHER': 'A new ink drawing by the same artist, {HAND2}. It shows another of the same kind as in the reference,',
+    'HEAD': 'A portrait of the head and shoulders: the whole head, with everything on it, is large, stands in the middle of the picture, and is completely inside it with white space on every side; the shoulders fade out in loose pen strokes before the lower edge.',
+    'WHOLE': 'It is seen whole and large, in the middle of the picture, nothing cut off, with white space on every side.',
     'NEW': 'A new ink drawing by the same artist, {HAND}. Take only the drawing hand from the reference, not its subject. Subject:',
     'BUST': 'is large, stands in the middle of the picture, and is completely inside it with white space on every side; the chest fades out in loose pen strokes before the lower edge.',
     'FADE': 'stands large in the middle of the picture and is completely inside it, with white space on every side; the neck and shoulders fade out in loose, ragged pen strokes before the lower edge.',

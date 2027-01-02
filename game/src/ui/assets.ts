@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import CROPS from '../../data/art/crops.json' with { type: 'json' };
 import FURNITURE from '../../data/art/furniture.json' with { type: 'json' };
 import INDEX from '../../data/art/index.json' with { type: 'json' };
+import { NEAR, unpack } from './ink.ts';
 
 export interface ArtMeta {
   id: string;
@@ -82,14 +83,14 @@ function slice(text: string, at: number, n: number): Uint8Array<ArrayBuffer> {
   for (let i = 0; i < n; i++) out[i] = s.charCodeAt(i);
   return out;
 }
-/** Reads the head of a payload. Returns the bytes of one picture on request. */
+/** Reads the head of a payload. Returns one picture on request, as a PNG. */
 export function openArt(text: string): (id: string) => Uint8Array<ArrayBuffer> | undefined {
   const head = slice(text, 0, 8);
-  if (String.fromCharCode(...head.subarray(0, 4)) !== 'HSA1') throw new Error('the art payload is damaged');
-  const size = 8 + new DataView(head.buffer).getUint32(4, true);
-  const rows = JSON.parse(new TextDecoder().decode(slice(text, 0, size).subarray(8))) as [id: string, w: number, h: number, at: number, n: number][];
-  const at = new Map(rows.map((r) => [r[0], r]));
-  return (id) => { const r = at.get(id); return r && slice(text, size + r[3], r[4]); };
+  if (String.fromCharCode(...head.subarray(0, 4)) !== 'HSA2') throw new Error('the art payload is damaged');
+  const list = 8 + new DataView(head.buffer).getUint32(4, true), size = list + 2 * NEAR, all = slice(text, 0, size), known = new DataView(all.buffer, all.byteOffset + list);
+  const rows = JSON.parse(new TextDecoder().decode(all.subarray(8, list))) as [id: string, w: number, h: number, at: number, n: number, planes: number][];
+  const lore = Uint16Array.from({ length: NEAR }, (_, i) => known.getUint16(2 * i, true)), at = new Map(rows.map((r) => [r[0], r]));
+  return (id) => { const r = at.get(id); return r && unpack(slice(text, size + r[3], r[4]), r[1], r[2], r[5], lore); };
 }
 
 /** True once the payload has been read. Components that call artUrl() in their render draw again when it changes. */
@@ -108,7 +109,7 @@ function load(): Promise<void> {
     artReady.value = true;
   })());
 }
-const blobOf = (bytes: Uint8Array<ArrayBuffer>): Blob => new Blob([bytes], { type: 'image/webp' });
+const blobOf = (bytes: Uint8Array<ArrayBuffer>): Blob => new Blob([bytes], { type: 'image/png' });
 
 /** Decoded pictures, least recently used first. `bytes` counts those still being decoded. */
 const live = new Map<string, { bmp?: ImageBitmap; wait: Promise<ImageBitmap>; bytes: number; used: number }>();
@@ -171,9 +172,9 @@ async function decode(id: string): Promise<ImageBitmap> {
   }
 }
 
-/** Blob URLs, least recently used first. They hold packed bytes, about 20 kB each, and enough of them for the longest page. */
+/** Blob URLs, least recently used first. They hold about 50 kB each, and there is room for the longest page. */
 const urls = new Map<string, { url: string; bytes: number }>();
-const URL_LIMIT = 5e6;
+const URL_LIMIT = 12e6;
 let urlBytes = 0;
 
 /** The `src` of a picture for an <img>. Empty until the payload has been read, or if there is no such picture. Call it in every render. */

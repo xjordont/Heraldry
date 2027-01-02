@@ -360,7 +360,8 @@ async function rolls(c: BrowserContext): Promise<void> {
     await p.locator('.roll-it summary').click();
     await p.locator('.roll-it').getByRole('button', { name: /^Roll d/ }).click();
     await p.locator('.origins li.on').waitFor();
-    const got = await p.locator('.origins li.on b').first().innerText(), other = (await p.locator('.origins li:not(.no) > button b').allInnerTexts()).find((x) => x !== got)!, told = await box();
+    // The name, and not the letter that stands in a shield until its picture is there.
+    const got = await p.locator('.origins li.on b:not(.initial)').first().innerText(), other = (await p.locator('.origins li:not(.no) > button b:not(.initial)').allInnerTexts()).find((x) => x !== got)!, told = await box();
     await row(p, other).click(); await p.waitForTimeout(150);
     check((await p.locator('.origin-text > .said').innerText()).includes(what), `${k}: the opened entry names the bonus`, await p.locator('.origin-text').innerText().then((x) => x.slice(0, 200)));
     if (k === 'anc') await hold(p, 'rolls look');

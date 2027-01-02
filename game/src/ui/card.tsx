@@ -4,13 +4,13 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import type { CodexBlock } from '../data/gen.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
-import { faceFor } from '../game/faces.ts';
 import { C } from '../engine/content.ts';
 import { artFor, artMeta } from './assets.ts';
 import { Blocks, PowerFields } from './blocks.tsx';
 import { codex, db, entry, flavourOf, nameOf, placeOf, textOf, type Entry, type Kind } from './book.ts';
 import { allItalic } from './inline.ts';
 import { Brush, Btn, Coins, cx, Face, inches, Label, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
+import { faceOf } from './looks.ts';
 import { parseText } from './pages.ts';
 import { openCodex, Own, Rich } from './rich.tsx';
 import { condName, hpOf, luckOf, nrgOf } from './stage.ts';
@@ -18,17 +18,6 @@ import { condName, hpOf, luckOf, nrgOf } from './stage.ts';
 const SIZE = ['Small', 'Medium', 'Large', 'Huge'], AB = ['STR', 'DEX', 'INT', 'SPI'], plus = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 const KIND: Partial<Record<Kind, string>> = { weapon: 'Weapon', armour: 'Armour', shield: 'Shield', special: 'Special Item', condition: 'Condition', action: 'Action', reaction: 'Reaction', trait: 'Trait', quality: 'Quality', talent: 'Talent', injury: 'Lingering Injury', class: 'Class', ancestry: 'Ancestry', background: 'Background', summon: 'Summon', companion: 'Companion', hireling: 'Hireling', weather: 'Weather' };
 const damage = (d: { raw: string; type: string }[] | undefined): string => (d ?? []).map((x) => `${x.raw} ${x.type}`).join(' + ');
-
-/** The picture of whatever stands on the map: its own, that of its entry, a face for a Hero whom nobody chose one for, or at the very least the claws of something unknown. Nothing is ever without one. */
-export function faceOf(u: Unit): string {
-  const own = typeof u.x?.portrait === 'string' ? u.x.portrait : undefined, id = u.key.startsWith('hero:') ? u.key.slice(5) : u.mon?.m ?? u.key;
-  if (own && (artMeta(own) || artFor(own))) return own;
-  if (u.kind === 'hero') { const face = faceFor({ id, name: u.name, cls: u.cls, anc: u.anc }); if (face && artFor(face)) return face; }
-  // One wall is of ice, and the other of rock. Civilians are not one person.
-  if (id === 'thing.wall' && !/ice/i.test(u.name)) return 'thing.wall-rock';
-  if (id === 'npc.civilian' && u.id % 3) return `${id}.${u.id % 3}`;
-  return artFor(id) ? id : u.cls && artFor(u.cls) ? u.cls : u.anc && artFor(u.anc) ? u.anc : u.kind === 'thing' ? 'thing' : 'npc.unknown';
-}
 
 /** The printed table row of an entry, under its own column heads. */
 function rowOf(e: Entry): [head: string, cell: string][] | null {
@@ -102,7 +91,7 @@ const short = (t: string): string => { const x = t.split('\n\n')[0].trim(); if (
 
 /** The Hero record, live. */
 export function HeroSheet({ u, s }: { u: Unit; s: State }) {
-  const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = artFor(face) ?? face, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
+  const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u, s.units), pic = artFor(face) ?? face, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
   const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, arm = arms.filter((x) => u.items[x.i] === i), w = arm.length ? [...new Map(arm.map((x) => [x.dice, x])).values()].map((x, k) => `${k ? `${x.how} ` : ''}${x.dice}`).join(', ') : e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{C.title(i)}{i.plus && !i.qual?.some((q) => /\.enchanted-/.test(q)) ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
   // Armour rolls dice for its AV, and a shield adds only while it Blocks: a bare 0 would say that there is none.
   const chest = held.map((i) => ({ i, e: entry(i.e)?.e as { ad?: { raw: string }; av?: number } | undefined })).find((x) => x.i.slot === 'chest'), sure = u.av + (chest?.e?.av ?? 0) + (chest?.i.plus ?? 0), guard = chest?.e?.ad ? `${/^d/.test(chest.e.ad.raw) ? '1' : ''}${chest.e.ad.raw}${sure ? ` + ${sure}` : ''}` : sure;
@@ -135,7 +124,7 @@ export function HeroSheet({ u, s }: { u: Unit; s: State }) {
 /** A Monster's entry, with how it stands now. */
 export function MonsterSheet({ u, s }: { u: Unit; s: State }) {
   const g = s.groups.find((x) => x.n === u.group);
-  return <EntryBody id={u.mon?.m ?? u.key} live={<div class="live"><p><b>{u.name}</b> {u.hp} of {hpOf(s, u)} HP{g ? `, Monster Group ${g.n}, ${g.awake ? 'Awake' : 'Resting'}` : ''}</p><Ruler hp={u.hp} max={hpOf(s, u)} thp={u.thp} /><States u={u} s={s} /></div>} />;
+  return <EntryBody id={u.mon?.m ?? u.key} live={<div class="live"><Face of={faceOf(u, s.units)} name={u.name} side={2} /><p><b>{u.name}</b> {u.hp} of {hpOf(s, u)} HP{g ? `, Monster Group ${g.n}, ${g.awake ? 'Awake' : 'Resting'}` : ''}</p><Ruler hp={u.hp} max={hpOf(s, u)} thp={u.thp} /><States u={u} s={s} /></div>} />;
 }
 
 /** The card on top, by entry id. */
@@ -151,4 +140,4 @@ export function UnitSheet({ s, u, note, onClose }: { s: State; u: Uid; /** Why t
   const x = s.units[u];
   return <Sheet title={x.name} cls="card" bare onClose={onClose}>{note && <p class="said" role="alert">{note}</p>}{x.kind === 'hero' ? <HeroSheet u={x} s={s} /> : <MonsterSheet u={x} s={s} />}</Sheet>;
 }
-export { SIZE, Face, Pips };
+export { SIZE, Face, faceOf, Pips };

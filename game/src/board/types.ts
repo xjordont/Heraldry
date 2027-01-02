@@ -5,8 +5,8 @@ import type { Ev, Obj, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 export interface ArtSource {
   /** Picture of a game entry ('mon.dire-wolf', 'hero.basic.ironscar'), if the book has one. */
   entry(id: string): string | undefined;
-  /** The square of a picture to show in a piece. `art` is the picture that holds it. */
-  crop(id: string): { art: string; x: number; y: number; s: number };
+  /** The square of a picture to show in a piece. `art` is the picture that holds it, and `flip` shows it the other way round. */
+  crop(id: string): { art: string; x: number; y: number; s: number; flip?: boolean };
   /** The board draws the picture at once and keeps none of them. */
   load(art: string): Promise<CanvasImageSource>;
 }

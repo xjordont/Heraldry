@@ -2,7 +2,7 @@
 // data/art/furniture.json.
 //   --only ART-MON,MARK-  encode these ids alone (for trying settings); writes no payload
 //   --jobs n              encoder processes at once (default 3)
-// Each picture is a lossless WebP whose alpha is the ink. Encoded pictures are kept in .cache/art/, keyed by
+// Each picture is reduced to one bit (two in a few) for each point, and packed as src/ui/ink.ts reads it. The reduced ones are kept as WebP in .cache/art/, keyed by
 // their source and settings, so that a second run takes seconds.
 import sharp, { type Region } from 'sharp';
 import { createHash } from 'node:crypto';
@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFurniture } from './furniture.ts';
 import { writeIndex } from './index.ts';
+import { learn, pack, type Ink } from './ink.ts';
 import { NEAR, TOKENS } from './tokens.ts';
 import { CACHE, GAME, INK, REPO, inkIds, inkMask, joinPayload, pool, quantize, readPicture, type Crop, type Mask, type Packed } from './lib.ts';
 
@@ -134,7 +135,7 @@ sharp.concurrency(1);
 
 const sources = [...cover(), ...marks(), ...faces(), ...tokens(), ...pictures()].filter((s) => !only || only.some((p) => s.id.startsWith(p)));
 let made = 0;
-const packed = await pool(sources, Number(flag('--jobs') ?? 3), async (s): Promise<Packed> => {
+const inks = await pool(sources, Number(flag('--jobs') ?? 3), async (s): Promise<Ink & { id: string }> => {
   const file = join(dir, `${s.id}.webp`);
   let data: Buffer;
   if (keys[s.id] === s.key && existsSync(file)) data = readFileSync(file);
@@ -144,10 +145,12 @@ const packed = await pool(sources, Number(flag('--jobs') ?? 3), async (s): Promi
     keys[s.id] = s.key;
     if (++made % 20 === 0) { writeFileSync(keyFile, JSON.stringify(keys)); console.log(`  ${made} encoded`); }
   }
-  const m = await sharp(data).metadata();
-  return { id: s.id, w: m.width!, h: m.height!, data };
+  const { data: a, info } = await sharp(data).ensureAlpha().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < a.length; i++) a[i] = Math.round((a[i] * (s.levels - 1)) / 255);
+  return { id: s.id, w: info.width, h: info.height, planes: s.levels > 2 ? 2 : 1, a };
 });
 writeFileSync(keyFile, JSON.stringify(keys));
+const lore = learn(inks), packed = inks.map((m): Packed => ({ id: m.id, w: m.w, h: m.h, planes: m.planes, data: pack(m, lore) }));
 
 const groups: Record<string, { n: number; kb: number }> = {};
 for (const p of packed) {
@@ -158,7 +161,7 @@ for (const p of packed) {
 for (const g of Object.values(groups)) g.kb = Math.round(g.kb);
 if (only) console.log(JSON.stringify({ made, groups }));
 else {
-  const b64 = joinPayload(packed).toString('base64');
+  const b64 = joinPayload(packed, lore).toString('base64');
   writeFileSync(join(CACHE, 'art.b64'), b64);
   writeIndex(new Map(packed.map((p) => [p.id, [p.w, p.h]])));
   writeFurniture();

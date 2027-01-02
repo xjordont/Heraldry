@@ -5,7 +5,7 @@ import { RULE } from '../board/camera.ts';
 import { slabOf } from '../board/pieces.ts';
 import type { Sq, State, Uid, Unit } from '../engine/types.ts';
 import { art, artFor, crop } from './assets.ts';
-import { faceOf } from './card.tsx';
+import { faceOf, MIRROR, mirrored } from './looks.ts';
 import type { Board, BoardPort, MountBoard } from './session.ts';
 import { sound } from './sound.ts';
 import { hpOf } from './stage.ts';
@@ -14,12 +14,12 @@ const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
 /** The part of a picture that one square of a large thing shows: `thing.statue@2.0.6` is the third square from the left, and the first from above, of six. */
 const cut = (id: string): [id: string, x: number, y: number, n: number] => { const [of, at = '0.0.1'] = id.split('@'), [x, y, n] = at.split('.').map(Number); return [of, x, y, n]; };
 const PARTS = {
-  entry(id: string): string | undefined { const [of] = cut(id), a = artFor(of) ?? artFor('npc.unknown'); return a && id.replace(of, a); },
-  crop(id: string): { art: string; x: number; y: number; s: number } { const [of, x, y, n] = cut(id), c = crop(of), s = c.s / n; return { art: c.art, x: c.x + x * s, y: c.y + y * s, s }; },
+  entry(id: string): string | undefined { const [of] = cut(id), a = artFor(of) ?? artFor('npc.unknown'); return a && id.replace(of, mirrored(of) ? a + MIRROR : a); },
+  crop(id: string): { art: string; x: number; y: number; s: number; flip?: boolean } { const [of, x, y, n] = cut(id), flip = mirrored(of), c = crop(flip ? of.slice(0, -MIRROR.length) : of), s = c.s / n; return { art: c.art, x: c.x + x * s, y: c.y + y * s, s, flip }; },
 };
-/** A thing that fills many squares lies on the map as one drawing. */
-function picture(u: Unit, s: State): string {
-  const o = s.objs.find((x) => x.id === u.x?.obj), id = faceOf(u);
+/** A thing that fills many squares lies on the map as one drawing. `after`: what the events lead to that are being shown, for whoever joins the battle in them. */
+function picture(u: Unit, s: State, after?: State): string {
+  const o = s.objs.find((x) => x.id === u.x?.obj), id = faceOf(u, after && !s.units.some((x) => x.id === u.id) ? after.units : s.units);
   if (!slabOf(u, s.objs) || !o?.cells?.length) return id;
   const w = s.map.w, xs = o.cells.map((q) => q % w), ys = o.cells.map((q) => Math.floor(q / w)), x = Math.min(...xs), y = Math.min(...ys);
   return `${id}@${(u.sq % w) - x}.${Math.floor(u.sq / w) - y}.${Math.max(Math.max(...xs) - x, Math.max(...ys) - y) + 1}`;
@@ -28,10 +28,10 @@ const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : h
 export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let told: (i: number) => void = () => {};
   // The player had moved the map before the question came, or before events took the camera back.
-  let given = false, size = [0, 0];
+  let given = false, size = [0, 0], after: State | undefined;
   let last = { shown: -1, sq: -1, move: false };
   const b = createBoard(el, {
-    art: { ...PARTS, load: art }, picture: (u) => picture(u, port.view.peek()), maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
+    art: { ...PARTS, load: art }, picture: (u) => picture(u, port.view.peek(), after), maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
     onTap(t) { if (t.unit >= 0) { port.onUnit(t.unit); return true; } if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) { port.onObject(t.obj); return true; } return t.sq >= 0 && port.onSquare(t.sq); },
     onCue: sound,
     onCursor: (t) => port.onCursor?.(t.sq),
@@ -71,7 +71,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   ];
   return {
     // Whoever acts is worth seeing: a view that the player chose holds while they think, or from their next touch on.
-    play: (evs, o) => { if (b.camera.taken) { given = true; b.follow(true); } return b.play(evs, { after: o.after, speed: o.speed }); },
+    play: (evs, o) => { after = o.after; if (b.camera.taken) { given = true; b.follow(true); } return b.play(evs, { after: o.after, speed: o.speed }); },
     skip: () => b.skip(),
     look(q) {
       if (q.gentle && b.camera.taken) return;

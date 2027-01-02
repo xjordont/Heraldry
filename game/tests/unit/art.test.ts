@@ -1,12 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CROPS from '../../data/art/crops.json' with { type: 'json' };
 import FURNITURE from '../../data/art/furniture.json' with { type: 'json' };
 import INDEX from '../../data/art/index.json' with { type: 'json' };
 import { slug, titleSlug } from '../../extract/lib/slug.ts';
 import { artFor, artMeta, crop, openArt, ornament, type ArtMeta } from '../../src/ui/assets.ts';
-import { inkIds, joinPayload, quantize, type Packed } from '../../tools/art/lib.ts';
+import { learn, pack, type Ink } from '../../tools/art/ink.ts';
+import { inkIds, joinPayload, quantize } from '../../tools/art/lib.ts';
 import { charsOf } from '../../tools/fonts.ts';
 
 const root = join(import.meta.dirname, '../..');
@@ -63,7 +65,10 @@ describe('art index', () => {
     for (const l of INDEX.loans) expect(artMeta(l.art)!.kind, `${l.entry}: a person's belongings are no face`).not.toBe('background');
     const all = new Set(['monsters', 'classes', 'ancestries', 'backgrounds', 'components', 'scenarios', 'scenario-monsters', 'summons', 'companions', 'hirelings', 'wild-shape', 'heroes', 'quickplay', 'profiles'].flatMap(data));
     const mine = [...pics.flatMap((p) => p.entries), ...INDEX.loans.map((l) => l.entry)].filter((e) => /^(mon|cls|anc|bg|comp|scn|hero|pet|hire|tal)\./.test(e));
-    expect(mine.filter((e) => !all.has(e))).toEqual([]);
+    // The others of a kind, `mon.goblin.2` and so on, are numbered without a gap, and only what the data knows has others.
+    const more = mine.map((e) => /^(.+)\.(\d+)$/.exec(e)).filter((m) => !!m && !all.has(m[0])).map((m) => m!);
+    for (const [e, kind, n] of more) { expect(all.has(kind) && artFor(kind), e).toBeTruthy(); expect(Number(n), e).toBeGreaterThan(1); if (n !== '2') expect(mine, e).toContain(`${kind}.${Number(n) - 1}`); }
+    expect(mine.filter((e) => !all.has(e) && !more.some((m) => m[0] === e))).toEqual([]);
   });
   it('writes names and descriptions in the house style', () => {
     for (const p of pics) for (const s of [p.name, p.alt]) { expect(s, p.id).toMatch(/^[ -~]+$/); expect(s, p.id).not.toMatch(/\.\.\.|--/); }
@@ -116,25 +121,30 @@ describe('crops', () => {
 });
 
 describe('payload', () => {
-  const list: Packed[] = [5, 6, 7, 1000].map((n, i) => ({ id: `P${i}`, w: 10, h: 10, data: Buffer.from(Array.from({ length: n }, (_, j) => (j * 7 + i) & 255)) }));
-  it('gives back each picture byte for byte, without padding', () => {
-    const get = openArt(joinPayload(list).toString('base64'));
-    for (const p of list) expect(Buffer.from(get(p.id)!)).toEqual(p.data);
+  /** Blobs, noise, and a picture in four steps, in odd sizes: nothing that the coder could know beforehand. */
+  const list: (Ink & { id: string })[] = [[1, 1, 1], [7, 5, 1], [64, 33, 1], [129, 250, 1], [90, 61, 2], [300, 288, 1]].map(([w, h, planes], i) => ({
+    id: `P${i}`, w, h, planes, a: Uint8Array.from({ length: w * h }, (_, j) => { const x = j % w, y = (j / w) | 0; return planes > 1 ? ((x >> 3) + (y >> 4)) & 3 : i === 3 ? (Math.imul(j + 7, 0x9e3779b1) >>> 29) & 1 : Number(Math.hypot(x - w / 2, y - h / 2) < h / 3 !== (x + y) % 9 < 2); }),
+  }));
+  const dots = async (png: Uint8Array): Promise<{ a: number[]; w: number; h: number }> => { const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const a: number[] = []; for (let i = 0; i < data.length; i += 4) { if (data[i] + data[i + 1] + data[i + 2]) throw new Error('the ink is not black'); a.push(data[i + 3]); } return { a, w: info.width, h: info.height }; };
+  it('gives back each picture point for point, as a PNG of black ink', async () => {
+    const lore = learn(list), get = openArt(joinPayload(list.map((m) => ({ ...m, data: pack(m, lore) })), lore).toString('base64'));
+    for (const m of list) expect(await dots(get(m.id)!), m.id).toEqual({ a: [...m.a].map((v) => (v * 255) / (2 ** m.planes - 1)), w: m.w, h: m.h });
     expect(get('P9')).toBeUndefined();
     expect(() => openArt(Buffer.from('not a payload').toString('base64'))).toThrow();
   });
-  it.skipIf(!existsSync(join(root, '.cache/art.b64')))('as built, holds every picture in the index at its size, within the limit', () => {
+  it.skipIf(!existsSync(join(root, '.cache/art.b64')))('as built, holds every picture in the index at its size, within the limit, and as the packer reduced it', async () => {
     const text = readFileSync(join(root, '.cache/art.b64'), 'utf8'), get = openArt(text);
     expect(text.length).toBeLessThan(13.3e6); // the whole page stays below the 16.5 MB of tools/build.ts
+    let i = 0;
     for (const p of pics as ArtMeta[]) {
       if (p.of) { expect(get(p.id), `${p.id} is a part of ${p.of}`).toBeUndefined(); expect(get(p.of), p.of).toBeDefined(); continue; }
       const b = Buffer.from(get(p.id)!);
-      expect(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 16), p.id).toBe('RIFFWEBPVP8L');
-      const bits = b.readUInt32LE(21);
-      expect([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], p.id).toEqual([p.w, p.h]);
-      expect((bits >> 28) & 1, `${p.id} keeps its alpha`).toBe(1);
+      expect(b.toString('latin1', 1, 4) + b.toString('latin1', 12, 16), p.id).toBe('PNGIHDR');
+      expect([b.readUInt32BE(16), b.readUInt32BE(20)], p.id).toEqual([p.w, p.h]);
+      const was = join(root, `.cache/art/${p.id}.webp`);
+      if (i++ % 23 === 0 && existsSync(was)) expect((await dots(b)).a, p.id).toEqual((await dots(readFileSync(was))).a);
     }
-  });
+  }, 120_000);
   it('keeps the tone of hatching finer than a pixel', async () => {
     const w = 60, h = 60;
     for (const [tone, near] of [[20, 0], [60, 85], [110, 85], [215, 255]]) { // one row in three can print, or all, or none
@@ -153,7 +163,8 @@ describe('cache', () => {
   /** A page with a payload of `n` big pictures from the index, on a stubbed browser. */
   async function page() {
     vi.resetModules();
-    const text = joinPayload(pics.map((p) => ({ id: p.id, w: p.w, h: p.h, data: Buffer.alloc(30_000, 1) }))).toString('base64');
+    const size = { w: 500, h: 480, planes: 1 }, blank = learn([]), sheet = pack({ a: new Uint8Array(size.w * size.h), ...size }, blank); // 31 kB each as a PNG, and hardly anything packed
+    const text = joinPayload(pics.map((p) => ({ id: p.id, ...size, data: sheet })), blank).toString('base64');
     const node = { textContent: text, remove: vi.fn() }, log = { open: 0, most: 0, revoked: [] as string[], made: 0 };
     vi.stubGlobal('document', { readyState: 'complete', getElementById: (id: string) => (id === 'hs-art' ? node : null) });
     vi.stubGlobal('createImageBitmap', async () => { log.open++; log.most = Math.max(log.most, log.open); return { close: () => { log.open--; } }; });
@@ -216,8 +227,11 @@ describe('cache', () => {
     expect(url).toBe('blob:0');
     expect(m.artUrl('ART-MON-DIRE-WOLF')).toBe(url);
     expect(m.artUrl('ART-NONE')).toBe('');
-    for (const p of pics.slice(0, 166)) m.artUrl(p.id); // 5 MB holds 166 of these, a longer page than the Bestiary
-    expect(log.revoked).toEqual([url]);
+    const others = pics.filter((p) => p.id !== 'ART-MON-DIRE-WOLF');
+    for (const p of others.slice(0, 380)) m.artUrl(p.id); // 12 MB holds 390 of these, a longer page than the Bestiary
+    expect(log.revoked).toEqual([]);
+    for (const p of others.slice(380, 395)) m.artUrl(p.id);
+    expect(log.revoked[0]).toBe(url);
     expect(m.artUrl('ART-MON-DIRE-WOLF')).not.toBe(url);
   });
   it('says so when the page has no payload', async () => {

@@ -252,7 +252,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 12 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
     // With somebody right below, the word and the bar stand on the piece itself, and cover its letter: it goes to the upper edge then, or nobody would know who it is.
     const named = !!l.tight && !!l.label && (l.form === 'monster' ? !!ail && roomy : !!ail || (hurt && !roomy)), side = named ? 1.2 : 0.8;
-    // Several of one kind have the same face: their number tells them apart.
+    // Each of a kind has a face of its own, and the number says which one the log means.
     const nth = pictured && !named ? /\d+$/.exec(l.label)?.[0] : undefined; if (nth && p >= SIGNS * d) plate(g, nth, -r * 0.78, l.worst && !l.ko && !roomy ? r * 0.3 : -r * 0.62, Math.max(7.5 * d, Math.min(p * 0.34, 9 * d)), d);
     if (named) { if (l.form === 'monster') plate(g, l.label, 0, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, 0, -p / 2 + (roomy ? 3.2 : 1.6) * d, (roomy ? 8.5 : 7.5) * d, d, l.form === 'yours'); }
     if (l.acted && !l.ko && l.form !== 'monster' && (!pictured || p >= SIGNS * d)) tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
@@ -269,7 +269,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   const more = l.second ? `${say(l.second)}${l.more > 1 ? ` +${l.more - 1}` : ''}` : '', slim = !more ? [say(l.worst)] : l.more === 1 && l.broad ? [`${say(l.worst)}, ${more}`] : !l.tight ? [say(l.worst), more] : [`${say(l.worst)} +${l.more}`];
   const rows = l.worst && !l.ko && p < 52 * d ? slim : l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [more]) : [])] : l.prone ? ['Prone'] : [];
   // The face is what the piece is known by: the name stands a little over the edge, and what is carried and the height keep to the lower corners.
-  const cramped = !!l.tight && p < 52 * d && rows.length > 0, free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : cramped && !l.over ? -4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, far = l.far ?? 0, outL = l.left ? aside * (far & 1 ? 2 : 1) : 0, outR = l.right ? aside * (far & 2 ? 2 : 1) : 0, room = p + outL + outR;
+  const cramped = !!l.tight && p < 52 * d && rows.length > 0, free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 0.6 : cramped && !l.over ? -4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, far = l.far ?? 0, outL = l.left ? aside * (far & 1 ? 2 : 1) : 0, outR = l.right ? aside * (far & 2 ? 2 : 1) : 0, room = p + outL + outR;
   // The whole name wherever it has room, also over a free square beside the piece, and in slightly smaller letters before it is cut. Next to others it is cut short.
   let called = 9.4 * d;
   const fits = (t: string): boolean => [9.4 * d, 8.6 * d].some((n) => { g.font = `700 ${n.toFixed(1)}px ${LABEL}`; const ok = g.measureText(t).width + n * (l.form === 'monster' ? 1.7 : 0.5) + 2 * d <= room; if (ok) called = n; return ok; });
@@ -391,9 +391,9 @@ export class PortraitStore implements Portraits {
   clear(): void { this.#dead = true; for (const el of this.#have.values()) el.width = el.height = 0; this.#have.clear(); }
 }
 /** Halves a picture step by step, which keeps engraved lines from breaking up, then lays it down twice so that it stays black. */
-function shrink(img: CanvasImageSource, c: { x: number; y: number; s: number }, px: number): HTMLCanvasElement {
+export function shrink(img: CanvasImageSource, c: { x: number; y: number; s: number; flip?: boolean }, px: number): HTMLCanvasElement {
   let s = Math.max(px, Math.min(1024, px * 2 ** Math.max(0, Math.floor(Math.log2(c.s / px))))), a = makeCanvas(s, s);
-  a.g.imageSmoothingQuality = 'high'; a.g.drawImage(img, c.x, c.y, c.s, c.s, 0, 0, s, s);
+  a.g.imageSmoothingQuality = 'high'; if (c.flip) a.g.transform(-1, 0, 0, 1, s, 0); a.g.drawImage(img, c.x, c.y, c.s, c.s, 0, 0, s, s);
   while (s > px) { const n = Math.max(px, Math.round(s / 2)), b = makeCanvas(n, n); b.g.imageSmoothingQuality = 'high'; b.g.drawImage(a.el, 0, 0, s, s, 0, 0, n, n); a.el.width = a.el.height = 0; a = b; s = n; }
   if (px <= 96) { const b = makeCanvas(px, px); b.g.drawImage(a.el, 0, 0); b.g.globalAlpha = px <= 48 ? 0.2 : 0.3; b.g.drawImage(a.el, 0, 0); a.el.width = a.el.height = 0; return b.el; }
   return a.el;

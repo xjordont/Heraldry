@@ -2,6 +2,7 @@
 import sharp from 'sharp';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Lore } from '../../src/ui/ink.ts';
 
 export const GAME = join(import.meta.dirname, '../..');
 export const REPO = join(GAME, '..');
@@ -67,28 +68,31 @@ export async function quantize(m: Mask, levels: number): Promise<Mask> {
 const blur = (a: Buffer, w: number, h: number): Promise<Buffer> =>
   sharp(a, { raw: { width: w, height: h, channels: 1 } }).blur(3).extractChannel(0).raw().toBuffer();
 
-/** One encoded picture. */
-export interface Packed { id: string; w: number; h: number; data: Buffer }
+/** One encoded picture. `planes`: bits to a point. */
+export interface Packed { id: string; w: number; h: number; planes: number; data: Buffer }
 /**
- * The payload: 'HSA1', the index length (u32, little-endian), the index as JSON rows [id, w, h, offset, length], and the
- * pictures. The head and every picture are padded to a multiple of 3 bytes, so each starts on a base64 boundary and
- * the game can decode one picture without touching the rest. Offsets count from the end of the head.
+ * The payload: 'HSA2', the index length (u32, little-endian), the index as JSON rows [id, w, h, offset, length, planes], what all the
+ * pictures have in common (`Lore` in src/ui/ink.ts, u16, little-endian), and the pictures. The head and every picture are padded to a
+ * multiple of 3 bytes, so each starts on a base64 boundary and the game can decode one picture without touching the rest. Offsets count
+ * from the end of the head.
  */
-export function joinPayload(list: Packed[]): Buffer {
+export function joinPayload(list: Packed[], lore: Lore): Buffer {
   const pad = (n: number): number => (3 - (n % 3)) % 3;
-  const blobs: Buffer[] = [], rows: [string, number, number, number, number][] = [];
+  const blobs: Buffer[] = [], rows: [string, number, number, number, number, number][] = [];
   let at = 0;
   for (const p of list) {
-    rows.push([p.id, p.w, p.h, at, p.data.length]);
+    rows.push([p.id, p.w, p.h, at, p.data.length, p.planes]);
     blobs.push(p.data, Buffer.alloc(pad(p.data.length)));
     at += p.data.length + pad(p.data.length);
   }
   let json = JSON.stringify(rows);
-  json += ' '.repeat(pad(8 + json.length));
+  const known = Buffer.alloc(2 * lore.length);
+  lore.forEach((v, i) => known.writeUInt16LE(v, 2 * i));
+  json += ' '.repeat(pad(8 + json.length + known.length));
   const head = Buffer.alloc(8);
-  head.write('HSA1', 'latin1');
+  head.write('HSA2', 'latin1');
   head.writeUInt32LE(json.length, 4);
-  return Buffer.concat([head, Buffer.from(json, 'latin1'), ...blobs]);
+  return Buffer.concat([head, Buffer.from(json, 'latin1'), known, ...blobs]);
 }
 
 /** Runs `f` over a list, `n` at a time, and keeps the order. */

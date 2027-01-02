@@ -1,7 +1,9 @@
 // The parts that every screen is made of, drawn from the book's own furniture. Nothing here knows a rule.
 import type { ComponentChildren, CSSProperties, JSX, TargetedKeyboardEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { shrink } from '../board/pieces.ts';
 import { art, artFor, artMeta, artReady, artUrl, crop, ornament, type OrnamentName } from './assets.ts';
+import { mirrored } from './looks.ts';
 import { overlay } from './route.ts';
 
 type Kids = { children?: ComponentChildren };
@@ -61,7 +63,7 @@ export function Picture({ id, cls, alt, eager, late }: { id: string | undefined;
 }
 /** A face in a heater shield. Whoever has no picture of their own is a stranger in a hood, and never an empty shield. The first letter of the name stands in it until the picture is there. */
 export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name: string; cls?: string; side?: 0 | 1 | 2 }) {
-  const ref = useRef<HTMLCanvasElement>(null), id = (of ? artFor(of) ?? (artMeta(of) ? of : undefined) : undefined) ?? artFor('npc'), ready = artReady.value;
+  const ref = useRef<HTMLCanvasElement>(null), id = (of ? artFor(of) ?? (artMeta(of) ? of : undefined) : undefined) ?? artFor('npc'), flip = mirrored(of), ready = artReady.value;
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     const c = ref.current;
@@ -75,10 +77,11 @@ export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name
       try {
         const bmp = await art(k.art);
         if (!on) return;
+        // Step by step, as on the map: Firefox leaves out most of the strokes when it makes a picture small at once.
+        const el = shrink(bmp, { ...k, flip }, d);
         c.width = c.height = d;
-        const g = c.getContext('2d')!;
-        g.imageSmoothingQuality = 'high';
-        g.drawImage(bmp, k.x, k.y, k.s, k.s, 0, 0, d, d);
+        c.getContext('2d')!.drawImage(el, 0, 0);
+        el.width = el.height = 0;
         setDrawn(true);
         fails = 0;
       } catch { // The letter stays, but not for good: a device that is short of memory has some again a moment later.
@@ -91,7 +94,7 @@ export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => void draw()) : null;
     ro?.observe(c);
     return () => { on = false; clearTimeout(again); ro?.disconnect(); };
-  }, [id, ready]);
+  }, [id, flip, ready]);
   return (
     <span class={cx('face', `side${side}`, cls)} aria-hidden="true">
       {!(id && drawn) && <b class="initial">{name.replace(/^The /, '')[0]}</b>}

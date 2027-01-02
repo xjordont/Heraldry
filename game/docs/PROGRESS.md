@@ -2,8 +2,21 @@
 
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
-- **Finished.** Version 1.5.2 plays RC534, has no standing orders, and spends Luck with a Luck button after the roll (1.5.0). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
+- **Finished.** Version 1.6.0 plays RC534, gives every combatant in a battle a picture of their own, has no standing orders, and spends Luck with a Luck button after the roll (1.5.0). All gates passed for version 1.0.0, which went to the owner as a file and as the private artifact. **The GitHub release `game-v1.0.0` does not exist yet:** GitHub refused it for this kind of session ("Creating, editing, or deleting releases is not permitted for this session type", HTTP 403), so the owner, or a session that may, has to make it, not marked latest. What else is open stands in the newest entry.
 - To change the game, start with `README.md`. A new RC needs a re-parse, a list of changed ledger entries, and work on only those.
+
+## 2027-01-02: version 1.6.0, a picture for every single combatant
+
+- The owner, 2026-12-30: "Ensure every combatant has a unique, well drawn, well centred, well cropped/framed piece of art to identify them". It was read to take in each member of a pack: Goblin 1 and Goblin 2 no longer share a face.
+- **617 new drawings,** made like those of version 1.4.0 (`tools/art/draw.py`): 529 further individuals of 138 kinds (Monsters, summons, Hirelings, and pets), 56 nearer portraits of Monsters whose crop of the book's picture was too wide, too dark, or cut, and 32 that replace weaker drawings (most of the Drakeblood and Orc faces, and some beasts). Each was looked at large and at map size.
+- **How many a kind needs** was counted, not guessed: the largest pack that 1.6 million simulated setups fielded, over every scenario, mode, and Level. `src/ui/looks.ts` deals them: the number in the name claims its picture, whoever comes later gets the lowest that is free, and beyond the last one the pictures come again, every second time mirrored. Civilians and Hirelings are dealt the same way. The same picture stands on the map, in the lists, and on the sheet of that combatant.
+- **Two of a kind look different at map size too.** `tests/unit/token-art.test.ts` compares every pair at 24 x 24 points and fails above 0.9; 32 that came out too much like another were drawn again. It also checks every scenario in every mode from the first Level to the last for two combatants with one picture.
+- **Room for them:** `src/ui/ink.ts` unpacks the ink pictures from a tighter form of our own (`tools/art/ink.ts` packs it), about a third smaller than 1-bit WebP. 1,316 pictures now take 11.1 MB (before: 741 in 13.1 MB). A portrait takes about 3 ms to unpack and a plate about 10 ms.
+- The name of a large Monster stands higher, so that it no longer covers the head, and the shields in the lists are made small step by step, as on the map (Firefox drew them coarsely).
+- **The build:** 14,344,348 bytes, sha256 `6f6244737d613a3fc1bf8f5843f82be5754eb7ee46ee40cf85c9f1b97ba828c6`.
+- **Checked:** the typecheck and the specs; the whole suite (419 files, 18,616 tests; its one failure, the new comparison of pairs, passed after the redraws, with both art files on the final data); `smoke` on the final file, and `heroes`, `shell`, `ios` (247), and `play` (26) on the same code with the drawings before the last 32, in Chromium, Firefox, and WebKit; `campaign` at 390 x 844 in Chromium. `heroes` read the letter that stands in a shield before its picture as a name, and now reads the name.
+- **Known:** `speed` breaks one limit, the longest task while the page loads (115 ms). Version 1.5.2 does the same on the same computer (116 ms).
+- **Not done:** a Critic's verdict, `npm run accept`, and a real iPhone or iPad.
 
 ## 2027-01-01: version 1.5.2, RC534
 

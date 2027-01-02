@@ -4,7 +4,7 @@ A single-player digital edition of the rulebook. The whole game is one file, `he
 
 ## Play
 
-Take `heraldry.html`, the file of version 1.5.2 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
+Take `heraldry.html`, the file of version 1.6.0 (or build it as below), and open it in Chrome, Edge, Firefox, or Safari.
 
 - **Computer:** double-click the file.
 - **iPhone and iPad:** Files shows only a preview of a page and does not run it. Open the private artifact in the Claude app or in Safari instead, or put the file on a web address of your own.
@@ -65,7 +65,7 @@ Comments and rulings cite lines of RC529. After a new RC, trust the entry's id a
 |---|---|
 | `extract/` | Reads the manuscript into data |
 | `data/` | The generated data, the effects of every ability, the chosen art, and the ledger |
-| `art/tokens/` | The drawings that were made for the game's tokens. `tools/art/tokens.ts` names and frames them, `npm run art` packs them, and `tools/art/draw.py` draws one again from its line in `drawings.json` |
+| `art/tokens/` | The drawings that were made for the game's tokens. `tools/art/tokens.ts` names and frames them, `tools/art/packs.ts` does so for the further individuals of a kind (Goblin 2, Goblin 3), `npm run art` packs them, and `tools/art/draw.py` draws one again from its line in `drawings.json` |
 | `src/engine/`, `src/monsters/`, `src/setup/` | The rules, the Monsters' scripts, and the setup of a battle |
 | `src/scenarios/`, `src/campaign/` | The scenarios and the campaign |
 | `src/rival/`, `src/ai/` | The rival |
