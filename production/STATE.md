@@ -4,7 +4,7 @@ Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10
 
 ## Video game 1.6.0: a picture for every single combatant - 2027-01-02
 
-Owner request (Claude project chat, 2026-12-30: "Ensure every combatant has a unique, well drawn, well centred, well cropped/framed piece of art to identify them"). In `game/`, every combatant in a battle now has a picture of its own, each member of a pack included. 617 new ink drawings were made with FLUX.2 klein 4B on the session's own computer (no cost, no outside service), and each was looked at. They are for the game only; none is placed in the book, and nothing in the book or its art changed. Details, checks, and the build's hash are in `game/docs/PROGRESS.md`.
+Owner request (Claude project chat, 2026-12-30: "Ensure every combatant has a unique, well drawn, well centred, well cropped/framed piece of art to identify them"). In `game/`, every combatant in a battle now has a picture of its own, each member of a pack included. 617 new ink drawings were made with FLUX.2 klein 4B on the session's own computer (no cost, no outside service), and each was looked at. They are for the game only; none is placed in the book, and nothing in the book or its art changed. The owner's private artifact holds the 1.6.0 build. Details, checks, and the build's hash are in `game/docs/PROGRESS.md`.
 
 ## Video game 1.5.2 takes in RC534 - 2027-01-01
 
